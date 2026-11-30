@@ -2065,4 +2065,20 @@
     <string name="usage_timer_delete_text">%1$s\nこの時刻に機器がオン/オフしなくなります。eWeLink アプリからも削除されます。</string>
     <string name="usage_timer_deleted">機器からタイマーを削除しました。</string>
     <string name="usage_timer_manual">SwitchGuard の機器ページで追加</string>
+    <string name="follow_title">連動デバイス</string>
+    <string name="follow_desc">あるデバイスがオンになったら別のデバイスもオンにし、オフになったらそれもオフにします</string>
+    <string name="follow_source">このデバイスが</string>
+    <string name="follow_target">一緒に操作</string>
+    <string name="follow_turn_on">一緒にオンにする</string>
+    <string name="follow_off_label">いつオフにしますか？</string>
+    <string name="follow_off_with">同時に</string>
+    <string name="follow_off_after">時間後</string>
+    <string name="follow_off_never">オフにしない</string>
+    <string name="follow_off_delay">オフまでの遅延</string>
+    <string name="follow_on_time">オンのままにする時間</string>
+    <string name="follow_same_device">異なる2台のデバイス（またはチャンネル）を選択</string>
+    <string name="follow_advanced">詳細エディタで開く</string>
+    <string name="pending_on_in">あと%1$sでオン</string>
+    <string name="pending_off_in">あと%1$sでオフ</string>
+    <string name="step_input_range">許容範囲外です</string>
 </resources>

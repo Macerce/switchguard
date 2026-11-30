@@ -5,6 +5,7 @@ import kotlinx.coroutines.Job
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.draw.alpha
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Close
 import com.macerce.switchguard.core.Cloud
 import android.text.format.DateUtils
@@ -176,6 +177,18 @@ fun DevicesScreen(
     val resumed = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
 
     val devices = remember(version) { store.snapshots }
+    // Kendiliğinden açılacak/kapanacak cihazlar (bekleyen kural adımı, döngü): kartta geri sayım. 5 sn'de bir yenilenir.
+    var pendingTick by remember { mutableStateOf(0L) }
+    LaunchedEffect(Unit) { while (true) { delay(5_000); pendingTick++ } }
+    val pending = remember(version, pendingTick) {
+        val rt = com.macerce.switchguard.data.RuntimeState.get(context)
+        runCatching {
+            com.macerce.switchguard.core.PendingChanges.compute(
+                store.engineAutomations(devices), rt.automationState, rt.scriptRuns, store.cycles, store.cycleRuns, store.groups,
+                devices.associateBy { it.id }, System.currentTimeMillis(),
+            )
+        }.getOrDefault(emptyMap())
+    }
     val alarm = remember(version) { store.pendingAlarm }
     val monitoring = remember(version) { store.monitoringEnabled }
     val readiness = remember(version, resumed) {
@@ -580,6 +593,7 @@ fun DevicesScreen(
                                     }) else null,
                                     focusRequester = if (device.id == restoreFocusTo) restoreFocus else null,
                                     groupCounts = groupCounts[device.id],
+                                    pending = pending[device.id],
                                     stale = stale && device.cloud != Cloud.LAN && !DeviceGroup.isGroup(device.id),
                                     moveArrows = targets?.let { t -> MoveArrows(t.left != null, t.right != null, t.up != null, t.down != null) },
                                     editBar = if (editMode) {
@@ -898,6 +912,8 @@ private fun DeviceTile(
     /** Bağlantı yok: durum son bilinen (soluk kart, "son bilinen"). */
     stale: Boolean = false,
     moveArrows: MoveArrows? = null,
+    /** Kendiliğinden açılacak/kapanacaksa geri sayım. */
+    pending: com.macerce.switchguard.core.PendingChanges.Change? = null,
 ) {
     val tv = LocalIsTv.current
     val dark = LocalDarkTheme.current
@@ -949,7 +965,32 @@ private fun DeviceTile(
             }
             if (moveArrows != null) MoveArrowsOverlay(moveArrows, shape)
         }
+        if (pending != null && controls) PendingBadge(device, pending, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp))
         editBar?.invoke()
+    }
+}
+
+/** "Kapanmasına 4 dk 12 sn" geri sayımı; kendi saatiyle saniyede bir yenilenir (kartın geri kalanı yeniden çizilmez). */
+@Composable
+private fun PendingBadge(device: DeviceSnapshot, change: com.macerce.switchguard.core.PendingChanges.Change, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(change.at) { while (now < change.at) { delay(1_000); now = System.currentTimeMillis() } }
+    val left = change.at - now
+    if (left <= 0) return
+    val time = com.macerce.switchguard.core.DurationText.format(left + 999, com.macerce.switchguard.data.EventLog.durations(context))
+    val text = buildString {
+        if (device.isMultiChannel) append(stringResource(R.string.channel_n, change.channel + 1)).append(" · ")
+        append(stringResource(if (change.on) R.string.pending_on_in else R.string.pending_off_in, time))
+    }
+    val color = if (change.on) MaterialTheme.colorScheme.primary else if (LocalDarkTheme.current) Brand.amber else Color(0xFFB26A00)
+    Row(
+        modifier.clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.12f)).padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Timer, null, tint = color, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

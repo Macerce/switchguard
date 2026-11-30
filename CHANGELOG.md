@@ -6,6 +6,12 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.58.0 — 2026-11-30
+**New**
+- **Linked device** (Automations → Add → Linked device): in one screen, "when this device turns on, turn that one on too; when it turns off, turn that off" — with an optional turn-off delay, or "turn it off after a set time" instead. Tapping such a rule opens the same simple screen again; "Open in full editor" adds conditions.
+- **Countdown on device cards**: when a rule step, a "stayed on for" rule or a running cycle is about to switch a device, its card shows "Off in 4 min 12 s" / "On in …".
+- **Type any duration**: tap the value of a − / + picker (delays, durations, offsets, counts) to type an exact number in seconds, minutes or hours instead of stepping through 1-2-3-5-10.
+
 ## 2.57.1 — 2026-11-26
 **Improved**
 - **What controls this device?** can now delete a timer from the device (with a confirmation). Timers added on the device page in SwitchGuard are marked as such; the device page's timer list refreshes after closing the page.

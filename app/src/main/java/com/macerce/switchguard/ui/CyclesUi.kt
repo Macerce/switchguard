@@ -505,7 +505,7 @@ fun CycleEditor(initial: Cycle?, devices: List<DeviceSnapshot>, onSave: (Cycle) 
                     FieldLabel(stringResource(R.string.cycle_repeat))
                     ToggleLine(stringResource(if (start == CycleStart.WINDOW) R.string.cycle_repeat_forever_window else R.string.cycle_repeat_forever), forever) { forever = it }
                     if (!forever) {
-                        Stepper(stringResource(R.string.cycle_repeat), repeat, REPEAT_STEPS, format = { pluralStringResource(R.plurals.cycle_rounds, it, it) }) { repeat = it }
+                        Stepper(stringResource(R.string.cycle_repeat), repeat, REPEAT_STEPS, format = { pluralStringResource(R.plurals.cycle_rounds, it, it) }, unit = StepUnit.COUNT, max = 1000) { repeat = it }
                     }
                 }
             }
@@ -558,7 +558,7 @@ fun CycleEditor(initial: Cycle?, devices: List<DeviceSnapshot>, onSave: (Cycle) 
 
             // ------------------------------------------------ Gelişmiş
             StepCard(Icons.Rounded.Tune, Hue.SLATE, stringResource(R.string.cycle_advanced), "") {
-                Stepper(stringResource(R.string.cycle_jitter), jitter, JITTER_STEPS, format = {
+                Stepper(stringResource(R.string.cycle_jitter), jitter, JITTER_STEPS, unit = StepUnit.COUNT, format = {
                     if (it == 0) stringResource(R.string.cycle_jitter_off) else "±%$it"
                 }) { jitter = it }
                 Text(stringResource(R.string.cycle_jitter_desc), style = MaterialTheme.typography.bodySmall,

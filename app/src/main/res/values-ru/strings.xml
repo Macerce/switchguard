@@ -2179,4 +2179,20 @@
     <string name="usage_timer_delete_text">%1$s\nУстройство больше не будет переключаться в это время. Таймер также исчезнет из приложения eWeLink.</string>
     <string name="usage_timer_deleted">Таймер удалён с устройства.</string>
     <string name="usage_timer_manual">Добавлено на странице устройства в SwitchGuard</string>
+    <string name="follow_title">Связанное устройство</string>
+    <string name="follow_desc">Когда одно устройство включается, включить и другое; когда выключается — выключить его</string>
+    <string name="follow_source">Когда это устройство</string>
+    <string name="follow_target">Также управлять</string>
+    <string name="follow_turn_on">Тоже включить</string>
+    <string name="follow_off_label">Когда выключать?</string>
+    <string name="follow_off_with">Вместе</string>
+    <string name="follow_off_after">Через время</string>
+    <string name="follow_off_never">Не выключать</string>
+    <string name="follow_off_delay">Задержка выключения</string>
+    <string name="follow_on_time">Оставить включённым на</string>
+    <string name="follow_same_device">Выберите два разных устройства (или канала)</string>
+    <string name="follow_advanced">Открыть в полном редакторе</string>
+    <string name="pending_on_in">Включится через %1$s</string>
+    <string name="pending_off_in">Выключится через %1$s</string>
+    <string name="step_input_range">Вне допустимого диапазона</string>
 </resources>

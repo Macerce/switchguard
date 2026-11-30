@@ -2036,4 +2036,20 @@
     <string name="usage_timer_delete_text">%1$s\nอุปกรณ์จะไม่เปิด/ปิดในเวลานี้อีก และจะถูกลบออกจากแอป eWeLink ด้วย</string>
     <string name="usage_timer_deleted">ลบตัวตั้งเวลาออกจากอุปกรณ์แล้ว</string>
     <string name="usage_timer_manual">เพิ่มจากหน้าอุปกรณ์ใน SwitchGuard</string>
+    <string name="follow_title">อุปกรณ์ที่เชื่อมโยง</string>
+    <string name="follow_desc">เมื่ออุปกรณ์หนึ่งเปิด ให้เปิดอีกเครื่องด้วย เมื่อปิดก็ปิดตาม</string>
+    <string name="follow_source">เมื่ออุปกรณ์นี้</string>
+    <string name="follow_target">ควบคุมด้วย</string>
+    <string name="follow_turn_on">เปิดด้วย</string>
+    <string name="follow_off_label">จะปิดเมื่อไร?</string>
+    <string name="follow_off_with">พร้อมกัน</string>
+    <string name="follow_off_after">หลังจากเวลาหนึ่ง</string>
+    <string name="follow_off_never">ไม่ปิด</string>
+    <string name="follow_off_delay">หน่วงเวลาปิด</string>
+    <string name="follow_on_time">เปิดค้างไว้</string>
+    <string name="follow_same_device">เลือกอุปกรณ์ (หรือช่อง) ที่ต่างกันสองรายการ</string>
+    <string name="follow_advanced">เปิดในตัวแก้ไขเต็ม</string>
+    <string name="pending_on_in">เปิดในอีก %1$s</string>
+    <string name="pending_off_in">ปิดในอีก %1$s</string>
+    <string name="step_input_range">อยู่นอกช่วงที่อนุญาต</string>
 </resources>

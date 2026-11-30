@@ -131,6 +131,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TopAppBar
 import androidx.compose.foundation.focusGroup
 import androidx.compose.runtime.Composable
@@ -139,6 +140,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -196,6 +198,8 @@ fun AutomationsScreen(modifier: Modifier) {
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var templateName by rememberSaveable { mutableStateOf<String?>(null) }
     var pickTemplate by rememberSaveable { mutableStateOf(false) }
+    // "Bağlı cihaz" penceresi: kural kimliği ya da NEW_AUTOMATION.
+    var following by rememberSaveable { mutableStateOf<String?>(null) }
     var editingScene by rememberSaveable { mutableStateOf<String?>(null) }
     var editingGroup by rememberSaveable { mutableStateOf<String?>(null) }
     var editingCycle by rememberSaveable { mutableStateOf<String?>(null) }
@@ -285,8 +289,20 @@ fun AutomationsScreen(modifier: Modifier) {
     }
     var importing by rememberSaveable { mutableStateOf(false) }
     if (importing) RuleImportDialog(onDismiss = { importing = false }) { importing = false; if (AutomationTab.AUTOMATIONS.of(listOf(it)).isNotEmpty()) editing = it.id }
+    following?.let { id ->
+        val existing = automations.firstOrNull { it.id == id }
+        FollowRuleDialog(
+            initial = existing,
+            devices = devices,
+            onDismiss = { following = null },
+            onSave = { store.saveAutomation(it); following = null },
+            onDelete = existing?.let { { store.deleteAutomation(id); com.macerce.switchguard.data.TraceLog.clear(context, id); following = null } },
+            onAdvanced = existing?.let { { following = null; editing = id } },
+        )
+    }
     if (pickTemplate) {
-        TemplatePicker(devices.filterNot { DeviceCategory.isCategory(it.id) }, onDismiss = { pickTemplate = false }) { t ->
+        TemplatePicker(devices.filterNot { DeviceCategory.isCategory(it.id) }, onDismiss = { pickTemplate = false },
+            onFollow = { pickTemplate = false; following = NEW_AUTOMATION }) { t ->
             pickTemplate = false
             templateName = t?.name
             editing = NEW_AUTOMATION
@@ -336,7 +352,7 @@ fun AutomationsScreen(modifier: Modifier) {
                     item { EmptyAutomations() }
                 }
                 items(automations, key = { it.id }) { a ->
-                    AutomationCard(a, devices, onClick = { editing = a.id }, onToggle = { store.saveAutomation(a.copy(enabled = it)) })
+                    AutomationCard(a, devices, onClick = { if (com.macerce.switchguard.core.FollowRule.parse(a) != null) following = a.id else editing = a.id }, onToggle = { store.saveAutomation(a.copy(enabled = it)) })
                 }
             }
         }
@@ -1027,7 +1043,7 @@ fun AutomationEditor(
                 }
                 if (triggerKind.isSun) {
                     // "Gün doğumundan 15 dk önce", "gün batımından 1 sa sonra".
-                    Stepper(stringResource(R.string.sun_offset), offset, OFFSET_STEPS, format = { offsetLabel(it) }) { offset = it }
+                    Stepper(stringResource(R.string.sun_offset), offset, OFFSET_STEPS, format = { offsetLabel(it) }, min = -360, max = 360) { offset = it }
                 }
                 if (triggerKind.usesTemp) {
                     NumberField(temp, stringResource(R.string.automation_temp), "°C", allowNegative = true) { temp = it }
@@ -1282,7 +1298,7 @@ fun AutomationEditor(
                 }
                 if (loopGuard > 0) {
                     Stepper(stringResource(R.string.loop_guard_times), loopGuard, (2..10).toList(),
-                        format = { n -> stringResource(R.string.loop_guard_n, n) }) { loopGuard = it }
+                        format = { n -> stringResource(R.string.loop_guard_n, n) }, unit = StepUnit.COUNT) { loopGuard = it }
                     Text(stringResource(R.string.loop_guard_hint), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
                 }
@@ -1595,9 +1611,15 @@ internal fun Stepper(
     steps: List<Int>,
     zeroLabel: String? = null,
     format: (@Composable (Int) -> String)? = null,
+    /** Değere dokununca elle yazılır; birim ve sınırlar. */
+    unit: StepUnit = StepUnit.MINUTES,
+    min: Int = steps.minOrNull() ?: 0,
+    max: Int = unit.defaultMax(steps.maxOrNull() ?: 0),
     onChange: (Int) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    var typing by remember { mutableStateOf(false) }
+    if (typing) StepInputDialog(label, value, unit, min, max, onDismiss = { typing = false }) { typing = false; onChange(it) }
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(raisedOnTile())
             .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -1618,12 +1640,77 @@ internal fun Stepper(
             style = MaterialTheme.typography.titleMedium,
             color = scheme.primary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 72.dp),
+            modifier = Modifier.widthIn(min = 72.dp).clip(RoundedCornerShape(8.dp)).clickable { typing = true }.padding(vertical = 6.dp),
         )
         IconButton(enabled = higher != null, onClick = { higher?.let(onChange) }, modifier = Modifier.tvFocusRing()) {
             Icon(Icons.Rounded.Add, stringResource(R.string.action_increase))
         }
     }
+}
+
+/** [Stepper] değerinin birimi: elle yazarken hangi birimler sunulur. */
+enum class StepUnit(val factors: List<Int>) {
+    /** Değer dakika; dk / sa yazılır. */
+    MINUTES(listOf(1, 60)),
+    /** Değer saniye; sn / dk / sa yazılır. */
+    SECONDS(listOf(1, 60, 3600)),
+    /** Düz sayı (tekrar, yüzde). */
+    COUNT(listOf(1));
+
+    /** Listedeki en büyükten uzun süre de yazılabilsin (süreler 7 güne kadar). */
+    fun defaultMax(listMax: Int): Int = when (this) {
+        MINUTES -> maxOf(listMax, 7 * 24 * 60)
+        SECONDS -> maxOf(listMax, 7 * 24 * 3600)
+        COUNT -> listMax
+    }
+}
+
+/** Süreyi/sayıyı elle yazma penceresi; değer [min]..[max] aralığına sığdırılır. */
+@Composable
+private fun StepInputDialog(label: String, value: Int, unit: StepUnit, min: Int, max: Int, onDismiss: () -> Unit, onSet: (Int) -> Unit) {
+    // Başlangıç birimi: değeri tam bölen en büyük birim (90 dk → "90 dk", 120 dk → "2 sa").
+    var factor by remember { mutableIntStateOf(unit.factors.lastOrNull { value != 0 && value % it == 0 } ?: 1) }
+    var text by remember { mutableStateOf((value / factor).toString()) }
+    val parsed = text.toIntOrNull()?.let { it.toLong() * factor }
+    val ok = parsed != null && parsed in min.toLong()..max.toLong()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(label) },
+        text = {
+            Column {
+                TextField(
+                    value = text,
+                    onValueChange = { v -> text = v.filterIndexed { i, c -> c.isDigit() || (min < 0 && c == '-' && i == 0) }.take(7) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    keyboardOptions = tvKeyboardOptions(KeyboardOptions(keyboardType = if (min < 0) KeyboardType.Text else KeyboardType.Number)),
+                    colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
+                    modifier = Modifier.fillMaxWidth().tvTextField(),
+                )
+                if (unit.factors.size > 1) {
+                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        unit.factors.forEach { f ->
+                            val secs = if (unit == StepUnit.SECONDS) f else f * 60
+                            val name = stringResource(when (secs) { 1 -> R.string.cycle_unit_s; 60 -> R.string.cycle_unit_m; else -> R.string.cycle_unit_h })
+                            ChoicePill(name, factor == f, { factor = f })
+                        }
+                    }
+                }
+                if (parsed != null && !ok) {
+                    Text(
+                        stringResource(R.string.step_input_range),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = ok, modifier = Modifier.tvFocusRing(), onClick = { parsed?.let { onSet(it.toInt()) } }) { Text(stringResource(R.string.action_done)) }
+        },
+        dismissButton = { TextButton(modifier = Modifier.tvFocusRing(), onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 /** Sayı alanı (güç eşiği W, sıcaklık °C); [allowNegative] eksi değere izin verir. */

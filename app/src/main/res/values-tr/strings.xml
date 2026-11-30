@@ -2106,4 +2106,20 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="usage_timer_delete_text">%1$s\nCihaz bu saatte artık açılıp kapanmaz. eWeLink uygulamasından da silinir.</string>
     <string name="usage_timer_deleted">Zamanlayıcı cihazdan silindi.</string>
     <string name="usage_timer_manual">SwitchGuard\'da cihaz sayfasından eklenmiş</string>
+    <string name="follow_title">Bağlı cihaz</string>
+    <string name="follow_desc">Bir cihaz açılınca diğerini de aç, kapanınca onu da kapat</string>
+    <string name="follow_source">Bu cihaz</string>
+    <string name="follow_target">Şunu da yönet</string>
+    <string name="follow_turn_on">Açılınca bunu da aç</string>
+    <string name="follow_off_label">Ne zaman kapansın?</string>
+    <string name="follow_off_with">Birlikte</string>
+    <string name="follow_off_after">Süre sonra</string>
+    <string name="follow_off_never">Kapatma</string>
+    <string name="follow_off_delay">Kapatma gecikmesi</string>
+    <string name="follow_on_time">Açık kalma süresi</string>
+    <string name="follow_same_device">İki farklı cihaz (ya da kanal) seç</string>
+    <string name="follow_advanced">Gelişmiş düzenleyicide aç</string>
+    <string name="pending_on_in">%1$s sonra açılacak</string>
+    <string name="pending_off_in">%1$s sonra kapanacak</string>
+    <string name="step_input_range">İzin verilen aralığın dışında</string>
 </resources>

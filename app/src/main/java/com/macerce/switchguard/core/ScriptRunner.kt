@@ -58,7 +58,7 @@ object ScriptRunner {
         Run(runId, a.id, listOf(Frame('r', 0)), now, triggerIndex = triggerIndex, depth = depth, queued = queued)
 
     /** Çerçevelerin gösterdiği liste; konum artık yoksa (kural düzenlendi) null. */
-    private fun listAt(a: Automation, frames: List<Frame>, upTo: Int): List<AutoAction>? {
+    internal fun listAt(a: Automation, frames: List<Frame>, upTo: Int): List<AutoAction>? {
         var list = a.allActions
         for (k in 1..upTo) {
             val parent = list.getOrNull(frames[k - 1].index) ?: return null

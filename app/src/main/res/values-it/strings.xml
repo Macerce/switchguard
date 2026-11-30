@@ -2112,4 +2112,20 @@ L\'accensione e lo spegnimento dei dispositivi e le scene devono essere consenti
     <string name="usage_timer_delete_text">%1$s\nIl dispositivo non si accenderà/spegnerà più a quest\'ora. Viene rimosso anche dall\'app eWeLink.</string>
     <string name="usage_timer_deleted">Timer eliminato dal dispositivo.</string>
     <string name="usage_timer_manual">Aggiunto dalla pagina del dispositivo in SwitchGuard</string>
+    <string name="follow_title">Dispositivo collegato</string>
+    <string name="follow_desc">Quando un dispositivo si accende, accendi anche un altro; quando si spegne, spegnilo</string>
+    <string name="follow_source">Quando questo dispositivo</string>
+    <string name="follow_target">Controlla anche</string>
+    <string name="follow_turn_on">Accendilo anche</string>
+    <string name="follow_off_label">Quando deve spegnersi?</string>
+    <string name="follow_off_with">Insieme</string>
+    <string name="follow_off_after">Dopo un tempo</string>
+    <string name="follow_off_never">Non spegnere</string>
+    <string name="follow_off_delay">Ritardo di spegnimento</string>
+    <string name="follow_on_time">Resta acceso per</string>
+    <string name="follow_same_device">Scegli due dispositivi (o canali) diversi</string>
+    <string name="follow_advanced">Apri nell\'editor completo</string>
+    <string name="pending_on_in">Si accende tra %1$s</string>
+    <string name="pending_off_in">Si spegne tra %1$s</string>
+    <string name="step_input_range">Fuori dall\'intervallo consentito</string>
 </resources>

@@ -2141,4 +2141,20 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="usage_timer_delete_text">%1$s\nO dispositivo deixará de ligar/desligar neste horário. Também é removido do app eWeLink.</string>
     <string name="usage_timer_deleted">Timer excluído do dispositivo.</string>
     <string name="usage_timer_manual">Adicionado na página do dispositivo no SwitchGuard</string>
+    <string name="follow_title">Dispositivo vinculado</string>
+    <string name="follow_desc">Quando um dispositivo ligar, ligue outro também; quando desligar, desligue-o</string>
+    <string name="follow_source">Quando este dispositivo</string>
+    <string name="follow_target">Controlar também</string>
+    <string name="follow_turn_on">Ligar também</string>
+    <string name="follow_off_label">Quando deve desligar?</string>
+    <string name="follow_off_with">Juntos</string>
+    <string name="follow_off_after">Após um tempo</string>
+    <string name="follow_off_never">Não desligar</string>
+    <string name="follow_off_delay">Atraso para desligar</string>
+    <string name="follow_on_time">Manter ligado por</string>
+    <string name="follow_same_device">Escolha dois dispositivos (ou canais) diferentes</string>
+    <string name="follow_advanced">Abrir no editor completo</string>
+    <string name="pending_on_in">Liga em %1$s</string>
+    <string name="pending_off_in">Desliga em %1$s</string>
+    <string name="step_input_range">Fora do intervalo permitido</string>
 </resources>

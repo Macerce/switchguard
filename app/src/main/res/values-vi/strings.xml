@@ -2036,4 +2036,20 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="usage_timer_delete_text">%1$s\nThiết bị sẽ không bật/tắt vào giờ này nữa. Cũng bị xóa khỏi ứng dụng eWeLink.</string>
     <string name="usage_timer_deleted">Đã xóa hẹn giờ khỏi thiết bị.</string>
     <string name="usage_timer_manual">Thêm từ trang thiết bị trong SwitchGuard</string>
+    <string name="follow_title">Thiết bị liên kết</string>
+    <string name="follow_desc">Khi một thiết bị bật, bật cả thiết bị khác; khi tắt, tắt luôn</string>
+    <string name="follow_source">Khi thiết bị này</string>
+    <string name="follow_target">Điều khiển thêm</string>
+    <string name="follow_turn_on">Bật nó luôn</string>
+    <string name="follow_off_label">Khi nào tắt?</string>
+    <string name="follow_off_with">Cùng lúc</string>
+    <string name="follow_off_after">Sau một khoảng</string>
+    <string name="follow_off_never">Không tắt</string>
+    <string name="follow_off_delay">Độ trễ tắt</string>
+    <string name="follow_on_time">Giữ bật trong</string>
+    <string name="follow_same_device">Chọn hai thiết bị (hoặc kênh) khác nhau</string>
+    <string name="follow_advanced">Mở trong trình chỉnh sửa đầy đủ</string>
+    <string name="pending_on_in">Bật sau %1$s</string>
+    <string name="pending_off_in">Tắt sau %1$s</string>
+    <string name="step_input_range">Ngoài phạm vi cho phép</string>
 </resources>

@@ -2111,4 +2111,20 @@ Encender y apagar dispositivos y las escenas debe permitirse en la app (Alertas 
     <string name="usage_timer_delete_text">%1$s\nEl dispositivo dejará de encenderse/apagarse a esta hora. También se quita de la app eWeLink.</string>
     <string name="usage_timer_deleted">Temporizador eliminado del dispositivo.</string>
     <string name="usage_timer_manual">Añadido en la página del dispositivo en SwitchGuard</string>
+    <string name="follow_title">Dispositivo vinculado</string>
+    <string name="follow_desc">Cuando un dispositivo se encienda, enciende otro; cuando se apague, apágalo también</string>
+    <string name="follow_source">Cuando este dispositivo</string>
+    <string name="follow_target">Controlar también</string>
+    <string name="follow_turn_on">Encenderlo también</string>
+    <string name="follow_off_label">¿Cuándo debe apagarse?</string>
+    <string name="follow_off_with">Juntos</string>
+    <string name="follow_off_after">Tras un tiempo</string>
+    <string name="follow_off_never">No apagar</string>
+    <string name="follow_off_delay">Retardo de apagado</string>
+    <string name="follow_on_time">Mantener encendido</string>
+    <string name="follow_same_device">Elige dos dispositivos (o canales) distintos</string>
+    <string name="follow_advanced">Abrir en el editor completo</string>
+    <string name="pending_on_in">Se enciende en %1$s</string>
+    <string name="pending_off_in">Se apaga en %1$s</string>
+    <string name="step_input_range">Fuera del rango permitido</string>
 </resources>

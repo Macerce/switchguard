@@ -2043,4 +2043,20 @@
     <string name="usage_timer_delete_text">%1$s\n设备将不再在此时间开关。也会从 eWeLink 应用中删除。</string>
     <string name="usage_timer_deleted">已从设备删除定时。</string>
     <string name="usage_timer_manual">在 SwitchGuard 设备页添加</string>
+    <string name="follow_title">联动设备</string>
+    <string name="follow_desc">一个设备开启时也开启另一个；关闭时也将其关闭</string>
+    <string name="follow_source">当此设备</string>
+    <string name="follow_target">同时控制</string>
+    <string name="follow_turn_on">也打开它</string>
+    <string name="follow_off_label">何时关闭？</string>
+    <string name="follow_off_with">一起</string>
+    <string name="follow_off_after">一段时间后</string>
+    <string name="follow_off_never">不关闭</string>
+    <string name="follow_off_delay">关闭延迟</string>
+    <string name="follow_on_time">保持开启</string>
+    <string name="follow_same_device">请选择两个不同的设备（或通道）</string>
+    <string name="follow_advanced">在完整编辑器中打开</string>
+    <string name="pending_on_in">%1$s后开启</string>
+    <string name="pending_off_in">%1$s后关闭</string>
+    <string name="step_input_range">超出允许范围</string>
 </resources>

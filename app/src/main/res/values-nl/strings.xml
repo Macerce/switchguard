@@ -2103,4 +2103,20 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="usage_timer_delete_text">%1$s\nHet apparaat schakelt dan niet meer op dit tijdstip. Ook verwijderd uit de eWeLink-app.</string>
     <string name="usage_timer_deleted">Timer van het apparaat verwijderd.</string>
     <string name="usage_timer_manual">Toegevoegd op de apparaatpagina in SwitchGuard</string>
+    <string name="follow_title">Gekoppeld apparaat</string>
+    <string name="follow_desc">Als een apparaat aangaat, zet een ander ook aan; gaat het uit, zet dat ook uit</string>
+    <string name="follow_source">Als dit apparaat</string>
+    <string name="follow_target">Ook bedienen</string>
+    <string name="follow_turn_on">Ook aanzetten</string>
+    <string name="follow_off_label">Wanneer moet het uit?</string>
+    <string name="follow_off_with">Samen</string>
+    <string name="follow_off_after">Na een tijd</string>
+    <string name="follow_off_never">Niet uitzetten</string>
+    <string name="follow_off_delay">Uitschakelvertraging</string>
+    <string name="follow_on_time">Aan laten voor</string>
+    <string name="follow_same_device">Kies twee verschillende apparaten (of kanalen)</string>
+    <string name="follow_advanced">Openen in volledige editor</string>
+    <string name="pending_on_in">Aan over %1$s</string>
+    <string name="pending_off_in">Uit over %1$s</string>
+    <string name="step_input_range">Buiten het toegestane bereik</string>
 </resources>

@@ -2032,4 +2032,20 @@
     <string name="usage_timer_delete_text">%1$s\nडिवाइस इस समय पर अब चालू/बंद नहीं होगा। यह eWeLink ऐप से भी हट जाएगा।</string>
     <string name="usage_timer_deleted">टाइमर डिवाइस से हटा दिया गया।</string>
     <string name="usage_timer_manual">SwitchGuard में डिवाइस पेज से जोड़ा गया</string>
+    <string name="follow_title">जुड़ा डिवाइस</string>
+    <string name="follow_desc">एक डिवाइस चालू हो तो दूसरा भी चालू करें; बंद हो तो उसे भी बंद करें</string>
+    <string name="follow_source">जब यह डिवाइस</string>
+    <string name="follow_target">इसे भी नियंत्रित करें</string>
+    <string name="follow_turn_on">इसे भी चालू करें</string>
+    <string name="follow_off_label">कब बंद हो?</string>
+    <string name="follow_off_with">साथ में</string>
+    <string name="follow_off_after">कुछ समय बाद</string>
+    <string name="follow_off_never">बंद न करें</string>
+    <string name="follow_off_delay">बंद करने में देरी</string>
+    <string name="follow_on_time">इतनी देर चालू रहे</string>
+    <string name="follow_same_device">दो अलग डिवाइस (या चैनल) चुनें</string>
+    <string name="follow_advanced">पूरे संपादक में खोलें</string>
+    <string name="pending_on_in">%1$s में चालू</string>
+    <string name="pending_off_in">%1$s में बंद</string>
+    <string name="step_input_range">अनुमत सीमा से बाहर</string>
 </resources>

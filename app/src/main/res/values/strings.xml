@@ -2110,4 +2110,20 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="usage_timer_delete_text">%1$s\nThe device will no longer switch at this time. This also removes it from the eWeLink app.</string>
     <string name="usage_timer_deleted">Timer deleted from the device.</string>
     <string name="usage_timer_manual">Added on this device\'s page in SwitchGuard</string>
+    <string name="follow_title">Linked device</string>
+    <string name="follow_desc">When one device turns on, turn another on too; when it turns off, turn that off</string>
+    <string name="follow_source">When this device</string>
+    <string name="follow_target">Also control</string>
+    <string name="follow_turn_on">Turn it on too</string>
+    <string name="follow_off_label">When should it turn off?</string>
+    <string name="follow_off_with">Together</string>
+    <string name="follow_off_after">After a time</string>
+    <string name="follow_off_never">Don\'t turn off</string>
+    <string name="follow_off_delay">Turn-off delay</string>
+    <string name="follow_on_time">Stay on for</string>
+    <string name="follow_same_device">Pick two different devices (or channels)</string>
+    <string name="follow_advanced">Open in full editor</string>
+    <string name="pending_on_in">On in %1$s</string>
+    <string name="pending_off_in">Off in %1$s</string>
+    <string name="step_input_range">Outside the allowed range</string>
 </resources>

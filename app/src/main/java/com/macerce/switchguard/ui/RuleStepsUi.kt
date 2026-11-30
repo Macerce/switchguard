@@ -254,10 +254,10 @@ internal fun StepEditor(
             x.kind == ActionKind.RESTORE_STATE -> Hint(stringResource(R.string.snap_restore_hint))
             x.kind.usesCounter -> CounterFields(x, c, onChange)
             x.kind == ActionKind.DELAY ->
-                Stepper(stringResource(R.string.step_delay_len), x.seconds, SECOND_STEPS, format = { secondsLabel(it) }) { onChange(x.copy(seconds = it)) }
+                Stepper(stringResource(R.string.step_delay_len), x.seconds, SECOND_STEPS, format = { secondsLabel(it) }, unit = StepUnit.SECONDS) { onChange(x.copy(seconds = it)) }
             x.kind == ActionKind.WAIT_UNTIL -> {
                 StepConditions(path, x, c, onChange)
-                Stepper(stringResource(R.string.step_timeout), x.seconds, TIMEOUT_STEPS, zeroLabel = stringResource(R.string.step_timeout_none),
+                Stepper(stringResource(R.string.step_timeout), x.seconds, TIMEOUT_STEPS, unit = StepUnit.SECONDS, zeroLabel = stringResource(R.string.step_timeout_none),
                     format = { secondsLabel(it) }) { onChange(x.copy(seconds = it)) }
                 if (x.seconds > 0) ToggleLine(stringResource(R.string.step_stop_on_timeout), x.stopOnTimeout) { onChange(x.copy(stopOnTimeout = it)) }
             }
@@ -267,7 +267,7 @@ internal fun StepEditor(
                 ChildSteps(stringResource(R.string.step_else), x.otherwise, path, 'e', c, onOpen) { onAdd('e') }
             }
             x.kind == ActionKind.REPEAT -> {
-                Stepper(stringResource(R.string.step_repeat_times), x.count, (0..ScriptRunner.MAX_REPEAT).toList(),
+                Stepper(stringResource(R.string.step_repeat_times), x.count, (0..ScriptRunner.MAX_REPEAT).toList(), unit = StepUnit.COUNT,
                     zeroLabel = stringResource(R.string.step_repeat_while)) { onChange(x.copy(count = it)) }
                 if (x.count == 0) StepConditions(path, x, c, onChange)
                 ChildSteps(stringResource(R.string.step_body), x.then, path, 't', c, onOpen) { onAdd('t') }
@@ -439,7 +439,7 @@ private fun LevelFields(x: AutoAction, c: StepCtx, onChange: (AutoAction) -> Uni
     DeviceChooser(c.lights, x.deviceId) { onChange(x.copy(deviceId = it.id, channel = 0)) }
     ToggleLine(stringResource(R.string.step_level_brightness), x.level != null) { onChange(x.copy(level = if (it) 80 else null)) }
     x.level?.let { lv ->
-        Stepper(stringResource(R.string.step_level_brightness), lv, listOf(1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100), format = { "$it%" }) { onChange(x.copy(level = it)) }
+        Stepper(stringResource(R.string.step_level_brightness), lv, listOf(1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100), format = { "$it%" }, unit = StepUnit.COUNT) { onChange(x.copy(level = it)) }
     }
     ToggleLine(stringResource(R.string.step_level_color), x.color != null) { onChange(x.copy(color = if (it) LightLevel.PRESETS.first() else null)) }
     x.color?.let { selected ->
@@ -463,7 +463,7 @@ internal fun RunModeBlock(mode: RunMode, maxRuns: Int, onChange: (RunMode, Int) 
     FieldLabel(stringResource(R.string.run_mode_title))
     OptionChips(RunMode.entries, mode, { it.icon() }, { stringResource(it.title()) }) { onChange(it, maxRuns) }
     if (mode == RunMode.QUEUED || mode == RunMode.PARALLEL) {
-        Stepper(stringResource(R.string.run_mode_max), maxRuns, (2..10).toList(), format = { stringResource(R.string.run_mode_n, it) }) { onChange(mode, it) }
+        Stepper(stringResource(R.string.run_mode_max), maxRuns, (2..10).toList(), format = { stringResource(R.string.run_mode_n, it) }, unit = StepUnit.COUNT) { onChange(mode, it) }
     }
 }
 

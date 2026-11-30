@@ -6,6 +6,12 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.58.0 — 2026-11-30
+**Yeni**
+- **Bağlı cihaz** (Otomasyonlar → Ekle → Bağlı cihaz): tek ekranda "bu cihaz açılınca şunu da aç, kapanınca onu da kapat" — isteğe bağlı kapatma gecikmesiyle ya da bunun yerine "şu kadar süre sonra kapat". Böyle bir kurala dokununca yine aynı sade ekran açılır; koşul eklemek için "Gelişmiş düzenleyicide aç".
+- **Cihaz kartında geri sayım**: bir kural adımı, "şu kadar dakikadır açık" kuralı ya da süren bir döngü cihazı birazdan değiştirecekse kartında "4 dk 12 sn sonra kapanacak" / "… sonra açılacak" görünür.
+- **Süreyi kendin yaz**: − / + seçicilerin değerine (gecikme, süre, kayma, sayı) dokununca 1-2-3-5-10 adımları yerine saniye, dakika ya da saat olarak tam değer yazılır.
+
 ## 2.57.1 — 2026-11-26
 **İyileştirme**
 - **Bu cihazı neler kontrol ediyor?** sayfasından zamanlayıcı cihazdan silinebilir (onay sorulur). SwitchGuard'da cihaz sayfasından eklenen zamanlayıcılar böyle işaretlenir; sayfa kapanınca cihaz sayfasındaki zamanlayıcı listesi yenilenir.

@@ -1994,4 +1994,20 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="usage_timer_delete_text">%1$s\nPerangkat tidak lagi menyala/mati pada waktu ini. Juga dihapus dari aplikasi eWeLink.</string>
     <string name="usage_timer_deleted">Timer dihapus dari perangkat.</string>
     <string name="usage_timer_manual">Ditambahkan dari halaman perangkat di SwitchGuard</string>
+    <string name="follow_title">Perangkat tertaut</string>
+    <string name="follow_desc">Saat satu perangkat menyala, nyalakan juga yang lain; saat mati, matikan juga</string>
+    <string name="follow_source">Saat perangkat ini</string>
+    <string name="follow_target">Kendalikan juga</string>
+    <string name="follow_turn_on">Nyalakan juga</string>
+    <string name="follow_off_label">Kapan dimatikan?</string>
+    <string name="follow_off_with">Bersamaan</string>
+    <string name="follow_off_after">Setelah jeda</string>
+    <string name="follow_off_never">Jangan matikan</string>
+    <string name="follow_off_delay">Jeda mematikan</string>
+    <string name="follow_on_time">Tetap menyala selama</string>
+    <string name="follow_same_device">Pilih dua perangkat (atau kanal) berbeda</string>
+    <string name="follow_advanced">Buka di editor lengkap</string>
+    <string name="pending_on_in">Menyala dalam %1$s</string>
+    <string name="pending_off_in">Mati dalam %1$s</string>
+    <string name="step_input_range">Di luar rentang yang diizinkan</string>
 </resources>

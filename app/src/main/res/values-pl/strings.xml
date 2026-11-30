@@ -2179,4 +2179,20 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="usage_timer_delete_text">%1$s\nUrządzenie przestanie przełączać się o tej godzinie. Zostanie też usunięte z aplikacji eWeLink.</string>
     <string name="usage_timer_deleted">Harmonogram usunięty z urządzenia.</string>
     <string name="usage_timer_manual">Dodane na stronie urządzenia w SwitchGuard</string>
+    <string name="follow_title">Powiązane urządzenie</string>
+    <string name="follow_desc">Gdy jedno urządzenie się włączy, włącz też drugie; gdy się wyłączy, wyłącz je</string>
+    <string name="follow_source">Gdy to urządzenie</string>
+    <string name="follow_target">Steruj też</string>
+    <string name="follow_turn_on">Też je włącz</string>
+    <string name="follow_off_label">Kiedy ma się wyłączyć?</string>
+    <string name="follow_off_with">Razem</string>
+    <string name="follow_off_after">Po czasie</string>
+    <string name="follow_off_never">Nie wyłączaj</string>
+    <string name="follow_off_delay">Opóźnienie wyłączenia</string>
+    <string name="follow_on_time">Pozostaw włączone przez</string>
+    <string name="follow_same_device">Wybierz dwa różne urządzenia (lub kanały)</string>
+    <string name="follow_advanced">Otwórz w pełnym edytorze</string>
+    <string name="pending_on_in">Włączy się za %1$s</string>
+    <string name="pending_off_in">Wyłączy się za %1$s</string>
+    <string name="step_input_range">Poza dozwolonym zakresem</string>
 </resources>

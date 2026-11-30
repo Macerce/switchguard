@@ -2255,4 +2255,20 @@
     <string name="usage_timer_delete_text">%1$s\nلن يعمل الجهاز أو يتوقف في هذا الوقت بعد الآن. ويُحذف أيضًا من تطبيق eWeLink.</string>
     <string name="usage_timer_deleted">تم حذف المؤقت من الجهاز.</string>
     <string name="usage_timer_manual">أُضيف من صفحة الجهاز في SwitchGuard</string>
+    <string name="follow_title">جهاز مرتبط</string>
+    <string name="follow_desc">عند تشغيل جهاز، شغّل جهازًا آخر أيضًا؛ وعند إطفائه أطفئه</string>
+    <string name="follow_source">عندما هذا الجهاز</string>
+    <string name="follow_target">تحكّم أيضًا في</string>
+    <string name="follow_turn_on">شغّله أيضًا</string>
+    <string name="follow_off_label">متى يُطفأ؟</string>
+    <string name="follow_off_with">معًا</string>
+    <string name="follow_off_after">بعد مدة</string>
+    <string name="follow_off_never">لا تُطفئ</string>
+    <string name="follow_off_delay">تأخير الإطفاء</string>
+    <string name="follow_on_time">يبقى مشغّلًا لمدة</string>
+    <string name="follow_same_device">اختر جهازين (أو قناتين) مختلفين</string>
+    <string name="follow_advanced">افتح في المحرّر الكامل</string>
+    <string name="pending_on_in">يعمل بعد %1$s</string>
+    <string name="pending_off_in">يُطفأ بعد %1$s</string>
+    <string name="step_input_range">خارج النطاق المسموح</string>
 </resources>

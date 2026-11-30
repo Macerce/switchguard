@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PowerOff
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
@@ -298,10 +299,14 @@ private fun AutomationTemplate.icon(): Pair<ImageVector, Hue> = when (this) {
 
 /** "Ekle": boş kural ya da hazır şablon. [onPick] null = boş kural. Uygun cihazı olmayan şablon gösterilmez. */
 @Composable
-internal fun TemplatePicker(devices: List<DeviceSnapshot>, onDismiss: () -> Unit, onPick: (AutomationTemplate?) -> Unit) {
+internal fun TemplatePicker(devices: List<DeviceSnapshot>, onDismiss: () -> Unit, onFollow: (() -> Unit)? = null, onPick: (AutomationTemplate?) -> Unit) {
     val available = remember(devices) { AutomationTemplate.entries.filter { it.pickDevice(devices) != null } }
     AdaptiveSheet(stringResource(R.string.template_title), onDismiss) {
         TemplateRow(Icons.Rounded.Add, Hue.SLATE, stringResource(R.string.template_blank), stringResource(R.string.template_blank_desc)) { onPick(null) }
+        // Sık istenen "bu açılınca şu da açılsın" tek ekranda.
+        if (onFollow != null && devices.count { !it.sensorOnly && it.switches.isNotEmpty() } >= 2) {
+            TemplateRow(Icons.Rounded.Link, Hue.TEAL, stringResource(R.string.follow_title), stringResource(R.string.follow_desc), onFollow)
+        }
         if (available.isNotEmpty()) {
             Text(stringResource(R.string.template_section), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))

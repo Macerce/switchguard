@@ -2140,4 +2140,20 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="usage_timer_delete_text">%1$s\nL\'appareil ne commutera plus à cette heure. Elle est aussi retirée de l\'app eWeLink.</string>
     <string name="usage_timer_deleted">Minuterie supprimée de l\'appareil.</string>
     <string name="usage_timer_manual">Ajoutée depuis la page de l\'appareil dans SwitchGuard</string>
+    <string name="follow_title">Appareil lié</string>
+    <string name="follow_desc">Quand un appareil s\'allume, allumer aussi un autre ; quand il s\'éteint, l\'éteindre aussi</string>
+    <string name="follow_source">Quand cet appareil</string>
+    <string name="follow_target">Contrôler aussi</string>
+    <string name="follow_turn_on">L\'allumer aussi</string>
+    <string name="follow_off_label">Quand doit-il s\'éteindre ?</string>
+    <string name="follow_off_with">Ensemble</string>
+    <string name="follow_off_after">Après un délai</string>
+    <string name="follow_off_never">Ne pas éteindre</string>
+    <string name="follow_off_delay">Délai d\'extinction</string>
+    <string name="follow_on_time">Rester allumé</string>
+    <string name="follow_same_device">Choisissez deux appareils (ou canaux) différents</string>
+    <string name="follow_advanced">Ouvrir dans l\'éditeur complet</string>
+    <string name="pending_on_in">Allumage dans %1$s</string>
+    <string name="pending_off_in">Extinction dans %1$s</string>
+    <string name="step_input_range">Hors de la plage autorisée</string>
 </resources>

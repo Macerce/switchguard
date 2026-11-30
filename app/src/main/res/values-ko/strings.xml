@@ -2065,4 +2065,20 @@
     <string name="usage_timer_delete_text">%1$s\n이 시간에 기기가 더 이상 켜지거나 꺼지지 않습니다. eWeLink 앱에서도 삭제됩니다.</string>
     <string name="usage_timer_deleted">기기에서 타이머를 삭제했습니다.</string>
     <string name="usage_timer_manual">SwitchGuard 기기 페이지에서 추가함</string>
+    <string name="follow_title">연동 기기</string>
+    <string name="follow_desc">한 기기가 켜지면 다른 기기도 켜고, 꺼지면 그것도 끕니다</string>
+    <string name="follow_source">이 기기가</string>
+    <string name="follow_target">함께 제어</string>
+    <string name="follow_turn_on">같이 켜기</string>
+    <string name="follow_off_label">언제 끌까요?</string>
+    <string name="follow_off_with">함께</string>
+    <string name="follow_off_after">일정 시간 후</string>
+    <string name="follow_off_never">끄지 않음</string>
+    <string name="follow_off_delay">끄기 지연</string>
+    <string name="follow_on_time">켜 둘 시간</string>
+    <string name="follow_same_device">서로 다른 두 기기(또는 채널)를 선택하세요</string>
+    <string name="follow_advanced">전체 편집기에서 열기</string>
+    <string name="pending_on_in">%1$s 후 켜짐</string>
+    <string name="pending_off_in">%1$s 후 꺼짐</string>
+    <string name="step_input_range">허용 범위를 벗어났습니다</string>
 </resources>
