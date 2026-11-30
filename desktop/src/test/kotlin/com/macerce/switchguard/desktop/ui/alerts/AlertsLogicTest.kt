@@ -12,7 +12,6 @@ import com.macerce.switchguard.core.EventType
 import com.macerce.switchguard.core.Trigger
 import com.macerce.switchguard.core.TriggerKind
 import com.macerce.switchguard.desktop.i18n.Strings
-import com.macerce.switchguard.desktop.ui.automations.AutomationForm
 import com.macerce.switchguard.desktop.ui.automations.AutomationMode
 import com.macerce.switchguard.desktop.ui.automations.inMode
 import com.macerce.switchguard.desktop.ui.settings.windowsIssues
@@ -45,18 +44,6 @@ class AlertsLogicTest {
         )
         assertEquals(listOf("b", "c"), list.inMode(AutomationMode.ALERT).map { it.id })
         assertEquals(listOf("a", "d"), list.inMode(AutomationMode.AUTOMATION).map { it.id })
-    }
-
-    @Test
-    fun aNewRecordStartsWithTheModesActionAndAnExistingOneKeepsItsOwn() {
-        val devices = listOf(DeviceSnapshot("d1", "Pump", online = true, switches = mapOf(0 to false), cloud = Cloud.DEMO))
-        assertEquals(ActionKind.ALARM, AutomationForm.from(null, devices, AutomationMode.ALERT).actionKind)
-        assertEquals(ActionKind.TURN_ON, AutomationForm.from(null, devices, AutomationMode.AUTOMATION).actionKind)
-        val existing = auto("x", ActionKind.TURN_OFF).copy(action = AutoAction(ActionKind.TURN_OFF, "d1"))
-        assertEquals(ActionKind.TURN_OFF, AutomationForm.from(existing, devices, AutomationMode.ALERT).actionKind)
-        // Düzenleyici yalnızca modun işlemlerini gösterir: başka moddaki işlem varsayılana döner.
-        assertEquals(ActionKind.ALARM, AutomationForm(actionKind = ActionKind.ALARM).inMode(AutomationMode.ALERT).actionKind)
-        assertEquals(ActionKind.TURN_ON, AutomationForm(actionKind = ActionKind.ALARM).inMode(AutomationMode.AUTOMATION).actionKind)
     }
 
     // ---------------------------------------------------------------- cihaz uyarıları özeti

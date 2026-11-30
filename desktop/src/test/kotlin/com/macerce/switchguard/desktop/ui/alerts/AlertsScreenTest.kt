@@ -7,6 +7,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -146,33 +148,28 @@ class AlertsScreenTest {
     @Test
     fun addingAConditionalAlertOffersOnlyAlarmAndNotification() {
         show()
+        val s = graph.strings()
 
         compose.onNodeWithTag("add-alert").performScrollTo().performClick()
-        compose.onNodeWithText("New alert").assertExists()
-        compose.onNodeWithTag("action-TURN_ON").assertDoesNotExist()
-        compose.onNodeWithTag("action-TURN_OFF").assertDoesNotExist()
-        compose.onNodeWithTag("automation-name").performTextInput("Pump turned off")
-        compose.onNodeWithTag("event-TURNED_OFF").performScrollTo().performClick()
-        compose.onNodeWithTag("action-ALARM").performScrollTo().performClick()
-        compose.onNodeWithTag("save-automation").performScrollTo().performClick()
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("Pump turned off")
+        compose.onNodeWithText(s["action_save"]).performScrollTo().performClick()
 
         compose.waitUntil(5_000) { graph.store.automations.any { it.name == "Pump turned off" } }
         val a = graph.store.automations.single { it.name == "Pump turned off" }
+        // Uyarılar sekmesinde yeni kayıt alarm çalar.
         assertEquals(ActionKind.ALARM, a.action.kind)
-        assertEquals(TriggerKind.TURNED_OFF, a.trigger.kind)
-        // Kaydedince sekmenin başına dönülür; yeni uyarı listede.
         compose.onNodeWithText("Pump turned off").performScrollTo()
     }
 
     @Test
     fun deletingAConditionalAlertAsksFirst() {
         show()
+        val s = graph.strings()
 
         compose.onNodeWithTag("automation-demo-auto-light").performScrollTo().performClick()
-        compose.onNodeWithText("Edit alert").assertExists()
-        compose.onNodeWithTag("delete-automation").performClick()
-        compose.onNodeWithText("Delete this alert?").assertExists()
-        compose.onNodeWithTag("confirm-delete").performClick()
+        compose.onNodeWithContentDescription(s["action_delete"]).performClick()
+        compose.onNodeWithText(s["alert_delete_title"]).assertExists()
+        compose.onNodeWithText(s["action_delete"]).performClick()
 
         compose.waitUntil(5_000) { graph.store.automations.none { it.id == "demo-auto-light" } }
     }

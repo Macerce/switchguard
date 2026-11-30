@@ -53,6 +53,9 @@ object BackupContent {
         "cycles", "standbyDim",
         // telefon 2.37: ntfy / webhook (canlılık adresi cihaza özel, gruplarda yazanlar yeniden toplanır: girmez)
         "ntfyUrl", "webhookUrl",
+        // telefon 2.38–2.58: yerel ağ cihazları ve kontrol yolları (anahtar/şifreler girmez), onaylı kapatma,
+        // kural yardımcıları, cihaza yazılmış kurallar
+        "localDevices", "lanRoutes", "confirmOff", "helpers", "ruleOnDevice",
     )
 
     val CLEARED: Set<String> = setOf(

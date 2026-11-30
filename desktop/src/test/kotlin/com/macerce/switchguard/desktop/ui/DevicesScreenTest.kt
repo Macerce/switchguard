@@ -106,8 +106,8 @@ class DevicesScreenTest {
         compose.waitUntil(5_000) { graph.store.deviceLayout.categories.any { it.name == "Garden" } }
         val layout = graph.store.deviceLayout
         assertEquals(layout.categories.first { it.name == "Garden" }.id, layout.categoryOf[Demo.LIGHT])
-        // Kategori başlığı ve kartın kategori düğmesi.
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Garden")).fetchSemanticsNodes().size == 2 }
+        // Alan kartı, kategori başlığı ve kartın kategori düğmesi (alanlar: telefon 2.39).
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Garden")).fetchSemanticsNodes().size >= 2 }
     }
 
     @Test

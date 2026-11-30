@@ -59,7 +59,11 @@ class ChatRunner(
      * Yanıt bekleyen soru. [all] true: "hepsini kapat/aç" onayı. [target] dolu: kanalı ya da adı netleşmemiş aç/kapat;
      * sıradaki mesaj komut değilse eksik parça sayılır ("iki", "salon ışık").
      */
-    private class Pending(val at: Long, val on: Boolean, val all: Boolean, val target: String? = null, val needChannel: Boolean = false)
+    private class Pending(
+        val at: Long, val on: Boolean, val all: Boolean, val target: String? = null, val needChannel: Boolean = false,
+        /** Kapatırken onay istenen cihaz: "evet" gelince kapatılacak (cihaz/grup kimliği, kanal, ad). */
+        val confirmId: String? = null, val confirmChannel: Int = 0, val confirmLabel: String = "",
+    )
 
     private val pending = HashMap<String, Pending>()
 
@@ -101,6 +105,15 @@ class ChatRunner(
                 s.format(if (intent.on) "chat_confirm_all_on" else "chat_confirm_all_off", count)
             }
             is ChatCommand.Intent.Confirm -> when {
+                waiting?.confirmId != null -> when {
+                    !intent.yes -> s["chat_cancelled"]
+                    !control -> refused
+                    else -> {
+                        val device = store.snapshotsWithGroups.firstOrNull { it.id == waiting.confirmId }
+                        if (device == null) s["chat_nothing_pending"]
+                        else apply(device, waiting.confirmChannel, false, waiting.confirmLabel, low(s.eventStrings().labels.off))
+                    }
+                }
                 waiting == null || !waiting.all -> s["chat_nothing_pending"]
                 !intent.yes -> s["chat_cancelled"]
                 !control -> refused
@@ -160,10 +173,22 @@ class ChatRunner(
         val single = askKey != null && intent.targets.size == 1
         return intent.targets.joinToString("\n") { target ->
             when (val t = ChatCommand.resolve(target, devices)) {
-                is ChatCommand.Target.One -> apply(t.device, t.channel, intent.on, label(t.device, t.channel), state)
+                is ChatCommand.Target.One -> {
+                    val label = label(t.device, t.channel)
+                    // Kritik cihaz: tek komutla verildiyse onay sorulur, birkaç cihazlık komutta atlanır (telefon 2.52).
+                    if (store.needsConfirm(t.device.id, intent.on)) {
+                        if (single) {
+                            pending[askKey!!] = Pending(now(), false, all = false, confirmId = t.device.id, confirmChannel = t.channel, confirmLabel = label)
+                            s.format("chat_confirm_off", label)
+                        } else s.format("chat_confirm_skip", label)
+                    } else apply(t.device, t.channel, intent.on, label, state)
+                }
                 is ChatCommand.Target.Many -> t.devices.flatMap { d ->
                     val channels = if (DeviceGroup.isGroup(d.id)) listOf(0) else d.switches.keys.sorted()
-                    channels.map { ch -> apply(d, ch, intent.on, label(d, ch), state) }
+                    channels.map { ch ->
+                        if (store.needsConfirm(d.id, intent.on)) s.format("chat_confirm_skip", label(d, ch))
+                        else apply(d, ch, intent.on, label(d, ch), state)
+                    }
                 }.joinToString("\n")
                 is ChatCommand.Target.NeedChannel -> {
                     if (single) pending[askKey!!] = Pending(now(), intent.on, all = false, target = t.device.name, needChannel = true)

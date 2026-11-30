@@ -6,6 +6,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.rounded.BrightnessLow
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Language
@@ -75,6 +77,19 @@ fun MonitoringPage(graph: AppGraph, strings: Strings) {
             Icons.Rounded.MonitorHeart, str("hb_title"), remember(version, strings) { heartbeatSummary(store, strings) },
             Modifier.clickable { dialog = "heartbeat" }.testTag("heartbeat"),
         )
+        // Telefon 2.38: eWeLink cihazlarını yerel ağdan da izle ve önce yerel ağdan aç/kapa.
+        if (remember(version) { store.isLoggedIn }) {
+            RowDivider()
+            val lan = remember(version) { store.lanControl }
+            val found = com.macerce.switchguard.api.EwelinkLan.count
+            val desc = str("lan_desc") + if (lan && remember(version) { store.monitoringEnabled }) "\n" + str("lan_found", found) else ""
+            InfoRow(Icons.Rounded.Router, str("lan_title"), desc) {
+                Switch(checked = lan, onCheckedChange = {
+                    store.lanControl = it
+                    graph.engine.lanChanged()
+                }, modifier = Modifier.testTag("lan-control"))
+            }
+        }
     }
 
     if (hasTuya) {
@@ -174,6 +189,12 @@ fun AppearancePage(
         RowDivider()
         InfoRow(Icons.Rounded.Nightlight, str("board_dim"), str("board_dim_desc")) {
             Switch(checked = dim, onCheckedChange = { store.standbyDim = it }, modifier = Modifier.testTag("standby-dim"))
+        }
+        RowDivider()
+        // Telefon 2.51: uzun süre dokunulmayınca gündüz de kısılır; ilk tıklama yalnız uyandırır.
+        val idleDim = remember(version) { store.standbyIdleDim }
+        InfoRow(Icons.Rounded.BrightnessLow, str("board_idle_dim"), str("board_idle_dim_desc")) {
+            Switch(checked = idleDim, onCheckedChange = { store.standbyIdleDim = it }, modifier = Modifier.testTag("standby-idle-dim"))
         }
         if (screenSaver != null) {
             RowDivider()

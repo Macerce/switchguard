@@ -25,7 +25,8 @@ enum class AutomationMode(
         "alert_new", "alert_edit", "alert_delete_title", "desktop_alert_hint",
     ),
     AUTOMATION(
-        listOf(ActionKind.TURN_ON, ActionKind.TURN_OFF, ActionKind.RUN_SCENE, ActionKind.START_CYCLE, ActionKind.STOP_CYCLE), ActionKind.TURN_ON,
+        // Cihaz, sahne, akış, gönderim ve yardımcı eylemleri (telefondaki AutomationTab.tabOf ile aynı ayrım).
+        ActionKind.entries.filter { it != ActionKind.ALARM && it != ActionKind.NOTIFY }, ActionKind.TURN_ON,
         "automation_new", "automation_edit", "automation_delete_title", "desktop_automation_hint",
     );
 

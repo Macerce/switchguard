@@ -78,6 +78,9 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.Umbrella
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.WbCloudy
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
@@ -268,6 +271,9 @@ private data class PowerView(val series: List<Double>, val todayKwh: Double)
 
 /** Izgara hücresi (~44 dp) ve aralık: 1280 px pencerede ~28 sütun (telefon 2.31.3 ızgarasının masaüstü eşi). */
 private val CellTarget = 44.dp
+
+/** Satır yüksekliği (telefon 2.50: Home Assistant bölüm ızgarası gibi satırlar sütundan uzun; telefonda 56/38 dp). */
+private val RowH = 64.dp
 private val Gap = 6.dp
 
 private fun channelsOf(d: DeviceSnapshot): List<Int> =
@@ -353,6 +359,23 @@ internal fun StandbyBoardScreen(graph: AppGraph, strings: Strings, onOpenApp: ()
 
     val hour = remember(minute) { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
     val night = dimAtNight && (hour >= 23 || hour < 7)
+    // Telefon 2.51: uzun süre dokunulmayınca (gece ya da "boşta kıs" açıkken) ekran kısılır; ilk tıklama yalnız uyandırır.
+    val idleDim = remember(version) { store.standbyIdleDim }
+    var touchedAt by remember { mutableStateOf(System.currentTimeMillis()) }
+    var idle by remember { mutableStateOf(false) }
+    LaunchedEffect(touchedAt) {
+        idle = false
+        delay(com.macerce.switchguard.core.StandbyControl.IDLE_AFTER_MS)
+        idle = true
+    }
+    val brightness = com.macerce.switchguard.core.StandbyControl.brightness(night, idle, idleDim, alarm = alarmLines.isNotEmpty())
+    val dimmed = brightness != null && idle
+    // Kart başına dokunuş kipi (aç/kapat, onay iste, kontrol etme).
+    val controls = remember(version) { com.macerce.switchguard.core.StandbyControl.parse(store.standbyControl) }
+    var confirmTap by remember { mutableStateOf<Triple<DeviceSnapshot, Int, () -> Unit>?>(null) }
+    confirmTap?.let { (d, ch, go) ->
+        com.macerce.switchguard.ui.ConfirmOffDialog(d, ch, onDismiss = { confirmTap = null }) { confirmTap = null; go() }
+    }
     // Yanma (burn-in) olmasın: içerik her dakika birkaç dp kayar.
     val shifts = listOf(0 to 0, 6 to 4, -5 to 8, 4 to -6, -7 to -3, 2 to 7)
     val (sx, sy) = shifts[(minute % shifts.size).toInt()]
@@ -383,6 +406,8 @@ internal fun StandbyBoardScreen(graph: AppGraph, strings: Strings, onOpenApp: ()
 
     // Zemindeki ışık durumu söyler: turkuaz yolunda, amber dikkat, kırmızı alarm/sorun, gri izleme kapalı.
     val conn = status.first
+    // Bağlantı yokken kartlar son bilinen durumu gösterir: üstte şerit, bulut cihazları soluk (yerel ağdakiler güncel).
+    val stale = conn in setOf(ConnState.STOPPED, ConnState.NO_INTERNET, ConnState.AUTH_ERROR, ConnState.ERROR)
     val offlineNames = snapshots.filter { it.id in monitored && !it.online }.map { it.name }
     val accent by animateColorAsState(
         when {
@@ -397,7 +422,11 @@ internal fun StandbyBoardScreen(graph: AppGraph, strings: Strings, onOpenApp: ()
 
     Box(
         Modifier.fillMaxSize().background(Bg)
-            .clickable(remember { MutableInteractionSource() }, indication = null) { if (editing) adding = false else menu = !menu }
+            .clickable(remember { MutableInteractionSource() }, indication = null) { touchedAt = System.currentTimeMillis(); if (editing) adding = false else menu = !menu }
+            .pointerInput(Unit) {
+                // Her tıklama/fare hareketi boşta sayacını sıfırlar (alttaki kartlara da geçer).
+                awaitPointerEventScope { while (true) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); val t = System.currentTimeMillis(); if (!idle && t - touchedAt > 5_000) touchedAt = t } }
+            }
             .testTag("standby"),
     ) {
         Box(Modifier.fillMaxSize().alpha(if (night) 0.45f else 1f).aurora(accent))
@@ -428,7 +457,15 @@ internal fun StandbyBoardScreen(graph: AppGraph, strings: Strings, onOpenApp: ()
                             StandbyGrid.RULES -> Rules(rules, ruleDevices, ruleScenes, ruleCycles, rowsFor(h), strings, Modifier.fillMaxSize())
                             else -> {
                                 StandbyGrid.parseDevice(id)?.let { (did, ch) ->
-                                    tiles.firstOrNull { it.id == did }?.let { d -> DeviceWidget(d, ch, accent, w, h, editing, strings) }
+                                    tiles.firstOrNull { it.id == did }?.let { d ->
+                                        val mode = controls[id] ?: com.macerce.switchguard.core.StandbyControl.Mode.TOGGLE
+                                        DeviceWidget(
+                                            d, ch, accent, w, h, editing, strings, mode,
+                                            stale = stale && d.cloud != com.macerce.switchguard.core.Cloud.LAN,
+                                            onConfirm = { go -> confirmTap = Triple(d, ch, go) },
+                                            onMode = { m -> store.standbyControl = com.macerce.switchguard.core.StandbyControl.format(com.macerce.switchguard.core.StandbyControl.with(controls, id, m)) },
+                                        )
+                                    }
                                 }
                                 StandbyGrid.parseSensor(id)?.let { sid -> sensors.firstOrNull { it.id == sid }?.let { SensorWidget(it, strings, h) } }
                             }
@@ -436,6 +473,25 @@ internal fun StandbyBoardScreen(graph: AppGraph, strings: Strings, onOpenApp: ()
                     }
                     Spacer(Modifier.height(24.dp))
                 }
+            }
+        }
+        if (stale && !editing) {
+            val title = strings[
+                when (conn) {
+                    ConnState.NO_INTERNET -> "board_no_internet"
+                    ConnState.AUTH_ERROR -> "board_auth"
+                    ConnState.STOPPED -> "board_stopped"
+                    else -> "board_conn_error"
+                },
+            ]
+            Row(
+                Modifier.align(Alignment.TopCenter).padding(top = 8.dp, start = 16.dp, end = 16.dp).widthIn(max = 560.dp)
+                    .clip(RoundedCornerShape(20.dp)).background(Sheet).border(1.dp, Amber.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(Icons.Rounded.WarningAmber, null, tint = Amber, modifier = Modifier.size(18.dp))
+                Text(title, color = Ink, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         controlError?.let { msg ->
@@ -489,6 +545,13 @@ internal fun StandbyBoardScreen(graph: AppGraph, strings: Strings, onOpenApp: ()
                 }
             }
         }
+        if (dimmed) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 1f - (brightness ?: 1f).coerceIn(0.05f, 1f) * 0.6f - 0.03f))
+                    .clickable(remember { MutableInteractionSource() }, indication = null) { touchedAt = System.currentTimeMillis() }
+                    .testTag("standby-dim-layer"),
+            )
+        }
         AnimatedVisibility(menu && !editing, Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp), enter = fadeIn(), exit = fadeOut()) {
             Row(
                 Modifier.clip(RoundedCornerShape(28.dp)).background(Sheet).border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(28.dp)).padding(horizontal = 8.dp),
@@ -531,6 +594,7 @@ private fun WidgetGrid(
 ) {
     val density = LocalDensity.current
     val step = with(density) { (cell + Gap).toPx() }
+    val stepY = with(density) { (RowH + Gap).toPx() }
     val gapPx = with(density) { Gap.toPx() }
     val latest = rememberUpdatedState(placed)
     val place = rememberUpdatedState(onPlace)
@@ -544,12 +608,12 @@ private fun WidgetGrid(
         val me = latest.value.firstOrNull { it.item.id == id } ?: return null
         val s = sizing?.takeIf { it.first == id }
         return if (s != null) {
-            val (w, h) = StandbyGrid.clampSize(id, ((s.second + gapPx) / step).roundToInt(), ((s.third + gapPx) / step).roundToInt(), cols)
+            val (w, h) = StandbyGrid.clampSize(id, ((s.second + gapPx) / step).roundToInt(), ((s.third + gapPx) / stepY).roundToInt(), cols)
             intArrayOf(me.x, me.y, w, h)
         } else if (dragId == id) {
             intArrayOf(
                 (dragPos.x / step).roundToInt().coerceIn(0, maxOf(0, cols - me.w)),
-                (dragPos.y / step).roundToInt().coerceAtLeast(0), me.w, me.h,
+                (dragPos.y / stepY).roundToInt().coerceAtLeast(0), me.w, me.h,
             )
         } else null
     }
@@ -560,11 +624,12 @@ private fun WidgetGrid(
         ghost?.second?.let { it[1] + it[3] } ?: 0,
     ) + if (editing) 3 else 0
     fun span(n: Int) = cell * n + Gap * (n - 1)
-    Box(Modifier.fillMaxWidth().height(if (rows == 0) 0.dp else span(rows)).testTag("standby-controls")) {
+    fun spanH(n: Int) = RowH * n + Gap * (n - 1)
+    Box(Modifier.fillMaxWidth().height(if (rows == 0) 0.dp else spanH(rows)).testTag("standby-controls")) {
         ghost?.let { (id, t) ->
             val ok = StandbyGrid.canPlace(latest.value, id, t[0], t[1], t[2], t[3], cols)
             Box(
-                Modifier.offset { IntOffset((t[0] * step).roundToInt(), (t[1] * step).roundToInt()) }.size(span(t[2]), span(t[3]))
+                Modifier.offset { IntOffset((t[0] * step).roundToInt(), (t[1] * stepY).roundToInt()) }.size(span(t[2]), spanH(t[3]))
                     .clip(RoundedCornerShape(22.dp)).background((if (ok) Teal else Red).copy(alpha = 0.12f))
                     .border(2.dp, (if (ok) Teal else Red).copy(alpha = 0.8f), RoundedCornerShape(22.dp)),
             )
@@ -574,10 +639,10 @@ private fun WidgetGrid(
             val dragging = dragId == id
             val live = sizing?.takeIf { it.first == id }
             val w = if (live != null) with(density) { live.second.toDp() } else span(p.w)
-            val h = if (live != null) with(density) { live.third.toDp() } else span(p.h)
+            val h = if (live != null) with(density) { live.third.toDp() } else spanH(p.h)
             Box(
                 Modifier
-                    .offset { if (dragging) IntOffset(dragPos.x.roundToInt(), dragPos.y.roundToInt()) else IntOffset((p.x * step).roundToInt(), (p.y * step).roundToInt()) }
+                    .offset { if (dragging) IntOffset(dragPos.x.roundToInt(), dragPos.y.roundToInt()) else IntOffset((p.x * step).roundToInt(), (p.y * stepY).roundToInt()) }
                     .size(w, h)
                     .zIndex(if (dragging || live != null) 1f else 0f)
                     .graphicsLayer {
@@ -589,7 +654,7 @@ private fun WidgetGrid(
                         val start: (Offset) -> Unit = {
                             startEdit.value()
                             val me = latest.value.firstOrNull { it.item.id == id }
-                            if (me != null) { dragPos = Offset(me.x * step, me.y * step); dragId = id }
+                            if (me != null) { dragPos = Offset(me.x * step, me.y * stepY); dragId = id }
                         }
                         val drag: (androidx.compose.ui.input.pointer.PointerInputChange, Offset) -> Unit = { change, amount ->
                             change.consume()
@@ -615,11 +680,11 @@ private fun WidgetGrid(
                             detectDragGestures(
                                 onDragStart = {
                                     val me = latest.value.firstOrNull { it.item.id == id }
-                                    if (me != null) sizing = Triple(id, me.w * step - gapPx, me.h * step - gapPx)
+                                    if (me != null) sizing = Triple(id, me.w * step - gapPx, me.h * stepY - gapPx)
                                 },
                                 onDrag = { change, amount ->
                                     change.consume()
-                                    sizing = sizing?.let { (i, sw, sh) -> Triple(i, (sw + amount.x).coerceAtLeast(step), (sh + amount.y).coerceAtLeast(step)) }
+                                    sizing = sizing?.let { (i, sw, sh) -> Triple(i, (sw + amount.x).coerceAtLeast(step), (sh + amount.y).coerceAtLeast(stepY - gapPx)) }
                                 },
                                 onDragEnd = {
                                     target(id)?.let { t -> place.value(id, t[0], t[1], t[2], t[3]) }
@@ -666,7 +731,13 @@ private fun dpSp(v: Float): TextUnit = with(LocalDensity.current) { v.dp.toSp() 
  * olur; fare üstüne gelince kenar aydınlanır. Küçükken simge + ad, yatayda simge yanında durum, büyükken TV kartı.
  */
 @Composable
-private fun DeviceWidget(d: DeviceSnapshot, ch: Int, accent: Color, w: Dp, h: Dp, editing: Boolean, strings: Strings) {
+private fun DeviceWidget(
+    d: DeviceSnapshot, ch: Int, accent: Color, w: Dp, h: Dp, editing: Boolean, strings: Strings,
+    mode: com.macerce.switchguard.core.StandbyControl.Mode = com.macerce.switchguard.core.StandbyControl.Mode.TOGGLE,
+    stale: Boolean = false,
+    onConfirm: (go: () -> Unit) -> Unit = { it() },
+    onMode: (com.macerce.switchguard.core.StandbyControl.Mode) -> Unit = {},
+) {
     val control = rememberSwitchControl(d, ch, d.switches[ch] == true)
     val online = d.online
     val on = control.shown && online
@@ -707,9 +778,39 @@ private fun DeviceWidget(d: DeviceSnapshot, ch: Int, accent: Color, w: Dp, h: Dp
                 shape,
             )
             .hoverable(hover)
-            .clickable(enabled = online && !control.busy && !editing) { control.toggle(!control.shown) }
+            .clickable(enabled = online && !control.busy && !editing && mode != com.macerce.switchguard.core.StandbyControl.Mode.NONE) {
+                val target = !control.shown
+                // "Onay iste": açarken de sorulur; kapatırken onaylı cihazda zaten anahtar denetimi sorar.
+                if (mode == com.macerce.switchguard.core.StandbyControl.Mode.CONFIRM && !(target == false && com.macerce.switchguard.ui.PhoneShim.graph.store.needsConfirm(d.id, false))) {
+                    onConfirm { control.toggle(target) }
+                } else control.toggle(target)
+            }
+            .alpha(if (stale) 0.5f else 1f)
             .padding(if (small < 90.dp) 8.dp else 14.dp),
     ) {
+        if (mode != com.macerce.switchguard.core.StandbyControl.Mode.TOGGLE && !editing) Icon(
+            if (mode == com.macerce.switchguard.core.StandbyControl.Mode.NONE) Icons.Rounded.Lock else Icons.Rounded.VerifiedUser, null,
+            tint = Dim, modifier = Modifier.align(Alignment.TopEnd).size(14.dp),
+        )
+        if (editing) {
+            // Düzenlemede dokunuş kipi: aç/kapat → onay iste → kontrol etme.
+            val next = com.macerce.switchguard.core.StandbyControl.Mode.entries.let { it[(it.indexOf(mode) + 1) % it.size] }
+            EditKey(
+                when (mode) {
+                    com.macerce.switchguard.core.StandbyControl.Mode.TOGGLE -> Icons.Rounded.TouchApp
+                    com.macerce.switchguard.core.StandbyControl.Mode.CONFIRM -> Icons.Rounded.VerifiedUser
+                    com.macerce.switchguard.core.StandbyControl.Mode.NONE -> Icons.Rounded.Lock
+                },
+                strings["board_tap"] + ": " + strings[
+                    when (mode) {
+                        com.macerce.switchguard.core.StandbyControl.Mode.TOGGLE -> "board_tap_toggle"
+                        com.macerce.switchguard.core.StandbyControl.Mode.CONFIRM -> "board_tap_confirm"
+                        com.macerce.switchguard.core.StandbyControl.Mode.NONE -> "board_tap_none"
+                    },
+                ],
+                Modifier.align(Alignment.TopEnd).testTag("tap-mode-${d.id}-$ch"),
+            ) { onMode(next) }
+        }
         when {
             h >= 140.dp && w >= 120.dp -> Column(Modifier.fillMaxSize()) {
                 iconCircle()

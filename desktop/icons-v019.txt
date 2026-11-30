@@ -26,3 +26,5 @@ rounded/Garage
 rounded/ChildCare
 rounded/Bed
 rounded/Bathtub
+rounded/BrightnessLow
+rounded/Lock

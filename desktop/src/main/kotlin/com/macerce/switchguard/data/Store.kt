@@ -199,6 +199,10 @@ class Store internal constructor(
      */
     fun replaceSettings(values: JSONObject, keys: Set<String>, clear: Set<String>): Unit = edit {
         (keys + clear).forEach { remove(it) }
+        // Bellekteki canlı durum da geçersiz (bkz. [snapshots]).
+        liveSnapshots = null
+        snapshotPending?.cancel(false)
+        snapshotPending = null
         for (k in keys) {
             if (!values.has(k) || values.isNull(k)) continue
             val v = values.get(k)

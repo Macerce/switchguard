@@ -116,7 +116,7 @@ class StoreTest {
 
     @Test
     fun everySecretKeyIsEncodedOnDisk() {
-        val keys = listOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken")
+        val keys = listOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer")
         assertEquals(keys.toSet(), Store.SECRET_KEYS)
         val s = store()
         s.appSecret = "S1"
@@ -128,7 +128,7 @@ class StoreTest {
         s.telegramToken = "S7"
         val text = raw()
         val o = JSONObject(text)
-        keys.forEachIndexed { i, key ->
+        keys.take(7).forEachIndexed { i, key ->
             assertEquals("enc:S${i + 1}", o.getString(key))
             assertFalse(text.contains("\"S${i + 1}\""))
         }

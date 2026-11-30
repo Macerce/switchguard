@@ -124,10 +124,10 @@ class AutomationsSnapshotTest {
     }
 
     @Composable
-    private fun editor(initial: Automation?) = AutomationEditor(
+    private fun editor(initial: Automation?) = com.macerce.switchguard.ui.AutomationEditor(
+        tab = com.macerce.switchguard.core.AutomationTab.AUTOMATIONS,
         initial = initial,
-        devices = graph.store.snapshots,
-        strings = tr,
+        devices = graph.store.snapshotsForRules,
         modifier = Modifier,
         onSave = {},
         onDelete = {},

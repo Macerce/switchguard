@@ -65,6 +65,7 @@ dependencies {
     implementation("org.json:json:20240303")
     // Yerel ağ keşfi (mDNS): telefondaki NsdManager karşılığı.
     implementation("org.jmdns:jmdns:3.5.9")
+    implementation("org.slf4j:slf4j-nop:2.0.16")
     // Kural paylaşma QR kodu (telefondaki gibi).
     implementation("com.google.zxing:core:3.5.4")
     implementation("net.java.dev.jna:jna:5.19.1")
@@ -100,7 +101,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe)
             packageName = "SwitchGuard"
-            packageVersion = "0.18.0"
+            packageVersion = "0.19.0"
             vendor = "Macerce"
             description = "SwitchGuard"
 

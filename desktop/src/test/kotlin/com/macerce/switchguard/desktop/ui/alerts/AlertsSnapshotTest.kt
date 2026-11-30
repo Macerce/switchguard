@@ -17,7 +17,6 @@ import com.macerce.switchguard.desktop.AppState
 import com.macerce.switchguard.desktop.i18n.Strings
 import com.macerce.switchguard.desktop.ui.AppNav
 import com.macerce.switchguard.desktop.ui.Snapshots
-import com.macerce.switchguard.desktop.ui.automations.AutomationEditor
 import com.macerce.switchguard.desktop.ui.automations.AutomationMode
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -139,14 +138,13 @@ class AlertsSnapshotTest {
     }
 
     @Composable
-    private fun editor(initial: Automation?) = AutomationEditor(
+    private fun editor(initial: Automation?) = com.macerce.switchguard.ui.AutomationEditor(
+        tab = com.macerce.switchguard.core.AutomationTab.AUTOMATIONS,
         initial = initial,
-        devices = graph.store.snapshots,
-        strings = tr,
+        devices = graph.store.snapshotsForRules,
         modifier = Modifier,
         onSave = {},
         onDelete = {},
         onBack = {},
-        newMode = AutomationMode.AUTOMATION,
     )
 }
