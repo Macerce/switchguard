@@ -82,7 +82,6 @@ import com.macerce.switchguard.desktop.ui.SectionCard
 import com.macerce.switchguard.desktop.ui.SectionTitle
 import com.macerce.switchguard.desktop.ui.StatusColors
 import com.macerce.switchguard.desktop.ui.automations.AutomationCard
-import com.macerce.switchguard.desktop.ui.automations.AutomationEditor
 import com.macerce.switchguard.desktop.ui.automations.AutomationMode
 import com.macerce.switchguard.desktop.ui.automations.inMode
 import com.macerce.switchguard.desktop.ui.devices.DeviceRulesSection
@@ -606,23 +605,20 @@ private fun ConditionalAlertEditor(graph: AppGraph, strings: Strings, automation
     // Düzenleyici açıkken kayıt değişse de form açıldığı haliyle kalır.
     val initial = remember(automationId) { automationId?.let { id -> graph.store.automations.firstOrNull { it.id == id } } }
     // Gruplar ve kategoriler de cihaz gibi seçilir.
-    val devices = remember(version, strings) { automationDevices(graph.store.snapshotsWithGroups, strings) }
-    AutomationEditor(
+    val devices = remember(version, strings) { automationDevices(graph.store.snapshotsForRules, strings) }
+    com.macerce.switchguard.ui.AutomationEditor(
+        tab = com.macerce.switchguard.core.AutomationTab.ALERTS,
         initial = initial,
         devices = devices,
-        strings = strings,
         modifier = Modifier.fillMaxSize(),
         onSave = {
             graph.engine.saveAutomation(it)
             onDone()
         },
         onDelete = {
-            automationId?.let(graph.engine::deleteAutomation)
+            automationId?.let { graph.engine.deleteAutomation(it); com.macerce.switchguard.data.TraceLog.clear(it) }
             onDone()
         },
         onBack = onDone,
-        newMode = AutomationMode.ALERT,
-        store = graph.store,
-        outdoorTemp = graph.runtime.outdoorTemp,
     )
 }

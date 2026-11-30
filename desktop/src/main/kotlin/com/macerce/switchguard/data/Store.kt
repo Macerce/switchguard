@@ -251,7 +251,7 @@ class Store internal constructor(
     /** Kayıtlı bir gizli değer (App Secret, token, Tuya Secret, bot anahtarı) bu bilgisayarda çözülemedi: yeniden girilmeli. */
     val secretsUnreadable: Boolean get() = synchronized(lock) { undecodable.any { (k, v) -> root.optString(k) == v } }
 
-    fun logout(): Unit = edit { remove("at"); remove("rt"); remove("apikey"); remove("email") }
+    fun logout(): Unit = edit { remove("at"); remove("rt"); remove("apikey"); remove("email"); remove("lanKeys") }
 
     // --- Tuya (Smart Life) ---
     var tuyaAccessId: String
@@ -368,6 +368,47 @@ class Store internal constructor(
     var tuyaLive: Boolean
         get() = bool("tuyaLive", false)
         set(v) = edit { put("tuyaLive", v) }
+    /** eWeLink cihazlarını yerel ağdan da izle ve önce yerel ağdan aç/kapa (bulut kapalıyken de çalışır). */
+    var lanControl: Boolean
+        get() = bool("lanControl", true)
+        set(v) = edit { put("lanControl", v) }
+    /** Cihazlar ekranındaki "alan oluştur" davet kartı gizlendi. */
+    var areasInviteDismissed: Boolean
+        get() = bool("areasInviteDismissed", false)
+        set(v) = edit { put("areasInviteDismissed", v) }
+    /** Yerel ağdan eklenen cihazlar (Sonoff, Shelly, Tasmota …); kaydedilince kartları da Cihazlar listesine işlenir. */
+    var localDevices: List<com.macerce.switchguard.core.LocalDevice>
+        get() = com.macerce.switchguard.core.LocalDevice.listFromJson(strOrNull("localDevices"))
+        set(v) {
+            edit { put("localDevices", com.macerce.switchguard.core.LocalDevice.listToJson(v)) }
+            snapshots = com.macerce.switchguard.core.LocalDevice.merge(snapshots, v) { com.macerce.switchguard.api.LocalLan.reading(it) }
+        }
+    /** eWeLink cihazı başına kontrol yolu (yoksa [com.macerce.switchguard.core.ControlRoute.AUTO]). */
+    var lanRoutes: Map<String, com.macerce.switchguard.core.ControlRoute>
+        get() = runCatching {
+            JSONObject(str("lanRoutes", "{}")).let { o ->
+                o.keys().asSequence().mapNotNull { k -> com.macerce.switchguard.core.ControlRoute.from(o.getString(k))?.let { k to it } }.toMap()
+            }
+        }.getOrDefault(emptyMap())
+        set(v) = edit { put("lanRoutes", JSONObject(v.filterValues { it != com.macerce.switchguard.core.ControlRoute.AUTO }.mapValues { it.value.name }).toString()) }
+    /** Cihazın kontrol yolu; yerel ağ kontrolü kapalıysa her cihaz yalnız buluttur. */
+    fun routeOf(deviceId: String): com.macerce.switchguard.core.ControlRoute =
+        if (!lanControl) com.macerce.switchguard.core.ControlRoute.CLOUD
+        else lanRoutes[deviceId] ?: com.macerce.switchguard.core.ControlRoute.AUTO
+    /** Cihaz kimliği → devicekey (yerel ağ şifrelemesi; cihaz listesinden gelir, gizli saklanır). */
+    var lanKeys: Map<String, String>
+        get() = secret("lanKeys").takeIf { it.isNotEmpty() }?.let { text ->
+            runCatching { JSONObject(text).let { o -> o.keys().asSequence().associateWith { o.getString(it) } } }.getOrNull()
+        }.orEmpty()
+        set(v) = setSecret("lanKeys", if (v.isEmpty()) "" else JSONObject(v).toString())
+    /** Şifreli Shelly'lerin (ve diğer yerel markaların) giriş bilgileri. Gizli; yedeğe girmez. */
+    var shellyAuth: Map<String, com.macerce.switchguard.core.ShellyAuth.Credentials>
+        get() = com.macerce.switchguard.core.ShellyAuth.mapFromJson(secret("shellyAuth"))
+        set(v) = setSecret("shellyAuth", if (v.isEmpty()) "" else com.macerce.switchguard.core.ShellyAuth.mapToJson(v))
+    /** Home Assistant sunucusu (yerel/dış adres + erişim anahtarı). Gizli; yedeğe girmez. */
+    var haServer: com.macerce.switchguard.core.HaProtocol.Server?
+        get() = com.macerce.switchguard.core.HaProtocol.serverFromJson(secret("haServer").ifEmpty { null })
+        set(v) = setSecret("haServer", v?.toJson().orEmpty())
     /** Arayüz dili; boş = sistem dili. */
     var language: String
         get() = str("language")
@@ -550,14 +591,42 @@ class Store internal constructor(
         get() = bool("chatSpeak", true)
         set(v) = edit { put("chatSpeak", v) }
 
-    var groups: List<DeviceGroup>
+    /** Kullanıcının kurduğu gruplar. */
+    var userGroups: List<DeviceGroup>
         get() = DeviceGroup.listFromJson(strOrNull("groups"))
         set(v) = edit { put("groups", DeviceGroup.listToJson(v)) }
+    /** Kullanıcının grupları + alanların kendiliğinden oluşan grupları (bkz. [DeviceGroup.areaGroups]). */
+    val groups: List<DeviceGroup>
+        get() = userGroups + DeviceGroup.areaGroups(deviceLayout, snapshots)
     fun saveGroup(g: DeviceGroup): Unit = synchronized(lock) {
-        val list = groups
-        groups = if (list.any { it.id == g.id }) list.map { if (it.id == g.id) g else it } else list + g
+        val list = userGroups
+        userGroups = if (list.any { it.id == g.id }) list.map { if (it.id == g.id) g else it } else list + g
     }
-    fun deleteGroup(id: String): Unit = synchronized(lock) { groups = groups.filterNot { it.id == id } }
+    fun deleteGroup(id: String): Unit = synchronized(lock) { userGroups = userGroups.filterNot { it.id == id } }
+
+    /** Elle kapatılırken onay istenen cihazlar (bkz. [com.macerce.switchguard.core.ConfirmOff]). */
+    var confirmOff: Set<String>
+        get() = runCatching { org.json.JSONArray(str("confirmOff", "[]")).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } }.getOrDefault(emptySet())
+        set(v) = edit { put("confirmOff", org.json.JSONArray(v.toList()).toString()) }
+
+    /** [deviceId] (cihaz, grup ya da alan) [on] yapılırken önce sorulmalı mı. */
+    fun needsConfirm(deviceId: String, on: Boolean): Boolean {
+        val ids = confirmOff
+        if (on || ids.isEmpty()) return false
+        return com.macerce.switchguard.core.ConfirmOff.needed(deviceId, on, ids, groups, snapshots.associateBy { it.id })
+    }
+
+    /** Kural yardımcıları (sanal anahtar, sayaç, zamanlayıcı; değerleriyle). */
+    var helpers: List<com.macerce.switchguard.core.Helper>
+        get() = com.macerce.switchguard.core.Helpers.fromJson(strOrNull("helpers"))
+        set(v) = edit { put("helpers", com.macerce.switchguard.core.Helpers.toJson(v)) }
+
+    /** Kural motoru ve düzenleyici için: cihazlar + gruplar + yardımcılar. */
+    val snapshotsForRules: List<DeviceSnapshot>
+        get() = rulesSnapshots(snapshots, helpers)
+
+    fun rulesSnapshots(devices: List<DeviceSnapshot>, helpers: List<com.macerce.switchguard.core.Helper>): List<DeviceSnapshot> =
+        DeviceGroup.withGroups(devices, groups) + helpers.map { it.snapshot() }
 
     /** Döngüler ve zamanlayıcılar (bkz. [com.macerce.switchguard.core.Cycle]). */
     var cycles: List<com.macerce.switchguard.core.Cycle>
@@ -581,6 +650,16 @@ class Store internal constructor(
     var standbyDim: Boolean
         get() = bool("standbyDim", true)
         set(v) = edit { put("standbyDim", v) }
+
+    /** Bekleme ekranı uzun süre dokunulmayınca gündüz de kısılsın. */
+    var standbyIdleDim: Boolean
+        get() = bool("standbyIdleDim", true)
+        set(v) = edit { put("standbyIdleDim", v) }
+
+    /** Bekleme ekranında kart başına dokunuş modu ([com.macerce.switchguard.core.StandbyControl] metni). */
+    var standbyControl: String?
+        get() = strOrNull("standbyControl")
+        set(v) = edit { put("standbyControl", v ?: JSONObject.NULL) }
 
     /** Bekleme ekranı widget düzeni ([com.macerce.switchguard.core.StandbyGrid] metni); null = varsayılan. */
     var standbyGrid: String?
@@ -651,11 +730,45 @@ class Store internal constructor(
 
     // --- Cihazlar ---
     /** Son bilinen cihaz durumları; boşsa henüz temel alınmış durum yok demektir. */
+    /**
+     * Cihazların canlı durumu. Bellekte tutulur; yalnız ölçüm değişikliği (güç, gerilim, akım, sinyal, sayısal sensör)
+     * diske en çok [SNAPSHOT_WRITE_MS]'de bir yazılır (güç ölçen cihazlar birkaç saniyede bir değer yollar: ayar dosyası
+     * her seferinde baştan yazılmasın). Aç/kapa, çevrimiçi, ad, cihaz listesi ve ikili sensör değişince hemen yazılır.
+     */
     var snapshots: List<DeviceSnapshot>
-        get() = strOrNull("snapshots")?.let {
+        get() = liveSnapshots ?: (strOrNull("snapshots")?.let {
             runCatching { DeviceParser.snapshotsFromJson(it) }.getOrNull()
-        } ?: emptyList()
-        set(v) = edit { put("snapshots", DeviceParser.snapshotsToJson(v)) }
+        } ?: emptyList()).also { liveSnapshots = it }
+        set(v) = synchronized(lock) {
+            val old = liveSnapshots
+            liveSnapshots = v
+            root.put("snapshots", DeviceParser.snapshotsToJson(v))
+            if (old != null && com.macerce.switchguard.core.SnapshotDiff.onlyReadings(old, v)) {
+                _version.value++
+                scheduleSnapshotWrite()
+            } else {
+                snapshotPending?.cancel(false)
+                snapshotPending = null
+                persist()
+                _version.value++
+            }
+        }
+
+    @Volatile private var liveSnapshots: List<DeviceSnapshot>? = null
+    private var snapshotPending: java.util.concurrent.ScheduledFuture<*>? = null
+
+    private fun scheduleSnapshotWrite() {
+        if (snapshotPending != null) return
+        snapshotPending = snapshotWriter.schedule({ synchronized(lock) { snapshotPending = null; persist() } }, SNAPSHOT_WRITE_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+    }
+
+    /** Bekleyen ölçüm yazımını hemen yapar (uygulama kapanırken). */
+    fun flushSnapshots(): Unit = synchronized(lock) {
+        if (snapshotPending == null) return
+        snapshotPending?.cancel(false)
+        snapshotPending = null
+        persist()
+    }
 
     /** Cihazlar ekranının düzeni: sıra, öncelikliler, küçük kartlar, kategoriler. */
     var deviceLayout: DeviceLayout
@@ -685,7 +798,9 @@ class Store internal constructor(
     /** Motorun değerlendirdiği otomasyonlar: kategori tetikleyicileri cihazlara açılmış (bkz. [DeviceCategory.expand]). */
     fun engineAutomations(devices: List<DeviceSnapshot> = snapshots): List<Automation> {
         val all = rules
-        return DeviceCategory.expand(automations, devices) { id -> (all[id] ?: DeviceRules()).effectiveCategory } +
+        // Ek tetikleyiciler tetikleyici başına kopyaya, kategori tetikleyicileri cihaz başına kopyaya açılır.
+        val units = automations.flatMap { it.units() }
+        return DeviceCategory.expand(units, devices) { id -> (all[id] ?: DeviceRules()).effectiveCategory } +
             ChatTemplate.automations(chatTemplates.orEmpty())
     }
     fun setRules(deviceId: String, r: DeviceRules): Unit = synchronized(lock) { rules = rules + (deviceId to r) }
@@ -713,6 +828,19 @@ class Store internal constructor(
     }
 
     fun deleteAutomation(id: String): Unit = synchronized(lock) { automations = automations.filterNot { it.id == id } }
+
+    /** Cihaza zamanlayıcı olarak yazılmış kurallar: "kuralId|cihazId" kayıtları. */
+    private var ruleOnDevice: Set<String>
+        get() = runCatching { org.json.JSONArray(str("ruleOnDevice", "[]")).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } }.getOrDefault(emptySet())
+        set(v) = edit { put("ruleOnDevice", org.json.JSONArray(v.toList()).toString()) }
+
+    /** Kuralın zamanlayıcılarının yazıldığı cihazlar (boşsa cihaza yazılmamış). */
+    fun ruleDevices(ruleId: String): Set<String> =
+        ruleOnDevice.mapNotNullTo(mutableSetOf()) { r -> r.split('|', limit = 2).takeIf { it.size == 2 && it[0] == ruleId }?.get(1) }
+
+    fun setRuleDevices(ruleId: String, deviceIds: Set<String>): Unit = synchronized(lock) {
+        ruleOnDevice = ruleOnDevice.filterNot { it.startsWith("$ruleId|") }.toSet() + deviceIds.map { "$ruleId|$it" }
+    }
 
     // --- Günlük özet ---
     var dailySummaryEnabled: Boolean
@@ -744,6 +872,9 @@ class Store internal constructor(
         private const val SECRET_RETRY_DELAY_MS = 50L
 
         /** Diske yalnızca [SecretCodec] ile kodlanarak yazılan alanlar. */
-        val SECRET_KEYS: Set<String> = setOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken")
+        val SECRET_KEYS: Set<String> = setOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer")
+        /** Yalnız ölçüm değişen canlı durumun diske yazılma aralığı. */
+        const val SNAPSHOT_WRITE_MS = 30_000L
+        private val snapshotWriter = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "store-write").apply { isDaemon = true } }
     }
 }

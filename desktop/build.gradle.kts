@@ -63,6 +63,10 @@ dependencies {
     implementation(files(slimIcons))
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.json:json:20240303")
+    // Yerel ağ keşfi (mDNS): telefondaki NsdManager karşılığı.
+    implementation("org.jmdns:jmdns:3.5.9")
+    // Kural paylaşma QR kodu (telefondaki gibi).
+    implementation("com.google.zxing:core:3.5.4")
     implementation("net.java.dev.jna:jna:5.19.1")
     implementation("net.java.dev.jna:jna-platform:5.19.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")

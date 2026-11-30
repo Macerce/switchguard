@@ -1,5 +1,8 @@
 package com.macerce.switchguard.desktop.ui.automations
 
+import com.macerce.switchguard.ui.hue as phoneActionHue
+import com.macerce.switchguard.ui.icon as phoneActionIcon
+import com.macerce.switchguard.ui.title as phoneTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +65,8 @@ import com.macerce.switchguard.core.PresenceRule
 import com.macerce.switchguard.core.Scene
 import androidx.compose.material.icons.rounded.PlayArrow
 import com.macerce.switchguard.core.Automation
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.rounded.Download
 import com.macerce.switchguard.core.DeviceSnapshot
 import com.macerce.switchguard.core.TriggerKind
 import com.macerce.switchguard.desktop.AppGraph
@@ -90,7 +95,15 @@ fun AutomationsScreen(graph: AppGraph, strings: Strings, modifier: Modifier = Mo
     val version by store.version.collectAsState()
     val automations = remember(version) { store.automations.inMode(AutomationMode.AUTOMATION) }
     // Gruplar ve uyarı kategorileri otomasyonda cihaz gibi seçilir.
-    val devices = remember(version, strings) { automationDevices(store.snapshotsWithGroups, strings) }
+    val devices = remember(version, strings) { automationDevices(store.snapshotsForRules, strings) }
+    val helpers = remember(version) { store.helpers }
+    var editingHelper by remember { mutableStateOf<String?>(null) }
+    editingHelper?.let { id -> com.macerce.switchguard.ui.HelperDialog(helpers.firstOrNull { it.id == id }) { editingHelper = null } }
+    var templateName by remember { mutableStateOf<String?>(null) }
+    var pickTemplate by remember { mutableStateOf(false) }
+    // "Bağlı cihaz" penceresi: kural kimliği ya da NEW.
+    var following by remember { mutableStateOf<String?>(null) }
+    var importing by remember { mutableStateOf(false) }
     val monitoring = remember(version) { store.monitoringEnabled }
     var editing by remember { mutableStateOf<String?>(null) }
     var editingScene by remember { mutableStateOf<String?>(null) }
@@ -142,32 +155,72 @@ fun AutomationsScreen(graph: AppGraph, strings: Strings, modifier: Modifier = Mo
         return
     }
 
+    // Cihaza yazılmış kural değişti / silindi: cihazdaki zamanlayıcılar için sor.
+    var deviceSync by remember { mutableStateOf<Pair<String, Automation?>?>(null) }
+    deviceSync?.let { (rid, rule) ->
+        val plan = remember(rule) { rule?.let { com.macerce.switchguard.core.RuleToDevice.plan(it, store.snapshots.associateBy { d -> d.id }) } }
+        com.macerce.switchguard.ui.RuleDeviceSyncDialog(rid, rule, plan) { deviceSync = null }
+    }
     editing?.let { id ->
-        AutomationEditor(
-            initial = automations.firstOrNull { it.id == id },
-            devices = devices,
-            strings = strings,
-            modifier = modifier,
-            onSave = {
-                graph.engine.saveAutomation(it)
-                editing = null
-            },
-            onDelete = {
-                graph.engine.deleteAutomation(id)
-                editing = null
-            },
-            onBack = { editing = null },
-            newMode = AutomationMode.AUTOMATION,
-            store = store,
-            outdoorTemp = graph.runtime.outdoorTemp,
-        )
+        val template = templateName?.let { t -> runCatching { com.macerce.switchguard.core.AutomationTemplate.valueOf(t) }.getOrNull() }
+            ?.let { t -> t.pickDevice(devices.filterNot { com.macerce.switchguard.core.DeviceCategory.isCategory(it.id) })?.let { d -> t.build(d, com.macerce.switchguard.ui.stringResource(t.phoneTitle())) } }
+        Box(modifier.fillMaxSize()) {
+            Box(Modifier.align(Alignment.TopCenter).readableWidth().fillMaxSize()) {
+                com.macerce.switchguard.ui.AutomationEditor(
+                    tab = template?.let { com.macerce.switchguard.core.AutomationTab.tabOf(it) } ?: com.macerce.switchguard.core.AutomationTab.AUTOMATIONS,
+                    initial = automations.firstOrNull { it.id == id },
+                    devices = devices,
+                    modifier = Modifier.fillMaxSize(),
+                    onSave = { a ->
+                        val old = automations.firstOrNull { it.id == a.id }
+                        graph.engine.saveAutomation(a)
+                        if (old != null && store.ruleDevices(a.id).isNotEmpty()) {
+                            val devs = store.snapshots.associateBy { it.id }
+                            val plan = { r: Automation -> com.macerce.switchguard.core.RuleToDevice.plan(r, devs) }
+                            if (plan(old.copy(enabled = true, name = "")) != plan(a.copy(enabled = true, name = ""))) deviceSync = a.id to a
+                        }
+                        editing = null; templateName = null
+                    },
+                    onDelete = {
+                        graph.engine.deleteAutomation(id); com.macerce.switchguard.data.TraceLog.clear(id); editing = null
+                        if (store.ruleDevices(id).isNotEmpty()) deviceSync = id to null
+                    },
+                    onBack = { editing = null; templateName = null },
+                    template = template,
+                )
+            }
+        }
         return
+    }
+    if (importing) com.macerce.switchguard.ui.RuleImportDialog(onDismiss = { importing = false }) {
+        importing = false
+        if (com.macerce.switchguard.core.AutomationTab.AUTOMATIONS.of(listOf(it)).isNotEmpty()) editing = it.id
+    }
+    following?.let { id ->
+        val existing = automations.firstOrNull { it.id == id }
+        com.macerce.switchguard.ui.FollowRuleDialog(
+            initial = existing,
+            devices = devices,
+            onDismiss = { following = null },
+            onSave = { graph.engine.saveAutomation(it); following = null },
+            onDelete = existing?.let { { graph.engine.deleteAutomation(id); com.macerce.switchguard.data.TraceLog.clear(id); following = null } },
+            onAdvanced = existing?.let { { following = null; editing = id } },
+        )
+    }
+    if (pickTemplate) {
+        com.macerce.switchguard.ui.TemplatePicker(devices.filterNot { com.macerce.switchguard.core.DeviceCategory.isCategory(it.id) }, onDismiss = { pickTemplate = false },
+            onFollow = { pickTemplate = false; following = NEW }) { t ->
+            pickTemplate = false
+            templateName = t?.name
+            editing = NEW
+        }
     }
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.align(Alignment.TopCenter).readableWidth().fillMaxSize()) {
             PageHeader(strings["tab_automations"], actions = {
-                com.macerce.switchguard.desktop.ui.Button(onClick = { editing = NEW }, modifier = Modifier.testTag("add-automation")) {
+                IconButton(onClick = { importing = true }) { Icon(Icons.Rounded.Download, strings["rule_import"]) }
+                com.macerce.switchguard.desktop.ui.Button(onClick = { pickTemplate = true }, modifier = Modifier.testTag("add-automation")) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(strings["automation_add"])
@@ -206,6 +259,9 @@ fun AutomationsScreen(graph: AppGraph, strings: Strings, modifier: Modifier = Mo
                             graph.engine.cycleNow(c.id, start)
                             scope.launch { snackbar.showSnackbar(strings.format(if (start) "cycle_started_toast" else "cycle_stopped_toast", c.name)) }
                         }) { editingCycle = it }
+                        Text(strings["helpers_title"], style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+                        com.macerce.switchguard.ui.HelpersStrip(helpers) { editingHelper = it }
                         Text(strings["automations_rules_title"], style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(start = 4.dp, top = 8.dp))
                     }
@@ -214,9 +270,9 @@ fun AutomationsScreen(graph: AppGraph, strings: Strings, modifier: Modifier = Mo
                     item { EmptyAutomations(strings) }
                 }
                 items(automations, key = { it.id }) { a ->
-                    AutomationCard(
-                        a, devices, strings, scenes = scenes, cycles = cycles,
-                        onClick = { editing = a.id },
+                    com.macerce.switchguard.ui.AutomationCard(
+                        a, devices,
+                        onClick = { if (com.macerce.switchguard.core.FollowRule.parse(a) != null) following = a.id else editing = a.id },
                         onToggle = { on -> graph.engine.saveAutomation(a.copy(enabled = on)) },
                     )
                 }
@@ -406,6 +462,7 @@ internal fun ConditionKind.titleKey(): String = when (this) {
     ConditionKind.SENSOR_CLEAR -> "cond_sensor_clear"
     ConditionKind.TEMP_ABOVE -> "cond_temp_above"
     ConditionKind.TEMP_BELOW -> "cond_temp_below"
+    else -> com.macerce.switchguard.RKeys.key(phoneTitle())
 }
 
 /** "Salon: Sıcaklık < 20 °C ise", "Kombi açık ise", "dış sıcaklık > 25 °C ise" (telefon `conditionText`). */
@@ -465,6 +522,7 @@ internal fun ActionKind.titleKey(): String = when (this) {
     ActionKind.RUN_SCENE -> "act_run_scene"
     ActionKind.START_CYCLE -> "act_start_cycle"
     ActionKind.STOP_CYCLE -> "act_stop_cycle"
+    else -> com.macerce.switchguard.RKeys.key(phoneTitle())
 }
 
 /** İşlemin simgesi ve rengi: kartta ve düzenleyicinin işlem kutucuklarında aynı. */
@@ -476,6 +534,7 @@ internal fun ActionKind.icon(): ImageVector = when (this) {
     ActionKind.RUN_SCENE -> Icons.Rounded.PlayArrow
     ActionKind.START_CYCLE -> Icons.Rounded.Repeat
     ActionKind.STOP_CYCLE -> Icons.Rounded.Stop
+    else -> phoneActionIcon()
 }
 
 internal fun ActionKind.hue(): Hue = when (this) {
@@ -486,6 +545,7 @@ internal fun ActionKind.hue(): Hue = when (this) {
     ActionKind.RUN_SCENE -> Hue.PURPLE
     ActionKind.START_CYCLE -> Hue.TEAL
     ActionKind.STOP_CYCLE -> Hue.SLATE
+    else -> Hue.valueOf(phoneActionHue().name)
 }
 
 internal fun formatWatts(w: Double): String =

@@ -69,7 +69,7 @@ class DeviceActions(
         runCatching {
             when (device.cloud) {
                 Cloud.TUYA -> tuyaRaw(device.id).toString(2)
-                Cloud.DEMO -> JSONArray(DeviceParser.snapshotsToJson(listOf(device))).toString(2)
+                Cloud.DEMO, Cloud.LAN, Cloud.HELPER -> JSONArray(DeviceParser.snapshotsToJson(listOf(device))).toString(2)
                 Cloud.EWELINK -> ewelink().deviceParams(device.id).toString(2)
             }
         }

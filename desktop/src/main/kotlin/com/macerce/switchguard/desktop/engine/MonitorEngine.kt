@@ -9,7 +9,28 @@ import com.macerce.switchguard.api.TuyaExpiredException
 import com.macerce.switchguard.api.TuyaSocket
 import com.macerce.switchguard.api.TelegramClient
 import com.macerce.switchguard.api.HookClient
-import com.macerce.switchguard.core.ActionSteps
+import com.macerce.switchguard.api.EwelinkLan
+import com.macerce.switchguard.api.LanContext
+import com.macerce.switchguard.api.LocalLan
+import com.macerce.switchguard.api.ShellyLan
+import com.macerce.switchguard.core.AutoAction
+import com.macerce.switchguard.core.ConfirmOff
+import com.macerce.switchguard.core.DeviceCategory
+import com.macerce.switchguard.core.Helper
+import com.macerce.switchguard.core.Helpers
+import com.macerce.switchguard.core.LocalDevice
+import com.macerce.switchguard.core.LoopGuard
+import com.macerce.switchguard.core.RouteMerge
+import com.macerce.switchguard.core.RunPolicy
+import com.macerce.switchguard.core.ScriptRunner
+import com.macerce.switchguard.core.SendTarget
+import com.macerce.switchguard.core.StateSnapshot
+import com.macerce.switchguard.core.StepResult
+import com.macerce.switchguard.core.TextTemplate
+import com.macerce.switchguard.core.TraceEntry
+import com.macerce.switchguard.core.TraceOutcome
+import com.macerce.switchguard.core.TraceStep
+import com.macerce.switchguard.data.TraceLog
 import com.macerce.switchguard.core.AlertHooks
 import com.macerce.switchguard.core.Heartbeat
 import com.macerce.switchguard.core.TelegramAuth
@@ -108,7 +129,41 @@ class MonitorEngine(
     private val socket: EwelinkLive by lazy { sources.ewelinkLive(socketListener) }
     private val eventStrings: EventStrings get() = strings().eventStrings()
     private val labels: ChangeLabels get() = eventStrings.labels
-    private var automations = AutomationEngine()
+    private var automations = newEngine()
+
+    /** Kural motoru; tetiklenişler kural izine yazılır. */
+    private fun newEngine() = AutomationEngine().also { e ->
+        e.onTrace = { TraceLog.record(it) }
+        e.onLockout = { onLoopLockout(it) }
+        // Tek kipte önceki çalışması sürüyorsa (ya da sıra/aynı anda sınırı doluysa) yeni tetikleniş yok sayılır.
+        e.busy = { a -> runDecision(a) == RunPolicy.Decision.SKIP }
+    }
+
+    /**
+     * Döngü koruması: kural bir saatte çok kez çalıştı. Kuralın süren adımları iptal, kural kapatılır, alarm çalar.
+     * Yalnız kuralın KENDİSİNİN açıp kapattığı cihazlar kapatılıp kapalı bırakılır ([LoopGuard]); kuralı başlatan
+     * cihaza ve kapatırken onay istenen ya da kritik cihazlara dokunulmaz.
+     */
+    private fun onLoopLockout(unit: Automation) {
+        val baseId = Automation.baseId(unit.id)
+        val rule = store.automations.firstOrNull { it.id == baseId } ?: unit
+        runtime.scriptRuns = runtime.scriptRuns.filterNot { Automation.baseId(it.automationId) == baseId }
+        automations.cancelPending(baseId)
+        store.saveAutomation(rule.copy(enabled = false))
+        val byId = store.snapshots.associateBy { it.id }
+        val plan = LoopGuard.plan(rule.flatActions, byId, store.groups, store.scenes) { id -> id in store.confirmOff || isCritical(id) }
+        plan.turnOff.forEach { (d, ch) -> sendAutomationSwitch(rule.name, d, ch, on = false, attempt = 1, logSuccess = true) }
+        val off = plan.offDevices.joinToString(", ") { it.name }
+        var text = if (off.isNotEmpty()) strings().format("loop_guard_alarm", rule.name, rule.loopGuard, off)
+        else strings().format("loop_guard_alarm_none", rule.name, rule.loopGuard)
+        if (plan.kept.isNotEmpty()) text += " " + strings().format("loop_guard_kept", plan.kept.joinToString(", ") { it.name })
+        val first = plan.offDevices.firstOrNull()
+        addAlarm(text, store.rulesFor(first?.id.orEmpty()).soundUri)
+        record(first?.id.orEmpty(), first?.name ?: rule.name, EventKind.AUTOMATION, text, AlertAction.ALARM.name)
+    }
+
+    private fun isCritical(deviceId: String) = store.categoryOf(deviceId) == DeviceCategory.CRITICAL
+
     private val chatRunner = ChatRunner(
         store, metrics, runtime, log, strings, clock::wall,
         switchNow = { d, ch, on -> if (DeviceGroup.isGroup(d.id)) controlGroupNow(d.id, on) else controlNow(d, ch, on) },
@@ -282,6 +337,31 @@ class MonitorEngine(
 
     /** Grupların listesi değişince motor iş parçacığında yazılır. */
     fun saveGroup(group: DeviceGroup) = scheduler.post { store.saveGroup(group) }
+
+    /** Kuralı elle çalıştırır ("Şimdi çalıştır", bekleme ekranı): tetikleyici ve koşullar atlanır. */
+    fun runRule(id: String) = scheduler.post { runRuleNow(id) }
+
+    /**
+     * Yardımcıların (sanal anahtar, sayaç, zamanlayıcı) tek değiştirme yolu (telefondaki HelperControl): uygulama,
+     * bekleme ekranı, kural ve süre dolumu buradan geçer. İzleme açıksa kurallar sanal cihaz değişimi olarak görür.
+     */
+    fun updateHelpers(transform: (List<Helper>) -> List<Helper>) = scheduler.post { helpersNow(transform) }
+
+    private fun helpersNow(transform: (List<Helper>) -> List<Helper>) {
+        val old = store.helpers
+        val new = transform(old)
+        if (new == old) return
+        store.helpers = new
+        if (!running) return
+        val wall = clock.wall()
+        val prev = store.rulesSnapshots(store.snapshots, old).associateBy { it.id }
+        val cur = store.rulesSnapshots(store.snapshots, new).associateBy { it.id }
+        runAutomations(automations.onStates(prev, cur, store.engineAutomations(), wall, env()))
+        persistRuntime()
+    }
+
+    /** Yerel ağdan eklenen cihazlar, kontrol yolları, Shelly/HA bilgileri ya da yerel ağ ayarı değişti. */
+    fun lanChanged() = scheduler.post { restartLan() }
     fun deleteGroup(id: String) = scheduler.post { store.deleteGroup(id) }
 
     /**
@@ -430,6 +510,7 @@ class MonitorEngine(
         // Kuyruğu boşaltma: stopMonitoring'in temizlik işleri henüz çalışmamış olabilir.
         // shutdown zamanı gelmiş işleri çalıştırır, ileri tarihli (tick vb.) olanları atar.
         scheduler.post {
+            stopLan()
             socket.close()
             tuyaSocket.close()
             host.stopAlarm()
@@ -463,6 +544,7 @@ class MonitorEngine(
                 lastTickWall = 0
                 sync()
                 reconnectNow()
+                restartLan()
                 tuyaTick(clock.elapsed())
             } finally {
                 // Telefonda buradaki bir hata süreci çökertir ve servis yeniden başlar; burada döngü yine kurulsun.
@@ -480,6 +562,7 @@ class MonitorEngine(
         scheduler.cancelAll()
         scheduler.post {
             loopGeneration++
+            stopLan()
             socket.close()
             tuyaSocket.close()
             store.pendingAlarm = emptyList()
@@ -491,7 +574,7 @@ class MonitorEngine(
             outage = OutageWatch()
             // Bekçi: diğer cihaz "izleme kapatıldı"yı görsün, sessizlik alarmı vermesin.
             if (store.watchdogMode == Store.WATCHDOG_SEND) sendBeat(clock.wall(), stopped = true)
-            automations = AutomationEngine()
+            automations = newEngine()
             reminders = AlarmReminders()
             host.clearBlind()
             host.stopAlarm()
@@ -539,8 +622,11 @@ class MonitorEngine(
         checkOutage(wall)
         templateTick(wall)
         cycleTick(wall)
-        runAutomations(automations.onTick(store.snapshotsWithGroups.associateBy { it.id }, store.engineAutomations(), wall, env()))
+        runAutomations(automations.onTick(store.snapshotsForRules.associateBy { it.id }, store.engineAutomations(), wall, env()))
         retryTick(wall)
+        // Kuralların bekleyen adımları ve zamanlayıcılar.
+        runsTick(wall)
+        helperTick(wall)
         weatherTick(wall)
         // Uykuda süresi dolan bekletmeler ve süreli otomasyonlar yukarıda, uyumadan önceki son bilinen durumla
         // değerlendirildi (telefondaki sıra); taze durum ancak şimdi okunur. Önce okunsaydı uyku boyunca çevrimdışı
@@ -559,7 +645,6 @@ class MonitorEngine(
         persistRuntime()
         heartbeat(wall)
         heartbeatUrlTick(wall)
-        stepTick(wall)
         checkBlind(wall)
         checkSummary(wall)
         checkWeekly(wall)
@@ -746,8 +831,11 @@ class MonitorEngine(
             scheduler.post { demoUpdate(deviceId) { it.copy(switches = it.switches + (channel to on)) } }
             return
         }
-        scheduler.post { applyUpdate(WsEvent.Update(deviceId, online = null, switches = mapOf(channel to on))) }
-        val isTuya = store.snapshots.any { it.id == deviceId && it.cloud == Cloud.TUYA }
+        scheduler.post { applyUpdate(WsEvent.Update(deviceId, online = null, switches = mapOf(channel to on)), fromCloud = false) }
+        val cloud = store.snapshots.firstOrNull { it.id == deviceId }?.cloud
+        // Yerel ağdan eklenen cihazın bulutta karşılığı yok: doğrulama yerel ağ duyurusundan gelir.
+        if (cloud == Cloud.LAN || cloud == Cloud.HELPER) return
+        val isTuya = cloud == Cloud.TUYA
         scheduler.postDelayed(CONFIRM_DELAY_MS) {
             if (!running) return@postDelayed
             // Tuya'da sonuç mesaj servisinden gelir; kota harcamamak için yalnızca o yoksa sorgulanır.
@@ -761,6 +849,11 @@ class MonitorEngine(
             Cloud.TUYA -> tuya.setSwitch(device, channel, on)
             Cloud.EWELINK -> client.setSwitch(device, channel, on)
             Cloud.DEMO -> scheduler.post { demoUpdate(device.id) { it.copy(switches = it.switches + (channel to on)) } }
+            Cloud.LAN -> if (!LocalLan.trySwitch(device, store.localDevices.firstOrNull { it.id == device.id }, channel, on)) {
+                throw IOException(strings()["lan_unreachable"])
+            }
+            // Yardımcılar buraya gelmez (executeHelper); gelirse yalnız yerel değer değişir.
+            Cloud.HELPER -> helpersNow { list -> list.map { if (it.deviceId == device.id) Helpers.switch(it, on, clock.wall()) else it } }
         }
     }
 
@@ -812,10 +905,69 @@ class MonitorEngine(
 
     /** Bir bulutun cihazlarını yenileriyle değiştirip farkları işler; diğer bulutun cihazlarına dokunmaz. */
     private fun replaceCloud(cloud: Cloud, devices: List<DeviceSnapshot>) {
-        process(store.snapshots.filter { it.cloud != cloud } + devices)
+        // Yoklamayla gelen eWeLink listesi: yerel ağın yetkili olduğu cihazlarda anahtarlar yerel ağdan kalır.
+        val merged = if (cloud != Cloud.EWELINK || !store.lanControl) devices else devices.map { d ->
+            RouteMerge.apply(d, EwelinkLan.entry(d.id)?.switches, store.routeOf(d.id), socket.ready)
+        }
+        process(store.snapshots.filter { it.cloud != cloud } + merged)
     }
 
-    private fun applyUpdate(update: WsEvent.Update) {
+    // ---------------------------------------------------------------- yerel ağ
+
+    /** Yerel ağ keşfi ve yoklamalı markalar: izleme açıkken çalışır (bkz. [EwelinkLan], [LocalLan]). */
+    private fun restartLan() {
+        val locals = store.localDevices
+        val shelly = locals.filter { it.isShelly }
+        if (running && shelly.isNotEmpty()) {
+            ShellyLan.setCredentials(store.shellyAuth)
+            ShellyLan.start(LanContext, shelly) { scheduler.post { refreshLocal() } }
+        } else ShellyLan.stop()
+        com.macerce.switchguard.api.HaLan.server = store.haServer
+        if (running) LocalLan.startDrivers(LanContext, locals, store.shellyAuth) { scheduler.post { refreshLocal() } }
+        else LocalLan.stopDrivers()
+        val sonoff = locals.any { it.isSonoff }
+        if (!running || !(store.lanControl && store.isLoggedIn) && !sonoff) {
+            EwelinkLan.onPresence = null
+            EwelinkLan.stop()
+            return
+        }
+        EwelinkLan.setKeys(store.lanKeys)
+        EwelinkLan.onPresence = { scheduler.post { refreshLocal() } }
+        EwelinkLan.start(LanContext) { id, switches -> scheduler.post { applyLan(id, switches) } }
+        refreshLocal()
+    }
+
+    private fun stopLan() {
+        EwelinkLan.onPresence = null
+        EwelinkLan.stop()
+        ShellyLan.stop()
+        LocalLan.stopDrivers()
+    }
+
+    /** Yerel ağdan eklenen cihazların kartları: görülen çevrimiçi, kaybolan çevrimdışı (bkz. [LocalDevice.merge]). */
+    private fun refreshLocal() {
+        if (!running) return
+        val list = store.snapshots
+        val next = LocalDevice.merge(list, store.localDevices) { LocalLan.reading(it) }
+        if (next != list) process(next)
+    }
+
+    /**
+     * Yerel ağdan gelen anahtar durumu; yalnızca yerel ağ bu cihaz için yetkiliyse işlenir (bkz. [RouteMerge]):
+     * "Yalnız yerel ağ" cihazlarda her zaman, "Otomatik"te bulut anlık bağlantısı kopukken.
+     */
+    private fun applyLan(deviceId: String, switches: Map<Int, Boolean>) {
+        if (!running) return
+        val list = store.snapshots
+        val before = list.firstOrNull { it.id == deviceId && (it.cloud == Cloud.EWELINK || it.cloud == Cloud.LAN) } ?: return
+        if (before.cloud == Cloud.EWELINK && !RouteMerge.acceptLan(store.routeOf(deviceId), socket.ready)) return
+        val after = WsMessages.apply(before, WsEvent.Update(deviceId, online = null, switches = switches))
+        if (after == before) return
+        process(list.map { if (it.id == after.id) after else it })
+    }
+
+    /** [fromCloud] false: uygulamanın kendi komutunun yerel yansıması (yerel ağ yetkili olsa da uygulanır). */
+    private fun applyUpdate(update: WsEvent.Update, fromCloud: Boolean = true) {
         // Kanal gücü (SPM/DualR3: actPow_N) ya da tek kanallı güç ölçerde toplam güç geldi.
         if (update.params?.keys()?.asSequence()?.any { it.startsWith("actPow_") || it == "power" } == true) {
             channelPowerSeenAt[update.deviceId] = clock.wall()
@@ -823,7 +975,12 @@ class MonitorEngine(
         }
         val list = store.snapshots
         val before = list.firstOrNull { it.id == update.deviceId } ?: return
-        val after = WsMessages.apply(before, update)
+        // Yerel ağın yetkili olduğu cihazda bulutun anahtar değerleri yok sayılır (güç/sensör işlenir).
+        // Cihaz yerel ağda yanıt verirken bulutun "çevrimdışı" demesi de yok sayılır.
+        val lanAuth = fromCloud && before.cloud == Cloud.EWELINK && store.lanControl &&
+            !RouteMerge.acceptCloudSwitches(store.routeOf(update.deviceId), EwelinkLan.entry(update.deviceId) != null, socket.ready)
+        val routed = if (lanAuth) update.copy(switches = emptyMap(), online = update.online?.takeIf { it }) else update
+        val after = WsMessages.apply(before, routed)
         if (after == before) return
         process(list.map { if (it.id == after.id) after else it })
         setState(ConnState.LIVE, synced = true)
@@ -980,13 +1137,13 @@ class MonitorEngine(
         grace.due(wall).forEach { dispatch(it, store.rulesFor(it.deviceId).actionFor(it.eventType)) }
         val previous = store.snapshots.associateBy { it.id }
         // Otomasyonlar grupları da cihaz sayar: grubun durumu üyelerinden türetilir.
-        val groups = store.groups
-        val previousAuto = if (groups.isEmpty()) previous else DeviceGroup.withGroups(store.snapshots, groups).associateBy { it.id }
+        val helpers = store.helpers
+        val previousAuto = store.rulesSnapshots(store.snapshots, helpers).associateBy { it.id }
         store.snapshots = current
         runCatching { metrics.record(previous, current, wall) }.onFailure { Log.w(TAG, "metrics write failed; continuing", it) }
         val changes = ChangeDetector.detect(previous, current.associateBy { it.id }, store.monitoredIds())
         changes.forEach(::handle)
-        runAutomations(automations.onStates(previousAuto, DeviceGroup.withGroups(current, groups).associateBy { it.id }, store.engineAutomations(current), wall, env()))
+        runAutomations(automations.onStates(previousAuto, store.rulesSnapshots(current, helpers).associateBy { it.id }, store.engineAutomations(current), wall, env()))
         persistRuntime()
         heartbeat(wall)
     }
@@ -1162,76 +1319,199 @@ class MonitorEngine(
         }
     }
 
-    /** Kural çalıştı: ek eylemlerinden beklemesizler hemen, beklemeliler kalıcı listeye (kural yeniden çalışırsa yenilenir). */
-    private fun startSteps(a: Automation) {
-        if (a.extraActions.isEmpty()) return
-        val (immediate, later) = ActionSteps.plan(a, clock.wall())
-        immediate.forEach { i -> execute(a.copy(action = a.extraActions[i])) }
-        runtime.actionSteps = runtime.actionSteps.filterNot { it.automationId == a.id } + later
-    }
-
-    /** Vakti gelen ek eylemler; bu arada kapatılan ya da silinen kuralınki yapılmaz, düzenlendiyse güncel hali kullanılır. */
-    private fun stepTick(wall: Long) {
-        val list = runtime.actionSteps
-        if (list.isEmpty()) return
-        val due = list.filter { it.at <= wall }
-        if (due.isEmpty()) return
-        runtime.actionSteps = list - due.toSet()
-        val byId = store.engineAutomations().associateBy { it.id }
-        for (d in due.sortedBy { it.at }) {
-            val a = byId[d.automationId]?.takeIf { it.enabled } ?: continue
-            a.extraActions.getOrNull(d.step)?.let { execute(a.copy(action = it)) }
-        }
-    }
-
     private fun runAutomations(fired: List<Automation>) {
-        fired.forEach { a ->
-            execute(a)
-            startSteps(a)
-        }
-        // Süre dolumu, gecikmeli eylem ya da saatli şablon varsa tam vaktinde uyan.
+        fired.forEach { startRule(it) }
+        // Bekleyen adımlar ve "şu olana kadar bekle" (durum değişmiş olabilir).
+        runsTick(clock.wall())
+        // Süre dolumu, gecikmeli eylem, bekleyen adım, zamanlayıcı ya da saatli şablon varsa tam vaktinde uyan.
         val due = listOfNotNull(
-            automations.nextDueAt(store.snapshotsWithGroups.associateBy { it.id }, store.engineAutomations(), env(), clock.wall()),
+            automations.nextDueAt(store.snapshotsForRules.associateBy { it.id }, store.engineAutomations(), env(), clock.wall()),
             ChatTemplate.nextAt(store.chatTemplates.orEmpty(), runtime.templateRuns, clock.wall()),
-            runtime.actionSteps.minOfOrNull { it.at },
+            runtime.scriptRuns.filter { !it.queued && it.resumeAt > 0 }.minOfOrNull { it.resumeAt },
+            Helpers.nextDueAt(store.helpers),
         ).minOrNull() ?: return
         scheduler.postDelayed((due - clock.wall()).coerceAtLeast(0) + 50) { tick() }
     }
 
-    private fun execute(a: Automation) {
-        when (a.action.kind) {
-            ActionKind.TURN_ON, ActionKind.TURN_OFF -> {
-                val on = a.action.kind == ActionKind.TURN_ON
-                if (DeviceGroup.isGroup(a.action.deviceId)) return executeGroup(a, on)
-                val target = store.snapshots.firstOrNull { it.id == a.action.deviceId }
-                if (target == null) {
-                    val args = EventArgs.AutoMissing(a.name)
-                    record(a.action.deviceId, a.name, EventKind.AUTOMATION, args.render(a.name, eventStrings), "", args)
-                    return
+    // ---------------------------------------------------------------- kural çalışmaları
+
+    private var runSeq = 0L
+    private fun newRunId() = "${clock.wall()}-${runSeq++}"
+
+    /** Kuralın süren/sıradaki çalışmalarına göre yeni tetiklenişin akıbeti (tetikleyici kopyaları birlikte sayılır). */
+    private fun runDecision(a: Automation): RunPolicy.Decision {
+        val key = Automation.ruleKey(a.id)
+        val mine = runtime.scriptRuns.filter { Automation.ruleKey(it.automationId) == key }
+        return RunPolicy.decide(a.mode, a.maxRuns, mine.count { !it.queued }, mine.count { it.queued })
+    }
+
+    /** Kural tetiklendi ya da elle başlatıldı: kipine göre başlat, sıraya al ya da yok say. */
+    private fun startRule(a: Automation, triggerIndex: Int? = a.triggerIndex, depth: Int = 0) {
+        val now = clock.wall()
+        val key = Automation.ruleKey(a.id)
+        val run = ScriptRunner.start(a, now, newRunId(), triggerIndex, depth)
+        when (runDecision(a)) {
+            RunPolicy.Decision.SKIP -> {
+                TraceLog.record(TraceEntry(Automation.baseId(a.id), now, TraceOutcome.BUSY, trigger = a.triggerIndex))
+                return
+            }
+            RunPolicy.Decision.QUEUE -> {
+                runtime.scriptRuns = runtime.scriptRuns + run.copy(queued = true)
+                return
+            }
+            RunPolicy.Decision.START_CANCEL_OTHERS -> runtime.scriptRuns = runtime.scriptRuns.filterNot { Automation.ruleKey(it.automationId) == key }
+            RunPolicy.Decision.START -> Unit
+        }
+        advanceRun(a, run, now)
+    }
+
+    /** Elle çalıştır: tetikleyici ve koşullar atlanır. */
+    private fun runRuleNow(id: String, depth: Int = 0) {
+        val a = store.engineAutomations().firstOrNull { it.id == id } ?: store.automations.firstOrNull { it.id == id } ?: return
+        TraceLog.record(TraceEntry(Automation.baseId(a.id), clock.wall(), TraceOutcome.MANUAL))
+        startRule(a, triggerIndex = null, depth = depth)
+        persistRuntime()
+    }
+
+    /** Çalışmayı ilerletir ve çıkan eylemleri uygular; bittiyse sıradaki çalışmayı başlatır. */
+    private fun advanceRun(a: Automation, run: ScriptRunner.Run, now: Long = clock.wall()) {
+        val devices = store.snapshotsForRules.associateBy { it.id }
+        val ctx = automations.condCtx(now, run.triggerIndex)
+        val res = ScriptRunner.advance(a, run, now) { set -> set.ok(devices, ctx) }
+        // Önce kayıt: eylemler (başka kural, yardımcı) çalışma listesini değiştirebilir.
+        runtime.scriptRuns = runtime.scriptRuns.filterNot { it.id == run.id } + listOfNotNull(res.run)
+        for (o in res.out) when (o) {
+            is ScriptRunner.Out.Do -> execute(a.copy(action = o.action), o.step)
+            is ScriptRunner.Out.Start -> {
+                traceStep(a, o.step, StepResult.DONE)
+                // Sıra karışmasın: başka kural bir sonraki turda başlar.
+                scheduler.post { runRuleNow(o.automationId, o.depth) }
+            }
+            is ScriptRunner.Out.Note -> traceStep(a, o.step, o.result)
+        }
+        if (res.run == null) startQueued(a)
+    }
+
+    /** Kuralın süren çalışması kalmadıysa sıradakini başlatır. */
+    private fun startQueued(a: Automation) {
+        val key = Automation.ruleKey(a.id)
+        val runs = runtime.scriptRuns
+        if (runs.any { Automation.ruleKey(it.automationId) == key && !it.queued }) return
+        val next = runs.firstOrNull { Automation.ruleKey(it.automationId) == key && it.queued } ?: return
+        val now = clock.wall()
+        val started = next.copy(queued = false, startedAt = now)
+        runtime.scriptRuns = runs.map { if (it.id == next.id) started else it }
+        val rule = store.engineAutomations().firstOrNull { it.id == next.automationId } ?: return
+        advanceRun(rule, started, now)
+    }
+
+    /** Vakti gelen beklemeler ve koşul beklemeleri; kapatılan ya da silinen kuralın çalışması atılır. */
+    private fun runsTick(wall: Long) {
+        val runs = runtime.scriptRuns
+        if (runs.isEmpty()) return
+        val byId = store.engineAutomations().associateBy { it.id }
+        val base = store.automations.associateBy { it.id }
+        fun ruleOf(id: String) = byId[id] ?: base[id]
+        val gone = runs.filter { r -> ruleOf(r.automationId)?.enabled != true }
+        if (gone.isNotEmpty()) runtime.scriptRuns = runs - gone.toSet()
+        val ready = (runs - gone.toSet()).filter { !it.queued && (it.waitingForCondition || it.resumeAt in 1..wall) }
+        for (r in ready.sortedBy { it.resumeAt }) {
+            val a = ruleOf(r.automationId) ?: continue
+            // Bu arada başka bir eylem çalışmayı iptal etmiş olabilir.
+            val current = runtime.scriptRuns.firstOrNull { it.id == r.id } ?: continue
+            advanceRun(a, current, wall)
+        }
+    }
+
+    /** Süresi dolan zamanlayıcılar kapanır ("bitti" tetikleyicisi). */
+    private fun helperTick(wall: Long) {
+        val list = store.helpers
+        if (Helpers.expire(list, wall) !== list) helpersNow { Helpers.expire(it, wall) }
+    }
+
+    /** Kural izine eylem sonucu ([step] 0 = ilk eylem). */
+    private fun traceStep(a: Automation, step: Int, result: StepResult, error: String = "") =
+        TraceLog.step(Automation.baseId(a.id), TraceStep(step, result, clock.wall(), error))
+
+    private fun execute(a: Automation, step: Int = 0) {
+        fun logMissing(deviceId: String = "") {
+            val args = EventArgs.AutoMissing(a.name)
+            record(deviceId, a.name, EventKind.AUTOMATION, args.render(a.name, eventStrings), "", args)
+            traceStep(a, step, StepResult.MISSING)
+        }
+        val act = a.action
+        when (act.kind) {
+            ActionKind.TURN_ON, ActionKind.TURN_OFF, ActionKind.TOGGLE -> {
+                if (Helpers.isHelper(act.deviceId)) return executeHelper(a, step)
+                if (DeviceGroup.isGroup(act.deviceId)) {
+                    val on = when (act.kind) {
+                        ActionKind.TURN_ON -> true
+                        ActionKind.TURN_OFF -> false
+                        // Grubu değiştir: üyelerden biri açıksa hepsini kapat, değilse hepsini aç.
+                        else -> store.snapshotsWithGroups.firstOrNull { it.id == act.deviceId }?.switches?.values?.any { it } != true
+                    }
+                    return executeGroup(a, on, step)
                 }
-                sendAutomationSwitch(a.name, target, a.action.channel, on, attempt = 1, logSuccess = true)
+                val target = store.snapshots.firstOrNull { it.id == act.deviceId } ?: return logMissing(act.deviceId)
+                val on = when (act.kind) {
+                    ActionKind.TURN_ON -> true
+                    ActionKind.TURN_OFF -> false
+                    else -> target.switches[act.channel] != true
+                }
+                val sent = sendAutomationSwitch(a.name, target, act.channel, on, attempt = 1, logSuccess = true)
+                traceStep(a, step, if (sent) StepResult.DONE else StepResult.FAILED)
+            }
+            ActionKind.SET_LEVEL -> {
+                val target = store.snapshots.firstOrNull { it.id == act.deviceId } ?: return logMissing(act.deviceId)
+                val local = store.localDevices.firstOrNull { it.id == target.id }
+                LiveState.expected.expect(target.id, act.channel, true, clock.wall())
+                val ok = runCatching { LocalLan.trySetLevel(local, act.channel, act.level, act.color) }.getOrDefault(false)
+                traceStep(a, step, if (ok) StepResult.DONE else StepResult.FAILED)
+                if (ok) record(target.id, target.name, EventKind.AUTOMATION, strings().format("step_level_done", a.name, levelText(act)), "")
+                else host.notify(strings().format("step_level_failed", a.name, target.name), null)
+            }
+            ActionKind.COUNTER_ADD, ActionKind.COUNTER_SET -> {
+                if (!Helpers.isHelper(act.deviceId)) return logMissing(act.deviceId)
+                executeHelper(a, step)
             }
             ActionKind.START_CYCLE, ActionKind.STOP_CYCLE -> {
-                if (!cycleButton(a.action.deviceId, a.action.kind == ActionKind.START_CYCLE, a.name)) {
-                    val args = EventArgs.AutoMissing(a.name)
-                    record("", a.name, EventKind.AUTOMATION, args.render(a.name, eventStrings), "", args)
-                }
+                if (!cycleButton(act.deviceId, act.kind == ActionKind.START_CYCLE, a.name)) logMissing()
+                else traceStep(a, step, StepResult.DONE)
             }
             ActionKind.RUN_SCENE -> {
-                if (ChatTemplate.isTemplate(a.action.deviceId)) return runTemplate(a.action.deviceId.removePrefix(ChatTemplate.PREFIX))
-                val scene = store.scenes.firstOrNull { it.id == a.action.deviceId }
-                if (scene == null) {
-                    val args = EventArgs.AutoMissing(a.name)
-                    record("", a.name, EventKind.AUTOMATION, args.render(a.name, eventStrings), "", args)
-                    return
+                if (ChatTemplate.isTemplate(act.deviceId)) {
+                    runTemplate(act.deviceId.removePrefix(ChatTemplate.PREFIX))
+                    return traceStep(a, step, StepResult.DONE)
                 }
-                sceneNow(scene, a.name)
+                val scene = store.scenes.firstOrNull { it.id == act.deviceId } ?: return logMissing()
+                val (ok, bad) = sceneNow(scene, a.name)
+                traceStep(a, step, if (bad == 0) StepResult.DONE else StepResult.FAILED, if (bad == 0) "" else "$ok/${ok + bad}")
+            }
+            ActionKind.SAVE_STATE -> {
+                // Yalnız seçilen cihaz ya da sahnenin cihazları; hedef boşsa hiçbir şey kaydedilmez (asla "tüm hesap").
+                val target = act.deviceId
+                val only = store.scenes.firstOrNull { it.id == target }?.actions?.map { it.deviceId }?.toSet()
+                    ?: setOf(target).takeIf { target.isNotEmpty() && store.snapshots.any { it.id == target } }
+                    ?: return logMissing(target)
+                val saved = StateSnapshot.capture(store.snapshots, only) { DeviceGroup.isGroup(it) || DeviceCategory.isCategory(it) }
+                // Her kuralın kendi kaydı: "geri getir" yalnız aynı kuralın hatırladığına döner.
+                runtime.savedStates = runtime.savedStates + (Automation.baseId(a.id) to saved)
+                traceStep(a, step, StepResult.DONE, saved.size.toString())
+            }
+            ActionKind.RESTORE_STATE -> {
+                val saved = runtime.savedStates[Automation.baseId(a.id)] ?: runtime.savedStates[a.id]
+                if (saved.isNullOrEmpty()) return logMissing()
+                val changes = StateSnapshot.changes(saved, store.snapshots.associateBy { it.id })
+                if (changes.isEmpty()) return traceStep(a, step, StepResult.DONE, "0")
+                val (ok, bad) = sceneNow(Scene("saved-state", a.name, changes), a.name)
+                traceStep(a, step, if (bad == 0) StepResult.DONE else StepResult.FAILED, "$ok/${ok + bad}")
             }
             ActionKind.ALARM, ActionKind.NOTIFY -> {
-                val source = store.snapshotsWithGroups.firstOrNull { it.id == a.trigger.deviceId }
+                val source = store.snapshotsForRules.firstOrNull { it.id == a.trigger.deviceId }
                 val args = EventArgs.AutoAlert(a.name, source?.name)
-                val text = args.render(source?.name ?: a.name, eventStrings)
-                val action = if (a.action.kind == ActionKind.ALARM) AlertAction.ALARM else AlertAction.NOTIFY
+                val custom = act.text.takeIf { it.isNotBlank() }?.let { TextTemplate.render(it, templateVars(a, source)) }
+                val text = custom ?: args.render(source?.name ?: a.name, eventStrings)
+                val action = if (act.kind == ActionKind.ALARM) AlertAction.ALARM else AlertAction.NOTIFY
                 val rules = store.rulesFor(a.trigger.deviceId)
                 val effective = RuleEngine.effective(action, quiet = quietNow(), critical = store.bypassesQuiet(a.trigger.deviceId))
                 val sound = rules.soundUri
@@ -1241,26 +1521,117 @@ class MonitorEngine(
                     AlertAction.NOTIFY -> host.notify(text, sound)
                     AlertAction.IGNORE -> Unit
                 }
-                record(a.trigger.deviceId, source?.name ?: a.name, EventKind.AUTOMATION, text, effective.name, args)
+                record(a.trigger.deviceId, source?.name ?: a.name, EventKind.AUTOMATION, text, effective.name, if (custom == null) args else null)
+                traceStep(a, step, if (effective == AlertAction.IGNORE) StepResult.SILENCED else StepResult.DONE)
+            }
+            ActionKind.SEND -> executeSend(a, step)
+            // Akış adımları ScriptRunner'da işlenir; buraya gelmez.
+            ActionKind.DELAY, ActionKind.WAIT_UNTIL, ActionKind.IF, ActionKind.REPEAT, ActionKind.STOP, ActionKind.RUN_AUTOMATION -> Unit
+        }
+    }
+
+    /** Bildirim/gönderim metnindeki yer tutucuların değerleri. */
+    private fun templateVars(a: Automation, source: DeviceSnapshot?): TextTemplate.Vars {
+        val t = a.trigger
+        val value = when {
+            source == null -> ""
+            t.kind.usesChannelPower -> source.channelPowerOf(t.channel)?.let { formatWattsPlain(it) }
+            t.kind.usesWatts -> source.power?.let { formatWattsPlain(it) }
+            t.kind.usesSensorValue -> t.sensor?.let { k -> source.sensors[k]?.let { com.macerce.switchguard.desktop.ui.automations.formatSensor(k, it) } }
+            t.kind.usesTemp -> runtime.outdoorTemp?.let { plainNumber(it) + " °C" }
+            else -> null
+        }.orEmpty()
+        val now = Date(clock.wall())
+        return TextTemplate.Vars(
+            rule = a.name,
+            device = source?.name.orEmpty(),
+            value = value,
+            time = DateFormat.getTimeInstance(DateFormat.SHORT).format(now),
+            date = DateFormat.getDateInstance(DateFormat.SHORT).format(now),
+        )
+    }
+
+    private fun plainNumber(v: Double): String = if (v == Math.floor(v)) v.toLong().toString() else String.format("%.1f", v)
+
+    private fun formatWattsPlain(w: Double) = Math.round(w).toString() + " W"
+
+    private fun levelText(act: AutoAction): String = listOfNotNull(
+        act.level?.let { "$it%" },
+        act.color?.let { String.format("#%06X", it and 0xFFFFFF) },
+    ).joinToString(" · ")
+
+    /** ntfy / webhook / Telegram'a kural metni. Ayarlı değilse adım "yok" sayılır. */
+    private fun executeSend(a: Automation, step: Int) {
+        val act = a.action
+        val target = runCatching { SendTarget.valueOf(act.deviceId) }.getOrNull()
+        val source = store.snapshotsForRules.firstOrNull { it.id == a.trigger.deviceId }
+        val text = TextTemplate.render(act.text.ifBlank { a.name }, templateVars(a, source))
+        val ntfy = store.ntfyUrl
+        val hook = store.webhookUrl
+        val ready = when (target) {
+            SendTarget.NTFY -> Heartbeat.isValidUrl(ntfy)
+            SendTarget.WEBHOOK -> Heartbeat.isValidUrl(hook)
+            SendTarget.TELEGRAM -> store.telegramToken.isNotEmpty() && store.telegramRecipients.isNotEmpty()
+            null -> false
+        }
+        if (!ready) return traceStep(a, step, StepResult.MISSING)
+        val device = deviceName()
+        val now = clock.wall()
+        HOOKS.execute {
+            val error = runCatching {
+                when (target) {
+                    SendTarget.NTFY -> HookClient.ntfy(ntfy, text, AlertHooks.Event.RULE, device)
+                    SendTarget.WEBHOOK -> HookClient.webhook(hook, AlertHooks.webhookJson(AlertHooks.Event.RULE, device, text, now))
+                    SendTarget.TELEGRAM -> store.telegramRecipients.forEach { r -> TelegramClient.send(store.telegramToken, r.id, text) }
+                    null -> Unit
+                }
+            }.exceptionOrNull()
+            scheduler.post { traceStep(a, step, if (error == null) StepResult.DONE else StepResult.FAILED, error?.message.orEmpty()) }
+        }
+        record(source?.id.orEmpty(), source?.name ?: a.name, EventKind.AUTOMATION, strings().format("step_send_log", a.name, text), "")
+    }
+
+    /** Yardımcıya aç/kapat/değiştir ya da sayaç eylemi (ağ yok: hemen). */
+    private fun executeHelper(a: Automation, step: Int) {
+        val act = a.action
+        val now = clock.wall()
+        if (store.helpers.none { it.deviceId == act.deviceId }) {
+            val args = EventArgs.AutoMissing(a.name)
+            record(act.deviceId, a.name, EventKind.AUTOMATION, args.render(a.name, eventStrings), "", args)
+            return traceStep(a, step, StepResult.MISSING)
+        }
+        helpersNow { list ->
+            list.map { h ->
+                if (h.deviceId != act.deviceId) h else when (act.kind) {
+                    ActionKind.TURN_ON -> Helpers.switch(h, true, now)
+                    ActionKind.TURN_OFF -> Helpers.switch(h, false, now)
+                    ActionKind.TOGGLE -> Helpers.switch(h, !h.on, now)
+                    ActionKind.COUNTER_ADD -> Helpers.count(h, add = act.count)
+                    ActionKind.COUNTER_SET -> Helpers.count(h, set = act.count)
+                    else -> h
+                }
             }
         }
+        traceStep(a, step, StepResult.DONE)
     }
 
     /**
      * Otomasyonun grup eylemi: değişmesi gereken her üyeye komut gider. Hepsi giderse grup adıyla
      * tek satır yazılır; gidemeyen her üye kendi adıyla ayrı kayda düşer ve yeniden denenir.
      */
-    private fun executeGroup(a: Automation, on: Boolean) {
+    private fun executeGroup(a: Automation, on: Boolean, step: Int = 0) {
         val group = store.groups.firstOrNull { it.deviceId == a.action.deviceId }
         if (group == null) {
             val args = EventArgs.AutoMissing(a.name)
             record(a.action.deviceId, a.name, EventKind.AUTOMATION, args.render(a.name, eventStrings), "", args)
+            traceStep(a, step, StepResult.MISSING)
             return
         }
         var allSent = true
         for ((device, channel) in group.targets(store.snapshots.associateBy { it.id }, on)) {
             if (!sendAutomationSwitch(a.name, device, channel, on, attempt = 1, logSuccess = false)) allSent = false
         }
+        traceStep(a, step, if (allSent) StepResult.DONE else StepResult.FAILED)
         if (allSent) {
             val args = EventArgs.AutoSwitch(a.name, 0, false, on)
             record(group.deviceId, group.name, EventKind.AUTOMATION, args.render(group.name, eventStrings), "", args)
@@ -2177,7 +2548,7 @@ class MonitorEngine(
             val wall = clock.wall()
             for (e in r.events) {
                 runAutomations(automations.onCycle(e.cycle.id, e.kind == CycleEventKind.STARTED,
-                    store.snapshotsWithGroups.associateBy { it.id }, store.engineAutomations(), wall, env()))
+                    store.snapshotsForRules.associateBy { it.id }, store.engineAutomations(), wall, env()))
             }
         }
         val byId = store.snapshots.associateBy { it.id }
@@ -2233,7 +2604,7 @@ class MonitorEngine(
                 weatherBusy = false
                 t.onSuccess {
                     runtime.outdoorTemp = it
-                    runAutomations(automations.onTick(store.snapshotsWithGroups.associateBy { d -> d.id }, store.engineAutomations(), clock.wall(), env()))
+                    runAutomations(automations.onTick(store.snapshotsForRules.associateBy { d -> d.id }, store.engineAutomations(), clock.wall(), env()))
                 }.onFailure {
                     Log.w(TAG, "weather failed: ${it.javaClass.simpleName}")
                     weatherAt = clock.wall() + WEATHER_RETRY_MS

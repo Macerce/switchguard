@@ -137,6 +137,19 @@ object Brand {
 
     /** Beyaz zemin üstündeki marka rengi (açık cihazın beyaz güç düğmesi). */
     val deep = Color(0xFF00796B)
+
+    /** Alarm kırmızısı (telefondaki Brand.alarm). */
+    val alarm = Color(0xFFE5484D)
+    val onAlarm = Color.White
+
+    /** Sorunlu (çevrimdışı) kartın zemini. */
+    fun warnTile(dark: Boolean): Color = if (dark) Color(0xFF4E1E21) else Color(0xFFFDE8E8)
+
+    /** Tetikleyici ("Eğer") vurgusu: kehribar. */
+    val amber = Color(0xFFF0AA3C)
+
+    /** Mavi vurgu ("İse" rozeti, bilgi). */
+    val blue = Color(0xFF4096E6)
 }
 
 /** Kartların ve kutucukların zemini: açık temada beyaz, koyu temada zeminden bir ton açık (Windows 11 kart rengi). */

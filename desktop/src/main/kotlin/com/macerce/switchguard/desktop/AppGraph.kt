@@ -28,6 +28,7 @@ import java.nio.file.Path
 class AppGraph(val dataDir: Path) {
     init {
         Log.init(dataDir)
+        com.macerce.switchguard.data.TraceLog.init(dataDir)
     }
 
     val store = Store(dataDir.resolve("settings.json"), DpapiCodec())
@@ -63,6 +64,7 @@ class AppGraph(val dataDir: Path) {
 
     init {
         appState.setStatus(ConnState.STOPPED, strings()["state_stopped"])
+        com.macerce.switchguard.ui.PhoneShim.graph = this
     }
 
     /** Seçili dilin metinleri; tek örnek tutulur, yalnızca dil ayarı değişince yeniden yüklenir. */
@@ -129,6 +131,8 @@ class AppGraph(val dataDir: Path) {
      */
     fun shutdown() {
         engine.shutdown()
+        runCatching { com.macerce.switchguard.data.TraceLog.flush() }
+        runCatching { store.flushSnapshots() }
         sounds.stop()
         runCatching { eventLog.close() }
         runCatching { metrics.close() }

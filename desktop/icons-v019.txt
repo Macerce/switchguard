@@ -1,0 +1,17 @@
+# Masaüstü 0.19 (telefon 2.38–2.58): kural motoru, alanlar, yerel ağ, enerji.
+automirrored/rounded/Login
+rounded/AltRoute
+rounded/Block
+rounded/Bookmark
+rounded/Cancel
+rounded/DoneAll
+rounded/HourglassTop
+rounded/LocalLaundryService
+rounded/Loop
+rounded/Memory
+rounded/Numbers
+rounded/Pending
+rounded/PriorityHigh
+rounded/Rule
+rounded/SwapHoriz
+rounded/ToggleOn

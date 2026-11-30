@@ -135,6 +135,27 @@ class RuntimeState(private val file: Path) {
     var actionSteps: List<com.macerce.switchguard.core.ActionSteps.Due>
         get() = com.macerce.switchguard.core.ActionSteps.fromJson(str("actionSteps"))
         set(v) = set("actionSteps", com.macerce.switchguard.core.ActionSteps.toJson(v))
+    /**
+     * Kuralların süren çalışmaları (beklemedeki adımlar, "şu olana kadar bekle", sıradakiler). İlk okunuşta 0.18 ve
+     * öncesinin [actionSteps] kaydı bu biçime çevrilir.
+     */
+    var scriptRuns: List<com.macerce.switchguard.core.ScriptRunner.Run>
+        get() {
+            val raw = str("scriptRuns")
+            if (raw != null) return com.macerce.switchguard.core.ScriptRunner.fromJson(raw)
+            return com.macerce.switchguard.core.ScriptRunner.fromLegacy(actionSteps)
+        }
+        set(v) = synchronized(lock) {
+            root.remove("actionSteps")
+            set("scriptRuns", com.macerce.switchguard.core.ScriptRunner.toJson(v))
+        }
+    /** Kural kimliği → o kuralın "durumu hatırla" eylemiyle kaydettiği kanal durumları ("geri getir" bunlara döner). */
+    var savedStates: Map<String, List<com.macerce.switchguard.core.SceneAction>>
+        get() = runCatching {
+            val o = JSONObject(str("savedStates") ?: "{}")
+            o.keys().asSequence().associateWith { com.macerce.switchguard.core.StateSnapshot.fromJson(o.getString(it)) }
+        }.getOrDefault(emptyMap())
+        set(v) = set("savedStates", JSONObject().apply { v.forEach { (k, list) -> put(k, com.macerce.switchguard.core.StateSnapshot.toJson(list)) } }.toString())
     var tgHandled: Long
         get() = long("tgHandled")
         set(v) = set("tgHandled", v)

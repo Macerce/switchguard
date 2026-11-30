@@ -1,5 +1,7 @@
 package com.macerce.switchguard.desktop.ui.automations
 
+import com.macerce.switchguard.ui.icon as phoneSensorIcon
+import com.macerce.switchguard.ui.label as phoneSensorLabel
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.BatteryStd
@@ -25,6 +27,7 @@ fun SensorKind.labelKey(): String = when (this) {
     SensorKind.DOOR -> "sensor_door"
     SensorKind.MOTION -> "sensor_motion"
     SensorKind.WATER -> "sensor_water"
+    else -> com.macerce.switchguard.RKeys.key(phoneSensorLabel())
 }
 
 /** İkili sensörün durumu: "Kapı açık" / "Kapı kapalı". */
@@ -43,6 +46,7 @@ fun SensorKind.icon(): ImageVector = when (this) {
     SensorKind.DOOR -> Icons.Rounded.DoorFront
     SensorKind.MOTION -> Icons.AutoMirrored.Rounded.DirectionsWalk
     SensorKind.WATER -> Icons.Rounded.Water
+    else -> phoneSensorIcon()
 }
 
 /** Kartlardaki kısa özet: "23.5 °C · 55 %", "Kapı açık". Pil ve ışık yalnızca başka değer yoksa. */
