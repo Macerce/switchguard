@@ -15,3 +15,14 @@ rounded/PriorityHigh
 rounded/Rule
 rounded/SwapHoriz
 rounded/ToggleOn
+rounded/Router
+rounded/MeetingRoom
+rounded/Yard
+rounded/Work
+rounded/Weekend
+rounded/Kitchen
+rounded/Handyman
+rounded/Garage
+rounded/ChildCare
+rounded/Bed
+rounded/Bathtub

@@ -129,3 +129,17 @@ fun ConfirmDialog(title: String, body: String, confirm: String, onConfirm: () ->
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { androidx.compose.material3.Text(stringResource(com.macerce.switchguard.R.string.action_cancel)) } },
     )
 }
+
+/** Bilgisayarın bağlı olduğu Wi-Fi ağının adı (`netsh wlan show interfaces`); kabloluysa ya da okunamazsa null. */
+object WindowsWifi {
+    fun ssid(): String? = runCatching {
+        val p = ProcessBuilder("netsh", "wlan", "show", "interfaces").redirectErrorStream(true).start()
+        val out = p.inputStream.bufferedReader(java.nio.charset.Charset.forName("IBM857")).readText()
+        p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)
+        out.lineSequence().map { it.trim() }
+            .firstOrNull { SSID_LINE.containsMatchIn(it) }
+            ?.substringAfter(':')?.trim()?.takeIf { it.isNotEmpty() }
+    }.getOrNull()
+}
+
+private val SSID_LINE = Regex("^SSID\\s*:")

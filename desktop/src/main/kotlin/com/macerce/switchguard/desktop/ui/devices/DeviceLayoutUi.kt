@@ -16,6 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -162,6 +164,15 @@ fun LayoutEditBar(
                 if (priority) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                 contentDescription = str(if (priority) "layout_unpriority" else "layout_priority"),
                 tint = if (priority) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // Ana ekranda gizle (alan sayfasında görünmeye devam eder; telefon 2.53).
+        val hidden = id in layout.hidden
+        IconButton(onClick = { onChange(layout.toggleHidden(id)) }, modifier = Modifier.testTag("hide-$id")) {
+            Icon(
+                if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                contentDescription = str(if (hidden) "board_show" else "board_hide"),
+                tint = if (hidden) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         // Kart en üste/alta taşınınca o yöndeki ok pasifleşir ve klavye odağı kaybolur: karşı oka devret.

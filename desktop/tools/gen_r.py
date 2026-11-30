@@ -43,7 +43,11 @@ text = (
     '        id >= 200_000 -> arrays[id - 200_000]\n'
     '        id >= 100_000 -> plurals[id - 100_000]\n'
     '        else -> strings[id]\n'
-    '    }\n'
+    '    }\n\n'
+    '    /** Metin anahtarının kimliği (masaüstü kodundan telefon koduna anahtar verirken). */\n'
+    '    fun id(key: String): Int = strings.binarySearch(key).takeIf { it >= 0 }\n'
+    '        ?: plurals.binarySearch(key).takeIf { it >= 0 }?.plus(100_000)\n'
+    '        ?: error("unknown string key: $key")\n'
     '}\n'
 )
 open(out, 'w', encoding='utf-8', newline='\n').write(text)

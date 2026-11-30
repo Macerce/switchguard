@@ -29,6 +29,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,6 +83,8 @@ fun DeviceTile(
     groupCounts: Pair<Int, Int>? = null,
     /** Grup kartı: güç ölçen çevrimiçi üyelerin toplamı (W); ölçen üye yoksa null. */
     groupWatts: Double? = null,
+    /** Kendiliğinden açılacak/kapanacak (bekleyen kural adımı, döngü): kartta geri sayım (telefon 2.58). */
+    pending: com.macerce.switchguard.core.PendingChanges.Change? = null,
 ) {
     val dark = LocalDarkTheme.current
     val anyOn = device.switches.values.any { it }
@@ -107,7 +114,37 @@ fun DeviceTile(
             if (large) LargeTileContent(device, active, monitored, priority, controls, groupCounts, groupWatts)
             else SmallTileContent(device, active, monitored, priority, controls, groupCounts, groupWatts)
         }
+        if (pending != null && controls) PendingBadge(device, pending, active, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp))
         editBar?.invoke()
+    }
+}
+
+/** "Kapanmasına 4 dk 12 sn" geri sayımı; kendi saatiyle saniyede bir yenilenir (kartın geri kalanı yeniden çizilmez). */
+@Composable
+private fun PendingBadge(device: DeviceSnapshot, change: com.macerce.switchguard.core.PendingChanges.Change, active: Boolean, modifier: Modifier = Modifier) {
+    val strings = LocalStrings.current
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(change.at) { while (now < change.at) { kotlinx.coroutines.delay(1_000); now = System.currentTimeMillis() } }
+    val left = change.at - now
+    if (left <= 0) return
+    val time = com.macerce.switchguard.core.DurationText.format(left + 999, strings.durations())
+    val text = buildString {
+        if (device.isMultiChannel) append(strings.format("channel_n", change.channel + 1)).append(" · ")
+        append(strings.format(if (change.on) "pending_on_in" else "pending_off_in", time))
+    }
+    val color = when {
+        active -> Brand.onActive
+        change.on -> MaterialTheme.colorScheme.primary
+        LocalDarkTheme.current -> Brand.amber
+        else -> Color(0xFFB26A00)
+    }
+    Row(
+        modifier.clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Timer, null, tint = color, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

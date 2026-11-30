@@ -22,6 +22,20 @@ import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Nightlight
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.font.FontWeight
+import com.macerce.switchguard.core.AreaSummary
+import com.macerce.switchguard.core.Category
+import com.macerce.switchguard.core.DeviceSnapshot
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CircularProgressIndicator
@@ -108,7 +122,32 @@ fun DevicesScreen(
     val saveLayout: (DeviceLayout) -> Unit = { store.deviceLayout = it }
     // Gruplar ızgarada cihaz gibi durur (sıralanır, kategoriye girer); düğmeleri bütün üyeleri açıp kapatır.
     val groups = remember(version) { store.groups }
-    val shown = remember(version) { store.snapshotsWithGroups }
+    // Alanların sanal grupları kart olarak gösterilmez: alan kartları ve alan sayfası onların yerini tutar.
+    val shown = remember(version) { store.snapshotsWithGroups.filterNot { DeviceGroup.isArea(it.id) } }
+    // Kendiliğinden açılacak/kapanacak cihazlar (bekleyen kural adımı, döngü): kartta geri sayım. 5 sn'de bir yenilenir.
+    var pendingTick by remember { mutableStateOf(0L) }
+    LaunchedEffect(Unit) { while (true) { delay(5_000); pendingTick++ } }
+    val pending = remember(version, pendingTick) {
+        runCatching {
+            com.macerce.switchguard.core.PendingChanges.compute(
+                store.engineAutomations(devices), graph.runtime.automationState, graph.runtime.scriptRuns, store.cycles, store.cycleRuns, store.groups,
+                devices.associateBy { it.id }, System.currentTimeMillis(),
+            )
+        }.getOrDefault(emptyMap())
+    }
+    // Alan sayfası (Home Assistant'taki gibi): alan kartına tıklayınca yalnız o alanın cihazları gösterilir.
+    var openAreaId by remember { mutableStateOf<String?>(null) }
+    val openArea = layout.categories.firstOrNull { it.id == openAreaId }
+    val inviteDismissed = remember(version) { store.areasInviteDismissed }
+    val areaGroups = remember(version) { store.snapshotsWithGroups.filter { DeviceGroup.isArea(it.id) }.associateBy { it.id } }
+    val areaSummaries = remember(version) { layout.categories.associate { it.id to AreaSummary.of(it.id, layout, devices) } }
+    var newArea by remember { mutableStateOf(false) }
+    var areaMembers by remember { mutableStateOf(false) }
+    var areaRename by remember { mutableStateOf(false) }
+    var areaExclude by remember { mutableStateOf(false) }
+    var areaConfirm by remember { mutableStateOf(false) }
+    var lanAdd by remember { mutableStateOf(false) }
+    var homeEnergy by remember { mutableStateOf(false) }
     val groupCounts = remember(version) {
         val byId = devices.associateBy { it.id }
         groups.associate { it.deviceId to it.counts(byId) }
@@ -122,13 +161,35 @@ fun DevicesScreen(
     var editMode by remember { mutableStateOf(false) }
     var showCategories by remember { mutableStateOf(false) }
     if (showCategories) CategoriesDialog(layout, saveLayout) { showCategories = false }
+    if (newArea) com.macerce.switchguard.ui.NameDialog(strings["area_new"], "", onDismiss = { newArea = false }) { name ->
+        val c = Category(java.util.UUID.randomUUID().toString(), name)
+        saveLayout(store.deviceLayout.addCategory(c))
+        openAreaId = c.id
+    }
+    if (lanAdd) com.macerce.switchguard.ui.LanAddDialog { lanAdd = false }
+    if (homeEnergy) com.macerce.switchguard.ui.HomeEnergyDialog(devices, onOpenDevice = { homeEnergy = false; graph.appState.openDevice.value = it }) { homeEnergy = false }
+    if (openArea != null && areaExclude) com.macerce.switchguard.ui.AreaExcludeDialog(openArea, layout, devices, saveLayout) { areaExclude = false }
+    if (openArea != null && areaMembers) com.macerce.switchguard.ui.AreaMembersDialog(openArea, layout, devices, saveLayout) { areaMembers = false }
+    if (openArea != null && areaRename) com.macerce.switchguard.ui.NameDialog(strings["action_rename"], openArea.name, onDismiss = { areaRename = false }) {
+        saveLayout(store.deviceLayout.renameCategory(openArea.id, it))
+    }
+    val areaAll: (Boolean) -> Unit = { on -> openArea?.let { engine.control(DeviceGroup.areaDeviceId(it.id), 0, on) } }
+    if (areaConfirm && openArea != null) {
+        com.macerce.switchguard.ui.ConfirmOffDialog(DeviceSnapshot(DeviceGroup.areaDeviceId(openArea.id), openArea.name, true, mapOf(0 to true)), 0,
+            onDismiss = { areaConfirm = false }) { areaConfirm = false; areaAll(false) }
+    }
 
     // Sürükle-bırak: sürüklerken bölümler bellekteki sıradan kurulur, bırakınca sıra bir kez yazılır.
     val sortedIds = remember(version) { layout.sorted(shown).map { it.id } }
     val order = remember { DragOrder() }
     LaunchedEffect(sortedIds) { order.show(sortedIds) }
     val shownLayout = if (order.dragging) layout.copy(order = order.ids) else layout
-    val sections = remember(shownLayout, shown) { shownLayout.sections(shown) }
+    val sections = remember(shownLayout, shown, openArea, editMode) {
+        // Ana ekranda gizlenen cihazlar yalnız düzenlemede (soluk) görünür; alan sayfasında hep görünür.
+        val home = if (editMode) shown else shown.filterNot { it.id in shownLayout.hidden }
+        if (openArea == null) shownLayout.sections(home)
+        else listOf(DeviceSection(DeviceSection.Kind.ALL, null, shownLayout.sorted(shown).filter { shownLayout.categoryOf[it.id] == openArea.id }))
+    }
     val sectionOf = remember(sections) { sections.flatMap { s -> s.devices.map { it.id to s.key } }.toMap() }
     val currentSectionOf by rememberUpdatedState(sectionOf)
 
@@ -159,11 +220,19 @@ fun DevicesScreen(
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.readableWidth(1200.dp).fillMaxSize()) {
                 PageHeader(
-                    str(if (editMode) "action_edit_layout" else "tab_devices"),
+                    if (editMode) str("action_edit_layout") else openArea?.name ?: str("tab_devices"),
                     actions = {
+                        if (openArea != null && !editMode) {
+                            HintIconButton(Icons.AutoMirrored.Rounded.ArrowBack, str("action_back"), { openAreaId = null }, Modifier.testTag("area-back"))
+                        }
                         if (editMode) {
                             TextButton(onClick = { editMode = false }, modifier = Modifier.testTag("edit-done")) { Text(str("action_done")) }
                         } else {
+                            if (devices.isNotEmpty() && openArea == null) {
+                                HintIconButton(Icons.Rounded.Add, str("area_new"), { newArea = true }, Modifier.testTag("new-area"))
+                                HintIconButton(Icons.Rounded.Bolt, str("home_energy"), { homeEnergy = true }, Modifier.testTag("home-energy"))
+                            }
+                            HintIconButton(Icons.Rounded.Router, str("lan_add"), { lanAdd = true }, Modifier.testTag("lan-add"))
                             if (devices.isNotEmpty()) {
                                 HintIconButton(Icons.Rounded.Tune, str("action_edit_layout"), { editMode = true }, Modifier.testTag("edit-layout"))
                                 HintIconButton(
@@ -210,7 +279,7 @@ fun DevicesScreen(
                         if (alarm.isNotEmpty()) {
                             item(key = "alarm", span = full) { AlarmBanner(alarm) { graph.dismissAlarm() } }
                         }
-                        if (!editMode) {
+                        if (!editMode && openArea == null) {
                             item(key = "guard", span = full) {
                                 if (hasAccount) {
                                     GuardCard(
@@ -241,10 +310,66 @@ fun DevicesScreen(
                                 LayoutEditHint(onCategories = { showCategories = true }, onAddGroup = { editingGroup = NEW_GROUP })
                             }
                         }
+                        if (!editMode && openArea != null) {
+                            item(key = "area-hero", span = full) {
+                                com.macerce.switchguard.ui.AreaHero(
+                                    openArea, areaSummaries[openArea.id] ?: AreaSummary.of(emptyList()),
+                                    onAll = { on ->
+                                        if (store.needsConfirm(DeviceGroup.areaDeviceId(openArea.id), on)) areaConfirm = true else areaAll(on)
+                                    },
+                                    onMembers = { areaMembers = true },
+                                    onRename = { areaRename = true },
+                                    excluded = remember(layout, devices) {
+                                        devices.count { layout.categoryOf[it.id] == openArea.id && it.id in layout.allExcluded && it.switches.isNotEmpty() }
+                                    },
+                                    onExclude = { areaExclude = true },
+                                )
+                            }
+                            if (sections.first().devices.isEmpty()) {
+                                item(key = "area-empty", span = full) {
+                                    Text(str("category_no_devices"), style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                                }
+                            }
+                        }
+                        // Ana sayfada alan kartları; tıklayınca alanın sayfası açılır. Düzenlemede araç çubuğu (taşı, boyut, simge, gizle, sil).
+                        if (openArea == null && devices.isNotEmpty()) {
+                            if (layout.categories.isEmpty()) {
+                                if (!editMode && !inviteDismissed) item(key = "area-invite", span = full) {
+                                    com.macerce.switchguard.ui.AreaInviteCard(onCreate = { newArea = true }, onDismiss = { store.areasInviteDismissed = true })
+                                }
+                            } else {
+                                val areaList = layout.categories.filter { editMode || it.id !in layout.hidden }
+                                if (areaList.isNotEmpty()) item(key = "areas-title", span = full) {
+                                    Text(str("areas_title"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+                                }
+                                itemsIndexed(
+                                    areaList, key = { _, area -> "area-" + area.id },
+                                    span = { _, area -> if (editMode || area.id in layout.areaLarge) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
+                                ) { i, area ->
+                                    val members = remember(layout, devices, area.id) {
+                                        layout.sorted(devices.filter { layout.categoryOf[it.id] == area.id && !DeviceGroup.isGroup(it.id) && !it.sensorOnly && it.switches.isNotEmpty() })
+                                    }
+                                    com.macerce.switchguard.ui.AreaTile(
+                                        area, areaSummaries[area.id] ?: AreaSummary.of(emptyList()),
+                                        onOpen = { openAreaId = area.id },
+                                        large = area.id in layout.areaLarge,
+                                        group = areaGroups[DeviceGroup.areaDeviceId(area.id)],
+                                        members = members,
+                                        controls = !editMode,
+                                        hidden = area.id in layout.hidden,
+                                        editBar = if (editMode) {
+                                            { com.macerce.switchguard.ui.AreaEditBar(area, layout, canBack = i > 0, canForward = i < areaList.lastIndex, onChange = saveLayout) }
+                                        } else null,
+                                    )
+                                }
+                            }
+                        }
                         for (section in sections) {
                             // Düzenleme dışında boş kategori başlığı gösterilmez.
                             if (section.devices.isEmpty() && !editMode) continue
-                            val headed = section.kind != DeviceSection.Kind.ALL
+                            val headed = section.kind != DeviceSection.Kind.ALL && openArea == null
                             val collapsed = headed && section.key in layout.collapsed && !editMode
                             if (headed) {
                                 item(key = "h-" + section.key, span = full) {
@@ -292,6 +417,7 @@ fun DevicesScreen(
                                             },
                                             groupCounts = groupCounts[device.id],
                                             groupWatts = groupWatts[device.id],
+                                            pending = pending[device.id],
                                             editBar = if (editMode) {
                                                 {
                                                     LayoutEditBar(
@@ -302,6 +428,7 @@ fun DevicesScreen(
                                                 }
                                             } else null,
                                             modifier = Modifier
+                                                .alpha(if (editMode && device.id in layout.hidden) 0.5f else 1f)
                                                 .graphicsLayer {
                                                     val scale = 1f + 0.02f * lift
                                                     scaleX = scale
@@ -316,6 +443,18 @@ fun DevicesScreen(
                                                 ),
                                         )
                                     }
+                                }
+                            }
+                        }
+                        // Ana ekranda gizlenenler: sayısı en altta; tıklayınca düzenleme açılır (orada soluk görünür, göz ile geri alınır).
+                        if (!editMode && openArea == null) {
+                            val known = devices.map { it.id }.toSet() + layout.categories.map { it.id } + groups.map { it.deviceId }
+                            val hiddenCount = layout.hidden.count { it in known }
+                            if (hiddenCount > 0) item(key = "hidden-hint", span = full) {
+                                TextButton(onClick = { editMode = true }) {
+                                    Icon(Icons.Rounded.VisibilityOff, null, Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(str("hidden_items", hiddenCount))
                                 }
                             }
                         }

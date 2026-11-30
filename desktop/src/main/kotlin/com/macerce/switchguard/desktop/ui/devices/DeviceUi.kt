@@ -63,7 +63,11 @@ fun rememberSwitchControl(device: DeviceSnapshot, channel: Int, on: Boolean): Sw
     var timeout by remember(device.id, channel) { mutableStateOf<Job?>(null) }
     // Gerçek durum beklenen değere ulaşınca bekleme durumunu temizle.
     LaunchedEffect(on) { if (pending == on) pending = null }
-    return SwitchControl(pending ?: on, pending != null) { target ->
+    // Kapatırken onay istenen cihaz (grup, alan) elle kapatılmadan önce sorulur (telefon 2.52).
+    var asking by remember(device.id, channel) { mutableStateOf(false) }
+    lateinit var send: (Boolean) -> Unit
+    if (asking) com.macerce.switchguard.ui.ConfirmOffDialog(device, channel, onDismiss = { asking = false }) { asking = false; send(false) }
+    send = { target ->
         pending = target
         timeout?.cancel()
         timeout = scope.launch {
@@ -80,6 +84,9 @@ fun rememberSwitchControl(device: DeviceSnapshot, channel: Int, on: Boolean): Sw
                 }
             }
         }
+    }
+    return SwitchControl(pending ?: on, pending != null) { target ->
+        if (com.macerce.switchguard.ui.PhoneShim.graph.store.needsConfirm(device.id, target)) asking = true else send(target)
     }
 }
 

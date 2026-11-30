@@ -4316,4 +4316,9 @@ object RKeys {
         id >= 100_000 -> plurals[id - 100_000]
         else -> strings[id]
     }
+
+    /** Metin anahtarının kimliği (masaüstü kodundan telefon koduna anahtar verirken). */
+    fun id(key: String): Int = strings.binarySearch(key).takeIf { it >= 0 }
+        ?: plurals.binarySearch(key).takeIf { it >= 0 }?.plus(100_000)
+        ?: error("unknown string key: $key")
 }

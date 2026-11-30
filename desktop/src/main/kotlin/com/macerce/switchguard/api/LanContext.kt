@@ -12,7 +12,7 @@ import javax.jmdns.JmDNS
  */
 object LanContext
 
-typealias Context = LanContext
+typealias Context = Any
 
 /**
  * Ortak mDNS örneği (JmDNS; telefondaki NsdManager karşılığı). Yerel ağ adresine bağlanır; kullanan kalmayınca kapanır.

@@ -1,5 +1,6 @@
 package com.macerce.switchguard.desktop.ui
 
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -114,7 +115,26 @@ fun DeviceDetailScreen(graph: AppGraph, deviceId: String, onBack: () -> Unit, ac
                         val scroll = rememberScrollState()
                         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 24.dp)) {
                             ControlHero(device, rules.monitored)
+                            com.macerce.switchguard.ui.DeviceAreaRow(device.id)
                             com.macerce.switchguard.desktop.ui.devices.ConnectionCard(device, graph.eventLog)
+                            // Yerel ağ: eWeLink cihazının kontrol yolu (Otomatik / Yalnız yerel ağ / Yalnız bulut) ve yerel ağdan eklenen cihaz.
+                            com.macerce.switchguard.ui.RouteCard(device)
+                            com.macerce.switchguard.ui.LocalDeviceCard(device, onRemoved = onBack)
+                            // Kritik cihaz (derin dondurucu, pompa): elle kapatmadan önce sorulur; kurallar sormaz.
+                            if (!device.sensorOnly && device.switches.isNotEmpty() && !com.macerce.switchguard.core.DeviceGroup.isGroup(device.id)) {
+                                val confirm = remember(version) { deviceId in store.confirmOff }
+                                com.macerce.switchguard.ui.SectionCard(Modifier.padding(top = 12.dp)) {
+                                    com.macerce.switchguard.ui.InfoRow(
+                                        androidx.compose.material.icons.Icons.Rounded.VerifiedUser,
+                                        str("confirm_off_title"),
+                                        str("confirm_off_desc"),
+                                    ) {
+                                        androidx.compose.material3.Switch(checked = confirm, onCheckedChange = { on ->
+                                            store.confirmOff = if (on) store.confirmOff + deviceId else store.confirmOff - deviceId
+                                        }, modifier = Modifier.testTag("confirm-off"))
+                                    }
+                                }
+                            }
 
                             if (device.cloud == Cloud.DEMO) DemoSection(device) { op, ch -> graph.engine.demo(op, deviceId, ch) }
 
@@ -132,6 +152,10 @@ fun DeviceDetailScreen(graph: AppGraph, deviceId: String, onBack: () -> Unit, ac
 
                             // Zamanlayıcılar eWeLink cihazlarının kendi özelliği.
                             if (device.cloud == Cloud.EWELINK) TimersSection(device, actions)
+                            // Cihazı neyin açıp kapattığı: cihazdaki zamanlayıcılar + bu bilgisayardaki kurallar, sahneler, döngüler.
+                            if (!com.macerce.switchguard.core.DeviceGroup.isGroup(device.id)) {
+                                Box(Modifier.padding(top = 8.dp)) { com.macerce.switchguard.ui.DeviceUsageRow(device) }
+                            }
 
                             DeviceRulesSection(graph, rulesState)
 
