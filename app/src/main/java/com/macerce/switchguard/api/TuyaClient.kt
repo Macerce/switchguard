@@ -74,6 +74,26 @@ class TuyaClient(private val store: Store) {
         return out
     }
 
+    /**
+     * Seçili cihazların buluttaki son durumu (cihazın en son bildirdiği gerçek değerler): cihaz → kod → değer.
+     * Liste/ürün tanımı okunmaz; 20'şerli tek istek.
+     */
+    fun getStatus(ids: List<String>): Map<String, Map<String, Any?>> {
+        val out = mutableMapOf<String, Map<String, Any?>>()
+        for (chunk in ids.chunked(20)) {
+            val result = get("/v1.0/iot-03/devices/status?device_ids=${chunk.joinToString(",")}").optJSONArray("result") ?: continue
+            for (i in 0 until result.length()) {
+                val o = result.getJSONObject(i)
+                val status = o.optJSONArray("status") ?: continue
+                out[o.getString("id")] = (0 until status.length()).associate { j ->
+                    val st = status.getJSONObject(j)
+                    st.getString("code") to st.opt("value")
+                }
+            }
+        }
+        return out
+    }
+
     /** Mesaj servisinden gelen değerleri ölçeklemek için ürün tanımı (önbellekten). */
     fun scalesFor(deviceId: String, productIdHint: String? = null): Map<String, Int> =
         store.tuyaScales[productIdHint ?: productIds[deviceId]].orEmpty()

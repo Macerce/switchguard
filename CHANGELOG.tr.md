@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.58.1 — 2026-12-01
+**Düzeltildi**
+- **Tuya güç ölçümü**: çalışan Tuya prizinin watt değeri artık donup kalmıyor ya da kaybolmuyor. Uygulama açıkken açık her Tuya prizinin gerçek ölçümü Tuya bulutundan 3 sn'de bir okunur; arka planda 20 W ve üstü çeken priz 10 sn'de bir okunur (her çalışmada en çok 30 dk). Yalnızca cihazın kendi bildirdiği değerler gösterilir.
+
 ## 2.58.0 — 2026-11-30
 **Yeni**
 - **Bağlı cihaz** (Otomasyonlar → Ekle → Bağlı cihaz): tek ekranda "bu cihaz açılınca şunu da aç, kapanınca onu da kapat" — isteğe bağlı kapatma gecikmesiyle ya da bunun yerine "şu kadar süre sonra kapat". Böyle bir kurala dokununca yine aynı sade ekran açılır; koşul eklemek için "Gelişmiş düzenleyicide aç".

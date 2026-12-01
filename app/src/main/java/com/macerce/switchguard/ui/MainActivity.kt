@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         AlarmActivity.appInFront = true
+        MonitorService.instance?.onAppFront()
         // Satın alma/iade başka cihazda ya da Play'de olmuş olabilir: her açılışta tazele.
         // İzleme açık görünüyor ama servis yok (güncelleme/yeniden başlatma yayını engellendi, ör. Xiaomi): yeniden başlat.
         if (Store.get(this).monitoringEnabled && MonitorService.instance == null) {

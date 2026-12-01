@@ -96,6 +96,7 @@ import com.macerce.switchguard.core.DeviceGroup
 import com.macerce.switchguard.core.TokenRefresh
 import com.macerce.switchguard.core.TuyaEvent
 import com.macerce.switchguard.core.TuyaParser
+import com.macerce.switchguard.core.TuyaPowerWatch
 import com.macerce.switchguard.core.WsEvent
 import com.macerce.switchguard.core.WsMessages
 import com.macerce.switchguard.core.toArgs
@@ -941,7 +942,48 @@ class MonitorService : Service() {
             else -> TUYA_POLL_MS
         }
         if (lastTuyaSyncAt == 0L || now - lastTuyaSyncAt >= every) syncTuya()
+        tuyaPowerTick(now)
     }
+
+    /** Açık Tuya prizlerinin gücünü yakından izler; bkz. [TuyaPowerWatch]. */
+    private val tuyaPower = TuyaPowerWatch()
+    private var tuyaPowerBusy = false
+    private val tuyaPowerRunnable = Runnable { if (running && store.hasTuya) tuyaPowerTick(SystemClock.elapsedRealtime()) }
+
+    private fun tuyaPowerTick(now: Long) {
+        if (tuyaBlocked || tuyaPowerBusy) return
+        val plan = tuyaPower.plan(store.snapshots, now, AlarmActivity.appInFront)
+        handler.removeCallbacks(tuyaPowerRunnable)
+        plan.nextInMs?.let { handler.postDelayed(tuyaPowerRunnable, it) }
+        if (plan.ids.isEmpty()) return
+        tuyaPowerBusy = true
+        syncIo.execute {
+            val result = runCatching { tuya.getStatus(plan.ids) }
+            handler.post {
+                tuyaPowerBusy = false
+                if (!running || !store.hasTuya) return@post
+                result.onFailure { Log.w(TAG, "Tuya power poll failed: ${it.message}") }
+                result.getOrNull()?.let { values ->
+                    var changed = false
+                    val updated = store.snapshots.map { d ->
+                        val v = values[d.id]
+                        if (d.cloud != Cloud.TUYA || v == null) d
+                        else TuyaParser.apply(d, v, tuya.scalesFor(d.id)).also { if (it != d) changed = true }
+                    }
+                    if (changed) process(updated)
+                }
+                // Okuma sürerken kurulan zamanlayıcı atlanmış olabilir: sıradaki okumayı kur.
+                tuyaPowerTick(SystemClock.elapsedRealtime())
+            }
+        }
+    }
+
+    /** Uygulama öne geldi: açık prizlerin gücü hemen sık okunmaya başlasın. */
+    fun onAppFront() = handler.post {
+        if (!running) return@post
+        tuyaPower.kick()
+        tuyaPowerTick(SystemClock.elapsedRealtime())
+    }.let { }
 
     private fun scheduleTuyaReconnect(rejected: Boolean) {
         val delays = longArrayOf(5_000, 15_000, 30_000, 60_000, 120_000, 300_000)
@@ -1046,6 +1088,7 @@ class MonitorService : Service() {
         }
         if (after == before) return
         process(list.map { if (it.id == after.id) after else it })
+        if (after.switches != before.switches) tuyaPower.kick()
         setTuyaState(ConnState.LIVE, synced = true)
     }
 
