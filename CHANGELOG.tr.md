@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.61.1 — 2026-12-01
+**Düzeltme**
+- Tuya yerel ağ: telefon Wi-Fi/Ethernet'e bağlı değilken (yalnız mobil veri) prize boşuna bağlanılmaya çalışılmıyor; Wi-Fi gelince hemen yeniden bağlanıyor.
+
 ## 2.61.0 — 2026-12-01
 **Yeni**
 - **Tuya yerel ağdan**: güç ölçen Tuya / Smart Life prizleri, telefon aynı Wi-Fi'deyken doğrudan yerel ağdan okunur (Ayarlar → İzleme → Yerel ağ kontrolü): bulut ve API kotası harcanmaz. Priz değişiklikleri anında bildirir; uygulama açıkken güç, akım ve gerilim 5 sn'de bir, arka planda priz çekerken 30 sn'de bir yeniden ölçülür. Yerel anahtar Tuya bulut projenizden bir kez alınır. 3.3, 3.4 ve 3.5 protokolleri desteklenir. Yerelden okunan priz artık buluttan sorgulanmaz.

@@ -588,7 +588,12 @@ class MonitorService : Service() {
                         tuyaNextConnectAt = 0
                         tuyaTick(SystemClock.elapsedRealtime())
                     }
+                    if (running) tuyaLocalTick()
                 }
+            }
+
+            override fun onLost(network: Network) {
+                handler.post { if (running) tuyaLocalTick() }
             }
         }
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(cb)
@@ -990,7 +995,8 @@ class MonitorService : Service() {
      * buluttan alınır; yerelden okunan cihazlar bulut sorgusundan çıkar (bkz. [TuyaPowerWatch]).
      */
     private fun tuyaLocalTick() {
-        if (!running || !store.hasTuya || !store.lanControl) {
+        // Wi-Fi/Ethernet yokken (mobil veri) priz zaten erişilemez: boşuna bağlantı denenmez.
+        if (!running || !store.hasTuya || !store.lanControl || !onLocalNetwork()) {
             com.macerce.switchguard.api.TuyaLocal.stop()
             return
         }
@@ -1034,6 +1040,16 @@ class MonitorService : Service() {
             val wifi = applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
             val lock = wifi?.createMulticastLock("switchguard-tuya")?.apply { setReferenceCounted(false); acquire() }
             return@start { runCatching { lock?.release() } }
+        }
+    }
+
+    /** Telefon bir yerel ağa (Wi-Fi ya da Ethernet) bağlı mı. */
+    private fun onLocalNetwork(): Boolean {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return false
+        return cm.allNetworks.any { n ->
+            cm.getNetworkCapabilities(n)?.let {
+                it.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || it.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)
+            } == true
         }
     }
 
