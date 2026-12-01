@@ -4,7 +4,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.macerce.switchguard.core.CounterReading
 import com.macerce.switchguard.core.DeviceSnapshot
+import com.macerce.switchguard.core.EnergyCounter
 import com.macerce.switchguard.core.EnergyMath
 import com.macerce.switchguard.core.EnergyPeriod
 import com.macerce.switchguard.core.EnergyReport
@@ -27,7 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
  * Yalnızca izleme açıkken kayıt yapılır; [KEEP_DAYS] günden eski kayıtlar silinir.
  */
 class MetricsLog private constructor(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "metrics.db", null, 2) {
+    SQLiteOpenHelper(context.applicationContext, "metrics.db", null, 3) {
 
     private val _version = MutableStateFlow(0)
     val version: StateFlow<Int> = _version
@@ -43,6 +45,13 @@ class MetricsLog private constructor(context: Context) :
         db.execSQL("CREATE TABLE state(ts INTEGER NOT NULL, device_id TEXT NOT NULL, channel INTEGER NOT NULL, is_on INTEGER NOT NULL)")
         db.execSQL("CREATE INDEX idx_state ON state(device_id, channel, ts)")
         createSensorTable(db)
+        createCounterTables(db)
+    }
+
+    /** Sürüm 3 (2.59.0): cihazın kendi enerji sayacı (Tuya add_ele) ve buluttan en son nereye kadar alındığı. */
+    private fun createCounterTables(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS counter(ts INTEGER NOT NULL, device_id TEXT NOT NULL, kwh REAL NOT NULL, PRIMARY KEY(device_id, ts))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS counter_sync(device_id TEXT PRIMARY KEY, until INTEGER NOT NULL)")
     }
 
     /** Sürüm 2 (2.30.6): sıcaklık/nem/ışık/pil geçmişi. */
@@ -53,6 +62,7 @@ class MetricsLog private constructor(context: Context) :
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createSensorTable(db)
+        if (oldVersion < 3) createCounterTables(db)
     }
 
     /**
@@ -134,24 +144,97 @@ class MetricsLog private constructor(context: Context) :
         return SensorHistory.stats(sensorSamples(deviceId, kind, from, now + 1), from, now + 1, range.buckets)
     }
 
-    fun kwh(deviceId: String, from: Long, to: Long): Double = EnergyMath.kwh(powerSamples(deviceId, from, to), from, to)
+    // ------------------------------------------------------------ cihaz sayacı
 
-    /** [anchor] anını içeren gün/ay/yıl için dilim dilim tüketim raporu. */
+    /** Sayaç bildirimlerini ekler (aynı an iki kez yazılmaz) ve buluttan [syncedUntil]'e kadar alındığını kaydeder. */
+    @Synchronized
+    fun addCounter(deviceId: String, readings: List<CounterReading>, syncedUntil: Long) {
+        var added = 0
+        writableDatabase.apply {
+            beginTransaction()
+            try {
+                for (r in readings) {
+                    val row = insertWithOnConflict("counter", null, ContentValues().apply {
+                        put("ts", r.time); put("device_id", deviceId); put("kwh", r.kwh)
+                    }, SQLiteDatabase.CONFLICT_IGNORE)
+                    if (row != -1L) added++
+                }
+                insertWithOnConflict("counter_sync", null, ContentValues().apply {
+                    put("device_id", deviceId); put("until", syncedUntil)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+                setTransactionSuccessful()
+            } finally {
+                endTransaction()
+            }
+        }
+        if (added > 0) _version.value++
+    }
+
+    /** Sayaç kayıtları buluttan en son nereye kadar alındı; hiç alınmadıysa null. */
+    fun counterSyncedUntil(deviceId: String): Long? = readableDatabase.rawQuery(
+        "SELECT until FROM counter_sync WHERE device_id=?", arrayOf(deviceId),
+    ).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+
+    /** Sayaçla hesabın başladığı an; cihazın sayaç kaydı yoksa null (enerji watt ölçümlerinden hesaplanır). */
+    fun counterEra(deviceId: String): Long? = readableDatabase.rawQuery(
+        "SELECT MIN(ts) FROM counter WHERE device_id=?", arrayOf(deviceId),
+    ).use { c -> if (c.moveToFirst() && !c.isNull(0)) EnergyCounter.eraStart(c.getLong(0)) else null }
+
+    private fun counterReadings(deviceId: String, from: Long, to: Long): List<CounterReading> = readableDatabase.rawQuery(
+        "SELECT ts, kwh FROM counter WHERE device_id=? AND ts>=? AND ts<? ORDER BY ts",
+        arrayOf(deviceId, from.toString(), to.toString()),
+    ).use { c -> buildList { while (c.moveToNext()) add(CounterReading(c.getLong(0), c.getDouble(1))) } }
+
+    /**
+     * Enerji hesabının girdisi. Sayacı olan cihazda sayaç dönemi sayaçtan (eşdeğer güç dilimleri), öncesi watt
+     * ölçümlerinden gelir; sayacı olmayan cihazda yalnız watt ölçümleri.
+     */
+    private fun energySamples(deviceId: String, from: Long, to: Long, era: Long? = counterEra(deviceId)): List<PowerSample> {
+        if (era == null) return powerSamples(deviceId, from, to)
+        val power = if (from < era) powerSamples(deviceId, from, minOf(to, era)) + PowerSample(era, 0.0) else emptyList()
+        if (to <= era) return power
+        // Aralığın sonundan sonraki bildirim de aralığın son dakikalarını kapsayabilir.
+        val counter = EnergyCounter.samples(counterReadings(deviceId, maxOf(from, era), to + EnergyCounter.WINDOW_MS))
+        return (power + counter).sortedBy { it.time }
+    }
+
+    fun kwh(deviceId: String, from: Long, to: Long): Double = EnergyMath.kwh(energySamples(deviceId, from, to), from, to)
+
+    /**
+     * [anchor] anını içeren gün/ay/yıl için dilim dilim tüketim raporu. Sayaçlı cihazda kWh ve maliyet sayaçtan,
+     * en yüksek güç gerçek watt ölçümlerinden; sayaç dönemi boyunca cihaz kesintisiz ölçtüğü için tamamı kapsanmış sayılır.
+     */
     fun summary(
         deviceId: String, period: EnergyPeriod, anchor: Long, now: Long = System.currentTimeMillis(), tariff: Tariff? = null,
     ): EnergySummary {
         val (from, to) = EnergyReport.range(period, anchor)
-        return EnergyReport.summarize(period, anchor, powerSamples(deviceId, from, minOf(to, now)), now, tariff = tariff)
+        val era = counterEra(deviceId)
+        val energy = EnergyReport.summarize(period, anchor, energySamples(deviceId, from, minOf(to, now), era), now, tariff = tariff)
+        if (era == null) return energy
+        val measured = EnergyReport.summarize(period, anchor, powerSamples(deviceId, from, minOf(to, now)), now)
+        return energy.copy(buckets = energy.buckets.mapIndexed { i, b ->
+            if (b.end <= era) return@mapIndexed b
+            val peak = measured.buckets[i]
+            val covered = (minOf(b.end, now) - maxOf(b.start, era)).coerceAtLeast(0) + if (b.start < era) peak.coveredMs else 0
+            b.copy(
+                coveredMs = covered,
+                avgWatts = if (covered > 0) b.kwh * 1000 * 3_600_000.0 / covered else null,
+                peakWatts = peak.peakWatts, peakAt = peak.peakAt,
+            )
+        })
     }
 
     /** [from, to) aralığının tahmini maliyeti. */
     fun cost(deviceId: String, from: Long, to: Long, tariff: Tariff): Double =
-        if (!tariff.hasPrice) 0.0 else tariff.cost(powerSamples(deviceId, from, to), from, to)
+        if (!tariff.hasPrice) 0.0 else tariff.cost(energySamples(deviceId, from, to), from, to)
 
     /** En eski ölçümün zamanı (raporda geriye gitme sınırı); kayıt yoksa null. */
-    fun firstPowerTime(deviceId: String): Long? = readableDatabase.rawQuery(
-        "SELECT MIN(ts) FROM power WHERE device_id=?", arrayOf(deviceId),
-    ).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
+    fun firstPowerTime(deviceId: String): Long? {
+        val power = readableDatabase.rawQuery(
+            "SELECT MIN(ts) FROM power WHERE device_id=?", arrayOf(deviceId),
+        ).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
+        return listOfNotNull(power, counterEra(deviceId)).minOrNull()
+    }
 
     fun usage(deviceId: String, channel: Int, from: Long, to: Long): Usage {
         val args = arrayOf(deviceId, channel.toString(), from.toString())
@@ -171,14 +254,18 @@ class MetricsLog private constructor(context: Context) :
 
     fun standby(deviceId: String, now: Long = System.currentTimeMillis()) = com.macerce.switchguard.core.Standby.baseline(hourly(deviceId, now))
 
-    /** Aralıktaki güç ölçümü sayısı: izlemenin o gün ne kadar açık olduğunun ölçüsü (bkz. EnergyWatch.MIN_SAMPLES). */
-    fun sampleCount(deviceId: String, from: Long, to: Long): Int = readableDatabase.rawQuery(
+    /**
+     * Aralıktaki güç ölçümü sayısı: izlemenin o gün ne kadar açık olduğunun ölçüsü (bkz. EnergyWatch.MIN_SAMPLES).
+     * Aralığın tamamı cihaz sayacıyla kapsanıyorsa veri eksiksizdir: sınır yok sayılır.
+     */
+    fun sampleCount(deviceId: String, from: Long, to: Long): Int =
+        if (counterEra(deviceId)?.let { it <= from } == true) Int.MAX_VALUE else readableDatabase.rawQuery(
         "SELECT COUNT(*) FROM power WHERE device_id=? AND ts>=? AND ts<?", arrayOf(deviceId, from.toString(), to.toString()),
     ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
 
     /** Kayıt var mı (hiç ölçüm yoksa "veri yok" gösterilir). */
     fun hasPowerData(deviceId: String): Boolean = readableDatabase.rawQuery(
-        "SELECT 1 FROM power WHERE device_id=? LIMIT 1", arrayOf(deviceId),
+        "SELECT 1 FROM power WHERE device_id=? UNION ALL SELECT 1 FROM counter WHERE device_id=? LIMIT 1", arrayOf(deviceId, deviceId),
     ).use { it.moveToFirst() }
 
     fun prune(now: Long = System.currentTimeMillis()) {
@@ -187,11 +274,12 @@ class MetricsLog private constructor(context: Context) :
             delete("power", "ts<?", arrayOf(cutoff))
             delete("state", "ts<?", arrayOf(cutoff))
             delete("sensor", "ts<?", arrayOf(cutoff))
+            delete("counter", "ts<?", arrayOf(cutoff))
         }
     }
 
     fun clear() {
-        writableDatabase.apply { delete("power", null, null); delete("state", null, null); delete("sensor", null, null) }
+        writableDatabase.apply { delete("power", null, null); delete("state", null, null); delete("sensor", null, null); delete("counter", null, null); delete("counter_sync", null, null) }
         lastPower.clear()
         lastSensor.clear()
         _version.value++

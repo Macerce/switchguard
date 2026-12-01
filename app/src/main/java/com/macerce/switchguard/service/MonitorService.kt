@@ -943,6 +943,40 @@ class MonitorService : Service() {
         }
         if (lastTuyaSyncAt == 0L || now - lastTuyaSyncAt >= every) syncTuya()
         tuyaPowerTick(now)
+        tuyaCounterTick(now)
+    }
+
+    /** Cihaz sayacı (add_ele) kayıtlarının buluttan en son ne zaman alındığı (elapsedRealtime). */
+    private var tuyaCounterAt = 0L
+    private var tuyaCounterBusy = false
+
+    /**
+     * Enerji ölçen Tuya cihazlarının sayaç bildirimlerini buluttaki cihaz kayıtlarından alır (saatte bir; uygulama
+     * açılınca 5 dakikadan eskiyse hemen). Raporlar bunlarla hesaplanır; telefonun o sırada dinleyip dinlemediği önemsizdir.
+     */
+    private fun tuyaCounterTick(now: Long, soon: Boolean = false) {
+        if (tuyaBlocked || tuyaCounterBusy || !store.hasTuya) return
+        val every = if (soon) TUYA_COUNTER_SOON_MS else TUYA_COUNTER_MS
+        if (tuyaCounterAt != 0L && now - tuyaCounterAt < every) return
+        val ids = store.snapshots.filter { it.cloud == Cloud.TUYA && it.hasEnergy }.map { it.id }
+        if (ids.isEmpty()) return
+        tuyaCounterAt = now
+        tuyaCounterBusy = true
+        syncIo.execute {
+            try {
+                for (id in ids) {
+                    runCatching {
+                        val wall = System.currentTimeMillis()
+                        val oldest = wall - TUYA_LOG_KEEP_MS
+                        // Bulut kayıtları birkaç saniye geç düşebilir: biraz geriden başlanır, aynı kayıt iki kez yazılmaz.
+                        val from = maxOf(oldest, (metrics.counterSyncedUntil(id) ?: oldest) - TUYA_COUNTER_OVERLAP_MS)
+                        metrics.addCounter(id, tuya.counterReadings(id, from, wall), wall)
+                    }.onFailure { Log.w(TAG, "Tuya counter sync failed for $id: ${it.message}") }
+                }
+            } finally {
+                handler.post { tuyaCounterBusy = false }
+            }
+        }
     }
 
     /** Açık Tuya prizlerinin gücünü yakından izler; bkz. [TuyaPowerWatch]. */
@@ -983,6 +1017,7 @@ class MonitorService : Service() {
         if (!running) return@post
         tuyaPower.kick()
         tuyaPowerTick(SystemClock.elapsedRealtime())
+        tuyaCounterTick(SystemClock.elapsedRealtime(), soon = true)
     }.let { }
 
     private fun scheduleTuyaReconnect(rejected: Boolean) {
@@ -2863,6 +2898,11 @@ class MonitorService : Service() {
          */
         private const val TUYA_RESYNC_MS = 15 * 60_000L
         private const val TUYA_POLL_MS = 5 * 60_000L
+        private const val TUYA_COUNTER_MS = 60 * 60_000L
+        private const val TUYA_COUNTER_SOON_MS = 5 * 60_000L
+        private const val TUYA_COUNTER_OVERLAP_MS = 30 * 60_000L
+        /** Tuya cihaz kayıtlarını ücretsiz 7 gün saklar; bir dakika pay bırakılır. */
+        private const val TUYA_LOG_KEEP_MS = 7 * 86_400_000L - 60_000L
         private const val TUYA_BLOCKED_MS = 30 * 60_000L
         private const val TUYA_CONNECT_TIMEOUT_MS = 60_000L
         private val SEVERITY = listOf(

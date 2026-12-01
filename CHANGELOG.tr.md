@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.59.0 — 2026-12-01
+**İyileştirildi**
+- **Enerji raporu prizin kendi sayacından (Tuya)**: Tuya prizlerinin günlük/haftalık/aylık kWh ve maliyeti artık uygulamanın gördüğü watt okumalarından değil, prizin içindeki enerji sayacından ("add_ele") hesaplanıyor. Kayıtlar Tuya bulutundaki cihaz günlüğünden saatte bir (ve uygulama açılınca) alınır; telefon kapalı, uykuda ya da internetsizken geçen süre kaybolmaz (bulut 7 gün saklar). En yüksek watt yine gerçek ölçümlerden. Sayacı olmayan prizler eskisi gibi.
+
 ## 2.58.1 — 2026-12-01
 **Düzeltildi**
 - **Tuya güç ölçümü**: çalışan Tuya prizinin watt değeri artık donup kalmıyor ya da kaybolmuyor. Uygulama açıkken açık her Tuya prizinin gerçek ölçümü Tuya bulutundan 3 sn'de bir okunur; arka planda 20 W ve üstü çeken priz 10 sn'de bir okunur (her çalışmada en çok 30 dk). Yalnızca cihazın kendi bildirdiği değerler gösterilir.

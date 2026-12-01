@@ -1,7 +1,9 @@
 package com.macerce.switchguard.api
 
 import com.macerce.switchguard.core.ServerClock
+import com.macerce.switchguard.core.CounterReading
 import com.macerce.switchguard.core.DeviceSnapshot
+import com.macerce.switchguard.core.EnergyCounter
 import com.macerce.switchguard.core.TuyaParser
 import com.macerce.switchguard.core.TuyaSign
 import com.macerce.switchguard.data.Store
@@ -90,6 +92,31 @@ class TuyaClient(private val store: Store) {
                     st.getString("code") to st.opt("value")
                 }
             }
+        }
+        return out
+    }
+
+    /**
+     * Cihazın kendi enerji sayacı (add_ele) bildirimleri, buluttaki cihaz kayıtlarından [from]–[to] arası (en çok
+     * 7 gün geriye; Tuya ücretsiz saklama süresi). Sayacı olmayan cihazda boş liste.
+     */
+    fun counterReadings(deviceId: String, from: Long, to: Long): List<CounterReading> {
+        val scale = scalesFor(deviceId)["add_ele"]
+        val out = mutableListOf<CounterReading>()
+        var rowKey: String? = null
+        repeat(MAX_LOG_PAGES) {
+            val path = "/v2.0/cloud/thing/$deviceId/report-logs?codes=add_ele&end_time=$to" +
+                (rowKey?.let { "&last_row_key=$it" } ?: "") + "&size=$LOG_PAGE&start_time=$from"
+            val result = get(path).optJSONObject("result") ?: return out
+            val logs = result.optJSONArray("logs") ?: JSONArray()
+            for (i in 0 until logs.length()) {
+                val l = logs.getJSONObject(i)
+                if (l.optString("code") != "add_ele") continue
+                val raw = l.opt("value")?.toString()?.toDoubleOrNull() ?: continue
+                out += CounterReading(l.getLong("event_time"), EnergyCounter.kwh(raw, scale))
+            }
+            rowKey = result.optString("last_row_key").ifEmpty { null }
+            if (!result.optBoolean("has_more") || rowKey == null) return out
         }
         return out
     }
@@ -200,6 +227,8 @@ class TuyaClient(private val store: Store) {
         private val EXPIRED_ERRORS = setOf(28841002, 28841004, 28841101)
 
         /** Cihaz → ürün kimliği; mesaj servisinden gelen değerleri doğru ölçeklemek için. */
+        private const val LOG_PAGE = 100
+        private const val MAX_LOG_PAGES = 20
         private val productIds = java.util.concurrent.ConcurrentHashMap<String, String>()
 
         val REGIONS = listOf("eu", "us", "cn", "in")

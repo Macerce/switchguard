@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.59.0 — 2026-12-01
+**Improved**
+- **Energy reports from the plug's own meter (Tuya)**: daily/weekly/monthly kWh and cost for Tuya plugs are now calculated from the plug's built-in energy counter ("add_ele"), not from the watt readings the app happened to see. Readings are fetched from the Tuya cloud's device log every hour (and when the app opens), so nothing is lost while the phone was off, asleep or offline — the cloud keeps 7 days. Peak watts still come from real readings. Plugs without a counter work as before.
+
 ## 2.58.1 — 2026-12-01
 **Fixed**
 - **Tuya power readings**: watts of a running Tuya plug no longer stay frozen or missing between message-service updates. While the app is open, every switched-on Tuya plug's real reading is fetched from the Tuya cloud every 3 s; in the background a plug drawing 20 W or more is read every 10 s (up to 30 min per run). Only values the device itself reported are shown.
