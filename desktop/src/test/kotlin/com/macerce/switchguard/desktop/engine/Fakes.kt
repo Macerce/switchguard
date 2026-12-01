@@ -165,6 +165,8 @@ class FakeTuya(var deviceList: List<DeviceSnapshot> = emptyList()) : TuyaApi {
         return status.filterKeys { it in ids }
     }
 
+    override fun localInfo(deviceId: String): Pair<String, Map<String, String>>? = null
+
     var counter: Map<String, List<com.macerce.switchguard.core.CounterReading>> = emptyMap()
     override fun counterReadings(deviceId: String, from: Long, to: Long) =
         counter[deviceId].orEmpty().filter { it.time in from..to }

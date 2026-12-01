@@ -329,7 +329,7 @@ class Store internal constructor(
     }
 
     fun disconnectTuya(): Unit = synchronized(lock) {
-        edit { remove("tuyaId"); remove("tuyaSecret"); remove("tuyaToken"); remove("tuyaTokenExp"); remove("tuyaScales") }
+        edit { remove("tuyaId"); remove("tuyaSecret"); remove("tuyaToken"); remove("tuyaTokenExp"); remove("tuyaScales"); remove("tuyaDpCodes"); remove("tuyaLocalSeen"); remove("tuyaLocalKeys") }
         snapshots = snapshots.filter { it.cloud != Cloud.TUYA }
     }
 
@@ -400,6 +400,29 @@ class Store internal constructor(
         if (!lanControl) com.macerce.switchguard.core.ControlRoute.CLOUD
         else lanRoutes[deviceId] ?: com.macerce.switchguard.core.ControlRoute.AUTO
     /** Cihaz kimliği → devicekey (yerel ağ şifrelemesi; cihaz listesinden gelir, gizli saklanır). */
+    /** Tuya yerel ağ anahtarları (cihaz → 16 karakter). Gizli; yedeğe girmez, buluttan yeniden okunur. */
+    var tuyaLocalKeys: Map<String, String>
+        get() = secret("tuyaLocalKeys").takeIf { it.isNotEmpty() }?.let { text ->
+            runCatching { JSONObject(text).let { o -> o.keys().asSequence().associateWith { o.getString(it) } } }.getOrNull()
+        }.orEmpty()
+        set(v) = setSecret("tuyaLocalKeys", if (v.isEmpty()) "" else JSONObject(v).toString())
+
+    /** Tuya cihazı → (DP kimliği → durum kodu); yerel ağdan gelen DP'leri adlandırmak için. */
+    var tuyaDpCodes: Map<String, Map<String, String>>
+        get() = runCatching {
+            val o = JSONObject(strOrNull("tuyaDpCodes") ?: "{}")
+            o.keys().asSequence().associateWith { id -> o.getJSONObject(id).let { m -> m.keys().asSequence().associateWith { m.getString(it) } } }
+        }.getOrDefault(emptyMap())
+        set(v) = edit { put("tuyaDpCodes", JSONObject(v.mapValues { JSONObject(it.value) }).toString()) }
+
+    /** Tuya cihazlarının yerel ağda son görüldüğü adres ve sürüm ("ip|sürüm"). */
+    var tuyaLocalSeen: Map<String, String>
+        get() = runCatching {
+            val o = JSONObject(strOrNull("tuyaLocalSeen") ?: "{}")
+            o.keys().asSequence().associateWith { o.getString(it) }
+        }.getOrDefault(emptyMap())
+        set(v) = edit { put("tuyaLocalSeen", JSONObject(v).toString()) }
+
     var lanKeys: Map<String, String>
         get() = secret("lanKeys").takeIf { it.isNotEmpty() }?.let { text ->
             runCatching { JSONObject(text).let { o -> o.keys().asSequence().associateWith { o.getString(it) } } }.getOrNull()
@@ -876,7 +899,7 @@ class Store internal constructor(
         private const val SECRET_RETRY_DELAY_MS = 50L
 
         /** Diske yalnızca [SecretCodec] ile kodlanarak yazılan alanlar. */
-        val SECRET_KEYS: Set<String> = setOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer")
+        val SECRET_KEYS: Set<String> = setOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer", "tuyaLocalKeys")
         /** Yalnız ölçüm değişen canlı durumun diske yazılma aralığı. */
         const val SNAPSHOT_WRITE_MS = 30_000L
         private val snapshotWriter = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "store-write").apply { isDaemon = true } }

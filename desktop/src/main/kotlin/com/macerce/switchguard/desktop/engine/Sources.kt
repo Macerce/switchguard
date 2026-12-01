@@ -37,6 +37,8 @@ interface TuyaApi {
     fun getStatus(ids: List<String>): Map<String, Map<String, Any?>>
     /** Cihazın kendi enerji sayacı (add_ele) bildirimleri, bulut cihaz günlüğünden. */
     fun counterReadings(deviceId: String, from: Long, to: Long): List<CounterReading>
+    /** Yerel anahtar ve DP kimliği → kod eşlemesi (bkz. TuyaClient.localInfo). */
+    fun localInfo(deviceId: String): Pair<String, Map<String, String>>?
 }
 
 /** [TelegramClient]'in motorun kullandığı kısmı (haber verme, komutlar, bekçi). Hepsi engelleyicidir. */
@@ -115,6 +117,7 @@ class Sources(
                     override fun scalesFor(deviceId: String) = tuya.scalesFor(deviceId)
                     override fun getStatus(ids: List<String>) = tuya.getStatus(ids)
                     override fun counterReadings(deviceId: String, from: Long, to: Long) = tuya.counterReadings(deviceId, from, to)
+                    override fun localInfo(deviceId: String) = tuya.localInfo(deviceId)
                 },
                 tuyaLive = { listener ->
                     val socket = TuyaSocket(store, listener)

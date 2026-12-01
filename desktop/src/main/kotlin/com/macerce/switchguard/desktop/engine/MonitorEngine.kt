@@ -941,6 +941,7 @@ class MonitorEngine(
         }
         EwelinkLan.setKeys(store.lanKeys)
         EwelinkLan.onPresence = { scheduler.post { refreshLocal() } }
+        EwelinkLan.onParams = { id, params -> scheduler.post { applyLanParams(id, params) } }
         EwelinkLan.start(LanContext) { id, switches -> scheduler.post { applyLan(id, switches) } }
         refreshLocal()
     }
@@ -948,6 +949,7 @@ class MonitorEngine(
     private fun stopLan() {
         EwelinkLan.onPresence = null
         EwelinkLan.stop()
+        com.macerce.switchguard.api.TuyaLocal.stop()
         ShellyLan.stop()
         LocalLan.stopDrivers()
     }
@@ -964,6 +966,16 @@ class MonitorEngine(
      * Yerel ağdan gelen anahtar durumu; yalnızca yerel ağ bu cihaz için yetkiliyse işlenir (bkz. [RouteMerge]):
      * "Yalnız yerel ağ" cihazlarda her zaman, "Otomatik"te bulut anlık bağlantısı kopukken.
      */
+    /** eWeLink cihazının yerel duyurusundaki güç ölçümü (anahtar durumuna dokunmaz). */
+    private fun applyLanParams(deviceId: String, params: org.json.JSONObject) {
+        if (!running) return
+        val list = store.snapshots
+        val before = list.firstOrNull { it.id == deviceId && it.cloud == Cloud.EWELINK } ?: return
+        channelPowerSeenAt[deviceId] = clock.wall()
+        val after = WsMessages.apply(before, WsEvent.Update(deviceId, online = null, switches = emptyMap(), params = params))
+        if (after != before) process(list.map { if (it.id == after.id) after else it })
+    }
+
     private fun applyLan(deviceId: String, switches: Map<Int, Boolean>) {
         if (!running) return
         val list = store.snapshots
@@ -1047,6 +1059,72 @@ class MonitorEngine(
         if (lastTuyaSyncAt == 0L || now - lastTuyaSyncAt >= every) syncTuya()
         tuyaPowerTick(now)
         tuyaCounterTick(now)
+        tuyaLocalTick()
+    }
+
+    // -------- Tuya yerel ağ (telefon 2.61.0)
+
+    private val tuyaLocalAskedAt = mutableMapOf<String, Long>()
+    private var tuyaLocalInfoBusy = false
+
+    private val tuyaLocalListener = object : com.macerce.switchguard.api.TuyaLocal.Listener {
+        override fun onValues(deviceId: String, values: Map<String, Any?>) = scheduler.post { applyTuyaLocal(deviceId, values) }
+        override fun onLink(deviceId: String, up: Boolean) {
+            Log.i(TAG, "Tuya local $deviceId ${if (up) "up" else "down"}")
+        }
+        override fun onKeyProblem(deviceId: String) = scheduler.post {
+            store.tuyaLocalKeys = store.tuyaLocalKeys - deviceId
+            tuyaLocalAskedAt.remove(deviceId)
+        }
+    }
+
+    /** Enerji ölçen Tuya cihazlarına yerel ağdan bağlanır (Ayarlar → İzleme → Yerel ağ kontrolü). */
+    private fun tuyaLocalTick() {
+        val local = com.macerce.switchguard.api.TuyaLocal
+        if (!running || !store.hasTuya || !store.lanControl) { local.stop(); return }
+        val energy = store.snapshots.filter { it.cloud == Cloud.TUYA && it.hasEnergy }
+        val keys = store.tuyaLocalKeys
+        val codes = store.tuyaDpCodes
+        val wall = clock.wall()
+        val missing = energy.filter { (it.id !in keys || it.id !in codes) && wall - (tuyaLocalAskedAt[it.id] ?: 0L) >= TUYA_LOCAL_INFO_MS }
+        if (missing.isNotEmpty() && !tuyaLocalInfoBusy && !tuyaBlocked) {
+            tuyaLocalInfoBusy = true
+            missing.forEach { tuyaLocalAskedAt[it.id] = wall }
+            TUYA_IO.execute {
+                val got = missing.mapNotNull { d -> runCatching { tuya.localInfo(d.id) }.onFailure { Log.w(TAG, "Tuya local key for ${d.id}: ${it.message}") }.getOrNull()?.let { d.id to it } }
+                scheduler.post {
+                    tuyaLocalInfoBusy = false
+                    if (got.isNotEmpty()) {
+                        store.tuyaLocalKeys = store.tuyaLocalKeys + got.associate { (id, info) -> id to info.first }
+                        store.tuyaDpCodes = store.tuyaDpCodes + got.associate { (id, info) -> id to info.second }
+                        tuyaLocalTick()
+                    }
+                }
+            }
+        }
+        val devices = energy.mapNotNull { d ->
+            val k = keys[d.id] ?: return@mapNotNull null
+            val c = codes[d.id] ?: return@mapNotNull null
+            com.macerce.switchguard.api.TuyaLocal.Device(d.id, k, c)
+        }
+        if (devices.isEmpty()) { local.stop(); return }
+        local.fast = { appInFront }
+        local.powerOf = { id -> store.snapshots.firstOrNull { it.id == id }?.power ?: 0.0 }
+        local.seed(store.tuyaLocalSeen.mapNotNull { (id, v) ->
+            v.split('|').takeIf { it.size == 2 }?.let { com.macerce.switchguard.core.TuyaLocalProtocol.Announce(id, it[0], it[1]) }
+        })
+        local.onSeen = { a -> scheduler.post { store.tuyaLocalSeen = store.tuyaLocalSeen + (a.deviceId to "${a.ip}|${a.version}") } }
+        local.start(devices, tuyaLocalListener, null)
+    }
+
+    /** Yerel ağdan gelen Tuya değerleri (durum koduyla). */
+    private fun applyTuyaLocal(deviceId: String, values: Map<String, Any?>) {
+        if (!running) return
+        val list = store.snapshots
+        val before = list.firstOrNull { it.id == deviceId && it.cloud == Cloud.TUYA } ?: return
+        val after = TuyaParser.apply(before.copy(online = true), values, tuya.scalesFor(deviceId))
+        if (after == before) return
+        process(list.map { if (it.id == after.id) after else it })
     }
 
     // -------- Tuya güç ve sayaç (telefon 2.58.1 / 2.59.0)
@@ -1062,7 +1140,7 @@ class MonitorEngine(
         val month = TuyaPowerWatch.monthOf(clock.wall())
         // Mesajlar bu cihaza geliyorsa sorgu yeni bir şey getirmez (kota boşa gider).
         val feedLive = store.tuyaLive && tuyaSocket.ready && !tuyaFailover.standby
-        val plan = tuyaPower.plan(store.snapshots, now, appInFront, feedLive, month)
+        val plan = tuyaPower.plan(store.snapshots, now, appInFront, feedLive, month, com.macerce.switchguard.api.TuyaLocal.liveIds())
         val gen = ++tuyaPowerGen
         plan.nextInMs?.let { delay -> scheduler.postDelayed(delay) { if (gen == tuyaPowerGen) tuyaPowerTick(clock.elapsed()) } }
         if (plan.ids.isEmpty()) return
@@ -2949,6 +3027,7 @@ class MonitorEngine(
         private const val TUYA_POLL_MS = 5 * 60_000L
         private const val TUYA_COUNTER_MS = 60 * 60_000L
         private const val TUYA_COUNTER_SOON_MS = 15 * 60_000L
+        private const val TUYA_LOCAL_INFO_MS = 6 * 60 * 60_000L
         /** Kullanıcı "Yenile / Buluttan al" dedi: art arda basmalarda kota harcanmasın. */
         private const val TUYA_COUNTER_FORCE_MS = 60_000L
         private const val TUYA_COUNTER_OVERLAP_MS = 30 * 60_000L

@@ -214,3 +214,8 @@ Masaüstüne uyarlanan: MonitorEngine `feedLive = store.tuyaLive && tuyaSocket.r
 ## 0.20.0 eşitlemesi (telefon 2.60.0)
 
 Taşınan: ui/HomeEnergyUi (port_ui.sh; "Buluttan al" düğmesi `CloudFetchButton`), metin `cloud_fetch` 20 dilde, R.kt yeniden üretildi. Uyarlanan: PhoneServices `Actions.refresh` → `engine.syncNow()`; `syncNow` artık eWeLink + `syncTuya` + `tuyaCounterTick(force)` (en sık 60 sn).
+
+## 0.21.0 eşitlemesi (telefon 2.61.0)
+
+Olduğu gibi kopyalanan: core/ TuyaLocalProtocol (+ tinytuya vektörlü test), TuyaPowerWatch (`local` parametresi), api/ TuyaClient (`localInfo`), api/ TuyaLocal (yalnız Log içe aktarması masaüstü).
+Uyarlanan: Store `tuyaLocalKeys` (gizli), `tuyaDpCodes`, `tuyaLocalSeen` (yedeğe girmez); MonitorEngine `tuyaLocalTick` (TUYA_IO), `applyTuyaLocal`, `applyLanParams`; EwelinkLan `onParams` + alan adı günlüğü; StoreTest gizli anahtar listesi. Not: DeviceDetailSnapshotTest.ewelinkPlugWithTimers tam test çalışmasında 5 sn sınırını aşabiliyor (değişiklikten önce de; tek başına geçer).

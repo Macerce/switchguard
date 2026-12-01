@@ -116,7 +116,7 @@ class StoreTest {
 
     @Test
     fun everySecretKeyIsEncodedOnDisk() {
-        val keys = listOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer")
+        val keys = listOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer", "tuyaLocalKeys")
         assertEquals(keys.toSet(), Store.SECRET_KEYS)
         val s = store()
         s.appSecret = "S1"

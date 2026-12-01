@@ -29,8 +29,9 @@ class TuyaPowerWatch(
      * [feedLive]: mesaj servisi açık ve mesajlar bu cihaza geliyor (sessiz yedek değil). [month]: bu ay ("yyyyMM"),
      * kota sayacı için.
      */
-    fun plan(devices: List<DeviceSnapshot>, now: Long, appInFront: Boolean, feedLive: Boolean, month: String): Plan {
-        val candidates = devices.filter { it.cloud == Cloud.TUYA && it.online && it.hasEnergy && it.switches.values.any { on -> on } }
+    fun plan(devices: List<DeviceSnapshot>, now: Long, appInFront: Boolean, feedLive: Boolean, month: String, local: Set<String> = emptySet()): Plan {
+        // Yerel ağdan okunan cihaz buluttan sorgulanmaz (kota harcanmaz, değer zaten daha taze).
+        val candidates = devices.filter { it.cloud == Cloud.TUYA && it.id !in local && it.online && it.hasEnergy && it.switches.values.any { on -> on } }
         val active = candidates.filter { (it.power ?: 0.0) >= ACTIVE_W }
         // Çalışma bitti (kapandı, düştü, gitti): bir sonraki çalışmada süre baştan başlar.
         runStart.keys.retainAll(active.map { it.id }.toSet())
