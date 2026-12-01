@@ -81,7 +81,7 @@ fun MainWindow(graph: AppGraph, onCloseRequest: () -> Unit) {
                 onPreviewKeyEvent = { e -> shortcut(e, graph) },
             ) {
                 LaunchedEffect(Unit) { window.minimumSize = Dimension(960, 640) }
-                // Pencere öndeyken açık Tuya prizlerinin gücü 3 sn'de bir okunur (telefon 2.58.1).
+                // Pencere öndeyken, Tuya mesajları gelmiyorsa açık prizlerin gücü 30 sn'de bir okunur (bkz. TuyaPowerWatch).
                 val front = visible && !windowState.isMinimized
                 LaunchedEffect(front) {
                     com.macerce.switchguard.desktop.engine.MonitorEngine.appInFront = front

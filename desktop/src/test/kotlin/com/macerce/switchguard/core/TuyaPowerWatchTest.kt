@@ -8,32 +8,64 @@ import org.junit.Test
 class TuyaPowerWatchTest {
     private val pump = DeviceSnapshot("p", "Pompa", online = true, switches = mapOf(0 to true), cloud = Cloud.TUYA, power = 1800.0)
     private val idle = pump.copy(id = "i", power = 0.0)
+    private val m = "202612"
+
+    private fun watch(): Pair<TuyaPowerWatch, () -> String?> {
+        var stored: String? = null
+        return TuyaPowerWatch({ stored }, { stored = it }) to { stored }
+    }
 
     @Test
-    fun appInFrontPollsEveryOnPlugEveryThreeSeconds() {
-        val w = TuyaPowerWatch()
-        val p = w.plan(listOf(pump, idle, pump.copy(id = "off", switches = mapOf(0 to false))), 0, appInFront = true)
-        assertEquals(listOf("p", "i"), p.ids)
-        assertEquals(3_000L, p.nextInMs)
-        val early = w.plan(listOf(pump), 1_000, appInFront = true)
+    fun liveMessageFeedMeansNoPolling() {
+        val (w, _) = watch()
+        val p = w.plan(listOf(pump, idle), 0, appInFront = true, feedLive = true, month = m)
+        assertTrue(p.ids.isEmpty())
+        assertNull(p.nextInMs)
+    }
+
+    @Test
+    fun appInFrontPollsOnPlugsEveryThirtySeconds() {
+        val (w, _) = watch()
+        val p = w.plan(listOf(pump, idle, pump.copy(id = "off", switches = mapOf(0 to false))), 0, appInFront = true, feedLive = false, month = m)
+        assertEquals(setOf("p", "i"), p.ids.toSet())
+        assertEquals(30_000L, p.nextInMs)
+        val early = w.plan(listOf(pump), 10_000, appInFront = true, feedLive = false, month = m)
         assertTrue(early.ids.isEmpty())
-        assertEquals(2_000L, early.nextInMs)
-        assertEquals(listOf("p"), w.plan(listOf(pump), 3_000, appInFront = true).ids)
+        assertEquals(20_000L, early.nextInMs)
+        assertEquals(listOf("p"), w.plan(listOf(pump), 30_000, appInFront = true, feedLive = false, month = m).ids)
+    }
+
+    @Test
+    fun runCapAppliesInFrontToo() {
+        val (w, _) = watch()
+        w.plan(listOf(pump), 0, appInFront = true, feedLive = false, month = m)
+        // Sürekli açık bir cihaz pencere açık kaldıkça sonsuza dek sorgulanmaz.
+        assertTrue(w.plan(listOf(pump), TuyaPowerWatch.RUN_CAP_MS, appInFront = true, feedLive = false, month = m).ids.isEmpty())
     }
 
     @Test
     fun backgroundPollsOnlyDrawingPlugsAndStopsAfterCap() {
-        val w = TuyaPowerWatch()
-        assertEquals(listOf("p"), w.plan(listOf(pump, idle), 0, appInFront = false).ids)
-        assertTrue(w.plan(listOf(pump), TuyaPowerWatch.RUN_CAP_MS, appInFront = false).ids.isEmpty())
+        val (w, _) = watch()
+        assertEquals(listOf("p"), w.plan(listOf(pump, idle), 0, appInFront = false, feedLive = false, month = m).ids)
+        assertTrue(w.plan(listOf(pump), TuyaPowerWatch.RUN_CAP_MS, appInFront = false, feedLive = false, month = m).ids.isEmpty())
         // Pompa durdu, sonra yeniden çalıştı: süre baştan.
-        w.plan(listOf(pump.copy(power = 0.0)), TuyaPowerWatch.RUN_CAP_MS + 10_000, appInFront = false)
-        assertEquals(listOf("p"), w.plan(listOf(pump), TuyaPowerWatch.RUN_CAP_MS + 20_000, appInFront = false).ids)
+        w.plan(listOf(pump.copy(power = 0.0)), TuyaPowerWatch.RUN_CAP_MS + 60_000, appInFront = false, feedLive = false, month = m)
+        assertEquals(listOf("p"), w.plan(listOf(pump), TuyaPowerWatch.RUN_CAP_MS + 120_000, appInFront = false, feedLive = false, month = m).ids)
+    }
+
+    @Test
+    fun monthlyBudgetStopsPollingAndResetsNextMonth() {
+        val (w, stored) = watch()
+        repeat(TuyaPowerWatch.MONTHLY_BUDGET) { w.spent(m) }
+        assertEquals("$m:${TuyaPowerWatch.MONTHLY_BUDGET}", stored())
+        assertTrue(w.plan(listOf(pump), 0, appInFront = true, feedLive = false, month = m).ids.isEmpty())
+        assertEquals(listOf("p"), w.plan(listOf(pump), 0, appInFront = true, feedLive = false, month = "202701").ids)
     }
 
     @Test
     fun nothingToWatchMeansNoTimer() {
-        val p = TuyaPowerWatch().plan(listOf(idle), 0, appInFront = false)
+        val (w, _) = watch()
+        val p = w.plan(listOf(idle), 0, appInFront = false, feedLive = false, month = m)
         assertTrue(p.ids.isEmpty())
         assertNull(p.nextInMs)
     }

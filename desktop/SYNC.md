@@ -205,3 +205,8 @@ Olduğu gibi kopyalanan: core/ EnergyCounter, TuyaPowerWatch (yeni) + testleri; 
 Masaüstüne uyarlanan:
 - MetricsLog (JDBC): şema 3 — `counter(ts, device_id, kwh, PK(device_id, ts))`, `counter_sync`; `addCounter` (INSERT OR IGNORE), `counterSyncedUntil`, `counterEra`; kwh/summary/cost sayaçlı cihazda sayaçtan, en yüksek güç watt ölçümlerinden; `sampleCount` sayaç döneminde sınırsız; `hasPowerData`/`firstPowerTime` sayacı da sayar. MetricsLogTest'e sayaç testi.
 - MonitorEngine: `tuyaPowerTick` (ana pencere öndeyken açık Tuya prizleri 3 sn, arkada ≥20 W 10 sn / çalışma başına 30 dk; ağ `tuya-io` iş parçacığında, zamanlayıcı kuşak sayacıyla), `tuyaCounterTick` (saatte bir, pencere açılınca 5 dk), `onAppFront`; `MonitorEngine.appInFront` MainWindow'da `visible && !isMinimized`. TuyaApi'ye `getStatus`/`counterReadings` (FakeTuya da).
+
+## 0.19.2 eşitlemesi (telefon 2.59.1)
+
+Olduğu gibi kopyalanan: core/ TuyaPowerWatch + test (mesaj kanalı canlıyken sorgu yok; 30 sn öndeyken / 60 sn arkada, çalışma başına 15 dk; ayda en çok 3000 istek, sayaç `RuntimeState.tuyaPowerBudget` "yyyyMM:sayı").
+Masaüstüne uyarlanan: MonitorEngine `feedLive = store.tuyaLive && tuyaSocket.ready && !tuyaFailover.standby`, her sorgu `spent(month)`; sayaç tazeleme pencere açılınca 15 dk.

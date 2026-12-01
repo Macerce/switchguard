@@ -111,6 +111,11 @@ class RuntimeState(private val file: Path) {
         get() = long("summarySentFor")
         set(v) = set("summarySentFor", v)
 
+    /** Tuya güç yakın izlemesinin bu ayki istek sayacı ("yyyyMM:sayı"; bkz. TuyaPowerWatch). */
+    var tuyaPowerBudget: String?
+        get() = str("tuyaPowerBudget")
+        set(v) = set("tuyaPowerBudget", v)
+
     /** Masaüstü: özet ayarının son görülen hali ("off" / "on/<dakika>"); değişince o anki özet atlanır. */
     var summaryKey: String?
         get() = str("summaryKey")

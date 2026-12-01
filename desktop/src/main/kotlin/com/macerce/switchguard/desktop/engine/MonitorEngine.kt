@@ -1045,14 +1045,17 @@ class MonitorEngine(
     // -------- Tuya güç ve sayaç (telefon 2.58.1 / 2.59.0)
 
     /** Açık Tuya prizlerinin gücünü yakından izler; bkz. [TuyaPowerWatch]. Ağ işi [TUYA_IO]'da, sonuç motor kuyruğunda. */
-    private val tuyaPower = TuyaPowerWatch()
+    private val tuyaPower = TuyaPowerWatch({ runtime.tuyaPowerBudget }, { runtime.tuyaPowerBudget = it })
     private var tuyaPowerBusy = false
     /** Kurulu en son zamanlayıcı; eskileri (iptal edilemez) çalışınca kendini atlar. */
     private var tuyaPowerGen = 0
 
     private fun tuyaPowerTick(now: Long) {
         if (!running || !store.hasTuya || tuyaBlocked || tuyaPowerBusy) return
-        val plan = tuyaPower.plan(store.snapshots, now, appInFront)
+        val month = TuyaPowerWatch.monthOf(clock.wall())
+        // Mesajlar bu cihaza geliyorsa sorgu yeni bir şey getirmez (kota boşa gider).
+        val feedLive = store.tuyaLive && tuyaSocket.ready && !tuyaFailover.standby
+        val plan = tuyaPower.plan(store.snapshots, now, appInFront, feedLive, month)
         val gen = ++tuyaPowerGen
         plan.nextInMs?.let { delay -> scheduler.postDelayed(delay) { if (gen == tuyaPowerGen) tuyaPowerTick(clock.elapsed()) } }
         if (plan.ids.isEmpty()) return
@@ -1061,6 +1064,7 @@ class MonitorEngine(
             val result = runCatching { tuya.getStatus(plan.ids) }
             scheduler.post {
                 tuyaPowerBusy = false
+                repeat((plan.ids.size + 19) / 20) { tuyaPower.spent(month) }
                 if (!running || !store.hasTuya) return@post
                 result.onFailure { Log.w(TAG, "Tuya power poll failed: ${it.message}") }
                 result.getOrNull()?.let { values ->
@@ -1077,7 +1081,7 @@ class MonitorEngine(
         }
     }
 
-    /** Ana pencere öne geldi: açık prizlerin gücü hemen sık okunsun, sayaç kayıtları tazelensin. */
+    /** Ana pencere öne geldi: mesajlar gelmiyorsa açık prizlerin gücü hemen okunsun, sayaç kayıtları tazelensin. */
     fun onAppFront() = scheduler.post {
         if (!running) return@post
         tuyaPower.kick()
@@ -2933,7 +2937,7 @@ class MonitorEngine(
         private const val TUYA_RESYNC_MS = 15 * 60_000L
         private const val TUYA_POLL_MS = 5 * 60_000L
         private const val TUYA_COUNTER_MS = 60 * 60_000L
-        private const val TUYA_COUNTER_SOON_MS = 5 * 60_000L
+        private const val TUYA_COUNTER_SOON_MS = 15 * 60_000L
         private const val TUYA_COUNTER_OVERLAP_MS = 30 * 60_000L
         /** Tuya cihaz kayıtlarını ücretsiz 7 gün saklar; bir dakika pay bırakılır. */
         private const val TUYA_LOG_KEEP_MS = 7 * 86_400_000L - 60_000L
