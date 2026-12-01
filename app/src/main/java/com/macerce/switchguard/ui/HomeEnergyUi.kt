@@ -62,6 +62,9 @@ import com.macerce.switchguard.service.DailySummary
 import com.macerce.switchguard.ui.theme.tileColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.foundation.layout.size
 import kotlin.math.roundToInt
 
 /**
@@ -102,7 +105,8 @@ private fun HomeEnergyBody(devices: List<DeviceSnapshot>, onOpenDevice: (String)
     val isCurrent = now in start until end
 
     data class Loaded(val home: HomeEnergy, val previousKwh: Double, val first: Long?)
-    val loaded by produceState<Loaded?>(null, period, start, ids, if (isCurrent) version else -1) {
+    // Sayaç kayıtları geçmiş günler için de sonradan gelebilir ("Buluttan al"): her yeni kayıtta yeniden hesaplanır.
+    val loaded by produceState<Loaded?>(null, period, start, ids, version) {
         value = withContext(Dispatchers.IO) {
             val measured = ids.filter { metrics.hasPowerData(it) }
             fun at(from: Long) = measured.associateWith { metrics.summary(it, period, from, tariff = store.tariffFor(it)) }
@@ -126,7 +130,8 @@ private fun HomeEnergyBody(devices: List<DeviceSnapshot>, onOpenDevice: (String)
             Modifier.weight(1f),
         )
     }
-    Spacer(Modifier.height(8.dp))
+    CloudFetchButton(Modifier.padding(horizontal = 8.dp))
+    Spacer(Modifier.height(4.dp))
 
     SectionCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -249,5 +254,34 @@ private fun ShareRow(
                     .background(if (muted) scheme.outline else scheme.primary),
             )
         }
+    }
+}
+
+/**
+ * "Buluttan al": eWeLink ve Tuya'dan güncel durumu ve Tuya prizlerinin sayaç kayıtlarını hemen ister (izleme
+ * kapalıysa yalnız cihaz listesi tazelenir). Sonuç gelince rapor kendiliğinden yenilenir.
+ */
+@Composable
+fun CloudFetchButton(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    androidx.compose.material3.TextButton(
+        onClick = {
+            busy = true
+            scope.launch {
+                Actions.refresh(context)
+                // Ağ isteklerine süre tanı; art arda basma tek isteğe iner.
+                kotlinx.coroutines.delay(4_000)
+                busy = false
+            }
+        },
+        enabled = !busy,
+        modifier = modifier,
+    ) {
+        if (busy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        else androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Refresh, contentDescription = null, Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.cloud_fetch))
     }
 }

@@ -6,6 +6,12 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.60.0 — 2026-12-01
+**New**
+- **Fetch from cloud** (Home energy): fetches the latest state from eWeLink and Tuya and the Tuya plugs' meter records right away; the report updates when they arrive.
+**Improved**
+- **Refresh** (Devices → ⋮ and pull down) now also refreshes Tuya devices and the plugs' meter records, not only eWeLink.
+
 ## 2.59.1 — 2026-12-01
 **Fixed**
 - **Tuya API quota**: the close power reading added in 2.58.1 could use up Tuya's free monthly quota (~26,000 requests) within a day while the app stayed open. Plugs are now polled only when Tuya's live messages are not reaching this device (the messages already carry every reading the plug reports), at most every 30 s while the app is open and 60 s in the background, 15 min per run, and never more than 3,000 requests a month.

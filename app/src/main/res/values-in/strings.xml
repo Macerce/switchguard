@@ -2010,4 +2010,5 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="pending_on_in">Menyala dalam %1$s</string>
     <string name="pending_off_in">Mati dalam %1$s</string>
     <string name="step_input_range">Di luar rentang yang diizinkan</string>
+    <string name="cloud_fetch">Ambil dari cloud</string>
 </resources>

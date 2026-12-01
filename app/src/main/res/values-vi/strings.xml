@@ -2052,4 +2052,5 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="pending_on_in">Bật sau %1$s</string>
     <string name="pending_off_in">Tắt sau %1$s</string>
     <string name="step_input_range">Ngoài phạm vi cho phép</string>
+    <string name="cloud_fetch">Lấy từ đám mây</string>
 </resources>

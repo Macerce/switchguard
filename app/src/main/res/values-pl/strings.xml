@@ -2195,4 +2195,5 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="pending_on_in">Włączy się za %1$s</string>
     <string name="pending_off_in">Wyłączy się za %1$s</string>
     <string name="step_input_range">Poza dozwolonym zakresem</string>
+    <string name="cloud_fetch">Pobierz z chmury</string>
 </resources>

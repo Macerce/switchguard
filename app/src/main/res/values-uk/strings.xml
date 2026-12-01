@@ -2166,4 +2166,5 @@
     <string name="pending_on_in">Увімкнеться через %1$s</string>
     <string name="pending_off_in">Вимкнеться через %1$s</string>
     <string name="step_input_range">Поза допустимим діапазоном</string>
+    <string name="cloud_fetch">Отримати з хмари</string>
 </resources>

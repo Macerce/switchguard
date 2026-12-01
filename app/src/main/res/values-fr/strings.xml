@@ -2156,4 +2156,5 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="pending_on_in">Allumage dans %1$s</string>
     <string name="pending_off_in">Extinction dans %1$s</string>
     <string name="step_input_range">Hors de la plage autorisée</string>
+    <string name="cloud_fetch">Récupérer du cloud</string>
 </resources>

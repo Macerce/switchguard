@@ -2271,4 +2271,5 @@
     <string name="pending_on_in">يعمل بعد %1$s</string>
     <string name="pending_off_in">يُطفأ بعد %1$s</string>
     <string name="step_input_range">خارج النطاق المسموح</string>
+    <string name="cloud_fetch">جلب من السحابة</string>
 </resources>

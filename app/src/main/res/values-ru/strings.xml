@@ -2195,4 +2195,5 @@
     <string name="pending_on_in">Включится через %1$s</string>
     <string name="pending_off_in">Выключится через %1$s</string>
     <string name="step_input_range">Вне допустимого диапазона</string>
+    <string name="cloud_fetch">Загрузить из облака</string>
 </resources>

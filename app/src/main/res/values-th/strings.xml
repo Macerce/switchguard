@@ -2052,4 +2052,5 @@
     <string name="pending_on_in">เปิดในอีก %1$s</string>
     <string name="pending_off_in">ปิดในอีก %1$s</string>
     <string name="step_input_range">อยู่นอกช่วงที่อนุญาต</string>
+    <string name="cloud_fetch">ดึงจากคลาวด์</string>
 </resources>

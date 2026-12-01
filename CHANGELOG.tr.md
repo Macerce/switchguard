@@ -6,6 +6,12 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.60.0 — 2026-12-01
+**Yeni**
+- **Buluttan al** (Ev enerjisi): eWeLink ve Tuya'daki güncel durumu ve Tuya prizlerinin sayaç kayıtlarını hemen alır; kayıtlar gelince rapor kendiliğinden güncellenir.
+**İyileştirildi**
+- **Yenile** (Cihazlar → ⋮ ve aşağı çekme) artık yalnız eWeLink'i değil, Tuya cihazlarını ve prizlerin sayaç kayıtlarını da tazeler.
+
 ## 2.59.1 — 2026-12-01
 **Düzeltildi**
 - **Tuya API kotası**: 2.58.1'de eklenen yakın güç okuması, uygulama açık kaldıkça Tuya'nın ücretsiz aylık kotasını (~26.000 istek) bir günde bitirebiliyordu. Artık prizler yalnızca Tuya'nın anlık mesajları bu cihaza gelmiyorken sorgulanır (mesajlar prizin bildirdiği her ölçümü zaten getirir); uygulama açıkken en sık 30 sn'de, arka planda 60 sn'de bir, çalışma başına 15 dk ve ayda en çok 3.000 istek.

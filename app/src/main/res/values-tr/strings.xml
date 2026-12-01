@@ -2122,4 +2122,5 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="pending_on_in">%1$s sonra açılacak</string>
     <string name="pending_off_in">%1$s sonra kapanacak</string>
     <string name="step_input_range">İzin verilen aralığın dışında</string>
+    <string name="cloud_fetch">Buluttan al</string>
 </resources>

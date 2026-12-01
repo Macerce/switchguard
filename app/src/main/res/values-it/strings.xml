@@ -2128,4 +2128,5 @@ L\'accensione e lo spegnimento dei dispositivi e le scene devono essere consenti
     <string name="pending_on_in">Si accende tra %1$s</string>
     <string name="pending_off_in">Si spegne tra %1$s</string>
     <string name="step_input_range">Fuori dall\'intervallo consentito</string>
+    <string name="cloud_fetch">Scarica dal cloud</string>
 </resources>

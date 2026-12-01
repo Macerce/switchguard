@@ -2048,4 +2048,5 @@
     <string name="pending_on_in">%1$s में चालू</string>
     <string name="pending_off_in">%1$s में बंद</string>
     <string name="step_input_range">अनुमत सीमा से बाहर</string>
+    <string name="cloud_fetch">क्लाउड से लाएँ</string>
 </resources>

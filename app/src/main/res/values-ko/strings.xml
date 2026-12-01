@@ -2081,4 +2081,5 @@
     <string name="pending_on_in">%1$s 후 켜짐</string>
     <string name="pending_off_in">%1$s 후 꺼짐</string>
     <string name="step_input_range">허용 범위를 벗어났습니다</string>
+    <string name="cloud_fetch">클라우드에서 가져오기</string>
 </resources>

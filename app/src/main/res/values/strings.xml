@@ -2126,4 +2126,5 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="pending_on_in">On in %1$s</string>
     <string name="pending_off_in">Off in %1$s</string>
     <string name="step_input_range">Outside the allowed range</string>
+    <string name="cloud_fetch">Fetch from cloud</string>
 </resources>

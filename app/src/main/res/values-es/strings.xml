@@ -2127,4 +2127,5 @@ Encender y apagar dispositivos y las escenas debe permitirse en la app (Alertas 
     <string name="pending_on_in">Se enciende en %1$s</string>
     <string name="pending_off_in">Se apaga en %1$s</string>
     <string name="step_input_range">Fuera del rango permitido</string>
+    <string name="cloud_fetch">Traer de la nube</string>
 </resources>

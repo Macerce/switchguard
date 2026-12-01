@@ -2157,4 +2157,5 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="pending_on_in">Liga em %1$s</string>
     <string name="pending_off_in">Desliga em %1$s</string>
     <string name="step_input_range">Fora do intervalo permitido</string>
+    <string name="cloud_fetch">Buscar na nuvem</string>
 </resources>

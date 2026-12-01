@@ -2119,4 +2119,5 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="pending_on_in">Aan over %1$s</string>
     <string name="pending_off_in">Uit over %1$s</string>
     <string name="step_input_range">Buiten het toegestane bereik</string>
+    <string name="cloud_fetch">Ophalen uit de cloud</string>
 </resources>

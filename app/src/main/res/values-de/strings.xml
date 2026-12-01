@@ -2117,4 +2117,5 @@ Das Ein- und Ausschalten von Geräten und Szenen muss in der App erlaubt sein (W
     <string name="pending_on_in">An in %1$s</string>
     <string name="pending_off_in">Aus in %1$s</string>
     <string name="step_input_range">Außerhalb des erlaubten Bereichs</string>
+    <string name="cloud_fetch">Aus der Cloud holen</string>
 </resources>

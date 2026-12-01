@@ -2080,4 +2080,5 @@
     <string name="pending_on_in">%1$s後開啟</string>
     <string name="pending_off_in">%1$s後關閉</string>
     <string name="step_input_range">超出允許範圍</string>
+    <string name="cloud_fetch">從雲端取得</string>
 </resources>
