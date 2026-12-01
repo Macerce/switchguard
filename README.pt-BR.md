@@ -110,7 +110,7 @@ O SwitchGuard monitora as tomadas e interruptores inteligentes das suas própria
 - Consumo em espera (a potência abaixo da qual o dispositivo nunca fica) e seu custo mensal.
 - Relatório de energia em PDF (para imprimir ou compartilhar) ou CSV (Excel, Planilhas Google).
 - O consumo é calculado pelo SwitchGuard a partir de leituras de potência feitas enquanto o monitoramento está ativo, então pode diferir um pouco do app do fabricante do dispositivo (eWeLink, Smart Life).
-- **Tomadas Tuya com medidor de energia embutido**: kWh e custo vêm do medidor da própria tomada, lido do registro do dispositivo na nuvem Tuya (guardado por 7 dias), então nada se perde enquanto o celular estava desligado ou sem internet. Com o app aberto, a leitura das tomadas Tuya ligadas é atualizada a cada 3 s.
+- **Tomadas Tuya com medidor de energia embutido**: kWh e custo vêm do medidor da própria tomada, lido do registro do dispositivo na nuvem Tuya (guardado por 7 dias), então nada se perde enquanto o celular estava desligado ou sem internet.
 
 ### Histórico
 

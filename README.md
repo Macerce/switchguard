@@ -125,7 +125,7 @@ SwitchGuard watches the smart plugs and switches in your own **eWeLink / SONOFF*
 - Energy report as PDF (to print or share) or CSV (Excel, Google Sheets).
 - Consumption is calculated by SwitchGuard from power readings taken while monitoring is on, so it may differ slightly from the device maker's app (eWeLink, Smart Life).
 - **Home energy** (Devices → ⋮): the whole home — power now, totals and cost, previous period and each device's share; a Shelly EM / 3EM counts as the main meter.
-- **Tuya plugs with a built-in energy meter**: kWh and cost come from the plug's own meter, read from the Tuya cloud's device log (kept for 7 days), so nothing is lost while the phone was off or offline. While the app is open, switched-on Tuya plugs refresh their reading every 3 s.
+- **Tuya plugs with a built-in energy meter**: kWh and cost come from the plug's own meter, read from the Tuya cloud's device log (kept for 7 days), so nothing is lost while the phone was off or offline.
 
 ### History
 

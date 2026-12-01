@@ -110,7 +110,7 @@ SwitchGuard überwacht die smarten Steckdosen und Schalter in deinen eigenen **e
 - Standby-Verbrauch (die Leistung, unter die ein Gerät nie fällt) und seine Monatskosten.
 - Energiebericht als PDF (drucken oder teilen) oder CSV (Excel, Google Tabellen).
 - Der Verbrauch wird von SwitchGuard aus Leistungsmesswerten berechnet, die bei eingeschalteter Überwachung erfasst werden, und kann daher leicht von der App des Geräteherstellers (eWeLink, Smart Life) abweichen.
-- **Tuya-Steckdosen mit eingebautem Energiezähler**: kWh und Kosten kommen vom eigenen Zähler der Steckdose, gelesen aus dem Geräteprotokoll der Tuya-Cloud (7 Tage gespeichert) — nichts geht verloren, während das Telefon aus oder offline war. Bei geöffneter App wird der Messwert eingeschalteter Tuya-Steckdosen alle 3 s aktualisiert.
+- **Tuya-Steckdosen mit eingebautem Energiezähler**: kWh und Kosten kommen vom eigenen Zähler der Steckdose, gelesen aus dem Geräteprotokoll der Tuya-Cloud (7 Tage gespeichert) — nichts geht verloren, während das Telefon aus oder offline war.
 
 ### Verlauf
 

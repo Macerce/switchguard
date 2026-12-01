@@ -110,7 +110,7 @@ SwitchGuard controlla le prese e gli interruttori smart dei tuoi account **eWeLi
 - Consumo in standby (la potenza sotto cui un dispositivo non scende mai) e il suo costo mensile.
 - Report energetico in PDF (da stampare o condividere) o CSV (Excel, Fogli Google).
 - Il consumo viene calcolato da SwitchGuard in base alle letture di potenza effettuate mentre il monitoraggio è attivo, quindi può differire leggermente dall'app del produttore del dispositivo (eWeLink, Smart Life).
-- **Prese Tuya con contatore di energia integrato**: kWh e costo arrivano dal contatore della presa, letto dal registro del dispositivo nel cloud Tuya (conservato 7 giorni), quindi non si perde nulla mentre il telefono era spento o offline. Con l'app aperta, la lettura delle prese Tuya accese si aggiorna ogni 3 s.
+- **Prese Tuya con contatore di energia integrato**: kWh e costo arrivano dal contatore della presa, letto dal registro del dispositivo nel cloud Tuya (conservato 7 giorni), quindi non si perde nulla mentre il telefono era spento o offline.
 
 ### Cronologia
 

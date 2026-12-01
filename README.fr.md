@@ -110,7 +110,7 @@ SwitchGuard surveille les prises et interrupteurs connectés de vos propres comp
 - Consommation en veille (la puissance sous laquelle un appareil ne descend jamais) et son coût mensuel.
 - Rapport d'énergie en PDF (à imprimer ou partager) ou CSV (Excel, Google Sheets).
 - La consommation est calculée par SwitchGuard à partir des mesures de puissance prises pendant que la surveillance est active ; elle peut donc différer légèrement de l'application du fabricant (eWeLink, Smart Life).
-- **Prises Tuya avec compteur d’énergie intégré** : les kWh et le coût viennent du compteur de la prise, lu dans le journal de l’appareil du cloud Tuya (conservé 7 jours) ; rien n’est perdu pendant que le téléphone était éteint ou hors ligne. Application ouverte, la mesure des prises Tuya allumées est actualisée toutes les 3 s.
+- **Prises Tuya avec compteur d’énergie intégré** : les kWh et le coût viennent du compteur de la prise, lu dans le journal de l’appareil du cloud Tuya (conservé 7 jours) ; rien n’est perdu pendant que le téléphone était éteint ou hors ligne.
 
 ### Historique
 

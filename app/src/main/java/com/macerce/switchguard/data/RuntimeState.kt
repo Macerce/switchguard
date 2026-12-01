@@ -114,6 +114,11 @@ class RuntimeState private constructor(context: Context) {
         get() = prefs.getLong("chargerLost", 0)
         set(v) = put { putLong("chargerLost", v) }
     /** Kuralların beklemeli ek eylemleri (vakti gelince çalıştırılır; servis yeniden başlasa da kaybolmaz). */
+    /** Tuya güç yakın izlemesinin bu ayki istek sayacı ("yyyyMM:sayı"; bkz. TuyaPowerWatch). */
+    var tuyaPowerBudget: String?
+        get() = prefs.getString("tuyaPowerBudget", null)
+        set(v) = put { putString("tuyaPowerBudget", v) }
+
     var actionSteps: List<com.macerce.switchguard.core.ActionSteps.Due>
         get() = com.macerce.switchguard.core.ActionSteps.fromJson(prefs.getString("actionSteps", null))
         set(v) = put { putString("actionSteps", com.macerce.switchguard.core.ActionSteps.toJson(v)) }

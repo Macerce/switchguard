@@ -110,7 +110,7 @@ SwitchGuard pilnuje inteligentnych gniazdek i przełączników na Twoich własny
 - Zużycie w czuwaniu (moc, poniżej której urządzenie nigdy nie spada) i jego miesięczny koszt.
 - Raport energii jako PDF (do druku lub udostępnienia) albo CSV (Excel, Arkusze Google).
 - Zużycie jest obliczane przez SwitchGuard na podstawie odczytów mocy wykonywanych przy włączonym monitorowaniu, więc może nieznacznie różnić się od aplikacji producenta urządzenia (eWeLink, Smart Life).
-- **Gniazdka Tuya z wbudowanym licznikiem energii**: kWh i koszt pochodzą z licznika gniazdka, odczytywanego z dziennika urządzenia w chmurze Tuya (przechowywany 7 dni), więc nic nie ginie, gdy telefon był wyłączony lub offline. Przy otwartej aplikacji odczyt włączonych gniazdek Tuya odświeża się co 3 s.
+- **Gniazdka Tuya z wbudowanym licznikiem energii**: kWh i koszt pochodzą z licznika gniazdka, odczytywanego z dziennika urządzenia w chmurze Tuya (przechowywany 7 dni), więc nic nie ginie, gdy telefon był wyłączony lub offline.
 
 ### Historia
 

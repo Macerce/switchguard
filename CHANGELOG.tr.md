@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.59.1 — 2026-12-01
+**Düzeltildi**
+- **Tuya API kotası**: 2.58.1'de eklenen yakın güç okuması, uygulama açık kaldıkça Tuya'nın ücretsiz aylık kotasını (~26.000 istek) bir günde bitirebiliyordu. Artık prizler yalnızca Tuya'nın anlık mesajları bu cihaza gelmiyorken sorgulanır (mesajlar prizin bildirdiği her ölçümü zaten getirir); uygulama açıkken en sık 30 sn'de, arka planda 60 sn'de bir, çalışma başına 15 dk ve ayda en çok 3.000 istek.
+
 ## 2.59.0 — 2026-12-01
 **İyileştirildi**
 - **Enerji raporu prizin kendi sayacından (Tuya)**: Tuya prizlerinin günlük/haftalık/aylık kWh ve maliyeti artık uygulamanın gördüğü watt okumalarından değil, prizin içindeki enerji sayacından ("add_ele") hesaplanıyor. Kayıtlar Tuya bulutundaki cihaz günlüğünden saatte bir (ve uygulama açılınca) alınır; telefon kapalı, uykuda ya da internetsizken geçen süre kaybolmaz (bulut 7 gün saklar). En yüksek watt yine gerçek ölçümlerden. Sayacı olmayan prizler eskisi gibi.

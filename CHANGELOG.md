@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.59.1 — 2026-12-01
+**Fixed**
+- **Tuya API quota**: the close power reading added in 2.58.1 could use up Tuya's free monthly quota (~26,000 requests) within a day while the app stayed open. Plugs are now polled only when Tuya's live messages are not reaching this device (the messages already carry every reading the plug reports), at most every 30 s while the app is open and 60 s in the background, 15 min per run, and never more than 3,000 requests a month.
+
 ## 2.59.0 — 2026-12-01
 **Improved**
 - **Energy reports from the plug's own meter (Tuya)**: daily/weekly/monthly kWh and cost for Tuya plugs are now calculated from the plug's built-in energy counter ("add_ele"), not from the watt readings the app happened to see. Readings are fetched from the Tuya cloud's device log every hour (and when the app opens), so nothing is lost while the phone was off, asleep or offline — the cloud keeps 7 days. Peak watts still come from real readings. Plugs without a counter work as before.

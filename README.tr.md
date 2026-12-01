@@ -125,7 +125,7 @@ SwitchGuard, size ait **eWeLink / SONOFF** ve **Tuya / Smart Life** hesaplarınd
 - Enerji raporu PDF (yazdırmak ya da paylaşmak için) veya CSV (Excel, Google E-Tablolar) olarak.
 - Tüketim, izleme açıkken alınan güç ölçümlerinden SwitchGuard tarafından hesaplanır; cihazın kendi uygulamasındaki (eWeLink, Smart Life) değerden biraz farklı olabilir.
 - **Ev enerjisi** (Cihazlar → ⋮): tüm ev — şu anki güç, toplamlar ve maliyet, önceki dönem ve her cihazın payı; Shelly EM / 3EM ana sayaç sayılır.
-- **Kendi enerji sayacı olan Tuya prizleri**: kWh ve maliyet prizin kendi sayacından, Tuya bulutundaki cihaz kayıtlarından (7 gün saklanır) hesaplanır; telefon kapalı ya da internetsizken geçen süre kaybolmaz. Uygulama açıkken açık Tuya prizlerinin ölçümü 3 sn'de bir tazelenir.
+- **Kendi enerji sayacı olan Tuya prizleri**: kWh ve maliyet prizin kendi sayacından, Tuya bulutundaki cihaz kayıtlarından (7 gün saklanır) hesaplanır; telefon kapalı ya da internetsizken geçen süre kaybolmaz.
 
 ### Geçmiş
 

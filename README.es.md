@@ -110,7 +110,7 @@ SwitchGuard vigila los enchufes e interruptores inteligentes de tus propias cuen
 - Consumo en espera (la potencia por debajo de la cual nunca baja un dispositivo) y su coste mensual.
 - Informe de energía en PDF (para imprimir o compartir) o CSV (Excel, Hojas de cálculo de Google).
 - SwitchGuard calcula el consumo a partir de las lecturas de potencia tomadas mientras el monitoreo está activo, por lo que puede diferir ligeramente de la app del fabricante del dispositivo (eWeLink, Smart Life).
-- **Enchufes Tuya con medidor de energía integrado**: los kWh y el coste salen del propio medidor del enchufe, leído del registro del dispositivo en la nube de Tuya (se guarda 7 días), así no se pierde nada mientras el teléfono estaba apagado o sin conexión. Con la app abierta, la lectura de los enchufes Tuya encendidos se actualiza cada 3 s.
+- **Enchufes Tuya con medidor de energía integrado**: los kWh y el coste salen del propio medidor del enchufe, leído del registro del dispositivo en la nube de Tuya (se guarda 7 días), así no se pierde nada mientras el teléfono estaba apagado o sin conexión.
 
 ### Historial
 

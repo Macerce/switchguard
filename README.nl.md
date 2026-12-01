@@ -110,7 +110,7 @@ SwitchGuard bewaakt de slimme stekkers en schakelaars in je eigen **eWeLink / SO
 - Sluimerverbruik (het vermogen waar een apparaat nooit onder komt) en de maandkosten ervan.
 - Energierapport als PDF (om te printen of delen) of CSV (Excel, Google Spreadsheets).
 - Het verbruik wordt door SwitchGuard berekend uit vermogensmetingen die zijn gedaan terwijl de bewaking aan stond, dus het kan licht afwijken van de app van de fabrikant (eWeLink, Smart Life).
-- **Tuya-stekkers met ingebouwde energiemeter**: kWh en kosten komen van de eigen meter van de stekker, gelezen uit het apparaatlogboek in de Tuya-cloud (7 dagen bewaard), dus er gaat niets verloren terwijl de telefoon uit of offline was. Met de app open wordt de meting van ingeschakelde Tuya-stekkers elke 3 s vernieuwd.
+- **Tuya-stekkers met ingebouwde energiemeter**: kWh en kosten komen van de eigen meter van de stekker, gelezen uit het apparaatlogboek in de Tuya-cloud (7 dagen bewaard), dus er gaat niets verloren terwijl de telefoon uit of offline was.
 
 ### Geschiedenis
 

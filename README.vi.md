@@ -110,7 +110,7 @@ SwitchGuard theo dõi ổ cắm và công tắc thông minh trong chính tài kh
 - Điện năng chờ (công suất mà thiết bị không bao giờ xuống thấp hơn) và chi phí hằng tháng.
 - Báo cáo năng lượng dạng PDF (in hoặc chia sẻ) hoặc CSV (Excel, Google Trang tính).
 - Mức tiêu thụ do SwitchGuard tính từ các số đo công suất được lấy khi giám sát đang bật, nên có thể hơi khác so với ứng dụng của nhà sản xuất thiết bị (eWeLink, Smart Life).
-- **Ổ cắm Tuya có đồng hồ đo điện tích hợp**: kWh và chi phí lấy từ chính đồng hồ của ổ cắm, đọc từ nhật ký thiết bị trên đám mây Tuya (lưu 7 ngày), nên không mất dữ liệu khi điện thoại tắt hoặc mất mạng. Khi ứng dụng đang mở, số đo của ổ cắm Tuya đang bật được làm mới mỗi 3 giây.
+- **Ổ cắm Tuya có đồng hồ đo điện tích hợp**: kWh và chi phí lấy từ chính đồng hồ của ổ cắm, đọc từ nhật ký thiết bị trên đám mây Tuya (lưu 7 ngày), nên không mất dữ liệu khi điện thoại tắt hoặc mất mạng.
 
 ### Lịch sử
 

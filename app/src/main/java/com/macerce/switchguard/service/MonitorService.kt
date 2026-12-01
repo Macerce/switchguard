@@ -980,13 +980,16 @@ class MonitorService : Service() {
     }
 
     /** Açık Tuya prizlerinin gücünü yakından izler; bkz. [TuyaPowerWatch]. */
-    private val tuyaPower = TuyaPowerWatch()
+    private val tuyaPower = TuyaPowerWatch({ runtime.tuyaPowerBudget }, { runtime.tuyaPowerBudget = it })
     private var tuyaPowerBusy = false
     private val tuyaPowerRunnable = Runnable { if (running && store.hasTuya) tuyaPowerTick(SystemClock.elapsedRealtime()) }
 
     private fun tuyaPowerTick(now: Long) {
         if (tuyaBlocked || tuyaPowerBusy) return
-        val plan = tuyaPower.plan(store.snapshots, now, AlarmActivity.appInFront)
+        val month = TuyaPowerWatch.monthOf(System.currentTimeMillis())
+        // Mesajlar bu cihaza geliyorsa sorgu yeni bir şey getirmez (kota boşa gider).
+        val feedLive = store.tuyaLive && tuyaSocket.ready && !tuyaFailover.standby
+        val plan = tuyaPower.plan(store.snapshots, now, AlarmActivity.appInFront, feedLive, month)
         handler.removeCallbacks(tuyaPowerRunnable)
         plan.nextInMs?.let { handler.postDelayed(tuyaPowerRunnable, it) }
         if (plan.ids.isEmpty()) return
@@ -995,6 +998,7 @@ class MonitorService : Service() {
             val result = runCatching { tuya.getStatus(plan.ids) }
             handler.post {
                 tuyaPowerBusy = false
+                repeat((plan.ids.size + 19) / 20) { tuyaPower.spent(month) }
                 if (!running || !store.hasTuya) return@post
                 result.onFailure { Log.w(TAG, "Tuya power poll failed: ${it.message}") }
                 result.getOrNull()?.let { values ->
@@ -2899,7 +2903,7 @@ class MonitorService : Service() {
         private const val TUYA_RESYNC_MS = 15 * 60_000L
         private const val TUYA_POLL_MS = 5 * 60_000L
         private const val TUYA_COUNTER_MS = 60 * 60_000L
-        private const val TUYA_COUNTER_SOON_MS = 5 * 60_000L
+        private const val TUYA_COUNTER_SOON_MS = 15 * 60_000L
         private const val TUYA_COUNTER_OVERLAP_MS = 30 * 60_000L
         /** Tuya cihaz kayıtlarını ücretsiz 7 gün saklar; bir dakika pay bırakılır. */
         private const val TUYA_LOG_KEEP_MS = 7 * 86_400_000L - 60_000L

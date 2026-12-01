@@ -110,7 +110,7 @@ SwitchGuard memantau colokan dan sakelar pintar di akun **eWeLink / SONOFF** dan
 - Konsumsi siaga (daya yang tidak pernah dilewati ke bawah oleh perangkat) dan biaya bulanannya.
 - Laporan energi dalam PDF (untuk dicetak atau dibagikan) atau CSV (Excel, Google Spreadsheet).
 - Konsumsi dihitung oleh SwitchGuard dari pembacaan daya selama pemantauan aktif, sehingga bisa sedikit berbeda dari aplikasi pembuat perangkat (eWeLink, Smart Life).
-- **Colokan Tuya dengan meteran energi bawaan**: kWh dan biaya berasal dari meteran colokan itu sendiri, dibaca dari log perangkat di cloud Tuya (disimpan 7 hari), jadi tidak ada yang hilang saat ponsel mati atau offline. Selama aplikasi terbuka, pembacaan colokan Tuya yang menyala diperbarui setiap 3 dtk.
+- **Colokan Tuya dengan meteran energi bawaan**: kWh dan biaya berasal dari meteran colokan itu sendiri, dibaca dari log perangkat di cloud Tuya (disimpan 7 hari), jadi tidak ada yang hilang saat ponsel mati atau offline.
 
 ### Riwayat
 
