@@ -2163,4 +2163,5 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="location_private">Sua localização fica salva só neste celular</string>
     <string name="transfer_tuya_note">Observação: as mensagens ao vivo da Tuya vão para um só dispositivo. Escolha qual em Ajustes → Monitoramento → Atualizações ao vivo da Tuya; o outro consulta a cada 5 minutos.</string>
     <string name="transfer_old_version">O outro dispositivo mostra um código antigo: atualize o SwitchGuard nos dois dispositivos e tente de novo.</string>
+    <string name="cloud_fetch">Buscar na nuvem</string>
 </resources>

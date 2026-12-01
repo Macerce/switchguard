@@ -2087,4 +2087,5 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="location_private">Lokasi Anda hanya disimpan di ponsel ini</string>
     <string name="transfer_tuya_note">Catatan: pesan langsung Tuya hanya dikirim ke satu perangkat. Pilih yang mana di Pengaturan → Pemantauan → Pembaruan langsung Tuya; yang lain memeriksa setiap 5 menit.</string>
     <string name="transfer_old_version">Perangkat lain menampilkan kode format lama: perbarui SwitchGuard di kedua perangkat lalu coba lagi.</string>
+    <string name="cloud_fetch">Ambil dari cloud</string>
 </resources>

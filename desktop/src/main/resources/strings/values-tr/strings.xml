@@ -2122,4 +2122,5 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="location_private">Konumunuz yalnızca bu telefonda saklanır</string>
     <string name="transfer_tuya_note">Not: Tuya anlık mesajları yalnızca bir cihaza gider. Hangisinin alacağını Ayarlar → İzleme → Tuya anlık güncellemeleri ile seçin; diğeri 5 dakikada bir yoklar.</string>
     <string name="transfer_old_version">Diğer cihaz eski biçimde bir kod gösteriyor: iki cihazda da SwitchGuard\'ı güncelleyip yeniden deneyin.</string>
+    <string name="cloud_fetch">Buluttan al</string>
 </resources>

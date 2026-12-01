@@ -2163,4 +2163,5 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="location_private">Votre position est enregistrée uniquement sur ce téléphone</string>
     <string name="transfer_tuya_note">Remarque : les messages Tuya en direct n\'arrivent qu\'à un seul appareil. Choisissez lequel dans Réglages → Surveillance → Mises à jour Tuya en direct ; l\'autre vérifie toutes les 5 minutes.</string>
     <string name="transfer_old_version">L\'autre appareil affiche un ancien code : mettez à jour SwitchGuard sur les deux appareils et réessayez.</string>
+    <string name="cloud_fetch">Récupérer du cloud</string>
 </resources>

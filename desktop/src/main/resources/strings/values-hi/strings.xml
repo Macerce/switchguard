@@ -2125,4 +2125,5 @@
     <string name="location_private">आपकी लोकेशन सिर्फ़ इसी फ़ोन में सेव रहती है</string>
     <string name="transfer_tuya_note">ध्यान दें: Tuya के लाइव संदेश सिर्फ़ एक डिवाइस को मिलते हैं। कौन-सा, यह सेटिंग → निगरानी → Tuya लाइव अपडेट में चुनें; दूसरा हर 5 मिनट में जाँचता है।</string>
     <string name="transfer_old_version">दूसरा डिवाइस पुराना कोड दिखा रहा है: दोनों डिवाइसों पर SwitchGuard अपडेट करें और फिर से कोशिश करें।</string>
+    <string name="cloud_fetch">क्लाउड से लाएँ</string>
 </resources>

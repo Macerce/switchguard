@@ -2087,4 +2087,5 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="location_private">Vị trí của bạn chỉ được lưu trên điện thoại này</string>
     <string name="transfer_tuya_note">Lưu ý: tin nhắn tức thì của Tuya chỉ đến một thiết bị. Chọn thiết bị trong Cài đặt → Giám sát → Cập nhật Tuya tức thì; thiết bị kia kiểm tra mỗi 5 phút.</string>
     <string name="transfer_old_version">Thiết bị kia hiển thị mã kiểu cũ: hãy cập nhật SwitchGuard trên cả hai thiết bị rồi thử lại.</string>
+    <string name="cloud_fetch">Lấy từ đám mây</string>
 </resources>

@@ -2087,4 +2087,5 @@
     <string name="location_private">위치 정보는 이 휴대폰에만 저장됩니다</string>
     <string name="transfer_tuya_note">참고: Tuya 실시간 메시지는 한 기기로만 갑니다. 설정 → 모니터링 → Tuya 실시간 업데이트에서 고르세요. 다른 기기는 5분마다 확인합니다.</string>
     <string name="transfer_old_version">다른 기기에 이전 형식의 코드가 표시됩니다. 두 기기 모두 SwitchGuard를 업데이트한 뒤 다시 시도하세요.</string>
+    <string name="cloud_fetch">클라우드에서 가져오기</string>
 </resources>

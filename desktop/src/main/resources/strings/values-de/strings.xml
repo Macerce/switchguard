@@ -2125,4 +2125,5 @@ Das Ein- und Ausschalten von Geräten und Szenen muss in der App erlaubt sein (W
     <string name="location_private">Dein Standort wird nur auf diesem Telefon gespeichert</string>
     <string name="transfer_tuya_note">Hinweis: Tuya-Live-Nachrichten gehen nur an ein Gerät. Welches, wählst du unter Einstellungen → Überwachung → Tuya-Live-Updates; das andere fragt alle 5 Minuten ab.</string>
     <string name="transfer_old_version">Das andere Gerät zeigt einen Code im alten Format: Aktualisiere SwitchGuard auf beiden Geräten und versuche es erneut.</string>
+    <string name="cloud_fetch">Aus der Cloud holen</string>
 </resources>

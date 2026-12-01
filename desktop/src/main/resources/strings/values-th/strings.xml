@@ -2087,4 +2087,5 @@
     <string name="location_private">ตำแหน่งของคุณจัดเก็บไว้บนโทรศัพท์เครื่องนี้เท่านั้น</string>
     <string name="transfer_tuya_note">หมายเหตุ: ข้อความ Tuya แบบทันทีไปถึงอุปกรณ์เพียงเครื่องเดียว เลือกเครื่องได้ที่ การตั้งค่า → การตรวจสอบ → อัปเดต Tuya แบบทันที อีกเครื่องจะตรวจสอบทุก 5 นาที</string>
     <string name="transfer_old_version">อุปกรณ์อีกเครื่องแสดงรหัสแบบเก่า อัปเดต SwitchGuard ทั้งสองเครื่องแล้วลองอีกครั้ง</string>
+    <string name="cloud_fetch">ดึงจากคลาวด์</string>
 </resources>

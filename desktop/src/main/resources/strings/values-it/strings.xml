@@ -2163,4 +2163,5 @@ L\'accensione e lo spegnimento dei dispositivi e le scene devono essere consenti
     <string name="location_private">La tua posizione è salvata solo su questo telefono</string>
     <string name="transfer_tuya_note">Nota: i messaggi Tuya in tempo reale arrivano a un solo dispositivo. Scegli quale in Impostazioni → Monitoraggio → Aggiornamenti Tuya in tempo reale; l\'altro controlla ogni 5 minuti.</string>
     <string name="transfer_old_version">L\'altro dispositivo mostra un codice vecchio: aggiorna SwitchGuard su entrambi i dispositivi e riprova.</string>
+    <string name="cloud_fetch">Scarica dal cloud</string>
 </resources>

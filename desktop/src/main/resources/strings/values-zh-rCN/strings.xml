@@ -2094,4 +2094,5 @@
     <string name="location_private">您的位置仅保存在这部手机上</string>
     <string name="transfer_tuya_note">注意：Tuya 实时消息只会发送到一台设备。可在 设置 → 监控 → Tuya 实时更新 中选择；另一台每 5 分钟查询一次。</string>
     <string name="transfer_old_version">另一台设备显示的是旧格式代码：请在两台设备上都更新 SwitchGuard 后重试。</string>
+    <string name="cloud_fetch">从云端获取</string>
 </resources>

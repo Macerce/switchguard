@@ -33,6 +33,9 @@ object MonitorService {
 object Actions {
     private val device get() = DeviceActions(PhoneShim.graph.store)
 
+    /** "Yenile / Buluttan al": eWeLink listesi, Tuya durumları ve Tuya sayaç kayıtları (telefon Actions.refresh). */
+    suspend fun refresh(context: Any?): Result<Unit> = runCatching { PhoneShim.graph.engine.syncNow() }
+
     suspend fun loadTimers(context: Any?, deviceId: String): Result<List<TimerEntry>> = device.loadTimers(deviceId)
 
     suspend fun saveTimer(context: Any?, d: DeviceSnapshot, id: String, timer: RepeatTimer?): Result<List<TimerEntry>> = device.saveTimer(d, id, timer)

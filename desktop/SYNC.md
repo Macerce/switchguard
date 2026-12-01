@@ -210,3 +210,7 @@ Masaüstüne uyarlanan:
 
 Olduğu gibi kopyalanan: core/ TuyaPowerWatch + test (mesaj kanalı canlıyken sorgu yok; 30 sn öndeyken / 60 sn arkada, çalışma başına 15 dk; ayda en çok 3000 istek, sayaç `RuntimeState.tuyaPowerBudget` "yyyyMM:sayı").
 Masaüstüne uyarlanan: MonitorEngine `feedLive = store.tuyaLive && tuyaSocket.ready && !tuyaFailover.standby`, her sorgu `spent(month)`; sayaç tazeleme pencere açılınca 15 dk.
+
+## 0.20.0 eşitlemesi (telefon 2.60.0)
+
+Taşınan: ui/HomeEnergyUi (port_ui.sh; "Buluttan al" düğmesi `CloudFetchButton`), metin `cloud_fetch` 20 dilde, R.kt yeniden üretildi. Uyarlanan: PhoneServices `Actions.refresh` → `engine.syncNow()`; `syncNow` artık eWeLink + `syncTuya` + `tuyaCounterTick(force)` (en sık 60 sn).

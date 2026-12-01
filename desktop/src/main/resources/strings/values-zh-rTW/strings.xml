@@ -2087,4 +2087,5 @@
     <string name="location_private">您的位置只儲存在這支手機上</string>
     <string name="transfer_tuya_note">注意：Tuya 即時訊息只會傳到一台裝置。可在 設定 → 監控 → Tuya 即時更新 中選擇；另一台每 5 分鐘查詢一次。</string>
     <string name="transfer_old_version">另一台裝置顯示的是舊格式代碼：請在兩台裝置上都更新 SwitchGuard 後再試一次。</string>
+    <string name="cloud_fetch">從雲端取得</string>
 </resources>

@@ -2277,4 +2277,5 @@
     <string name="location_private">يُحفظ موقعك على هذا الهاتف فقط</string>
     <string name="transfer_tuya_note">ملاحظة: رسائل Tuya الفورية تصل إلى جهاز واحد فقط. اختر أيّها من الإعدادات ← المراقبة ← تحديثات Tuya الفورية؛ والآخر يتحقق كل 5 دقائق.</string>
     <string name="transfer_old_version">يعرض الجهاز الآخر رمزًا بالصيغة القديمة: حدّث SwitchGuard على الجهازين وحاول مرة أخرى.</string>
+    <string name="cloud_fetch">جلب من السحابة</string>
 </resources>

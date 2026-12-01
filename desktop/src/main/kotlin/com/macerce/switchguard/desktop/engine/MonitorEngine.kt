@@ -443,7 +443,14 @@ class MonitorEngine(
 
     /** `ACTION_SYNC`. */
     fun syncNow() {
-        if (running) scheduler.post { sync() }
+        // Yenile / Buluttan al: eWeLink listesi, Tuya durumları ve prizlerin sayaç kayıtları (telefon 2.60.0).
+        if (running) scheduler.post {
+            sync()
+            if (store.hasTuya) {
+                syncTuya()
+                tuyaCounterTick(clock.elapsed(), force = true)
+            }
+        }
     }
 
     /** `ACTION_RESTART` (giriş/ayar değişince): hata durumlarını sıfırla ve yeniden bağlan; izlemeyi de başlatır. */
@@ -1097,9 +1104,13 @@ class MonitorEngine(
      * Enerji ölçen Tuya cihazlarının sayaç bildirimlerini bulut cihaz günlüğünden alır (saatte bir; pencere açılınca
      * 5 dakikadan eskiyse hemen). Raporlar bunlarla hesaplanır; bilgisayarın o sırada açık olup olmadığı önemsizdir.
      */
-    private fun tuyaCounterTick(now: Long, soon: Boolean = false) {
+    private fun tuyaCounterTick(now: Long, soon: Boolean = false, force: Boolean = false) {
         if (tuyaBlocked || tuyaCounterBusy || !store.hasTuya) return
-        val every = if (soon) TUYA_COUNTER_SOON_MS else TUYA_COUNTER_MS
+        val every = when {
+            force -> TUYA_COUNTER_FORCE_MS
+            soon -> TUYA_COUNTER_SOON_MS
+            else -> TUYA_COUNTER_MS
+        }
         if (tuyaCounterAt != 0L && now - tuyaCounterAt < every) return
         val ids = store.snapshots.filter { it.cloud == Cloud.TUYA && it.hasEnergy }.map { it.id }
         if (ids.isEmpty()) return
@@ -2938,6 +2949,8 @@ class MonitorEngine(
         private const val TUYA_POLL_MS = 5 * 60_000L
         private const val TUYA_COUNTER_MS = 60 * 60_000L
         private const val TUYA_COUNTER_SOON_MS = 15 * 60_000L
+        /** Kullanıcı "Yenile / Buluttan al" dedi: art arda basmalarda kota harcanmasın. */
+        private const val TUYA_COUNTER_FORCE_MS = 60_000L
         private const val TUYA_COUNTER_OVERLAP_MS = 30 * 60_000L
         /** Tuya cihaz kayıtlarını ücretsiz 7 gün saklar; bir dakika pay bırakılır. */
         private const val TUYA_LOG_KEEP_MS = 7 * 86_400_000L - 60_000L

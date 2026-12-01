@@ -2201,4 +2201,5 @@
     <string name="location_private">Місцезнаходження зберігається лише на цьому телефоні</string>
     <string name="transfer_tuya_note">Примітка: миттєві повідомлення Tuya надходять лише на один пристрій. Виберіть який у Налаштування → Моніторинг → Миттєві оновлення Tuya; інший опитує кожні 5 хвилин.</string>
     <string name="transfer_old_version">Інший пристрій показує код старого формату: оновіть SwitchGuard на обох пристроях і спробуйте ще раз.</string>
+    <string name="cloud_fetch">Отримати з хмари</string>
 </resources>

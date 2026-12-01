@@ -2125,4 +2125,5 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="location_private">Your location is stored only on this phone</string>
     <string name="transfer_tuya_note">Note: Tuya live messages go to only one device. Choose which one in Settings → Monitoring → Tuya live updates; the other checks every 5 minutes.</string>
     <string name="transfer_old_version">The other device shows an older code: update SwitchGuard on both devices and try again.</string>
+    <string name="cloud_fetch">Fetch from cloud</string>
 </resources>
