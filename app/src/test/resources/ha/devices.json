@@ -1,0 +1,197 @@
+[
+ {
+  "area_id": null,
+  "configuration_url": null,
+  "config_entries": [
+   "01M8SRG7GW2HD09WQ56GNWTJ4X"
+  ],
+  "config_entries_subentries": {
+   "01M8SRG7GW2HD09WQ56GNWTJ4X": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8SRG7GW2HD09WQ56GNWTJ4X",
+  "config_subentry_id": null,
+  "connections": [],
+  "created_at": 1796161428.316185,
+  "disabled_by": null,
+  "entry_type": "service",
+  "hw_version": null,
+  "id": "a8e03ec8361a46426af9bb5e04996d1f",
+  "identifiers": [
+   [
+    "sun",
+    "01M8SRG7GW2HD09WQ56GNWTJ4X"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": null,
+  "model": null,
+  "model_id": null,
+  "modified_at": 1796161428.316243,
+  "name_by_user": null,
+  "name": "Sun",
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8SRG7GW2HD09WQ56GNWTJ4X",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "configuration_url": null,
+  "config_entries": [
+   "01M8SRG7GAV86K15DETMFT2DF5"
+  ],
+  "config_entries_subentries": {
+   "01M8SRG7GAV86K15DETMFT2DF5": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8SRG7GAV86K15DETMFT2DF5",
+  "config_subentry_id": null,
+  "connections": [],
+  "created_at": 1796161429.874658,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "da992cc967ab1d5e50a7d5d734ac8864",
+  "identifiers": [
+   [
+    "demo",
+    "sensor_1"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": null,
+  "model": null,
+  "model_id": null,
+  "modified_at": 1796161429.874687,
+  "name_by_user": null,
+  "name": "Outside Temperature",
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8SRG7GAV86K15DETMFT2DF5",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": "salon",
+  "configuration_url": null,
+  "config_entries": [
+   "01M8SRG7GAV86K15DETMFT2DF5"
+  ],
+  "config_entries_subentries": {
+   "01M8SRG7GAV86K15DETMFT2DF5": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8SRG7GAV86K15DETMFT2DF5",
+  "config_subentry_id": null,
+  "connections": [],
+  "created_at": 1796161429.878367,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "13e7d7e88f2dbfeb3ff64b0da4806487",
+  "identifiers": [
+   [
+    "demo",
+    "climate_2"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": null,
+  "model": null,
+  "model_id": null,
+  "modified_at": 1796161561.858312,
+  "name_by_user": null,
+  "name": "Hvac",
+  "next_name_part": "area",
+  "parent_device_id": null,
+  "primary_config_entry": "01M8SRG7GAV86K15DETMFT2DF5",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": "yatak_odasi",
+  "configuration_url": null,
+  "config_entries": [
+   "01M8SRG7GAV86K15DETMFT2DF5"
+  ],
+  "config_entries_subentries": {
+   "01M8SRG7GAV86K15DETMFT2DF5": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8SRG7GAV86K15DETMFT2DF5",
+  "config_subentry_id": null,
+  "connections": [],
+  "created_at": 1796161429.884226,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "723f14e29eef9d384c7a6f446729aa40",
+  "identifiers": [
+   [
+    "demo",
+    "light_1"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": null,
+  "model": null,
+  "model_id": null,
+  "modified_at": 1796161561.857812,
+  "name_by_user": null,
+  "name": "Bed Light",
+  "next_name_part": "area",
+  "parent_device_id": null,
+  "primary_config_entry": "01M8SRG7GAV86K15DETMFT2DF5",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ },
+ {
+  "area_id": null,
+  "configuration_url": null,
+  "config_entries": [
+   "01M8SRG7GAV86K15DETMFT2DF5"
+  ],
+  "config_entries_subentries": {
+   "01M8SRG7GAV86K15DETMFT2DF5": [
+    null
+   ]
+  },
+  "config_entry_id": "01M8SRG7GAV86K15DETMFT2DF5",
+  "config_subentry_id": null,
+  "connections": [],
+  "created_at": 1796161429.884584,
+  "disabled_by": null,
+  "entry_type": null,
+  "hw_version": null,
+  "id": "82f046d5c29c75bc2f80aebd778a3351",
+  "identifiers": [
+   [
+    "demo",
+    "light_2"
+   ]
+  ],
+  "labels": [],
+  "manufacturer": null,
+  "model": null,
+  "model_id": null,
+  "modified_at": 1796161429.884614,
+  "name_by_user": null,
+  "name": "Ceiling Lights",
+  "next_name_part": null,
+  "parent_device_id": null,
+  "primary_config_entry": "01M8SRG7GAV86K15DETMFT2DF5",
+  "serial_number": null,
+  "sw_version": null,
+  "via_device_id": null
+ }
+]

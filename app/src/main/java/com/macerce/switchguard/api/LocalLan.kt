@@ -18,6 +18,12 @@ object LocalLan {
 
     fun driver(brand: String): PolledLan? = drivers[brand]
 
+    /** Telefonun şu an bağlı olduğu Wi-Fi'nin adı (bilinmiyorsa null); uygulama açılırken bağlanır. */
+    @Volatile var network: () -> String? = { null }
+
+    /** Cihaz şu anki ağda aranabilir mi (kullanıcının yazdığı ağ adı; bkz. [LocalDevice.searchable]). */
+    fun searchable(d: LocalDevice): Boolean = d.searchable(network())
+
     fun reading(d: LocalDevice): LocalReading? = when {
         d.isShelly -> ShellyLan.reading(d.id)
         d.isSonoff -> EwelinkLan.entry(d.id)?.switches?.let { LocalReading(it) }
@@ -33,6 +39,8 @@ object LocalLan {
 
     /** Bloklayıcı; ana thread'den çağırmayın. [local] yoksa Sonoff sayılır (eski kayıtlar). */
     fun trySwitch(device: DeviceSnapshot, local: LocalDevice?, channel: Int, on: Boolean): Boolean = when {
+        // Başka ağdayken aynı adresteki başka bir cihaza komut gitmesin.
+        local != null && !searchable(local) -> false
         local == null || local.isSonoff -> EwelinkLan.trySwitch(device, channel, on)
         local.isShelly -> ShellyLan.trySwitch(local, channel, on)
         else -> drivers[local.brand]?.trySwitch(local, channel, on) == true
@@ -40,7 +48,7 @@ object LocalLan {
 
     /** Işık parlaklığı/rengi; Sonoff ve Shelly'de yok. */
     fun trySetLevel(local: LocalDevice?, channel: Int, level: Int?, color: Int?): Boolean =
-        local != null && drivers[local.brand]?.trySetLevel(local, channel, level, color) == true
+        local != null && searchable(local) && drivers[local.brand]?.trySetLevel(local, channel, level, color) == true
 
     /** İzleme: her yoklamalı markayı kendi cihazlarıyla başlatır, cihazı olmayanı durdurur. */
     fun startDrivers(context: Context, devices: List<LocalDevice>, auth: Map<String, ShellyAuth.Credentials>, listener: () -> Unit) {

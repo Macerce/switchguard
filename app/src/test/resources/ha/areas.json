@@ -1,0 +1,28 @@
+[
+ {
+  "aliases": [],
+  "area_id": "yatak_odasi",
+  "floor_id": null,
+  "humidity_entity_id": null,
+  "icon": null,
+  "labels": [],
+  "name": "Yatak odası",
+  "picture": null,
+  "temperature_entity_id": null,
+  "created_at": 1796161561.095514,
+  "modified_at": 1796161561.095518
+ },
+ {
+  "aliases": [],
+  "area_id": "salon",
+  "floor_id": null,
+  "humidity_entity_id": null,
+  "icon": null,
+  "labels": [],
+  "name": "Salon",
+  "picture": null,
+  "temperature_entity_id": null,
+  "created_at": 1796161561.096946,
+  "modified_at": 1796161561.096948
+ }
+]

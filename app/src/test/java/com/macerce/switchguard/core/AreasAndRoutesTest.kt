@@ -105,13 +105,13 @@ class AreasAndRoutesTest {
         assertTrue(LocalDevice.listFromJson("bozuk").isEmpty())
 
         val cloud = listOf(dev("a", true))
-        // Görülmüyor: çevrimdışı, kanallar kapalı.
+        // Hiç görülmedi: çevrimdışı, kanallar bilinmiyor (ilk okuma sahte "açıldı" alarmı üretmesin).
         val offline = LocalDevice.merge(cloud, listOf(l)) { null }
         assertEquals(2, offline.size)
         val s = offline.last()
         assertEquals(Cloud.LAN, s.cloud)
         assertFalse(s.online)
-        assertEquals(mapOf(0 to false, 1 to false), s.switches)
+        assertEquals(emptyMap<Int, Boolean>(), s.switches)
         // Görüldü: anahtarlar yerel ağdan; fazladan kanal alınmaz.
         val seen = LocalDevice.merge(offline, listOf(l)) { LocalReading(mapOf(1 to true, 5 to true)) }.last()
         assertTrue(seen.online)

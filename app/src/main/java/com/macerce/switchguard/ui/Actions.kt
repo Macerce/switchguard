@@ -113,6 +113,31 @@ object Actions {
         }
 
     /**
+     * Dimmer parlaklığını (%1–100) ayarlar; ışık kapalıysa açılır. Geçmişe uygulamadan açıldı diye yazılır (alarm yok).
+     */
+    suspend fun setLevel(context: Context, device: DeviceSnapshot, pct: Int): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val store = Store.get(context)
+            val level = pct.coerceIn(1, 100)
+            LiveState.expected.expect(device.id, 0, true, System.currentTimeMillis())
+            when (device.cloud) {
+                Cloud.TUYA -> TuyaClient(store).setLevel(device, level)
+                Cloud.EWELINK -> EwelinkClient(store).setParams(
+                    device.id, com.macerce.switchguard.core.Dimmer.ewelinkCommand(device.uiid, device.levelKey ?: "brightness", level),
+                )
+                Cloud.LAN -> if (!com.macerce.switchguard.api.LocalLan.trySetLevel(store.localDevices.firstOrNull { it.id == device.id }, 0, level, null)) {
+                    throw java.io.IOException(context.getString(R.string.lan_unreachable))
+                }
+                Cloud.DEMO, Cloud.HELPER -> Unit
+            }
+            store.snapshots = store.snapshots.map { if (it.id == device.id) it.copy(brightness = level) else it }
+            val service = MonitorService.instance
+            if (store.monitoringEnabled && service != null) service.onControlled(device.id, 0, true)
+            else store.snapshots = store.snapshots.map { if (it.id == device.id) it.copy(switches = it.switches + (0 to true)) else it }
+        }
+    }
+
+    /**
      * Grubun bütün üyelerini açar ya da kapatır (zaten öyle olan ve çevrimdışı üyeler atlanır). Hiçbiri
      * değiştirilemediyse ilk hata döner; biri bile değiştiyse başarılı sayılır.
      */

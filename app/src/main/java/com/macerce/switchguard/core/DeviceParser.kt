@@ -16,6 +16,7 @@ object DeviceParser {
             val params = item.optJSONObject("params")
             val uiid = item.optJSONObject("extra")?.optInt("uiid", 0) ?: 0
             val energy = params?.let { EnergyParser.parse(uiid, it) }
+            val level = Dimmer.ewelinkLevel(params)
             result += DeviceSnapshot(
                 id = id,
                 name = item.optString("name", id),
@@ -29,6 +30,8 @@ object DeviceParser {
                 channelPower = energy?.channelPowers.orEmpty(),
                 rssi = Signal.rssiOf(params),
                 sensors = Sensors.parse(uiid, params),
+                brightness = level?.second,
+                levelKey = level?.first,
             )
         }
         return result
@@ -111,6 +114,8 @@ object DeviceParser {
                 o.put("sensors", JSONObject().apply { d.sensors.forEach { (k, v) -> put(k.name, v) } })
             }
             if (d.cloud != Cloud.EWELINK) o.put("cloud", d.cloud.name)
+            d.brightness?.let { o.put("brightness", it) }
+            d.levelKey?.let { o.put("levelKey", it) }
             if (d.switchCodes.isNotEmpty()) {
                 o.put("switchCodes", JSONObject().apply { d.switchCodes.forEach { (k, v) -> put(k.toString(), v) } })
             }
@@ -148,6 +153,8 @@ object DeviceParser {
                         runCatching { SensorKind.valueOf(k) }.getOrNull()?.let { it to s.getDouble(k) }
                     }.toMap()
                 }.orEmpty(),
+                brightness = if (o.has("brightness")) o.optInt("brightness") else null,
+                levelKey = o.optString("levelKey").ifEmpty { null },
             )
         }
     }

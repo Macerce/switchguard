@@ -53,6 +53,9 @@ object HaProtocol {
         /** climate: odanın sıcaklığı (°C) / nemi (`current_temperature`, `current_humidity`). */
         val currentTemp: Double? = null,
         val currentHumidity: Double? = null,
+        /** light: parlaklık % (açıkken; HA 0–255) ve parlaklık ayarı var mı. */
+        val brightness: Int? = null,
+        val dimmable: Boolean = false,
     ) {
         val domain: String get() = id.substringBefore('.')
         val on: Boolean get() =
@@ -98,7 +101,7 @@ object HaProtocol {
                 currentTemp?.let { put(SensorKind.TEMPERATURE, it) }
                 currentHumidity?.let { put(SensorKind.HUMIDITY, it) }
             }
-            return LocalReading(mapOf(0 to on), sensors = sensors)
+            return LocalReading(mapOf(0 to on), sensors = sensors, level = brightness, dimmable = dimmable)
         }
     }
 
@@ -110,7 +113,12 @@ object HaProtocol {
         val unit = a?.optString("unit_of_measurement").orEmpty()
         val fahrenheit = a?.optString("temperature_unit") == "°F"
         val temp = num("current_temperature")?.let { if (fahrenheit) (it - 32) * 5 / 9 else it }
-        return Entity(id, name, o.optString("state"), a?.optString("device_class").orEmpty(), unit, temp, num("current_humidity"))
+        val light = id.startsWith("light.") && a != null
+        return Entity(
+            id, name, o.optString("state"), a?.optString("device_class").orEmpty(), unit, temp, num("current_humidity"),
+            brightness = if (light) HaRegistry.brightnessPct(a!!) else null,
+            dimmable = light && HaRegistry.dimmable(a!!),
+        )
     }
 
     fun parseState(json: String): Entity? = runCatching { entity(JSONObject(json)) }.getOrNull()

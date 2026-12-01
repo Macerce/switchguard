@@ -114,6 +114,7 @@ fun DeviceDetailScreen(deviceId: String, onBack: () -> Unit) {
             DeviceAreaRow(device.id)
             ConnectionCard(device)
             RouteCard(device)
+            TuyaLocalCard(device)
             LocalDeviceCard(device, onRemoved = onBack)
 
             if (device.cloud == Cloud.DEMO) DemoSection(device)
@@ -393,14 +394,16 @@ private fun ControlHero(device: DeviceSnapshot, monitored: Boolean) {
         if (single) {
             val (channel, on) = device.switches.entries.first()
             val control = rememberSwitchControl(device, channel, on)
-            PowerButton(control.shown, control.busy, device.online, control.toggle, size = 112.dp, onBrand = active)
+            // Dimmer: büyük ışık panosu (dokun = aç/kapa, kaydır = parlaklık); diğerlerinde güç düğmesi.
+            if (device.dimmable) DimmerPanel(device, control.shown) { control.toggle(!control.shown) }
+            else PowerButton(control.shown, control.busy, device.online, control.toggle, size = 112.dp, onBrand = active)
             Spacer(Modifier.height(12.dp))
             Text(
                 stringResource(if (control.shown) R.string.state_on_title else R.string.state_off_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = content,
             )
-            Text(stringResource(R.string.tap_to_toggle), style = MaterialTheme.typography.bodySmall, color = muted)
+            Text(stringResource(if (device.dimmable) R.string.dimmer_hint else R.string.tap_to_toggle), style = MaterialTheme.typography.bodySmall, color = muted)
             Spacer(Modifier.height(4.dp))
         } else {
             ChannelList(device)

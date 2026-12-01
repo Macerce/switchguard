@@ -341,8 +341,16 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
         confirmButton = { TextButton(modifier = Modifier.tvFocusRing(), onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
     )
     naming?.let { r ->
-        NameDialog(stringResource(R.string.lan_add), r.defaultName, onDismiss = { naming = null }, label = R.string.automation_name) { name ->
-            val d = r.make(name, ssid)
+        // Home Assistant varlıkları sunucunun yerel/dış adres seçimini kullanır: ağ adı ve IP sorulmaz.
+        val draft = remember(r) { r.make(r.defaultName, ssid) }
+        val pinnable = draft.brand != LocalDevice.BRAND_HA
+        LanAddNameDialog(
+            r.defaultName, defaultNetwork = ssid, defaultIp = draft.ip, showNetwork = pinnable,
+            // Sonoff (DIY) yalnız kendi duyurusundaki adresle konuşur: sabit IP kullanılmaz.
+            showIp = !draft.isSonoff, onDismiss = { naming = null },
+        ) { name, network, ip ->
+            val made = r.make(name, ssid)
+            val d = if (pinnable) made.copy(network = network, ip = ip) else made
             r.credentials?.let { c ->
                 store.shellyAuth = store.shellyAuth + (d.id to c)
                 ShellyLan.setCredentials(store.shellyAuth)
@@ -690,6 +698,7 @@ fun LocalDeviceCard(device: DeviceSnapshot, onRemoved: () -> Unit) {
     val seenHost = remember(tick) { LocalLan.seenHost(local) }
     val ssidNow = remember(tick) { currentSsid(context) }
     var confirm by remember { mutableStateOf(false) }
+    var editNet by remember { mutableStateOf(false) }
 
     SectionTitle(stringResource(R.string.lan_device_title))
     SectionCard {
@@ -714,14 +723,23 @@ fun LocalDeviceCard(device: DeviceSnapshot, onRemoved: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (seenHost != null) MaterialTheme.colorScheme.onSurface else StatusColors.warning,
             )
-            if (seenHost == null && local.ssid != null && ssidNow != null && ssidNow != local.ssid) {
+            if (local.network == null && seenHost == null && local.ssid != null && ssidNow != null && ssidNow != local.ssid) {
                 Text(stringResource(R.string.lan_device_other_network, ssidNow, local.ssid), style = MaterialTheme.typography.bodySmall, color = StatusColors.warning)
+            }
+            if (local.brand != LocalDevice.BRAND_HA) {
+                NetworkPinSummary(com.macerce.switchguard.core.NetworkPin(local.network, local.ip.takeUnless { local.isSonoff }), ssidNow)
+                TextButton(onClick = { editNet = true }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.net_pin_edit)) }
             }
             if (!store.monitoringEnabled) {
                 Text(stringResource(R.string.lan_device_needs_monitoring), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextButton(onClick = { confirm = true }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.lan_device_remove)) }
         }
+    }
+    if (editNet) NetworkPinDialog(com.macerce.switchguard.core.NetworkPin(local.network, local.ip), showIp = !local.isSonoff, onDismiss = { editNet = false }) { p ->
+        editNet = false
+        store.localDevices = store.localDevices.map { if (it.id == local.id) it.copy(network = p.network, ip = p.ip) else it }
+        if (store.monitoringEnabled) MonitorService.send(context, MonitorService.ACTION_NETWORK_PINS)
     }
     if (confirm) {
         AlertDialog(

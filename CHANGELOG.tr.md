@@ -6,6 +6,17 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.62.0 — 2026-12-02
+**Yeni**
+- **Cihaz başına ağ adı ve sabit IP**: yerel cihaz eklerken (ve sonra cihaz sayfasında "Ağ ve IP") bulunduğu Wi-Fi'nin adını ve isteğe bağlı sabit IP'sini yazabilirsiniz. SwitchGuard onu yalnız telefon o ağdayken arar; başka ağlarda aranmaz ve ona yerel komut gönderilmez; böylece başka ağdaki aynı IP'li bir cihaz yanlışlıkla açılıp kapanmaz. Yerel ağdan okunan Tuya prizlerine de aynı kart geldi; priz kendini duyurmazsa sabit IP denenir (protokol sürümü kendiliğinden bulunur).
+- **Home Assistant paneli** (Cihazlar → ⋮ → Home Assistant): tüm cihazlar alanlarına göre, varlıkları, anlık durumları, öznitelikleri ve son 24 saati; Home Assistant'ın bir varlık için sunduğu tüm komutlar (seçenekleriyle, sizin dilinizde); Home Assistant'ın ağda bulduğu cihazlar ve tüm entegrasyon ve yardımcılar, Home Assistant'ın kendi adımlarıyla kurulur (formlar, menüler, doğrulama, tarayıcıda giriş); kurulu entegrasyonlar ve durumları.
+- **Dimmer'lar**: parlaklığı ayarlanabilen ışıklarda güç düğmesinin yerini büyük bir ışık panosu aldı (dokun = aç/kapat, kaydır = parlaklık, seviyeyi izleyen sıcak ışık). eWeLink dimmer'lar (D1 ve benzerleri), Tuya dimmer ve şerit ışıklar, Home Assistant, Hue ve ESPHome ışıklarıyla çalışır.
+- Home Assistant klimaları için **termostat kadranı**: halkayı sürükleyin ya da − / + kullanın; Isıtma, Soğutma, Otomatik ve diğer kipler; oda sıcaklığı halkada işaretli.
+
+**Düzeltme**
+- Eklenirken açık olan yerel cihaz ilk okumada sahte "açıldı" alarmı vermiyor.
+- Yerel anahtarı reddedilen Tuya prizi için yeni anahtar en fazla 15 dakikada bir istenir (bulut kotası).
+
 ## 2.61.1 — 2026-12-01
 **Düzeltme**
 - Tuya yerel ağ: telefon Wi-Fi/Ethernet'e bağlı değilken (yalnız mobil veri) prize boşuna bağlanılmaya çalışılmıyor; Wi-Fi gelince hemen yeniden bağlanıyor.

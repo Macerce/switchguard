@@ -19,7 +19,7 @@ object Backup {
      * Anahtar listesinin sürümü. 2: sohbet şablonları, sesli okuma ve bekleme ekranı düzeni eklendi ([KEYS_V2]).
      * Geri yüklemede "yedekte olmayanı temizle" kuralı, yedeğin alındığı sürümde var olmayan anahtarlara uygulanmaz.
      */
-    const val KEYS_VERSION = 6
+    const val KEYS_VERSION = 7
 
     /** Sürüm 2'de eklenen anahtarlar: bunlardan önce alınmış bir yedek yüklenince mevcut değerleri silinmez. */
     val KEYS_V2: Set<String> = setOf("chatTemplates", "chatDefaultsSeen", "chatTemplateUses", "chatSpeak", "standbyGrid", "standbyDim")
@@ -36,8 +36,11 @@ object Backup {
     /** Sürüm 6'da eklenenler: cihaza zamanlayıcı olarak yazılmış kurallar (zamanlayıcılar hesapta, cihazda kalır). */
     val KEYS_V6: Set<String> = setOf("ruleOnDevice")
 
+    /** Sürüm 7'de eklenenler: Tuya prizlerinin arandığı Wi-Fi ağı ve sabit IP'si (yerel cihazlarınki kendi kaydında). */
+    val KEYS_V7: Set<String> = setOf("devicePins")
+
     /** Telegram ile haber verme de girer: aynı kişinin yeni telefonu aynı kişilere haber versin. */
-    val KEYS: Set<String> = Transfer.KEYS + setOf("appId", "appSecret", "redirectUrl", "region", "alwaysAwake", "tgToken", "tgBot", "tgChats", "escalateMin", "energyPrice", "devicePrices", "tgCommands", "tgControl", "tgForward", "tgStages") + KEYS_V2 + KEYS_V3 + KEYS_V4 + KEYS_V5 + KEYS_V6
+    val KEYS: Set<String> = Transfer.KEYS + setOf("appId", "appSecret", "redirectUrl", "region", "alwaysAwake", "tgToken", "tgBot", "tgChats", "escalateMin", "energyPrice", "devicePrices", "tgCommands", "tgControl", "tgForward", "tgStages") + KEYS_V2 + KEYS_V3 + KEYS_V4 + KEYS_V5 + KEYS_V6 + KEYS_V7
 
     /**
      * Yedeğe bilerek girmeyen ayarlar ve nedenleri. Koruma testi, Store'daki her anahtarın ya [KEYS]'te ya burada
@@ -153,7 +156,7 @@ object Backup {
         val hasTuya = (backup["tuyaId"] as? String).orEmpty().isNotEmpty()
         val keep = (if (hasEwelink) emptySet() else EWELINK_KEYS) + (if (hasTuya) emptySet() else TUYA_KEYS)
         // Eski yedekte henüz var olmayan anahtarlar "yedekte yok" sayılıp silinmez (ör. sohbet şablonları).
-        val unknownThen = (if (keysVersion < 2) KEYS_V2 else emptySet()) + (if (keysVersion < 3) KEYS_V3 else emptySet()) + (if (keysVersion < 4) KEYS_V4 else emptySet()) + (if (keysVersion < 5) KEYS_V5 else emptySet()) + (if (keysVersion < 6) KEYS_V6 else emptySet())
+        val unknownThen = (if (keysVersion < 2) KEYS_V2 else emptySet()) + (if (keysVersion < 3) KEYS_V3 else emptySet()) + (if (keysVersion < 4) KEYS_V4 else emptySet()) + (if (keysVersion < 5) KEYS_V5 else emptySet()) + (if (keysVersion < 6) KEYS_V6 else emptySet()) + (if (keysVersion < 7) KEYS_V7 else emptySet())
         val remove = (KEYS - keep - unknownThen) + (if (hasTuya) setOf("tuyaToken", "tuyaTokenExp") else emptySet())
         val sameAccount = backup["appId"] == currentAppId && ((backup["region"] as? String) ?: currentRegion) == currentRegion
         return RestorePlan(

@@ -366,6 +366,9 @@ class MonitorService : Service() {
                 handler.post { onZone(zoneId, entered) }
                 return START_STICKY
             }
+            ACTION_NETWORK_PINS -> handler.post {
+                if (running) { restartLan(); tuyaLocalTick() }
+            }
             ACTION_RESTART -> handler.post {
                 restartLan()
                 authFailed = false
@@ -588,12 +591,14 @@ class MonitorService : Service() {
                         tuyaNextConnectAt = 0
                         tuyaTick(SystemClock.elapsedRealtime())
                     }
-                    if (running) tuyaLocalTick()
+                    networkChanged()
                 }
+                // Wi-Fi adı bağlantıdan birkaç saniye sonra okunabilir.
+                handler.postDelayed({ networkChanged() }, NETWORK_SETTLE_MS)
             }
 
             override fun onLost(network: Network) {
-                handler.post { if (running) tuyaLocalTick() }
+                handler.post { networkChanged() }
             }
         }
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(cb)
@@ -830,7 +835,10 @@ class MonitorService : Service() {
     /** Bir bulutun cihazlarını yenileriyle değiştirip farkları işler; diğer bulutun cihazlarına dokunmaz. */
     /** Yerel ağ keşfi: ayar açık ve eWeLink'e girilmişse çalışır (bkz. [EwelinkLan]). */
     private fun restartLan() {
-        val shelly = store.localDevices.filter { it.isShelly }
+        // Kullanıcının başka bir ağa bağladığı cihazlar bu ağda aranmaz (bkz. NetworkPin).
+        lanNetwork = com.macerce.switchguard.ui.currentSsid(this)
+        val reachable = store.localDevices.filter { it.searchable(lanNetwork) }
+        val shelly = reachable.filter { it.isShelly }
         if (running && shelly.isNotEmpty()) {
             com.macerce.switchguard.api.ShellyLan.setCredentials(store.shellyAuth)
             com.macerce.switchguard.api.ShellyLan.start(this, shelly) { handler.post { refreshLocal() } }
@@ -839,7 +847,7 @@ class MonitorService : Service() {
             com.macerce.switchguard.api.LocalLan.stopDrivers()
         }
         com.macerce.switchguard.api.HaLan.server = store.haServer
-        if (running) com.macerce.switchguard.api.LocalLan.startDrivers(this, store.localDevices, store.shellyAuth) { handler.post { refreshLocal() } }
+        if (running) com.macerce.switchguard.api.LocalLan.startDrivers(this, reachable, store.shellyAuth) { handler.post { refreshLocal() } }
         else com.macerce.switchguard.api.LocalLan.stopDrivers()
         val locals = store.localDevices.any { it.isSonoff }
         if (!running || !(store.lanControl && store.isLoggedIn) && !locals) {
@@ -854,11 +862,27 @@ class MonitorService : Service() {
         handler.post { refreshLocal() }
     }
 
+    /** [restartLan]'ın gördüğü Wi-Fi adı; değişince yerel aramalar yeni ağa göre yeniden kurulur. */
+    private var lanNetwork: String? = null
+
+    /** Ağ değişti (Wi-Fi'ler arası geçiş dahil): ad değiştiyse yerel aramalar yeni ağa göre yeniden kurulur. */
+    private fun networkChanged() {
+        if (!running) return
+        val now = com.macerce.switchguard.ui.currentSsid(this)
+        if (now != lanNetwork) {
+            Log.i(TAG, "network ${lanNetwork ?: "-"} -> ${now ?: "-"}")
+            restartLan()
+        }
+        tuyaLocalTick()
+    }
+
     /** Yerel ağdan eklenen cihazların kartları: görülen çevrimiçi, kaybolan çevrimdışı (bkz. [LocalDevice.merge]). */
     private fun refreshLocal() {
         if (!running) return
         val list = store.snapshots
-        val next = com.macerce.switchguard.core.LocalDevice.merge(list, store.localDevices) { com.macerce.switchguard.api.LocalLan.reading(it) }
+        val next = com.macerce.switchguard.core.LocalDevice.merge(list, store.localDevices) {
+            if (com.macerce.switchguard.api.LocalLan.searchable(it)) com.macerce.switchguard.api.LocalLan.reading(it) else null
+        }
         if (next != list) process(next)
     }
 
@@ -986,7 +1010,9 @@ class MonitorService : Service() {
         override fun onKeyProblem(deviceId: String) = handler.post {
             // Anahtar değişmiş olabilir (yeniden eşleştirme): bir sonraki turda buluttan yeniden alınır.
             store.tuyaLocalKeys = store.tuyaLocalKeys - deviceId
-            tuyaLocalAskedAt.remove(deviceId)
+            // Hemen değil, TUYA_LOCAL_KEY_RETRY_MS sonra yeniden istenir: anahtar gerçekten yanlışsa her dakika bulut sorgusu olmasın.
+            val wall = System.currentTimeMillis()
+            if (wall - (tuyaLocalAskedAt[deviceId] ?: 0L) >= TUYA_LOCAL_KEY_RETRY_MS) tuyaLocalAskedAt[deviceId] = wall - TUYA_LOCAL_INFO_MS + TUYA_LOCAL_KEY_RETRY_MS
         }.let { }
     }
 
@@ -1000,7 +1026,10 @@ class MonitorService : Service() {
             com.macerce.switchguard.api.TuyaLocal.stop()
             return
         }
-        val energy = store.snapshots.filter { it.cloud == Cloud.TUYA && it.hasEnergy }
+        // Kullanıcı prizin ağını yazdıysa başka ağda aranmaz; sabit IP'si varsa duyuru beklenmeden ona bağlanılır.
+        val pins = store.devicePins
+        val net = com.macerce.switchguard.ui.currentSsid(this)
+        val energy = store.snapshots.filter { it.cloud == Cloud.TUYA && it.hasEnergy && pins[it.id]?.allows(net) != false }
         val keys = store.tuyaLocalKeys
         val codes = store.tuyaDpCodes
         val wall = System.currentTimeMillis()
@@ -1035,6 +1064,7 @@ class MonitorService : Service() {
         local.seed(store.tuyaLocalSeen.mapNotNull { (id, v) ->
             v.split('|').takeIf { it.size == 2 }?.let { com.macerce.switchguard.core.TuyaLocalProtocol.Announce(id, it[0], it[1]) }
         })
+        local.pin(energy.mapNotNull { d -> pins[d.id]?.ip?.let { d.id to it } }.toMap())
         local.onSeen = { a -> handler.post { store.tuyaLocalSeen = store.tuyaLocalSeen + (a.deviceId to "${a.ip}|${a.version}") } }
         local.start(devices, tuyaLocalListener) {
             val wifi = applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
@@ -2961,6 +2991,8 @@ class MonitorService : Service() {
         const val ACTION_SYNC = "sync"
         /** Giriş/ayar değişince: hata durumlarını sıfırla ve yeniden bağlan. */
         const val ACTION_RESTART = "restart"
+        /** Cihazların ağ adı / sabit IP'si değişti: yalnız yerel aramalar yeniden kurulur. */
+        const val ACTION_NETWORK_PINS = "networkPins"
         /** Demo simülasyonu: [EXTRA_DEMO_OP] = [DEMO_TOGGLE] / [DEMO_ONLINE] / [DEMO_POWER]. */
         const val ACTION_DEMO = "demo"
         /** Bölgeye giriş/çıkış ([ZoneReceiver]): [EXTRA_ZONE] bölge kimliği, [EXTRA_ENTERED] girdi mi. */
@@ -3027,6 +3059,9 @@ class MonitorService : Service() {
         private const val TUYA_COUNTER_MS = 60 * 60_000L
         private const val TUYA_COUNTER_SOON_MS = 15 * 60_000L
         private const val TUYA_LOCAL_INFO_MS = 6 * 60 * 60_000L
+        /** Anahtarı reddedilen cihazın anahtarı en erken bu kadar sonra buluttan yeniden istenir (kota). */
+        private const val TUYA_LOCAL_KEY_RETRY_MS = 15 * 60_000L
+        private const val NETWORK_SETTLE_MS = 3_000L
         /** Kullanıcı "Yenile / Buluttan al" dedi: art arda basmalarda kota harcanmasın. */
         private const val TUYA_COUNTER_FORCE_MS = 60_000L
         private const val TUYA_COUNTER_OVERLAP_MS = 30 * 60_000L

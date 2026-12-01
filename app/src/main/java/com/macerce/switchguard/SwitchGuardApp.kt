@@ -12,5 +12,6 @@ class SwitchGuardApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
+        com.macerce.switchguard.api.LocalLan.network = { com.macerce.switchguard.ui.currentSsid(this) }
     }
 }

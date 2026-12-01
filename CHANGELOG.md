@@ -6,6 +6,17 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.62.0 — 2026-12-02
+**New**
+- **Network name and fixed IP per device**: when adding a local device (and later under Network and IP on its page) you can type the Wi-Fi name it lives on and an optional fixed IP. SwitchGuard searches for it only while the phone is on that network; on other networks it isn't searched and no local command is sent to it, so a device with the same IP on another network can never be switched by mistake. Tuya plugs read over the local network get the same card; a fixed IP is tried when the plug doesn't announce itself (protocol version found automatically).
+- **Home Assistant panel** (Devices → ⋮ → Home Assistant): all devices grouped by area with their entities, live states, attributes and the last 24 hours; every command Home Assistant offers for an entity (with its options, in your language); devices Home Assistant found on your network and every integration and helper, set up with Home Assistant's own steps (forms, menus, validation, browser sign-in); installed integrations and their status.
+- **Dimmers**: a large light panel replaces the power button on dimmable lights (tap to switch, slide to dim, warm glow that follows the level). Works with eWeLink dimmers (D1 and similar), Tuya dimmers and light strips, Home Assistant, Hue and ESPHome lights.
+- **Thermostat dial** for Home Assistant climate devices: drag the ring or use − / +, pick Heat, Cool, Auto and other modes; the room temperature is marked on the ring.
+
+**Fixed**
+- A local device that was on when added no longer raises a false "turned on" alarm on its first reading.
+- A Tuya plug whose local key is rejected is asked for a new key at most every 15 minutes (cloud quota).
+
 ## 2.61.1 — 2026-12-01
 **Fixed**
 - Tuya local network: no connection attempts while the phone has no Wi-Fi/Ethernet (mobile data only); it reconnects as soon as Wi-Fi returns.

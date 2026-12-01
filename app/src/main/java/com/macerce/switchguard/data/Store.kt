@@ -177,6 +177,14 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
         }.getOrDefault(emptyMap())
         set(v) = put { putString("tuyaLocalSeen", org.json.JSONObject(v).toString()) }
 
+    /**
+     * Buluttan gelen ama yerel ağdan okunan cihazların (Tuya) arandığı Wi-Fi ağı ve sabit IP'si (bkz.
+     * [com.macerce.switchguard.core.NetworkPin]). Yerel eklenen cihazlarda bu bilgi kaydın kendisindedir.
+     */
+    var devicePins: Map<String, com.macerce.switchguard.core.NetworkPin>
+        get() = com.macerce.switchguard.core.NetworkPin.mapFromJson(prefs.getString("devicePins", null))
+        set(v) = put { putString("devicePins", com.macerce.switchguard.core.NetworkPin.mapToJson(v)) }
+
     /** Şifre çözmeden bakılır: anahtar okunamazsa Tuya "bağlı değil" görünmez, kimlik hatası verir. */
     val hasTuya get() = tuyaAccessId.isNotEmpty() && str("tuyaSecret").isNotEmpty()
     /** eWeLink'e giriş yapılmış, Tuya bağlanmış ya da demo açık: izlenecek en az bir kaynak var. */

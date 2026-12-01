@@ -52,6 +52,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.AlarmOff
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.GppMaybe
@@ -267,6 +268,8 @@ fun DevicesScreen(
     var areaExclude by remember { mutableStateOf(false) }
     var lanAdd by remember { mutableStateOf(false) }
     if (lanAdd) LanAddDialog { lanAdd = false }
+    var haPanel by remember { mutableStateOf(false) }
+    if (haPanel) HaPanelDialog { haPanel = false }
     if (openArea != null && areaExclude) AreaExcludeDialog(openArea, layout, devices, saveLayout) { areaExclude = false }
     if (openArea != null && areaMembers) AreaMembersDialog(openArea, layout, devices, saveLayout) { areaMembers = false }
     if (openArea != null && areaRename) NameDialog(stringResource(R.string.action_rename), openArea.name, onDismiss = { areaRename = false }) {
@@ -352,6 +355,7 @@ fun DevicesScreen(
                             if (devices.any { it.hasEnergy }) MenuEntry(Icons.Rounded.Bolt, R.string.home_energy) { menuOpen = false; homeEnergy = true }
                             if (loggedIn) MenuEntry(Icons.Rounded.Add, R.string.area_new) { menuOpen = false; newArea = true }
                             if (loggedIn) MenuEntry(Icons.Rounded.Router, R.string.lan_add) { menuOpen = false; lanAdd = true }
+                            if (store.haServer != null) MenuEntry(Icons.Rounded.Home, R.string.ha_panel) { menuOpen = false; haPanel = true }
                         }
                     }
                 }
