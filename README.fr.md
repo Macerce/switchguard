@@ -75,6 +75,8 @@ SwitchGuard surveille les prises et interrupteurs connectés de vos propres comp
 - Tuiles façon maison connectée avec boutons rapides, un bouton par canal sur les appareils multicanaux, état et puissance en direct.
 - Page de l'appareil : règles, son d'alarme propre, catégorie d'alerte, historique d'énergie et coût, minuteries eWeLink, signal Wi-Fi et diagnostic des coupures, consommation en veille et événements récents.
 - **Organiser les appareils**: Étoile = garder en haut · flèches = déplacer · taille de la carte = petite ou grande · étiquette = catégorie. Appuyez longuement sur une carte pour revenir ici.
+- **Qu’est-ce qui contrôle cet appareil ?** (page de l’appareil) : les minuteries enregistrées sur l’appareil et toutes les règles, scènes, cycles, groupes et zones qui peuvent le commuter ; les minuteries peuvent y être supprimées.
+- **Compte à rebours sur les cartes** : quand une étape de règle, une règle « reste allumé pendant » ou un cycle va commuter un appareil, sa carte affiche « Arrêt dans 4 min 12 s ».
 
 ### Capteurs (eWeLink, Tuya)
 
@@ -98,6 +100,8 @@ SwitchGuard surveille les prises et interrupteurs connectés de vos propres comp
 - **Groupes** — Choisissez les appareils du groupe. Le groupe apparaît sur l'écran Appareils comme un appareil : son bouton les allume ou les éteint tous ensemble, et vous pouvez l'utiliser dans les automatisations.
 - **Cycles et minuteries** — Compte à rebours, Allumé, puis éteint, Cycle allumé/éteint, Un par un, Étapes personnalisées. Démarrage par bouton, à une heure fixe les jours choisis ou pendant une plage horaire ; variation aléatoire facultative (maison qui semble habitée) et « arrêter si modifié à la main ».
 - Les automatisations s'exécutent sur ce téléphone tant que la surveillance est active. Pour des programmations qui doivent fonctionner même téléphone éteint, utilisez les minuteries de la page de l'appareil.
+- **Appareil lié** (Automatisations → Ajouter) : « quand cet appareil s’allume / s’éteint, faire de même avec celui-là », avec un délai d’extinction facultatif — dans un seul écran simple.
+- Touchez la valeur d’un sélecteur − / + pour saisir un nombre exact de secondes, minutes ou heures. Les règles écrites sur un appareil gardent ses minuteries à jour quand la règle est modifiée ou supprimée.
 
 ### Énergie
 
@@ -106,6 +110,7 @@ SwitchGuard surveille les prises et interrupteurs connectés de vos propres comp
 - Consommation en veille (la puissance sous laquelle un appareil ne descend jamais) et son coût mensuel.
 - Rapport d'énergie en PDF (à imprimer ou partager) ou CSV (Excel, Google Sheets).
 - La consommation est calculée par SwitchGuard à partir des mesures de puissance prises pendant que la surveillance est active ; elle peut donc différer légèrement de l'application du fabricant (eWeLink, Smart Life).
+- **Prises Tuya avec compteur d’énergie intégré** : les kWh et le coût viennent du compteur de la prise, lu dans le journal de l’appareil du cloud Tuya (conservé 7 jours) ; rien n’est perdu pendant que le téléphone était éteint ou hors ligne. Application ouverte, la mesure des prises Tuya allumées est actualisée toutes les 3 s.
 
 ### Historique
 

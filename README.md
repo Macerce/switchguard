@@ -75,6 +75,8 @@ SwitchGuard watches the smart plugs and switches in your own **eWeLink / SONOFF*
 - Smart-home style tiles with quick power buttons, one button per channel on multi-channel devices, live status and power.
 - Device page: rules, own alarm sound, alert category, energy history and cost, eWeLink device timers, Wi-Fi signal and drop diagnosis, standby consumption and recent events.
 - **Arrange devices**: Star = keep at the top · arrows = move · card size = small or large · tag = category. Long-press a card to come back here.
+- **What controls this device?** (device page): the timers stored on the device and every rule, scene, cycle, group and area that can switch it; timers can be deleted from there.
+- **Countdown on cards**: when a rule step, a "stayed on for" rule or a cycle is about to switch a device, its card shows "Off in 4 min 12 s".
 
 ### Local network (no cloud) and more brands
 
@@ -112,6 +114,8 @@ SwitchGuard watches the smart plugs and switches in your own **eWeLink / SONOFF*
 - **Rule engine** (2.55): several triggers per rule, conditions that can be inverted and grouped ("A and (B or C)"), flow steps (wait, wait until, if/else, repeat, stop, run another rule), toggle, set light level/colour, send a message (ntfy / webhook / Telegram), remember and restore state, run modes, **Run now**, a run history per rule ("why did/didn't it run"), ready-made templates and a loop guard.
 - **Helpers**: virtual switch, counter and timer — usable as triggers, conditions and steps.
 - **Share a rule** as text / QR code and **Import rule** on another phone (devices matched by name). A simple timed rule for eWeLink devices can be **written to the device** as timers, so it runs with the phone off.
+- **Linked device** (Automations → Add): "when this device turns on / off, do the same to that one", with an optional turn-off delay — in one simple screen.
+- Tap the value of a − / + picker to type an exact number of seconds, minutes or hours. Rules written to a device keep the device's timers in step when the rule is changed or deleted.
 
 ### Energy
 
@@ -121,6 +125,7 @@ SwitchGuard watches the smart plugs and switches in your own **eWeLink / SONOFF*
 - Energy report as PDF (to print or share) or CSV (Excel, Google Sheets).
 - Consumption is calculated by SwitchGuard from power readings taken while monitoring is on, so it may differ slightly from the device maker's app (eWeLink, Smart Life).
 - **Home energy** (Devices → ⋮): the whole home — power now, totals and cost, previous period and each device's share; a Shelly EM / 3EM counts as the main meter.
+- **Tuya plugs with a built-in energy meter**: kWh and cost come from the plug's own meter, read from the Tuya cloud's device log (kept for 7 days), so nothing is lost while the phone was off or offline. While the app is open, switched-on Tuya plugs refresh their reading every 3 s.
 
 ### History
 

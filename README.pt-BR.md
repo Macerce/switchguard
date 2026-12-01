@@ -75,6 +75,8 @@ O SwitchGuard monitora as tomadas e interruptores inteligentes das suas própria
 - Blocos no estilo casa inteligente com botões rápidos, um botão por canal em dispositivos multicanal, estado e potência ao vivo.
 - Página do dispositivo: regras, som de alarme próprio, categoria de alerta, histórico de energia e custo, timers eWeLink, sinal Wi-Fi e diagnóstico de quedas, consumo em espera e eventos recentes.
 - **Organizar dispositivos**: Estrela = manter no topo · setas = mover · tamanho do cartão = pequeno ou grande · etiqueta = categoria. Mantenha um cartão pressionado para voltar aqui.
+- **O que controla este dispositivo?** (página do dispositivo): os timers gravados no dispositivo e todas as regras, cenas, ciclos, grupos e áreas que podem ligá-lo ou desligá-lo; os timers podem ser apagados ali.
+- **Contagem regressiva nos cartões**: quando um passo de regra, uma regra "fica ligado por" ou um ciclo está para mudar um dispositivo, o cartão mostra "Desliga em 4 min 12 s".
 
 ### Sensores (eWeLink, Tuya)
 
@@ -98,6 +100,8 @@ O SwitchGuard monitora as tomadas e interruptores inteligentes das suas própria
 - **Grupos** — Escolha os dispositivos do grupo. O grupo aparece na tela Dispositivos como um dispositivo: o botão dele liga ou desliga todos juntos, e você pode usá-lo em automações.
 - **Ciclos e temporizadores** — Contagem regressiva, Ligar e depois desligar, Ciclo liga/desliga, Um por um, Etapas personalizadas. Início por botão, em um horário nos dias escolhidos ou durante uma faixa de horário; variação aleatória opcional (aparência de casa ocupada) e “parar se alterado manualmente”.
 - As automações rodam neste celular enquanto o monitoramento está ativo. Para agendamentos que precisam funcionar mesmo com o celular desligado, use os temporizadores na página do dispositivo.
+- **Dispositivo vinculado** (Automações → Adicionar): "quando este ligar / desligar, faça o mesmo com aquele", com atraso opcional para desligar — em uma única tela simples.
+- Toque no valor de um seletor − / + para digitar um número exato de segundos, minutos ou horas. Regras gravadas no dispositivo mantêm os timers dele em dia quando a regra é alterada ou apagada.
 
 ### Energia
 
@@ -106,6 +110,7 @@ O SwitchGuard monitora as tomadas e interruptores inteligentes das suas própria
 - Consumo em espera (a potência abaixo da qual o dispositivo nunca fica) e seu custo mensal.
 - Relatório de energia em PDF (para imprimir ou compartilhar) ou CSV (Excel, Planilhas Google).
 - O consumo é calculado pelo SwitchGuard a partir de leituras de potência feitas enquanto o monitoramento está ativo, então pode diferir um pouco do app do fabricante do dispositivo (eWeLink, Smart Life).
+- **Tomadas Tuya com medidor de energia embutido**: kWh e custo vêm do medidor da própria tomada, lido do registro do dispositivo na nuvem Tuya (guardado por 7 dias), então nada se perde enquanto o celular estava desligado ou sem internet. Com o app aberto, a leitura das tomadas Tuya ligadas é atualizada a cada 3 s.
 
 ### Histórico
 

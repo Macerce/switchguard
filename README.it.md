@@ -75,6 +75,8 @@ SwitchGuard controlla le prese e gli interruttori smart dei tuoi account **eWeLi
 - Riquadri stile casa smart con pulsanti rapidi, un pulsante per canale sui dispositivi multicanale, stato e potenza in tempo reale.
 - Pagina del dispositivo: regole, suono d'allarme proprio, categoria di avviso, cronologia energia e costo, timer eWeLink, segnale Wi-Fi e diagnosi delle cadute, consumo in standby ed eventi recenti.
 - **Disponi i dispositivi**: Stella = tieni in alto · frecce = sposta · dimensione scheda = piccola o grande · etichetta = categoria. Tieni premuta una scheda per tornare qui.
+- **Cosa controlla questo dispositivo?** (pagina del dispositivo): i timer salvati sul dispositivo e tutte le regole, scene, cicli, gruppi e aree che possono commutarlo; i timer si possono eliminare da lì.
+- **Conto alla rovescia sulle schede**: quando un passo di regola, una regola "resta acceso per" o un ciclo sta per commutare un dispositivo, la scheda mostra "Spento tra 4 min 12 s".
 
 ### Sensori (eWeLink, Tuya)
 
@@ -98,6 +100,8 @@ SwitchGuard controlla le prese e gli interruttori smart dei tuoi account **eWeLi
 - **Gruppi** — Scegli i dispositivi del gruppo. Il gruppo compare nella schermata Dispositivi come un dispositivo: il suo pulsante li accende o li spegne tutti insieme, e puoi usarlo nelle automazioni.
 - **Cicli e timer** — Conto alla rovescia, Acceso, poi spento, Ciclo acceso/spento, Uno alla volta, Passaggi personalizzati. Avvio con un pulsante, a un orario nei giorni scelti o durante una fascia oraria; variazione casuale facoltativa (casa che sembra abitata) e «ferma se cambiato a mano».
 - Le automazioni vengono eseguite su questo telefono mentre il monitoraggio è attivo. Per le pianificazioni che devono funzionare anche a telefono spento, usa i timer nella pagina del dispositivo.
+- **Dispositivo collegato** (Automazioni → Aggiungi): "quando questo si accende / spegne, fai lo stesso con quello", con un ritardo di spegnimento facoltativo — in un'unica schermata semplice.
+- Tocca il valore di un selettore − / + per scrivere un numero esatto di secondi, minuti od ore. Le regole scritte sul dispositivo mantengono allineati i suoi timer quando la regola viene modificata o eliminata.
 
 ### Energia
 
@@ -106,6 +110,7 @@ SwitchGuard controlla le prese e gli interruttori smart dei tuoi account **eWeLi
 - Consumo in standby (la potenza sotto cui un dispositivo non scende mai) e il suo costo mensile.
 - Report energetico in PDF (da stampare o condividere) o CSV (Excel, Fogli Google).
 - Il consumo viene calcolato da SwitchGuard in base alle letture di potenza effettuate mentre il monitoraggio è attivo, quindi può differire leggermente dall'app del produttore del dispositivo (eWeLink, Smart Life).
+- **Prese Tuya con contatore di energia integrato**: kWh e costo arrivano dal contatore della presa, letto dal registro del dispositivo nel cloud Tuya (conservato 7 giorni), quindi non si perde nulla mentre il telefono era spento o offline. Con l'app aperta, la lettura delle prese Tuya accese si aggiorna ogni 3 s.
 
 ### Cronologia
 

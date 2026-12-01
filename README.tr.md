@@ -75,6 +75,8 @@ SwitchGuard, size ait **eWeLink / SONOFF** ve **Tuya / Smart Life** hesaplarınd
 - Akıllı ev tarzı kutucuklar: hızlı aç/kapa düğmeleri, çok kanallı cihazlarda kanal başına düğme, canlı durum ve güç.
 - Cihaz sayfası: kurallar, kendi alarm sesi, uyarı kategorisi, enerji geçmişi ve maliyet, eWeLink cihaz zamanlayıcıları, Wi-Fi sinyali ve kopma teşhisi, bekleme tüketimi ve son olaylar.
 - **Cihazları düzenle**: Yıldız = en üstte tut · oklar = taşı · kart boyutu = küçük ya da büyük · etiket = kategori. Buraya dönmek için bir karta uzun basın.
+- **Bu cihazı neler kontrol ediyor?** (cihaz sayfası): cihazda kayıtlı zamanlayıcılar ve onu açıp kapatabilen her kural, sahne, döngü, grup ve alan; zamanlayıcılar buradan silinebilir.
+- **Kartta geri sayım**: bir kural adımı, "şu kadar açık kalınca" kuralı ya da döngü cihazı birazdan değiştirecekse kartında "4 dk 12 sn sonra kapanacak" yazar.
 
 ### Yerel ağ (bulutsuz) ve diğer markalar
 
@@ -112,6 +114,8 @@ SwitchGuard, size ait **eWeLink / SONOFF** ve **Tuya / Smart Life** hesaplarınd
 - **Kural motoru** (2.55): bir kurala birden çok tetikleyici, tersine çevrilip gruplanabilen koşullar ("A ve (B veya C)"), akış adımları (bekle, şu olana kadar bekle, eğer/değilse, tekrarla, kuralı bitir, başka kuralı çalıştır), değiştir, ışığı ayarla (parlaklık/renk), mesaj gönder (ntfy / webhook / Telegram), durumu hatırla ve geri getir, çalışma kipleri, **Şimdi çalıştır**, kural başına çalışma geçmişi ("neden çalıştı/çalışmadı"), hazır şablonlar ve döngü koruması.
 - **Yardımcılar**: sanal anahtar, sayaç ve zamanlayıcı — tetikleyici, koşul ve adım olarak kullanılır.
 - **Kuralı paylaş**: metin / QR kod olarak gönder, diğer telefonda **Kural içe aktar** (cihazlar adına göre eşlenir). eWeLink cihazları için basit saatli kural **cihaza yazılabilir**: telefon kapalıyken de çalışır.
+- **Bağlı cihaz** (Otomasyon → Ekle): "bu cihaz açılınca / kapanınca şunu da aç / kapat", isteğe bağlı kapanma gecikmesiyle — tek, sade bir ekranda.
+- − / + seçicinin değerine dokunup saniye, dakika ya da saat olarak tam değer yazılabilir. Cihaza yazılan kurallar değiştirilince ya da silinince cihazdaki zamanlayıcılar da eşitlenir.
 
 ### Enerji
 
@@ -121,6 +125,7 @@ SwitchGuard, size ait **eWeLink / SONOFF** ve **Tuya / Smart Life** hesaplarınd
 - Enerji raporu PDF (yazdırmak ya da paylaşmak için) veya CSV (Excel, Google E-Tablolar) olarak.
 - Tüketim, izleme açıkken alınan güç ölçümlerinden SwitchGuard tarafından hesaplanır; cihazın kendi uygulamasındaki (eWeLink, Smart Life) değerden biraz farklı olabilir.
 - **Ev enerjisi** (Cihazlar → ⋮): tüm ev — şu anki güç, toplamlar ve maliyet, önceki dönem ve her cihazın payı; Shelly EM / 3EM ana sayaç sayılır.
+- **Kendi enerji sayacı olan Tuya prizleri**: kWh ve maliyet prizin kendi sayacından, Tuya bulutundaki cihaz kayıtlarından (7 gün saklanır) hesaplanır; telefon kapalı ya da internetsizken geçen süre kaybolmaz. Uygulama açıkken açık Tuya prizlerinin ölçümü 3 sn'de bir tazelenir.
 
 ### Geçmiş
 

@@ -75,6 +75,8 @@ SwitchGuard memantau colokan dan sakelar pintar di akun **eWeLink / SONOFF** dan
 - Ubin bergaya rumah pintar dengan tombol cepat, satu tombol per kanal pada perangkat multi-kanal, status dan daya langsung.
 - Halaman perangkat: aturan, suara alarm sendiri, kategori peringatan, riwayat energi dan biaya, timer eWeLink, sinyal Wi-Fi dan diagnosis putus koneksi, konsumsi siaga, dan peristiwa terbaru.
 - **Atur perangkat**: Bintang = tetap di atas · panah = pindahkan · ukuran kartu = kecil atau besar · tag = kategori. Tekan lama kartu untuk kembali ke sini.
+- **Apa yang mengendalikan perangkat ini?** (halaman perangkat): timer yang tersimpan di perangkat dan setiap aturan, adegan, siklus, grup, dan area yang dapat menyalakan/mematikannya; timer bisa dihapus dari sana.
+- **Hitung mundur di kartu**: saat langkah aturan, aturan "tetap menyala selama", atau siklus akan segera mengubah perangkat, kartunya menampilkan "Mati dalam 4 mnt 12 dtk".
 
 ### Sensor (eWeLink, Tuya)
 
@@ -98,6 +100,8 @@ SwitchGuard memantau colokan dan sakelar pintar di akun **eWeLink / SONOFF** dan
 - **Grup** — Pilih perangkat dalam grup. Grup muncul di layar Perangkat seperti perangkat: tombolnya menyalakan atau mematikan semuanya sekaligus, dan Anda dapat memakainya di otomatisasi.
 - **Siklus & timer** — Hitung mundur, Nyala, lalu mati, Siklus nyala/mati, Satu per satu, Langkah kustom. Mulai dengan tombol, pada jam tertentu di hari yang dipilih, atau selama rentang jam; variasi acak opsional (rumah terlihat berpenghuni) dan "berhenti jika diubah manual".
 - Otomatisasi berjalan di ponsel ini selama pemantauan aktif. Untuk jadwal yang harus berjalan meski ponsel mati, gunakan timer di halaman perangkat.
+- **Perangkat tertaut** (Otomasi → Tambah): "saat perangkat ini menyala / mati, lakukan hal yang sama pada yang itu", dengan jeda mati opsional — dalam satu layar sederhana.
+- Ketuk nilai pemilih − / + untuk mengetik angka pasti dalam detik, menit, atau jam. Aturan yang ditulis ke perangkat menjaga timer perangkat tetap sesuai saat aturan diubah atau dihapus.
 
 ### Energi
 
@@ -106,6 +110,7 @@ SwitchGuard memantau colokan dan sakelar pintar di akun **eWeLink / SONOFF** dan
 - Konsumsi siaga (daya yang tidak pernah dilewati ke bawah oleh perangkat) dan biaya bulanannya.
 - Laporan energi dalam PDF (untuk dicetak atau dibagikan) atau CSV (Excel, Google Spreadsheet).
 - Konsumsi dihitung oleh SwitchGuard dari pembacaan daya selama pemantauan aktif, sehingga bisa sedikit berbeda dari aplikasi pembuat perangkat (eWeLink, Smart Life).
+- **Colokan Tuya dengan meteran energi bawaan**: kWh dan biaya berasal dari meteran colokan itu sendiri, dibaca dari log perangkat di cloud Tuya (disimpan 7 hari), jadi tidak ada yang hilang saat ponsel mati atau offline. Selama aplikasi terbuka, pembacaan colokan Tuya yang menyala diperbarui setiap 3 dtk.
 
 ### Riwayat
 

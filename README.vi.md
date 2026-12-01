@@ -75,6 +75,8 @@ SwitchGuard theo dõi ổ cắm và công tắc thông minh trong chính tài kh
 - Ô kiểu nhà thông minh với nút bật/tắt nhanh, mỗi kênh một nút trên thiết bị nhiều kênh, trạng thái và công suất trực tiếp.
 - Trang thiết bị: quy tắc, âm báo động riêng, danh mục cảnh báo, lịch sử năng lượng và chi phí, hẹn giờ eWeLink, tín hiệu Wi-Fi và chẩn đoán mất kết nối, điện năng chờ và sự kiện gần đây.
 - **Sắp xếp thiết bị**: Ngôi sao = giữ ở trên cùng · mũi tên = di chuyển · kích thước thẻ = nhỏ hoặc lớn · nhãn = danh mục. Nhấn giữ một thẻ để quay lại đây.
+- **Điều gì điều khiển thiết bị này?** (trang thiết bị): các hẹn giờ lưu trên thiết bị và mọi quy tắc, cảnh, chu kỳ, nhóm và khu vực có thể bật/tắt nó; có thể xóa hẹn giờ ngay tại đó.
+- **Đếm ngược trên thẻ**: khi một bước quy tắc, quy tắc "vẫn bật trong" hoặc một chu kỳ sắp chuyển trạng thái thiết bị, thẻ hiển thị "Tắt sau 4 phút 12 giây".
 
 ### Cảm biến (eWeLink, Tuya)
 
@@ -98,6 +100,8 @@ SwitchGuard theo dõi ổ cắm và công tắc thông minh trong chính tài kh
 - **Nhóm** — Chọn các thiết bị trong nhóm. Nhóm hiện trên màn hình Thiết bị như một thiết bị: nút của nó bật hoặc tắt tất cả cùng lúc, và bạn có thể dùng nó trong tự động hóa.
 - **Chu kỳ & hẹn giờ** — Đếm ngược, Bật rồi tắt, Chu kỳ bật/tắt, Lần lượt từng cái, Các bước tùy chỉnh. Bắt đầu bằng nút, vào giờ cố định ngày đã chọn hoặc trong một khung giờ; tùy chọn dao động ngẫu nhiên (như có người ở nhà) và "dừng khi đổi bằng tay".
 - Tự động hóa chạy trên điện thoại này khi giám sát đang bật. Với lịch phải hoạt động cả khi điện thoại tắt, hãy dùng hẹn giờ trên trang thiết bị.
+- **Thiết bị liên kết** (Tự động hóa → Thêm): "khi thiết bị này bật / tắt thì thiết bị kia cũng vậy", có thể đặt độ trễ tắt — trong một màn hình đơn giản.
+- Chạm vào giá trị của bộ chọn − / + để nhập số chính xác theo giây, phút hoặc giờ. Quy tắc đã ghi vào thiết bị sẽ cập nhật hẹn giờ trên thiết bị khi quy tắc được sửa hoặc xóa.
 
 ### Năng lượng
 
@@ -106,6 +110,7 @@ SwitchGuard theo dõi ổ cắm và công tắc thông minh trong chính tài kh
 - Điện năng chờ (công suất mà thiết bị không bao giờ xuống thấp hơn) và chi phí hằng tháng.
 - Báo cáo năng lượng dạng PDF (in hoặc chia sẻ) hoặc CSV (Excel, Google Trang tính).
 - Mức tiêu thụ do SwitchGuard tính từ các số đo công suất được lấy khi giám sát đang bật, nên có thể hơi khác so với ứng dụng của nhà sản xuất thiết bị (eWeLink, Smart Life).
+- **Ổ cắm Tuya có đồng hồ đo điện tích hợp**: kWh và chi phí lấy từ chính đồng hồ của ổ cắm, đọc từ nhật ký thiết bị trên đám mây Tuya (lưu 7 ngày), nên không mất dữ liệu khi điện thoại tắt hoặc mất mạng. Khi ứng dụng đang mở, số đo của ổ cắm Tuya đang bật được làm mới mỗi 3 giây.
 
 ### Lịch sử
 

@@ -75,6 +75,8 @@ SwitchGuard überwacht die smarten Steckdosen und Schalter in deinen eigenen **e
 - Kacheln im Smart-Home-Stil mit Schnell-Schaltern, einem Knopf pro Kanal bei Mehrkanal-Geräten, Live-Status und Leistung.
 - Geräteseite: Regeln, eigener Alarmton, Warnkategorie, Energieverlauf und Kosten, eWeLink-Gerätetimer, WLAN-Signal und Abbruch-Diagnose, Standby-Verbrauch und letzte Ereignisse.
 - **Geräte anordnen**: Stern = oben halten · Pfeile = verschieben · Kartengröße = klein oder groß · Tag = Kategorie. Halte eine Karte gedrückt, um hierher zurückzukehren.
+- **Was steuert dieses Gerät?** (Geräteseite): die auf dem Gerät gespeicherten Timer und alle Regeln, Szenen, Zyklen, Gruppen und Bereiche, die es schalten können; Timer lassen sich dort löschen.
+- **Countdown auf Karten**: Wenn ein Regelschritt, eine „bleibt an für“-Regel oder ein Zyklus ein Gerät gleich schaltet, zeigt die Karte „Aus in 4 Min 12 s“.
 
 ### Sensoren (eWeLink, Tuya)
 
@@ -98,6 +100,8 @@ SwitchGuard überwacht die smarten Steckdosen und Schalter in deinen eigenen **e
 - **Gruppen** — Wähle die Geräte der Gruppe. Die Gruppe erscheint auf dem Bildschirm „Geräte“ wie ein Gerät: Ihre Taste schaltet alle gemeinsam ein oder aus, und du kannst sie in Automationen verwenden.
 - **Zyklen & Timer** — Countdown, An, dann aus, An/Aus-Zyklus, Nacheinander, Eigene Schritte. Start per Knopf, zu einer festen Uhrzeit an gewählten Tagen oder in einem Zeitfenster; optional zufällige Abweichung (bewohnt wirken) und „bei Handbedienung stoppen“.
 - Automationen laufen auf diesem Handy, solange die Überwachung an ist. Für Zeitpläne, die auch bei ausgeschaltetem Handy funktionieren müssen, nutze die Timer auf der Geräteseite.
+- **Verknüpftes Gerät** (Automationen → Hinzufügen): „wenn dieses Gerät an/aus geht, das andere ebenso“, mit optionaler Ausschaltverzögerung — in einem einfachen Bildschirm.
+- Auf den Wert einer − / + Auswahl tippen, um eine genaue Zahl in Sekunden, Minuten oder Stunden einzugeben. Auf das Gerät geschriebene Regeln halten die Timer des Geräts aktuell, wenn die Regel geändert oder gelöscht wird.
 
 ### Energie
 
@@ -106,6 +110,7 @@ SwitchGuard überwacht die smarten Steckdosen und Schalter in deinen eigenen **e
 - Standby-Verbrauch (die Leistung, unter die ein Gerät nie fällt) und seine Monatskosten.
 - Energiebericht als PDF (drucken oder teilen) oder CSV (Excel, Google Tabellen).
 - Der Verbrauch wird von SwitchGuard aus Leistungsmesswerten berechnet, die bei eingeschalteter Überwachung erfasst werden, und kann daher leicht von der App des Geräteherstellers (eWeLink, Smart Life) abweichen.
+- **Tuya-Steckdosen mit eingebautem Energiezähler**: kWh und Kosten kommen vom eigenen Zähler der Steckdose, gelesen aus dem Geräteprotokoll der Tuya-Cloud (7 Tage gespeichert) — nichts geht verloren, während das Telefon aus oder offline war. Bei geöffneter App wird der Messwert eingeschalteter Tuya-Steckdosen alle 3 s aktualisiert.
 
 ### Verlauf
 

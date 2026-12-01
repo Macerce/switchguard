@@ -75,6 +75,8 @@ SwitchGuard bewaakt de slimme stekkers en schakelaars in je eigen **eWeLink / SO
 - Tegels in smart-home-stijl met snelknoppen, één knop per kanaal op meerkanaalsapparaten, live status en vermogen.
 - Apparaatpagina: regels, eigen alarmgeluid, waarschuwingscategorie, energiegeschiedenis en kosten, eWeLink-timers, wifi-signaal en diagnose van onderbrekingen, sluimerverbruik en recente gebeurtenissen.
 - **Apparaten indelen**: Ster = bovenaan houden · pijlen = verplaatsen · kaartgrootte = klein of groot · label = categorie. Houd een kaart lang ingedrukt om hier terug te komen.
+- **Wat bestuurt dit apparaat?** (apparaatpagina): de timers op het apparaat en elke regel, scène, cyclus, groep en ruimte die het kan schakelen; timers kunnen daar worden verwijderd.
+- **Aftellen op kaarten**: als een regelstap, een "blijft aan voor"-regel of een cyclus een apparaat zo gaat schakelen, toont de kaart "Uit over 4 min 12 s".
 
 ### Sensoren (eWeLink, Tuya)
 
@@ -98,6 +100,8 @@ SwitchGuard bewaakt de slimme stekkers en schakelaars in je eigen **eWeLink / SO
 - **Groepen** — Kies de apparaten in de groep. De groep verschijnt op het scherm Apparaten als een apparaat: met de knop zet je ze allemaal tegelijk aan of uit, en je kunt hem in automatiseringen gebruiken.
 - **Cycli & timers** — Aftellen, Aan, dan uit, Aan/uit-cyclus, Een voor een, Eigen stappen. Start met een knop, op een vast tijdstip op gekozen dagen of tijdens een tijdvenster; optionele willekeurige variatie (bewoonde indruk) en ‘stoppen bij handmatige wijziging’.
 - Automatiseringen draaien op deze telefoon zolang de bewaking aan staat. Gebruik voor schema's die ook moeten werken als de telefoon uit staat de timers op de apparaatpagina.
+- **Gekoppeld apparaat** (Automatiseringen → Toevoegen): "als dit apparaat aan / uit gaat, doe hetzelfde met dat", met optionele uitschakelvertraging — in één eenvoudig scherm.
+- Tik op de waarde van een − / + kiezer om een exact aantal seconden, minuten of uren te typen. Regels die naar een apparaat zijn geschreven houden de timers op het apparaat bij als de regel wordt gewijzigd of verwijderd.
 
 ### Energie
 
@@ -106,6 +110,7 @@ SwitchGuard bewaakt de slimme stekkers en schakelaars in je eigen **eWeLink / SO
 - Sluimerverbruik (het vermogen waar een apparaat nooit onder komt) en de maandkosten ervan.
 - Energierapport als PDF (om te printen of delen) of CSV (Excel, Google Spreadsheets).
 - Het verbruik wordt door SwitchGuard berekend uit vermogensmetingen die zijn gedaan terwijl de bewaking aan stond, dus het kan licht afwijken van de app van de fabrikant (eWeLink, Smart Life).
+- **Tuya-stekkers met ingebouwde energiemeter**: kWh en kosten komen van de eigen meter van de stekker, gelezen uit het apparaatlogboek in de Tuya-cloud (7 dagen bewaard), dus er gaat niets verloren terwijl de telefoon uit of offline was. Met de app open wordt de meting van ingeschakelde Tuya-stekkers elke 3 s vernieuwd.
 
 ### Geschiedenis
 

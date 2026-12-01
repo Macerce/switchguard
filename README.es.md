@@ -75,6 +75,8 @@ SwitchGuard vigila los enchufes e interruptores inteligentes de tus propias cuen
 - Mosaicos al estilo hogar inteligente con botones rápidos, un botón por canal en dispositivos multicanal, estado y potencia en directo.
 - Página del dispositivo: reglas, sonido de alarma propio, categoría de alerta, historial de energía y coste, temporizadores de eWeLink, señal Wi-Fi y diagnóstico de cortes, consumo en espera y eventos recientes.
 - **Organizar dispositivos**: Estrella = mantener arriba · flechas = mover · tamaño de tarjeta = pequeña o grande · etiqueta = categoría. Mantén pulsada una tarjeta para volver aquí.
+- **¿Qué controla este dispositivo?** (página del dispositivo): los temporizadores guardados en el dispositivo y todas las reglas, escenas, ciclos, grupos y áreas que pueden conmutarlo; los temporizadores se pueden borrar ahí.
+- **Cuenta atrás en las tarjetas**: cuando un paso de regla, una regla "sigue encendido durante" o un ciclo va a conmutar un dispositivo, su tarjeta muestra "Se apaga en 4 min 12 s".
 
 ### Sensores (eWeLink, Tuya)
 
@@ -98,6 +100,8 @@ SwitchGuard vigila los enchufes e interruptores inteligentes de tus propias cuen
 - **Grupos** — Elige los dispositivos del grupo. El grupo aparece en la pantalla Dispositivos como un dispositivo más: su botón los enciende o apaga todos a la vez, y puedes usarlo en automatizaciones.
 - **Ciclos y temporizadores** — Cuenta atrás, Encender y luego apagar, Ciclo encendido/apagado, Uno por uno, Pasos personalizados. Inicio con un botón, a una hora fija en los días elegidos o durante una franja horaria; variación aleatoria opcional (aspecto de casa habitada) y «detener si se cambia a mano».
 - Las automatizaciones se ejecutan en este teléfono mientras el monitoreo está activo. Para programaciones que deban funcionar incluso con el teléfono apagado, usa los temporizadores de la página del dispositivo.
+- **Dispositivo vinculado** (Automatizaciones → Añadir): "cuando este se encienda / apague, haz lo mismo con aquel", con un retraso de apagado opcional — en una sola pantalla sencilla.
+- Toca el valor de un selector − / + para escribir un número exacto de segundos, minutos u horas. Las reglas escritas en un dispositivo mantienen sus temporizadores al día cuando la regla se cambia o se borra.
 
 ### Energía
 
@@ -106,6 +110,7 @@ SwitchGuard vigila los enchufes e interruptores inteligentes de tus propias cuen
 - Consumo en espera (la potencia por debajo de la cual nunca baja un dispositivo) y su coste mensual.
 - Informe de energía en PDF (para imprimir o compartir) o CSV (Excel, Hojas de cálculo de Google).
 - SwitchGuard calcula el consumo a partir de las lecturas de potencia tomadas mientras el monitoreo está activo, por lo que puede diferir ligeramente de la app del fabricante del dispositivo (eWeLink, Smart Life).
+- **Enchufes Tuya con medidor de energía integrado**: los kWh y el coste salen del propio medidor del enchufe, leído del registro del dispositivo en la nube de Tuya (se guarda 7 días), así no se pierde nada mientras el teléfono estaba apagado o sin conexión. Con la app abierta, la lectura de los enchufes Tuya encendidos se actualiza cada 3 s.
 
 ### Historial
 
