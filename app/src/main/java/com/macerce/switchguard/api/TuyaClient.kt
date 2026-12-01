@@ -131,6 +131,23 @@ class TuyaClient(private val store: Store) {
         call("POST", "/v1.0/iot-03/devices/${device.id}/commands", body.toString())
     }
 
+    /**
+     * Yerel ağ bağlantısı için cihazın yerel anahtarı ve DP kimliği → kod eşlemesi (2 istek; çağıran önbelleğe alır).
+     * Anahtar yoksa null.
+     */
+    fun localInfo(deviceId: String): Pair<String, Map<String, String>>? {
+        val key = get("/v2.0/cloud/thing/$deviceId").optJSONObject("result")?.optString("local_key").orEmpty()
+        if (key.length != 16) return null
+        val props = get("/v2.0/cloud/thing/$deviceId/shadow/properties").optJSONObject("result")?.optJSONArray("properties") ?: JSONArray()
+        val codes = (0 until props.length()).mapNotNull { i ->
+            val p = props.getJSONObject(i)
+            val id = p.optInt("dp_id", -1)
+            val code = p.optString("code")
+            if (id < 0 || code.isEmpty()) null else id.toString() to code
+        }.toMap()
+        return key to codes
+    }
+
     /** "Cihaz verisini kopyala" için ham durum. */
     fun rawProperties(deviceId: String): JSONObject = get("/v2.0/cloud/thing/$deviceId/shadow/properties")
 

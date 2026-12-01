@@ -154,6 +154,29 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
         } ?: emptyMap() }
         set(v) = put { putString("tuyaScales", org.json.JSONObject(v.mapValues { org.json.JSONObject(it.value) }).toString()) }
 
+    /** Tuya yerel ağ anahtarları (cihaz → 16 karakter). Gizli; yedeğe girmez, buluttan yeniden okunur. */
+    var tuyaLocalKeys: Map<String, String>
+        get() = secret("tuyaLocalKeys").takeIf { it.isNotEmpty() }?.let { text ->
+            runCatching { org.json.JSONObject(text).let { o -> o.keys().asSequence().associateWith { o.getString(it) } } }.getOrNull()
+        }.orEmpty()
+        set(v) = putSecret("tuyaLocalKeys", if (v.isEmpty()) "" else org.json.JSONObject(v).toString())
+
+    /** Tuya cihazı → (DP kimliği → durum kodu); yerel ağdan gelen DP'leri adlandırmak için. Buluttan yeniden okunur. */
+    var tuyaDpCodes: Map<String, Map<String, String>>
+        get() = runCatching {
+            val o = org.json.JSONObject(prefs.getString("tuyaDpCodes", null) ?: "{}")
+            o.keys().asSequence().associateWith { id -> o.getJSONObject(id).let { m -> m.keys().asSequence().associateWith { m.getString(it) } } }
+        }.getOrDefault(emptyMap())
+        set(v) = put { putString("tuyaDpCodes", org.json.JSONObject(v.mapValues { org.json.JSONObject(it.value) }).toString()) }
+
+    /** Tuya cihazlarının yerel ağda son görüldüğü adres ve protokol sürümü ("ip|sürüm"). */
+    var tuyaLocalSeen: Map<String, String>
+        get() = runCatching {
+            val o = org.json.JSONObject(prefs.getString("tuyaLocalSeen", null) ?: "{}")
+            o.keys().asSequence().associateWith { o.getString(it) }
+        }.getOrDefault(emptyMap())
+        set(v) = put { putString("tuyaLocalSeen", org.json.JSONObject(v).toString()) }
+
     /** Şifre çözmeden bakılır: anahtar okunamazsa Tuya "bağlı değil" görünmez, kimlik hatası verir. */
     val hasTuya get() = tuyaAccessId.isNotEmpty() && str("tuyaSecret").isNotEmpty()
     /** eWeLink'e giriş yapılmış, Tuya bağlanmış ya da demo açık: izlenecek en az bir kaynak var. */
@@ -188,7 +211,8 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
     }
 
     fun disconnectTuya() {
-        put { remove("tuyaId"); remove("tuyaSecret"); remove("tuyaToken"); remove("tuyaTokenExp"); remove("tuyaScales") }
+        put { remove("tuyaId"); remove("tuyaSecret"); remove("tuyaToken"); remove("tuyaTokenExp"); remove("tuyaScales"); remove("tuyaDpCodes"); remove("tuyaLocalSeen") }
+        putSecret("tuyaLocalKeys", "")
         snapshots = snapshots.filter { it.cloud != Cloud.TUYA }
     }
 
@@ -737,7 +761,7 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
         /** Yalnız ölçüm değişen canlı durumun diske yazılma aralığı. */
         const val SNAPSHOT_WRITE_MS = 30_000L
         /** Keystore ile şifreli saklanan anahtarlar. */
-        val SECRET_KEYS = setOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer")
+        val SECRET_KEYS = setOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer", "tuyaLocalKeys")
         const val MIN_POLL = 15
         const val MAX_ALARM_LINES = 20
         const val WATCHDOG_OFF = 0

@@ -59,6 +59,10 @@ object EwelinkLan {
 
     fun entry(deviceId: String): Entry? = entries[deviceId]
 
+    /** Duyuruda güç/gerilim/akım ölçümü geldi (cihaz, params). */
+    @Volatile var onParams: ((String, org.json.JSONObject) -> Unit)? = null
+    private val POWER_KEYS = setOf("power", "voltage", "current")
+
     /** Yerel ağda şu an görülen bütün cihazlar (ekleme penceresi için). */
     fun all(): Map<String, Entry> = HashMap(entries)
 
@@ -176,12 +180,17 @@ object EwelinkLan {
         serviceIds[info.serviceName] = id
         val previous = entries[id]
         val switches = com.macerce.switchguard.core.DeviceParser.parseSwitches(announce.params)
-        if (previous == null) Log.i(TAG, "seen $id at $host key=${keys.containsKey(id)} decoded=${announce.params != null} channels=${switches.size}")
+        if (previous == null) Log.i(TAG, "seen $id at $host key=${keys.containsKey(id)} decoded=${announce.params != null} channels=${switches.size} fields=${announce.params?.keys()?.asSequence()?.toList()}")
         entries[id] = Entry(host, info.port.takeIf { it > 0 } ?: LanProtocol.DEFAULT_PORT, announce.seq,
             switches.ifEmpty { previous?.switches.orEmpty() }, System.currentTimeMillis(), announce.params != null)
         if (previous == null) onPresence?.invoke(id)
         if (switches.isNotEmpty() && (previous == null || previous.seq != announce.seq || previous.switches != switches)) {
             onAnnounce?.invoke(id, switches)
+        }
+        // Güç ölçen modeller duyuruya ölçümü de koyar (bulut iletisiyle aynı biçim): yerelden işlenir.
+        val p = announce.params
+        if (p != null && (previous == null || previous.seq != announce.seq) && p.keys().asSequence().any { it in POWER_KEYS || it.startsWith("actPow_") }) {
+            onParams?.invoke(id, p)
         }
     }
 

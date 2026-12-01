@@ -6,6 +6,11 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.61.0 — 2026-12-01
+**New**
+- **Tuya on the local network**: Tuya / Smart Life plugs with power metering are read directly over your Wi-Fi when the phone is on the same network (Settings → Monitoring → Local network control): no cloud and no API quota. The plug pushes changes at once; while the app is open its power, current and voltage are re-measured every 5 s, in the background every 30 s while it draws power. The local key is fetched once from your Tuya cloud project. Protocols 3.3, 3.4 and 3.5 are supported. A plug read locally is no longer polled from the cloud.
+- **eWeLink**: if a metering device puts its power reading into its local-network announcement, it is now used too.
+
 ## 2.60.0 — 2026-12-01
 **New**
 - **Fetch from cloud** (Home energy): fetches the latest state from eWeLink and Tuya and the Tuya plugs' meter records right away; the report updates when they arrive.

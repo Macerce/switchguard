@@ -431,6 +431,7 @@ class MonitorService : Service() {
         handler.removeCallbacksAndMessages(null)
         wake.reset()
         EwelinkLan.stop()
+        com.macerce.switchguard.api.TuyaLocal.stop()
         com.macerce.switchguard.api.ShellyLan.stop()
         com.macerce.switchguard.api.LocalLan.stopDrivers()
         handler.post {
@@ -474,6 +475,7 @@ class MonitorService : Service() {
         handler.removeCallbacks(tickRunnable)
         wake.reset()
         EwelinkLan.stop()
+        com.macerce.switchguard.api.TuyaLocal.stop()
         com.macerce.switchguard.api.ShellyLan.stop()
         com.macerce.switchguard.api.LocalLan.stopDrivers()
         handler.post {
@@ -842,6 +844,7 @@ class MonitorService : Service() {
         }
         EwelinkLan.setKeys(store.lanKeys)
         EwelinkLan.onPresence = { handler.post { refreshLocal() } }
+        EwelinkLan.onParams = { id, params -> handler.post { applyLanParams(id, params) } }
         EwelinkLan.start(this) { id, switches -> handler.post { applyLan(id, switches) } }
         handler.post { refreshLocal() }
     }
@@ -867,6 +870,16 @@ class MonitorService : Service() {
         val after = WsMessages.apply(before, WsEvent.Update(deviceId, online = null, switches = switches))
         if (after == before) return
         process(list.map { if (it.id == after.id) after else it })
+    }
+
+    /** eWeLink cihazının yerel duyurusundaki güç ölçümü (anahtar durumuna dokunmaz). */
+    private fun applyLanParams(deviceId: String, params: org.json.JSONObject) {
+        if (!running) return
+        val list = store.snapshots
+        val before = list.firstOrNull { it.id == deviceId && it.cloud == Cloud.EWELINK } ?: return
+        channelPowerSeenAt[deviceId] = System.currentTimeMillis()
+        val after = WsMessages.apply(before, WsEvent.Update(deviceId, online = null, switches = emptyMap(), params = params))
+        if (after != before) process(list.map { if (it.id == after.id) after else it })
     }
 
     private fun replaceCloud(cloud: Cloud, devices: List<DeviceSnapshot>) {
@@ -951,6 +964,88 @@ class MonitorService : Service() {
         if (lastTuyaSyncAt == 0L || now - lastTuyaSyncAt >= every) syncTuya()
         tuyaPowerTick(now)
         tuyaCounterTick(now)
+        tuyaLocalTick()
+    }
+
+    // -------- Tuya yerel ağ (bulutsuz, kotasız anlık ölçüm)
+
+    /** Yerel bilgisi (anahtar + DP eşlemesi) en son ne zaman istendi; cihaz başına 6 saatte bir. */
+    private val tuyaLocalAskedAt = mutableMapOf<String, Long>()
+    private var tuyaLocalInfoBusy = false
+
+    private val tuyaLocalListener = object : com.macerce.switchguard.api.TuyaLocal.Listener {
+        override fun onValues(deviceId: String, values: Map<String, Any?>) = handler.post { applyTuyaLocal(deviceId, values) }.let { }
+        override fun onLink(deviceId: String, up: Boolean) {
+            Log.i(TAG, "Tuya local $deviceId ${if (up) "up" else "down"}")
+        }
+        override fun onKeyProblem(deviceId: String) = handler.post {
+            // Anahtar değişmiş olabilir (yeniden eşleştirme): bir sonraki turda buluttan yeniden alınır.
+            store.tuyaLocalKeys = store.tuyaLocalKeys - deviceId
+            tuyaLocalAskedAt.remove(deviceId)
+        }.let { }
+    }
+
+    /**
+     * Enerji ölçen Tuya cihazlarına yerel ağdan bağlanır (Ayarlar → İzleme → Yerel ağ kontrolü). Eksik anahtarlar
+     * buluttan alınır; yerelden okunan cihazlar bulut sorgusundan çıkar (bkz. [TuyaPowerWatch]).
+     */
+    private fun tuyaLocalTick() {
+        if (!running || !store.hasTuya || !store.lanControl) {
+            com.macerce.switchguard.api.TuyaLocal.stop()
+            return
+        }
+        val energy = store.snapshots.filter { it.cloud == Cloud.TUYA && it.hasEnergy }
+        val keys = store.tuyaLocalKeys
+        val codes = store.tuyaDpCodes
+        val wall = System.currentTimeMillis()
+        val missing = energy.filter { (it.id !in keys || it.id !in codes) && wall - (tuyaLocalAskedAt[it.id] ?: 0L) >= TUYA_LOCAL_INFO_MS }
+        if (missing.isNotEmpty() && !tuyaLocalInfoBusy && !tuyaBlocked) {
+            tuyaLocalInfoBusy = true
+            missing.forEach { tuyaLocalAskedAt[it.id] = wall }
+            syncIo.execute {
+                val got = missing.mapNotNull { d -> runCatching { tuya.localInfo(d.id) }.onFailure { Log.w(TAG, "Tuya local key for ${d.id}: ${it.message}") }.getOrNull()?.let { d.id to it } }
+                handler.post {
+                    tuyaLocalInfoBusy = false
+                    if (got.isNotEmpty()) {
+                        store.tuyaLocalKeys = store.tuyaLocalKeys + got.associate { (id, info) -> id to info.first }
+                        store.tuyaDpCodes = store.tuyaDpCodes + got.associate { (id, info) -> id to info.second }
+                        tuyaLocalTick()
+                    }
+                }
+            }
+        }
+        val devices = energy.mapNotNull { d ->
+            val k = keys[d.id] ?: return@mapNotNull null
+            val c = codes[d.id] ?: return@mapNotNull null
+            com.macerce.switchguard.api.TuyaLocal.Device(d.id, k, c)
+        }
+        if (devices.isEmpty()) {
+            com.macerce.switchguard.api.TuyaLocal.stop()
+            return
+        }
+        val local = com.macerce.switchguard.api.TuyaLocal
+        local.fast = { AlarmActivity.appInFront }
+        local.powerOf = { id -> store.snapshots.firstOrNull { it.id == id }?.power ?: 0.0 }
+        local.seed(store.tuyaLocalSeen.mapNotNull { (id, v) ->
+            v.split('|').takeIf { it.size == 2 }?.let { com.macerce.switchguard.core.TuyaLocalProtocol.Announce(id, it[0], it[1]) }
+        })
+        local.onSeen = { a -> handler.post { store.tuyaLocalSeen = store.tuyaLocalSeen + (a.deviceId to "${a.ip}|${a.version}") } }
+        local.start(devices, tuyaLocalListener) {
+            val wifi = applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
+            val lock = wifi?.createMulticastLock("switchguard-tuya")?.apply { setReferenceCounted(false); acquire() }
+            return@start { runCatching { lock?.release() } }
+        }
+    }
+
+    /** Yerel ağdan gelen Tuya değerleri (durum koduyla). */
+    private fun applyTuyaLocal(deviceId: String, values: Map<String, Any?>) {
+        if (!running) return
+        val list = store.snapshots
+        val before = list.firstOrNull { it.id == deviceId && it.cloud == Cloud.TUYA } ?: return
+        // Yerelden yanıt veren cihaz çevrimiçidir.
+        val after = TuyaParser.apply(before.copy(online = true), values, tuya.scalesFor(deviceId))
+        if (after == before) return
+        process(list.map { if (it.id == after.id) after else it })
     }
 
     /** Cihaz sayacı (add_ele) kayıtlarının buluttan en son ne zaman alındığı (elapsedRealtime). */
@@ -1000,7 +1095,7 @@ class MonitorService : Service() {
         val month = TuyaPowerWatch.monthOf(System.currentTimeMillis())
         // Mesajlar bu cihaza geliyorsa sorgu yeni bir şey getirmez (kota boşa gider).
         val feedLive = store.tuyaLive && tuyaSocket.ready && !tuyaFailover.standby
-        val plan = tuyaPower.plan(store.snapshots, now, AlarmActivity.appInFront, feedLive, month)
+        val plan = tuyaPower.plan(store.snapshots, now, AlarmActivity.appInFront, feedLive, month, com.macerce.switchguard.api.TuyaLocal.liveIds())
         handler.removeCallbacks(tuyaPowerRunnable)
         plan.nextInMs?.let { handler.postDelayed(tuyaPowerRunnable, it) }
         if (plan.ids.isEmpty()) return
@@ -2915,6 +3010,7 @@ class MonitorService : Service() {
         private const val TUYA_POLL_MS = 5 * 60_000L
         private const val TUYA_COUNTER_MS = 60 * 60_000L
         private const val TUYA_COUNTER_SOON_MS = 15 * 60_000L
+        private const val TUYA_LOCAL_INFO_MS = 6 * 60 * 60_000L
         /** Kullanıcı "Yenile / Buluttan al" dedi: art arda basmalarda kota harcanmasın. */
         private const val TUYA_COUNTER_FORCE_MS = 60_000L
         private const val TUYA_COUNTER_OVERLAP_MS = 30 * 60_000L
