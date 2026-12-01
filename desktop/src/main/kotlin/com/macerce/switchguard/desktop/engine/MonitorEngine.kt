@@ -75,6 +75,7 @@ import com.macerce.switchguard.core.RuleEngine
 import com.macerce.switchguard.core.TokenRefresh
 import com.macerce.switchguard.core.TuyaEvent
 import com.macerce.switchguard.core.TuyaParser
+import com.macerce.switchguard.core.TuyaPowerWatch
 import com.macerce.switchguard.core.WsEvent
 import com.macerce.switchguard.core.WsMessages
 import com.macerce.switchguard.core.toArgs
@@ -1037,6 +1038,84 @@ class MonitorEngine(
             else -> TUYA_POLL_MS
         }
         if (lastTuyaSyncAt == 0L || now - lastTuyaSyncAt >= every) syncTuya()
+        tuyaPowerTick(now)
+        tuyaCounterTick(now)
+    }
+
+    // -------- Tuya güç ve sayaç (telefon 2.58.1 / 2.59.0)
+
+    /** Açık Tuya prizlerinin gücünü yakından izler; bkz. [TuyaPowerWatch]. Ağ işi [TUYA_IO]'da, sonuç motor kuyruğunda. */
+    private val tuyaPower = TuyaPowerWatch()
+    private var tuyaPowerBusy = false
+    /** Kurulu en son zamanlayıcı; eskileri (iptal edilemez) çalışınca kendini atlar. */
+    private var tuyaPowerGen = 0
+
+    private fun tuyaPowerTick(now: Long) {
+        if (!running || !store.hasTuya || tuyaBlocked || tuyaPowerBusy) return
+        val plan = tuyaPower.plan(store.snapshots, now, appInFront)
+        val gen = ++tuyaPowerGen
+        plan.nextInMs?.let { delay -> scheduler.postDelayed(delay) { if (gen == tuyaPowerGen) tuyaPowerTick(clock.elapsed()) } }
+        if (plan.ids.isEmpty()) return
+        tuyaPowerBusy = true
+        TUYA_IO.execute {
+            val result = runCatching { tuya.getStatus(plan.ids) }
+            scheduler.post {
+                tuyaPowerBusy = false
+                if (!running || !store.hasTuya) return@post
+                result.onFailure { Log.w(TAG, "Tuya power poll failed: ${it.message}") }
+                result.getOrNull()?.let { values ->
+                    var changed = false
+                    val updated = store.snapshots.map { d ->
+                        val v = values[d.id]
+                        if (d.cloud != Cloud.TUYA || v == null) d
+                        else TuyaParser.apply(d, v, tuya.scalesFor(d.id)).also { if (it != d) changed = true }
+                    }
+                    if (changed) process(updated)
+                }
+                tuyaPowerTick(clock.elapsed())
+            }
+        }
+    }
+
+    /** Ana pencere öne geldi: açık prizlerin gücü hemen sık okunsun, sayaç kayıtları tazelensin. */
+    fun onAppFront() = scheduler.post {
+        if (!running) return@post
+        tuyaPower.kick()
+        tuyaPowerTick(clock.elapsed())
+        tuyaCounterTick(clock.elapsed(), soon = true)
+    }
+
+    /** Cihaz sayacı (add_ele) kayıtlarının buluttan en son ne zaman alındığı (elapsed). */
+    private var tuyaCounterAt = 0L
+    private var tuyaCounterBusy = false
+
+    /**
+     * Enerji ölçen Tuya cihazlarının sayaç bildirimlerini bulut cihaz günlüğünden alır (saatte bir; pencere açılınca
+     * 5 dakikadan eskiyse hemen). Raporlar bunlarla hesaplanır; bilgisayarın o sırada açık olup olmadığı önemsizdir.
+     */
+    private fun tuyaCounterTick(now: Long, soon: Boolean = false) {
+        if (tuyaBlocked || tuyaCounterBusy || !store.hasTuya) return
+        val every = if (soon) TUYA_COUNTER_SOON_MS else TUYA_COUNTER_MS
+        if (tuyaCounterAt != 0L && now - tuyaCounterAt < every) return
+        val ids = store.snapshots.filter { it.cloud == Cloud.TUYA && it.hasEnergy }.map { it.id }
+        if (ids.isEmpty()) return
+        tuyaCounterAt = now
+        tuyaCounterBusy = true
+        TUYA_IO.execute {
+            try {
+                for (id in ids) {
+                    runCatching {
+                        val wall = clock.wall()
+                        val oldest = wall - TUYA_LOG_KEEP_MS
+                        // Bulut kayıtları birkaç saniye geç düşebilir: biraz geriden başlanır, aynı kayıt iki kez yazılmaz.
+                        val from = maxOf(oldest, (metrics.counterSyncedUntil(id) ?: oldest) - TUYA_COUNTER_OVERLAP_MS)
+                        metrics.addCounter(id, tuya.counterReadings(id, from, wall), wall)
+                    }.onFailure { Log.w(TAG, "Tuya counter sync failed for $id: ${it.message}") }
+                }
+            } finally {
+                scheduler.post { tuyaCounterBusy = false }
+            }
+        }
     }
 
     private fun scheduleTuyaReconnect(rejected: Boolean) {
@@ -1127,6 +1206,7 @@ class MonitorEngine(
         }
         if (after == before) return
         process(list.map { if (it.id == after.id) after else it })
+        if (after.switches != before.switches) tuyaPower.kick()
         setTuyaState(ConnState.LIVE, synced = true)
     }
 
@@ -2852,6 +2932,16 @@ class MonitorEngine(
          */
         private const val TUYA_RESYNC_MS = 15 * 60_000L
         private const val TUYA_POLL_MS = 5 * 60_000L
+        private const val TUYA_COUNTER_MS = 60 * 60_000L
+        private const val TUYA_COUNTER_SOON_MS = 5 * 60_000L
+        private const val TUYA_COUNTER_OVERLAP_MS = 30 * 60_000L
+        /** Tuya cihaz kayıtlarını ücretsiz 7 gün saklar; bir dakika pay bırakılır. */
+        private const val TUYA_LOG_KEEP_MS = 7 * 86_400_000L - 60_000L
+        /** Tuya güç/sayaç okumaları motoru bekletmesin. */
+        private val TUYA_IO = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "tuya-io").apply { isDaemon = true } }
+
+        /** Ana pencere görünür ve simge durumunda değil (telefondaki AlarmActivity.appInFront karşılığı). */
+        @Volatile var appInFront = false
         private const val TUYA_BLOCKED_MS = 30 * 60_000L
         private const val TUYA_CONNECT_TIMEOUT_MS = 60_000L
         /** Masaüstü: iki tick arasında duvar saati bundan fazla ilerlediyse bilgisayar uyumuştur. */

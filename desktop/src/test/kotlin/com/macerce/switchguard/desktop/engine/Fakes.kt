@@ -155,6 +155,19 @@ class FakeTuya(var deviceList: List<DeviceSnapshot> = emptyList()) : TuyaApi {
     }
 
     override fun scalesFor(deviceId: String): Map<String, Int> = emptyMap()
+
+    /** [getStatus] bunları döndürür (cihaz → kod → değer). */
+    var status: Map<String, Map<String, Any?>> = emptyMap()
+    var statusCalls = 0
+        private set
+    override fun getStatus(ids: List<String>): Map<String, Map<String, Any?>> {
+        statusCalls++
+        return status.filterKeys { it in ids }
+    }
+
+    var counter: Map<String, List<com.macerce.switchguard.core.CounterReading>> = emptyMap()
+    override fun counterReadings(deviceId: String, from: Long, to: Long) =
+        counter[deviceId].orEmpty().filter { it.time in from..to }
 }
 
 class FakeTuyaLive : TuyaLive {

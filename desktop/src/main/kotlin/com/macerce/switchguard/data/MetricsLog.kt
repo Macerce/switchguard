@@ -1,6 +1,8 @@
 package com.macerce.switchguard.data
 
+import com.macerce.switchguard.core.CounterReading
 import com.macerce.switchguard.core.DeviceSnapshot
+import com.macerce.switchguard.core.EnergyCounter
 import com.macerce.switchguard.core.EnergyBucket
 import com.macerce.switchguard.core.EnergyMath
 import com.macerce.switchguard.core.EnergyPeriod
@@ -132,28 +134,110 @@ class MetricsLog(file: Path) : AutoCloseable {
         return SensorHistory.stats(sensorSamples(deviceId, kind, from, now + 1), from, now + 1, range.buckets)
     }
 
-    @Synchronized
-    fun kwh(deviceId: String, from: Long, to: Long): Double = EnergyMath.kwh(powerSamples(deviceId, from, to), from, to)
+    // ------------------------------------------------------------ cihaz sayacı (telefon 2.59.0)
 
-    /** [anchor] anını içeren gün/ay/yıl için dilim dilim tüketim raporu. */
+    /** Sayaç bildirimlerini ekler (aynı an iki kez yazılmaz) ve buluttan [syncedUntil]'e kadar alındığını kaydeder. */
+    @Synchronized
+    fun addCounter(deviceId: String, readings: List<CounterReading>, syncedUntil: Long) {
+        var added = 0
+        val auto = db.autoCommit
+        db.autoCommit = false
+        try {
+            db.prepareStatement("INSERT OR IGNORE INTO counter(ts, device_id, kwh) VALUES(?,?,?)").use { ps ->
+                for (r in readings) {
+                    ps.setLong(1, r.time); ps.setString(2, deviceId); ps.setDouble(3, r.kwh)
+                    added += ps.executeUpdate()
+                }
+            }
+            db.prepareStatement("INSERT OR REPLACE INTO counter_sync(device_id, until) VALUES(?,?)").use { ps ->
+                ps.setString(1, deviceId); ps.setLong(2, syncedUntil)
+                ps.executeUpdate()
+            }
+            db.commit()
+        } catch (e: Throwable) {
+            db.rollback()
+            throw e
+        } finally {
+            db.autoCommit = auto
+        }
+        if (added > 0) _version.value++
+    }
+
+    /** Sayaç kayıtları buluttan en son nereye kadar alındı; hiç alınmadıysa null. */
+    @Synchronized
+    fun counterSyncedUntil(deviceId: String): Long? =
+        db.prepareStatement("SELECT until FROM counter_sync WHERE device_id=?").use { ps ->
+            ps.setString(1, deviceId)
+            ps.executeQuery().use { rs -> if (rs.next()) rs.getLong(1) else null }
+        }
+
+    /** Sayaçla hesabın başladığı an; cihazın sayaç kaydı yoksa null (enerji watt ölçümlerinden hesaplanır). */
+    @Synchronized
+    fun counterEra(deviceId: String): Long? =
+        db.prepareStatement("SELECT MIN(ts) FROM counter WHERE device_id=?").use { ps ->
+            ps.setString(1, deviceId)
+            ps.executeQuery().use { rs -> if (rs.next()) rs.getLong(1).takeUnless { rs.wasNull() }?.let(EnergyCounter::eraStart) else null }
+        }
+
+    @Synchronized
+    private fun counterReadings(deviceId: String, from: Long, to: Long): List<CounterReading> =
+        db.prepareStatement("SELECT ts, kwh FROM counter WHERE device_id=? AND ts>=? AND ts<? ORDER BY ts").use { ps ->
+            ps.setString(1, deviceId); ps.setLong(2, from); ps.setLong(3, to)
+            ps.executeQuery().use { rs -> buildList { while (rs.next()) add(CounterReading(rs.getLong(1), rs.getDouble(2))) } }
+        }
+
+    /**
+     * Enerji hesabının girdisi. Sayacı olan cihazda sayaç dönemi sayaçtan (eşdeğer güç dilimleri), öncesi watt
+     * ölçümlerinden gelir; sayacı olmayan cihazda yalnız watt ölçümleri.
+     */
+    private fun energySamples(deviceId: String, from: Long, to: Long, era: Long? = counterEra(deviceId)): List<PowerSample> {
+        if (era == null) return powerSamples(deviceId, from, to)
+        val power = if (from < era) powerSamples(deviceId, from, minOf(to, era)) + PowerSample(era, 0.0) else emptyList()
+        if (to <= era) return power
+        // Aralığın sonundan sonraki bildirim de aralığın son dakikalarını kapsayabilir.
+        val counter = EnergyCounter.samples(counterReadings(deviceId, maxOf(from, era), to + EnergyCounter.WINDOW_MS))
+        return (power + counter).sortedBy { it.time }
+    }
+
+    fun kwh(deviceId: String, from: Long, to: Long): Double = EnergyMath.kwh(energySamples(deviceId, from, to), from, to)
+
+    /**
+     * [anchor] anını içeren gün/ay/yıl için dilim dilim tüketim raporu. Sayaçlı cihazda kWh ve maliyet sayaçtan,
+     * en yüksek güç gerçek watt ölçümlerinden; sayaç dönemi boyunca cihaz kesintisiz ölçtüğü için tamamı kapsanmış sayılır.
+     */
     fun summary(
         deviceId: String, period: EnergyPeriod, anchor: Long, now: Long = System.currentTimeMillis(), tariff: Tariff? = null,
     ): EnergySummary {
         val (from, to) = EnergyReport.range(period, anchor)
-        return EnergyReport.summarize(period, anchor, powerSamples(deviceId, from, minOf(to, now)), now, tariff = tariff)
+        val era = counterEra(deviceId)
+        val energy = EnergyReport.summarize(period, anchor, energySamples(deviceId, from, minOf(to, now), era), now, tariff = tariff)
+        if (era == null) return energy
+        val measured = EnergyReport.summarize(period, anchor, powerSamples(deviceId, from, minOf(to, now)), now)
+        return energy.copy(buckets = energy.buckets.mapIndexed { i, b ->
+            if (b.end <= era) return@mapIndexed b
+            val peak = measured.buckets[i]
+            val covered = (minOf(b.end, now) - maxOf(b.start, era)).coerceAtLeast(0) + if (b.start < era) peak.coveredMs else 0
+            b.copy(
+                coveredMs = covered,
+                avgWatts = if (covered > 0) b.kwh * 1000 * 3_600_000.0 / covered else null,
+                peakWatts = peak.peakWatts, peakAt = peak.peakAt,
+            )
+        })
     }
 
     /** [from, to) aralığının tahmini maliyeti. */
     fun cost(deviceId: String, from: Long, to: Long, tariff: Tariff): Double =
-        if (!tariff.hasPrice) 0.0 else tariff.cost(powerSamples(deviceId, from, to), from, to)
+        if (!tariff.hasPrice) 0.0 else tariff.cost(energySamples(deviceId, from, to), from, to)
 
     /** En eski ölçümün zamanı (raporda geriye gitme sınırı); kayıt yoksa null. */
     @Synchronized
-    fun firstPowerTime(deviceId: String): Long? =
-        db.prepareStatement("SELECT MIN(ts) FROM power WHERE device_id=?").use { ps ->
+    fun firstPowerTime(deviceId: String): Long? {
+        val power = db.prepareStatement("SELECT MIN(ts) FROM power WHERE device_id=?").use { ps ->
             ps.setString(1, deviceId)
             ps.executeQuery().use { rs -> if (rs.next()) rs.getLong(1).takeUnless { rs.wasNull() } else null }
         }
+        return listOfNotNull(power, counterEra(deviceId)).minOrNull()
+    }
 
     /** Son [days] günün saatlik dilimleri (bekleme tüketimi için). */
     fun hourly(deviceId: String, now: Long = System.currentTimeMillis(), days: Int = 7): List<EnergyBucket> =
@@ -161,10 +245,13 @@ class MetricsLog(file: Path) : AutoCloseable {
 
     fun standby(deviceId: String, now: Long = System.currentTimeMillis()) = Standby.baseline(hourly(deviceId, now))
 
-    /** Aralıktaki güç ölçümü sayısı: izlemenin o gün ne kadar açık olduğunun ölçüsü (bkz. EnergyWatch.MIN_SAMPLES). */
+    /**
+     * Aralıktaki güç ölçümü sayısı: izlemenin o gün ne kadar açık olduğunun ölçüsü (bkz. EnergyWatch.MIN_SAMPLES).
+     * Aralığın tamamı cihaz sayacıyla kapsanıyorsa veri eksiksizdir: sınır yok sayılır.
+     */
     @Synchronized
     fun sampleCount(deviceId: String, from: Long, to: Long): Int =
-        db.prepareStatement("SELECT COUNT(*) FROM power WHERE device_id=? AND ts>=? AND ts<?").use { ps ->
+        if (counterEra(deviceId)?.let { it <= from } == true) Int.MAX_VALUE else db.prepareStatement("SELECT COUNT(*) FROM power WHERE device_id=? AND ts>=? AND ts<?").use { ps ->
             ps.setString(1, deviceId); ps.setLong(2, from); ps.setLong(3, to)
             ps.executeQuery().use { if (it.next()) it.getInt(1) else 0 }
         }
@@ -185,15 +272,15 @@ class MetricsLog(file: Path) : AutoCloseable {
     /** Kayıt var mı (hiç ölçüm yoksa "veri yok" gösterilir). */
     @Synchronized
     fun hasPowerData(deviceId: String): Boolean =
-        db.prepareStatement("SELECT 1 FROM power WHERE device_id=? LIMIT 1").use { ps ->
-            ps.setString(1, deviceId)
+        db.prepareStatement("SELECT 1 FROM power WHERE device_id=? UNION ALL SELECT 1 FROM counter WHERE device_id=? LIMIT 1").use { ps ->
+            ps.setString(1, deviceId); ps.setString(2, deviceId)
             ps.executeQuery().use { it.next() }
         }
 
     @Synchronized
     fun prune(now: Long = System.currentTimeMillis()) {
         val cutoff = now - KEEP_DAYS * 86_400_000L
-        for (table in listOf("power", "state", "sensor")) {
+        for (table in listOf("power", "state", "sensor", "counter")) {
             db.prepareStatement("DELETE FROM $table WHERE ts<?").use { ps ->
                 ps.setLong(1, cutoff)
                 ps.executeUpdate()
@@ -203,7 +290,7 @@ class MetricsLog(file: Path) : AutoCloseable {
 
     @Synchronized
     fun clear() {
-        db.createStatement().use { st -> st.executeUpdate("DELETE FROM power"); st.executeUpdate("DELETE FROM state"); st.executeUpdate("DELETE FROM sensor") }
+        db.createStatement().use { st -> st.executeUpdate("DELETE FROM power"); st.executeUpdate("DELETE FROM state"); st.executeUpdate("DELETE FROM sensor"); st.executeUpdate("DELETE FROM counter"); st.executeUpdate("DELETE FROM counter_sync") }
         lastPower.clear()
         lastSensor.clear()
         _version.value++
@@ -216,8 +303,8 @@ class MetricsLog(file: Path) : AutoCloseable {
     companion object {
         const val POWER_EVERY_MS = 60_000L
         const val KEEP_DAYS = 400
-        /** 2 = sensör tablosu (telefon metrics.db sürüm 2 ile aynı). */
-        private const val SCHEMA_VERSION = 2
+        /** 3 = cihaz sayacı tabloları (telefon metrics.db sürüm 3 ile aynı). */
+        private const val SCHEMA_VERSION = 3
 
         private fun open(file: Path): Connection {
             val abs = file.toAbsolutePath()
@@ -232,6 +319,8 @@ class MetricsLog(file: Path) : AutoCloseable {
                     st.executeUpdate("CREATE INDEX IF NOT EXISTS idx_state ON state(device_id, channel, ts)")
                     st.executeUpdate("CREATE TABLE IF NOT EXISTS sensor(ts INTEGER NOT NULL, device_id TEXT NOT NULL, kind TEXT NOT NULL, value REAL NOT NULL)")
                     st.executeUpdate("CREATE INDEX IF NOT EXISTS idx_sensor ON sensor(device_id, kind, ts)")
+                    st.executeUpdate("CREATE TABLE IF NOT EXISTS counter(ts INTEGER NOT NULL, device_id TEXT NOT NULL, kwh REAL NOT NULL, PRIMARY KEY(device_id, ts))")
+                    st.executeUpdate("CREATE TABLE IF NOT EXISTS counter_sync(device_id TEXT PRIMARY KEY, until INTEGER NOT NULL)")
                     if (st.executeQuery("PRAGMA user_version").use { it.next() && it.getInt(1) < SCHEMA_VERSION }) st.execute("PRAGMA user_version=$SCHEMA_VERSION")
                 }
             } catch (e: Throwable) {

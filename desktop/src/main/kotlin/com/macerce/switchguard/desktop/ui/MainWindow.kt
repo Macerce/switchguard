@@ -81,6 +81,12 @@ fun MainWindow(graph: AppGraph, onCloseRequest: () -> Unit) {
                 onPreviewKeyEvent = { e -> shortcut(e, graph) },
             ) {
                 LaunchedEffect(Unit) { window.minimumSize = Dimension(960, 640) }
+                // Pencere öndeyken açık Tuya prizlerinin gücü 3 sn'de bir okunur (telefon 2.58.1).
+                val front = visible && !windowState.isMinimized
+                LaunchedEffect(front) {
+                    com.macerce.switchguard.desktop.engine.MonitorEngine.appInFront = front
+                    if (front) graph.engine.onAppFront()
+                }
                 // Başlık çubuğu temayla aynı renkte (beyaz çubuk altında koyu uygulama durmasın).
                 val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
                 val dark = when (theme) { "dark" -> true; "light" -> false; else -> systemDark }

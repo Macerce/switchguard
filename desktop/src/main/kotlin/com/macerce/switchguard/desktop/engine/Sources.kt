@@ -1,5 +1,6 @@
 package com.macerce.switchguard.desktop.engine
 
+import com.macerce.switchguard.core.CounterReading
 import com.macerce.switchguard.api.EwelinkClient
 import com.macerce.switchguard.api.EwelinkSocket
 import com.macerce.switchguard.api.TelegramClient
@@ -32,6 +33,10 @@ interface TuyaApi {
     fun getDevices(): List<DeviceSnapshot>
     fun setSwitch(d: DeviceSnapshot, channel: Int, on: Boolean)
     fun scalesFor(deviceId: String): Map<String, Int>
+    /** Seçili cihazların buluttaki son durumu (cihaz → kod → değer). */
+    fun getStatus(ids: List<String>): Map<String, Map<String, Any?>>
+    /** Cihazın kendi enerji sayacı (add_ele) bildirimleri, bulut cihaz günlüğünden. */
+    fun counterReadings(deviceId: String, from: Long, to: Long): List<CounterReading>
 }
 
 /** [TelegramClient]'in motorun kullandığı kısmı (haber verme, komutlar, bekçi). Hepsi engelleyicidir. */
@@ -108,6 +113,8 @@ class Sources(
                     override fun getDevices() = tuya.getDevices()
                     override fun setSwitch(d: DeviceSnapshot, channel: Int, on: Boolean) = tuya.setSwitch(d, channel, on)
                     override fun scalesFor(deviceId: String) = tuya.scalesFor(deviceId)
+                    override fun getStatus(ids: List<String>) = tuya.getStatus(ids)
+                    override fun counterReadings(deviceId: String, from: Long, to: Long) = tuya.counterReadings(deviceId, from, to)
                 },
                 tuyaLive = { listener ->
                     val socket = TuyaSocket(store, listener)

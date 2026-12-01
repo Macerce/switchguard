@@ -129,4 +129,21 @@ class MetricsLogTest {
         opened.clear()
         assertEquals(listOf(100.0), log().powerSamples("dev", t0, t0 + hour).map { it.watts })
     }
+
+    @Test
+    fun counterReplacesSampledEnergyAndIgnoresDuplicates() {
+        val m = log()
+        // Watt ölçümü yalnız başta görüldü (1800 W, sonra sessizlik): eski hesap 15 dk sayardı.
+        m.record(emptyMap(), listOf(plug(1800.0)), t0)
+        val readings = listOf(
+            com.macerce.switchguard.core.CounterReading(t0 + 4 * 60_000L, 0.105),
+            com.macerce.switchguard.core.CounterReading(t0 + 14 * 60_000L, 0.160),
+        )
+        m.addCounter("dev", readings, t0 + hour)
+        m.addCounter("dev", readings, t0 + hour) // ikinci alım aynı kayıtları yeniden yazmaz
+        assertEquals(2, rows("counter"))
+        assertEquals(0.265, m.kwh("dev", t0 - hour, t0 + 2 * hour), 1e-9)
+        assertEquals(t0 + hour, m.counterSyncedUntil("dev"))
+        assertTrue(m.hasPowerData("dev"))
+    }
 }
