@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.62.0: cihaz başına ağ adı / sabit IP, Tuya yerel ağ kartı -->
+<resources>
+    <string name="net_pin_network_label">Wifi-netwerknaam (SSID)</string>
+    <string name="net_pin_network_any">Leeg = elk netwerk</string>
+    <string name="net_pin_use_current">Huidig netwerk gebruiken: %1$s</string>
+    <string name="net_pin_ip_label">Vast IP-adres (optioneel)</string>
+    <string name="net_pin_ip_invalid">Voer een adres in zoals 192.168.1.50 of stekker.local</string>
+    <string name="net_pin_hint">SwitchGuard zoekt dit apparaat alleen als de telefoon op deze wifi zit; op andere netwerken wordt het niet gezocht en krijgt het geen lokale opdrachten. Meldt het apparaat zich niet, dan wordt het vaste IP geprobeerd.</string>
+    <string name="net_pin_edit">Netwerk en IP</string>
+    <string name="net_pin_only">Alleen gezocht op: %1$s</string>
+    <string name="net_pin_any">Wordt op elk netwerk gezocht</string>
+    <string name="net_pin_ip">Vast IP: %1$s</string>
+    <string name="net_pin_paused">Je zit nu op %1$s: dit apparaat wordt hier niet gezocht.</string>
+    <string name="net_pin_ssid_unknown">De huidige wifinaam is niet leesbaar (geen locatietoestemming of locatie uit), dus het apparaat wordt op elk netwerk gezocht.</string>
+    <string name="tuya_local_title">Lokaal netwerk</string>
+    <string name="tuya_local_live">Rechtstreeks via wifi gelezen (%1$s)</string>
+    <string name="tuya_local_waiting">Niet lokaal verbonden; waarden komen uit de cloud</string>
+</resources>

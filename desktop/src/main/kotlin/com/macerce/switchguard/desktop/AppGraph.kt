@@ -63,6 +63,11 @@ class AppGraph(val dataDir: Path) {
     val engine = MonitorEngine(store, eventLog, metrics, runtime, ::strings, host, Sources.real(store))
 
     init {
+        // Yerel komutlar yalnız cihazın ağındayken gider (bkz. LocalDevice.searchable).
+        com.macerce.switchguard.api.LocalLan.network = { com.macerce.switchguard.ui.WindowsWifi.cached() }
+    }
+
+    init {
         appState.setStatus(ConnState.STOPPED, strings()["state_stopped"])
         com.macerce.switchguard.ui.PhoneShim.graph = this
     }

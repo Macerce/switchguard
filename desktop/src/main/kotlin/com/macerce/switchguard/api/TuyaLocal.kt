@@ -28,6 +28,7 @@ object TuyaLocal {
     private const val HEARTBEAT_MS = 10_000L
     private const val SILENT_MS = 45_000L
     private const val CONNECT_TIMEOUT_MS = 5_000
+    private val GUESSES = listOf("3.3", "3.4", "3.5")
 
     /** [dpCodes]: DP kimliği ("19") → durum kodu ("cur_power"). [refreshDps]: ölçümü istenecek DP'ler. */
     data class Device(val id: String, val key: String, val dpCodes: Map<String, String>) {
@@ -63,6 +64,34 @@ object TuyaLocal {
     fun liveIds(): Set<String> = links.filterValues { it.live }.keys.toSet()
     fun announced(deviceId: String): TuyaLocalProtocol.Announce? = seen[deviceId]
 
+    /** Kullanıcının yazdığı sabit adresler (cihaz → IP). */
+    @Volatile private var pinned: Map<String, String> = emptyMap()
+    /** Bu çalışmada UDP duyurusu gerçekten alınan cihazlar (duyuru sabit adresten önce gelir). */
+    private val heard = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Bağlanılacak adres: bu çalışmada duyulan adres > kullanıcının sabit IP'si > daha önce görülen adres. Sabit IP'de
+     * protokol sürümü bilinmiyorsa (cihaz hiç duyulmadıysa) sürümler sırayla denenir ([GUESSES]); duyuru gelince
+     * doğrusuna geçilir.
+     */
+    private fun address(id: String): TuyaLocalProtocol.Announce? {
+        val s = seen[id]
+        if (s != null && id in heard) return s
+        val ip = pinned[id] ?: return s
+        return TuyaLocalProtocol.Announce(id, ip, s?.version ?: GUESSES[(guess[id] ?: 0) % GUESSES.size])
+    }
+
+    /** Sürümü tahmin edilen cihaz (sabit IP, hiç duyulmadı): anahtar hatası sürüm hatası olabilir. */
+    private fun guessed(id: String): Boolean = pinned[id] != null && seen[id] == null
+    private val guess = ConcurrentHashMap<String, Int>()
+
+    /** Sabit adresleri günceller; değişen cihazın bağlantısı yeni adresle yeniden kurulur. */
+    fun pin(map: Map<String, String>) {
+        val before = pinned.keys.union(map.keys).associateWith { address(it) }
+        pinned = map
+        before.forEach { (id, old) -> if (address(id) != old) { links.remove(id)?.close(); if (id in devices) ensureLink(id) } }
+    }
+
     /** Yeni ya da IP'si değişen duyuru (kalıcı saklamak için; UDP portu alınamazsa son bilinen adresle bağlanılır). */
     @Volatile var onSeen: ((TuyaLocalProtocol.Announce) -> Unit)? = null
 
@@ -93,6 +122,7 @@ object TuyaLocal {
         if (!running) return
         running = false
         devices = emptyMap()
+        heard.clear()
         links.values.forEach { it.close() }
         links.clear()
         synchronized(udp) { udp.forEach { runCatching { it.close() } }; udp.clear() }
@@ -101,7 +131,7 @@ object TuyaLocal {
     }
 
     private fun ensureLink(id: String) {
-        if (!running || id in unsupported || seen[id] == null) return
+        if (!running || id in unsupported || address(id) == null) return
         links.compute(id) { _, old -> old?.takeIf { it.isAlive } ?: Link(id).also { it.start() } }
     }
 
@@ -126,12 +156,16 @@ object TuyaLocal {
                     break
                 }
                 val a = TuyaLocalProtocol.decodeUdp(buf.copyOf(p.length)) ?: continue
-                val before = seen.put(a.deviceId, a)
-                if (before == null || before.ip != a.ip) {
+                val stored = seen[a.deviceId]
+                val using = address(a.deviceId)
+                seen[a.deviceId] = a
+                heard += a.deviceId
+                if (stored == null || stored.ip != a.ip || stored.version != a.version) {
                     Log.i(TAG, "seen ${a.deviceId} at ${a.ip} v${a.version} watched=${a.deviceId in devices}")
-                    if (before != null) links.remove(a.deviceId)?.close()
                     runCatching { onSeen?.invoke(a) }
                 }
+                // Bağlantı başka adres ya da sürümle kurulduysa (eski kayıt, sabit IP, varsayılan 3.3) duyurulana geçilir.
+                if (using != null && (using.ip != a.ip || using.version != a.version)) links.remove(a.deviceId)?.close()
                 if (a.deviceId in devices) ensureLink(a.deviceId)
             }
         }, "tuya-udp-$port").apply { isDaemon = true }.start()
@@ -155,7 +189,7 @@ object TuyaLocal {
             var backoff = 5_000L
             while (running && !closed) {
                 val d = devices[id] ?: break
-                val a = seen[id] ?: break
+                val a = address(id) ?: break
                 val version = Version.parse(a.version)
                 if (version == null) {
                     Log.i(TAG, "$id: protocol ${a.version} not supported")
@@ -166,15 +200,28 @@ object TuyaLocal {
                     session(d, a.ip, version)
                     backoff = 5_000L
                 } catch (e: UnsupportedDevice) {
-                    Log.i(TAG, "$id: device answers 'data unvalid' (device22), not supported")
-                    unsupported += id
-                    break
+                    if (guessed(id) && !live) {
+                        guess[id] = (guess[id] ?: 0) + 1
+                    } else {
+                        Log.i(TAG, "$id: device answers 'data unvalid' (device22), not supported")
+                        unsupported += id
+                        break
+                    }
                 } catch (e: BadKey) {
-                    Log.w(TAG, "$id: local key rejected")
-                    listener?.onKeyProblem(id)
-                    backoff = 60_000L
+                    if (guessed(id)) {
+                        // Sabit IP'de sürüm tahmini tutmadı: sıradaki sürüm denenir (anahtar yenilenmez).
+                        guess[id] = (guess[id] ?: 0) + 1
+                        Log.i(TAG, "$id: v${a.version} rejected at pinned ${a.ip}, trying next version")
+                        backoff = 5_000L
+                    } else {
+                        Log.w(TAG, "$id: local key rejected")
+                        listener?.onKeyProblem(id)
+                        backoff = 60_000L
+                    }
                 } catch (e: Exception) {
                     if (!closed) Log.w(TAG, "$id: ${e.javaClass.simpleName} ${e.message}")
+                    // Sürümü tahmin edilen cihaz hiç yanıt vermediyse sıradaki sürüm denenir.
+                    if (guessed(id) && !live) guess[id] = (guess[id] ?: 0) + 1
                 }
                 if (live) { live = false; listener?.onLink(id, false) }
                 runCatching { socket?.close() }

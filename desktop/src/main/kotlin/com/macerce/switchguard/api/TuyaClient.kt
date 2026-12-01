@@ -125,6 +125,16 @@ class TuyaClient(private val store: Store) {
     fun scalesFor(deviceId: String, productIdHint: String? = null): Map<String, Int> =
         store.tuyaScales[productIdHint ?: productIds[deviceId]].orEmpty()
 
+    /** Dimmer parlaklığı (%): cihaz da açılır. Aralık ürün tanımından (bkz. Dimmer). */
+    fun setLevel(device: DeviceSnapshot, pct: Int) {
+        val code = device.levelKey ?: throw TuyaException(-1, "no brightness code")
+        val value = com.macerce.switchguard.core.Dimmer.tuyaValue(pct, com.macerce.switchguard.core.Dimmer.tuyaRange(code, scalesFor(device.id)))
+        val commands = JSONArray()
+        device.switchCodes[0]?.let { commands.put(JSONObject().put("code", it).put("value", true)) }
+        commands.put(JSONObject().put("code", code).put("value", value))
+        call("POST", "/v1.0/iot-03/devices/${device.id}/commands", JSONObject().put("commands", commands).toString())
+    }
+
     fun setSwitch(device: DeviceSnapshot, channel: Int, on: Boolean) {
         val code = device.switchCodes[channel] ?: throw TuyaException(-1, "no switch code for channel $channel")
         val body = JSONObject().put("commands", JSONArray().put(JSONObject().put("code", code).put("value", on)))

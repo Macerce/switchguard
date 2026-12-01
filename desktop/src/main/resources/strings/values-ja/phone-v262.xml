@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.62.0: cihaz başına ağ adı / sabit IP, Tuya yerel ağ kartı -->
+<resources>
+    <string name="net_pin_network_label">Wi-Fi ネットワーク名 (SSID)</string>
+    <string name="net_pin_network_any">空欄 = すべてのネットワーク</string>
+    <string name="net_pin_use_current">現在のネットワークを使う: %1$s</string>
+    <string name="net_pin_ip_label">固定 IP アドレス (任意)</string>
+    <string name="net_pin_ip_invalid">192.168.1.50 や plug.local のようなアドレスを入力してください</string>
+    <string name="net_pin_hint">SwitchGuard は電話がこの Wi-Fi に接続している間だけこのデバイスを探します。他のネットワークでは探さず、ローカルコマンドも送りません。デバイスが自身を通知しない場合は固定 IP を試します。</string>
+    <string name="net_pin_edit">ネットワークと IP</string>
+    <string name="net_pin_only">検索するネットワーク: %1$s のみ</string>
+    <string name="net_pin_any">すべてのネットワークで検索</string>
+    <string name="net_pin_ip">固定 IP: %1$s</string>
+    <string name="net_pin_paused">現在 %1$s に接続中: ここではこのデバイスを探しません。</string>
+    <string name="net_pin_ssid_unknown">現在の Wi-Fi 名を読み取れません (位置情報の権限がないか位置情報がオフ)。そのため、どのネットワークでもデバイスを探します。</string>
+    <string name="tuya_local_title">ローカルネットワーク</string>
+    <string name="tuya_local_live">Wi-Fi から直接読み取り中 (%1$s)</string>
+    <string name="tuya_local_waiting">ローカル接続なし。値はクラウドから取得中</string>
+</resources>

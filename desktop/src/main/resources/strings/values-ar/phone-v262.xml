@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.62.0: cihaz başına ağ adı / sabit IP, Tuya yerel ağ kartı -->
+<resources>
+    <string name="net_pin_network_label">اسم شبكة Wi-Fi (SSID)</string>
+    <string name="net_pin_network_any">فارغ = كل الشبكات</string>
+    <string name="net_pin_use_current">استخدام الشبكة الحالية: %1$s</string>
+    <string name="net_pin_ip_label">عنوان IP ثابت (اختياري)</string>
+    <string name="net_pin_ip_invalid">أدخل عنوانًا مثل 192.168.1.50 أو plug.local</string>
+    <string name="net_pin_hint">يبحث SwitchGuard عن هذا الجهاز فقط عندما يكون الهاتف على شبكة Wi-Fi هذه؛ في الشبكات الأخرى لا يُبحث عنه ولا تُرسل إليه أوامر محلية. إذا لم يعلن الجهاز عن نفسه يُجرَّب عنوان IP الثابت.</string>
+    <string name="net_pin_edit">الشبكة وعنوان IP</string>
+    <string name="net_pin_only">يُبحث عنه فقط على: %1$s</string>
+    <string name="net_pin_any">يُبحث عنه في كل الشبكات</string>
+    <string name="net_pin_ip">IP ثابت: %1$s</string>
+    <string name="net_pin_paused">أنت الآن على %1$s: لا يُبحث عن هذا الجهاز هنا.</string>
+    <string name="net_pin_ssid_unknown">تعذّرت قراءة اسم شبكة Wi-Fi الحالية (لا يوجد إذن موقع أو الموقع متوقف)، لذلك يُبحث عن الجهاز في أي شبكة.</string>
+    <string name="tuya_local_title">الشبكة المحلية</string>
+    <string name="tuya_local_live">قراءة مباشرة عبر Wi-Fi (%1$s)</string>
+    <string name="tuya_local_waiting">غير متصل محليًا؛ القيم تأتي من السحابة</string>
+</resources>

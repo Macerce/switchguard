@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.62.0: cihaz başına ağ adı / sabit IP, Tuya yerel ağ kartı -->
+<resources>
+    <string name="net_pin_network_label">Wi-Fi 网络名称 (SSID)</string>
+    <string name="net_pin_network_any">留空 = 任何网络</string>
+    <string name="net_pin_use_current">使用当前网络：%1$s</string>
+    <string name="net_pin_ip_label">固定 IP 地址（可选）</string>
+    <string name="net_pin_ip_invalid">请输入类似 192.168.1.50 或 plug.local 的地址</string>
+    <string name="net_pin_hint">仅当手机连接到该 Wi-Fi 时，SwitchGuard 才会查找此设备；在其他网络中不会查找，也不会向它发送本地命令。设备未广播自身时，会尝试固定 IP。</string>
+    <string name="net_pin_edit">网络和 IP</string>
+    <string name="net_pin_only">仅在此网络查找：%1$s</string>
+    <string name="net_pin_any">在任何网络中查找</string>
+    <string name="net_pin_ip">固定 IP：%1$s</string>
+    <string name="net_pin_paused">当前在 %1$s：此处不会查找该设备。</string>
+    <string name="net_pin_ssid_unknown">无法读取当前 Wi-Fi 名称（无位置权限或位置已关闭），因此会在任何网络中查找该设备。</string>
+    <string name="tuya_local_title">局域网</string>
+    <string name="tuya_local_live">通过 Wi-Fi 直接读取（%1$s）</string>
+    <string name="tuya_local_waiting">未本地连接；数值来自云端</string>
+</resources>

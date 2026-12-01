@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.62.0: cihaz başına ağ adı / sabit IP, Tuya yerel ağ kartı -->
+<resources>
+    <string name="net_pin_network_label">Nome da rede Wi-Fi (SSID)</string>
+    <string name="net_pin_network_any">Vazio = qualquer rede</string>
+    <string name="net_pin_use_current">Usar a rede atual: %1$s</string>
+    <string name="net_pin_ip_label">Endereço IP fixo (opcional)</string>
+    <string name="net_pin_ip_invalid">Digite um endereço como 192.168.1.50 ou tomada.local</string>
+    <string name="net_pin_hint">O SwitchGuard procura este dispositivo só enquanto o telefone está nessa Wi-Fi; em outras redes ele não é procurado e não recebe comandos locais. Se o dispositivo não se anunciar, o IP fixo é testado.</string>
+    <string name="net_pin_edit">Rede e IP</string>
+    <string name="net_pin_only">Procurado só em: %1$s</string>
+    <string name="net_pin_any">Procurado em qualquer rede</string>
+    <string name="net_pin_ip">IP fixo: %1$s</string>
+    <string name="net_pin_paused">Você está em %1$s agora: este dispositivo não é procurado aqui.</string>
+    <string name="net_pin_ssid_unknown">Não é possível ler o nome da Wi-Fi atual (sem permissão de localização ou localização desligada), então o dispositivo é procurado em qualquer rede.</string>
+    <string name="tuya_local_title">Rede local</string>
+    <string name="tuya_local_live">Lido direto pelo Wi-Fi (%1$s)</string>
+    <string name="tuya_local_waiting">Sem conexão local; os valores vêm da nuvem</string>
+</resources>

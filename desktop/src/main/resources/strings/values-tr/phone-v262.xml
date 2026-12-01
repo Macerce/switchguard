@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.62.0: cihaz başına ağ adı / sabit IP, Tuya yerel ağ kartı -->
+<resources>
+    <string name="net_pin_network_label">Wi-Fi ağ adı (SSID)</string>
+    <string name="net_pin_network_any">Boş = her ağda</string>
+    <string name="net_pin_use_current">Şu anki ağı kullan: %1$s</string>
+    <string name="net_pin_ip_label">Sabit IP adresi (isteğe bağlı)</string>
+    <string name="net_pin_ip_invalid">192.168.1.50 ya da priz.local gibi bir adres yazın</string>
+    <string name="net_pin_hint">SwitchGuard bu cihazı yalnız telefon bu Wi-Fi'deyken arar; başka ağlarda aranmaz ve ona yerel komut gönderilmez. Cihaz kendini duyurmazsa sabit IP denenir.</string>
+    <string name="net_pin_edit">Ağ ve IP</string>
+    <string name="net_pin_only">Yalnız bu ağda aranır: %1$s</string>
+    <string name="net_pin_any">Her ağda aranır</string>
+    <string name="net_pin_ip">Sabit IP: %1$s</string>
+    <string name="net_pin_paused">Şu an %1$s ağındasınız: bu cihaz burada aranmıyor.</string>
+    <string name="net_pin_ssid_unknown">Şu anki Wi-Fi adı okunamıyor (konum izni yok ya da konum kapalı); bu yüzden cihaz her ağda aranıyor.</string>
+    <string name="tuya_local_title">Yerel ağ</string>
+    <string name="tuya_local_live">Doğrudan Wi-Fi'den okunuyor (%1$s)</string>
+    <string name="tuya_local_waiting">Yerelden bağlı değil; değerler buluttan geliyor</string>
+</resources>

@@ -62,6 +62,8 @@ object WsMessages {
             // Sinyal anlık iletide sık ve küçük oynar: her oynama kaydı yeniden yazmasın, yalnızca belirgin değişim.
             rssi = Signal.rssiOf(update.params)?.takeIf { snapshot.rssi == null || kotlin.math.abs(it - snapshot.rssi) >= RSSI_STEP } ?: snapshot.rssi,
             sensors = if (sensors.isEmpty()) snapshot.sensors else snapshot.sensors + sensors,
+            brightness = Dimmer.ewelinkLevel(update.params)?.second ?: snapshot.brightness,
+            levelKey = Dimmer.ewelinkLevel(update.params)?.first ?: snapshot.levelKey,
         )
     }
 

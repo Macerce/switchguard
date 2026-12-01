@@ -362,7 +362,7 @@ class MonitorEngine(
     }
 
     /** Yerel ağdan eklenen cihazlar, kontrol yolları, Shelly/HA bilgileri ya da yerel ağ ayarı değişti. */
-    fun lanChanged() = scheduler.post { restartLan() }
+    fun lanChanged() = scheduler.post { restartLan(); tuyaLocalTick() }
     fun deleteGroup(id: String) = scheduler.post { store.deleteGroup(id) }
 
     /**
@@ -625,6 +625,7 @@ class MonitorEngine(
         val now = clock.elapsed()
         val wall = clock.wall()
         val slept = sleptFor(wall)
+        checkNetwork()
 
         grace.due(wall).forEach { dispatch(it, store.rulesFor(it.deviceId).actionFor(it.eventType)) }
         checkOutage(wall)
@@ -924,7 +925,9 @@ class MonitorEngine(
 
     /** Yerel ağ keşfi ve yoklamalı markalar: izleme açıkken çalışır (bkz. [EwelinkLan], [LocalLan]). */
     private fun restartLan() {
-        val locals = store.localDevices
+        // Kullanıcının başka bir Wi-Fi'ye bağladığı cihazlar bu ağda aranmaz (bkz. NetworkPin).
+        lanNetwork = com.macerce.switchguard.ui.WindowsWifi.cached()
+        val locals = store.localDevices.filter { it.searchable(lanNetwork) }
         val shelly = locals.filter { it.isShelly }
         if (running && shelly.isNotEmpty()) {
             ShellyLan.setCredentials(store.shellyAuth)
@@ -946,6 +949,27 @@ class MonitorEngine(
         refreshLocal()
     }
 
+    /** [restartLan]'ın gördüğü Wi-Fi adı. */
+    @Volatile private var lanNetwork: String? = null
+    private var netCheckAt = 0L
+
+    /** Wi-Fi adı değişti mi (15 sn'de bir; netsh arka planda): değiştiyse yerel aramalar yeni ağa göre kurulur. */
+    private fun checkNetwork() {
+        val now = clock.wall()
+        if (now - netCheckAt < NET_CHECK_MS) return
+        netCheckAt = now
+        TUYA_IO.execute {
+            val name = com.macerce.switchguard.ui.WindowsWifi.refresh()
+            scheduler.post {
+                if (running && name != lanNetwork) {
+                    Log.i(TAG, "network ${lanNetwork ?: "-"} -> ${name ?: "-"}")
+                    restartLan()
+                    tuyaLocalTick()
+                }
+            }
+        }
+    }
+
     private fun stopLan() {
         EwelinkLan.onPresence = null
         EwelinkLan.stop()
@@ -958,7 +982,7 @@ class MonitorEngine(
     private fun refreshLocal() {
         if (!running) return
         val list = store.snapshots
-        val next = LocalDevice.merge(list, store.localDevices) { LocalLan.reading(it) }
+        val next = LocalDevice.merge(list, store.localDevices) { if (LocalLan.searchable(it)) LocalLan.reading(it) else null }
         if (next != list) process(next)
     }
 
@@ -1074,7 +1098,9 @@ class MonitorEngine(
         }
         override fun onKeyProblem(deviceId: String) = scheduler.post {
             store.tuyaLocalKeys = store.tuyaLocalKeys - deviceId
-            tuyaLocalAskedAt.remove(deviceId)
+            // Hemen değil, 15 dk sonra yeniden istenir: anahtar gerçekten yanlışsa her dakika bulut sorgusu olmasın.
+            val wall = clock.wall()
+            if (wall - (tuyaLocalAskedAt[deviceId] ?: 0L) >= TUYA_LOCAL_KEY_RETRY_MS) tuyaLocalAskedAt[deviceId] = wall - TUYA_LOCAL_INFO_MS + TUYA_LOCAL_KEY_RETRY_MS
         }
     }
 
@@ -1082,7 +1108,10 @@ class MonitorEngine(
     private fun tuyaLocalTick() {
         val local = com.macerce.switchguard.api.TuyaLocal
         if (!running || !store.hasTuya || !store.lanControl) { local.stop(); return }
-        val energy = store.snapshots.filter { it.cloud == Cloud.TUYA && it.hasEnergy }
+        // Kullanıcı prizin ağını yazdıysa başka ağda aranmaz; sabit IP'si varsa duyuru beklenmeden ona bağlanılır.
+        val pins = store.devicePins
+        val net = com.macerce.switchguard.ui.WindowsWifi.cached()
+        val energy = store.snapshots.filter { it.cloud == Cloud.TUYA && it.hasEnergy && pins[it.id]?.allows(net) != false }
         val keys = store.tuyaLocalKeys
         val codes = store.tuyaDpCodes
         val wall = clock.wall()
@@ -1113,6 +1142,7 @@ class MonitorEngine(
         local.seed(store.tuyaLocalSeen.mapNotNull { (id, v) ->
             v.split('|').takeIf { it.size == 2 }?.let { com.macerce.switchguard.core.TuyaLocalProtocol.Announce(id, it[0], it[1]) }
         })
+        local.pin(energy.mapNotNull { d -> pins[d.id]?.ip?.let { d.id to it } }.toMap())
         local.onSeen = { a -> scheduler.post { store.tuyaLocalSeen = store.tuyaLocalSeen + (a.deviceId to "${a.ip}|${a.version}") } }
         local.start(devices, tuyaLocalListener, null)
     }
@@ -3028,6 +3058,8 @@ class MonitorEngine(
         private const val TUYA_COUNTER_MS = 60 * 60_000L
         private const val TUYA_COUNTER_SOON_MS = 15 * 60_000L
         private const val TUYA_LOCAL_INFO_MS = 6 * 60 * 60_000L
+        private const val TUYA_LOCAL_KEY_RETRY_MS = 15 * 60_000L
+        private const val NET_CHECK_MS = 15_000L
         /** Kullanıcı "Yenile / Buluttan al" dedi: art arda basmalarda kota harcanmasın. */
         private const val TUYA_COUNTER_FORCE_MS = 60_000L
         private const val TUYA_COUNTER_OVERLAP_MS = 30 * 60_000L

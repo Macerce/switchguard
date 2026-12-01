@@ -18,6 +18,6 @@ data class LanFound(
     val extra: String = "",
     val name: String? = null,
 ) {
-    fun toDevice(name: String, ssid: String?, now: Long = System.currentTimeMillis()) =
-        LocalDevice(id, name, channels.coerceIn(0, 4), ssid, host, now, brand, 0, extra)
+    fun toDevice(name: String, ssid: String?, now: Long = System.currentTimeMillis(), network: String? = null, ip: String? = host) =
+        LocalDevice(id, name, channels.coerceIn(0, 4), ssid, ip, now, brand, 0, extra, network)
 }

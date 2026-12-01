@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.62.0: cihaz başına ağ adı / sabit IP, Tuya yerel ağ kartı -->
+<resources>
+    <string name="net_pin_network_label">ชื่อเครือข่าย Wi-Fi (SSID)</string>
+    <string name="net_pin_network_any">เว้นว่าง = ทุกเครือข่าย</string>
+    <string name="net_pin_use_current">ใช้เครือข่ายปัจจุบัน: %1$s</string>
+    <string name="net_pin_ip_label">ที่อยู่ IP คงที่ (ไม่บังคับ)</string>
+    <string name="net_pin_ip_invalid">ใส่ที่อยู่ เช่น 192.168.1.50 หรือ plug.local</string>
+    <string name="net_pin_hint">SwitchGuard จะค้นหาอุปกรณ์นี้เฉพาะเมื่อโทรศัพท์อยู่ใน Wi-Fi นี้ ในเครือข่ายอื่นจะไม่ค้นหาและไม่ส่งคำสั่งในเครือข่ายไปยังอุปกรณ์ หากอุปกรณ์ไม่ประกาศตัวเอง จะลองใช้ IP คงที่</string>
+    <string name="net_pin_edit">เครือข่ายและ IP</string>
+    <string name="net_pin_only">ค้นหาเฉพาะใน: %1$s</string>
+    <string name="net_pin_any">ค้นหาในทุกเครือข่าย</string>
+    <string name="net_pin_ip">IP คงที่: %1$s</string>
+    <string name="net_pin_paused">ตอนนี้คุณอยู่ใน %1$s: จะไม่ค้นหาอุปกรณ์นี้ที่นี่</string>
+    <string name="net_pin_ssid_unknown">อ่านชื่อ Wi-Fi ปัจจุบันไม่ได้ (ไม่มีสิทธิ์ตำแหน่งหรือปิดตำแหน่งอยู่) จึงค้นหาอุปกรณ์ในทุกเครือข่าย</string>
+    <string name="tuya_local_title">เครือข่ายภายใน</string>
+    <string name="tuya_local_live">อ่านโดยตรงผ่าน Wi-Fi (%1$s)</string>
+    <string name="tuya_local_waiting">ไม่ได้เชื่อมต่อในเครือข่าย ค่ามาจากคลาวด์</string>
+</resources>

@@ -423,6 +423,11 @@ class Store internal constructor(
         }.getOrDefault(emptyMap())
         set(v) = edit { put("tuyaLocalSeen", JSONObject(v).toString()) }
 
+    /** Yerelden okunan Tuya prizlerinin arandığı Wi-Fi ağı ve sabit IP'si (bkz. NetworkPin); telefondaki gibi. */
+    var devicePins: Map<String, com.macerce.switchguard.core.NetworkPin>
+        get() = com.macerce.switchguard.core.NetworkPin.mapFromJson(strOrNull("devicePins"))
+        set(v) = edit { put("devicePins", com.macerce.switchguard.core.NetworkPin.mapToJson(v)) }
+
     var lanKeys: Map<String, String>
         get() = secret("lanKeys").takeIf { it.isNotEmpty() }?.let { text ->
             runCatching { JSONObject(text).let { o -> o.keys().asSequence().associateWith { o.getString(it) } } }.getOrNull()

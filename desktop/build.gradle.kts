@@ -101,7 +101,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe)
             packageName = "SwitchGuard"
-            packageVersion = "0.21.0"
+            packageVersion = "0.22.0"
             vendor = "Macerce"
             description = "SwitchGuard"
 

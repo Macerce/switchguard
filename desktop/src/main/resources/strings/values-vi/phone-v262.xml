@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.62.0: cihaz başına ağ adı / sabit IP, Tuya yerel ağ kartı -->
+<resources>
+    <string name="net_pin_network_label">Tên mạng Wi-Fi (SSID)</string>
+    <string name="net_pin_network_any">Để trống = mọi mạng</string>
+    <string name="net_pin_use_current">Dùng mạng hiện tại: %1$s</string>
+    <string name="net_pin_ip_label">Địa chỉ IP cố định (tùy chọn)</string>
+    <string name="net_pin_ip_invalid">Nhập địa chỉ như 192.168.1.50 hoặc plug.local</string>
+    <string name="net_pin_hint">SwitchGuard chỉ tìm thiết bị này khi điện thoại ở trong Wi-Fi đó; ở mạng khác thiết bị không được tìm và không nhận lệnh cục bộ. Nếu thiết bị không tự thông báo, IP cố định sẽ được thử.</string>
+    <string name="net_pin_edit">Mạng và IP</string>
+    <string name="net_pin_only">Chỉ tìm trên: %1$s</string>
+    <string name="net_pin_any">Tìm trên mọi mạng</string>
+    <string name="net_pin_ip">IP cố định: %1$s</string>
+    <string name="net_pin_paused">Bạn đang ở %1$s: thiết bị này không được tìm ở đây.</string>
+    <string name="net_pin_ssid_unknown">Không đọc được tên Wi-Fi hiện tại (không có quyền vị trí hoặc vị trí đang tắt), nên thiết bị được tìm trên mọi mạng.</string>
+    <string name="tuya_local_title">Mạng cục bộ</string>
+    <string name="tuya_local_live">Đọc trực tiếp qua Wi-Fi (%1$s)</string>
+    <string name="tuya_local_waiting">Chưa kết nối cục bộ; giá trị lấy từ đám mây</string>
+</resources>

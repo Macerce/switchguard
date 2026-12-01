@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.62.0: cihaz başına ağ adı / sabit IP, Tuya yerel ağ kartı -->
+<resources>
+    <string name="net_pin_network_label">Назва мережі Wi-Fi (SSID)</string>
+    <string name="net_pin_network_any">Порожньо = будь-яка мережа</string>
+    <string name="net_pin_use_current">Поточна мережа: %1$s</string>
+    <string name="net_pin_ip_label">Постійна IP-адреса (необов’язково)</string>
+    <string name="net_pin_ip_invalid">Введіть адресу на кшталт 192.168.1.50 або plug.local</string>
+    <string name="net_pin_hint">SwitchGuard шукає цей пристрій, лише поки телефон у цій Wi-Fi; в інших мережах він не шукається і локальні команди йому не надсилаються. Якщо пристрій не оголошує себе, пробується постійний IP.</string>
+    <string name="net_pin_edit">Мережа та IP</string>
+    <string name="net_pin_only">Шукається лише в мережі: %1$s</string>
+    <string name="net_pin_any">Шукається в будь-якій мережі</string>
+    <string name="net_pin_ip">Постійний IP: %1$s</string>
+    <string name="net_pin_paused">Зараз ви в мережі %1$s: тут пристрій не шукається.</string>
+    <string name="net_pin_ssid_unknown">Не вдається прочитати назву поточної Wi-Fi (немає дозволу на геолокацію або її вимкнено), тому пристрій шукається в будь-якій мережі.</string>
+    <string name="tuya_local_title">Локальна мережа</string>
+    <string name="tuya_local_live">Читання напряму через Wi-Fi (%1$s)</string>
+    <string name="tuya_local_waiting">Немає локального з’єднання; дані надходять із хмари</string>
+</resources>

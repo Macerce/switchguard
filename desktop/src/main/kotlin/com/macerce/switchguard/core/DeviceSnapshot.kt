@@ -33,7 +33,13 @@ data class DeviceSnapshot(
     val rssi: Int? = null,
     /** Sensör değerleri (sıcaklık, nem, kapı ...); ikili olanlarda 1.0 = etkin. Bkz. [Sensors]. */
     val sensors: Map<SensorKind, Double> = emptyMap(),
+    /** Dimmer parlaklığı (%, 1–100); parlaklık ayarı olmayan cihazda null. Bkz. [Dimmer]. */
+    val brightness: Int? = null,
+    /** Parlaklığın cihazdaki adı (Tuya DP kodu ya da eWeLink parametresi); komut gönderirken gerekir. */
+    val levelKey: String? = null,
 ) {
+    val dimmable: Boolean get() = brightness != null
+
     val isMultiChannel: Boolean get() = switches.size > 1
     val hasSensors: Boolean get() = sensors.isNotEmpty()
     /** Yalnızca sensör ya da ölçer: açılıp kapatılacak rölesi yok (kapı, hareket, sıcaklık sensörü, Shelly EM). */

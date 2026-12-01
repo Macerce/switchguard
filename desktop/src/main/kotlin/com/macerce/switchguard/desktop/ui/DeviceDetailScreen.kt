@@ -119,6 +119,7 @@ fun DeviceDetailScreen(graph: AppGraph, deviceId: String, onBack: () -> Unit, ac
                             com.macerce.switchguard.desktop.ui.devices.ConnectionCard(device, graph.eventLog)
                             // Yerel ağ: eWeLink cihazının kontrol yolu (Otomatik / Yalnız yerel ağ / Yalnız bulut) ve yerel ağdan eklenen cihaz.
                             com.macerce.switchguard.ui.RouteCard(device)
+                            com.macerce.switchguard.ui.TuyaLocalCard(device)
                             com.macerce.switchguard.ui.LocalDeviceCard(device, onRemoved = onBack)
                             // Kritik cihaz (derin dondurucu, pompa): elle kapatmadan önce sorulur; kurallar sormaz.
                             if (!device.sensorOnly && device.switches.isNotEmpty() && !com.macerce.switchguard.core.DeviceGroup.isGroup(device.id)) {

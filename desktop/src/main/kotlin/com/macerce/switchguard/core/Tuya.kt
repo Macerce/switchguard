@@ -47,6 +47,8 @@ object TuyaParser {
             numbered.isNotEmpty() -> numbered.toSortedMap()
             "switch" in codes -> mapOf(0 to "switch")
             "switch_led" in codes -> mapOf(0 to "switch_led")
+            // Tek kanallı dimmer modülü (tgq): anahtarı "switch_led_1".
+            "switch_led_1" in codes -> mapOf(0 to "switch_led_1")
             else -> emptyMap()
         }
     }
@@ -59,6 +61,12 @@ object TuyaParser {
             val s = status.getJSONObject(i)
             val values = runCatching { JSONObject(s.optString("values", "{}")) }.getOrNull() ?: continue
             if (values.has("scale")) out[s.getString("code")] = values.getInt("scale")
+            // Parlaklık kodlarının aralığı (yüzdeye çevirmek için), bkz. Dimmer.
+            val code = s.optString("code")
+            if (code in Dimmer.TUYA_CODES) {
+                if (values.has("min")) out[Dimmer.rangeKey(code, "min")] = values.optInt("min")
+                if (values.has("max")) out[Dimmer.rangeKey(code, "max")] = values.optInt("max")
+            }
         }
         return out
     }
@@ -94,7 +102,12 @@ object TuyaParser {
             val raw = (values[code] as? Number)?.toDouble() ?: return null
             return raw / Math.pow(10.0, (scales[code] ?: DEFAULT_SCALES[code] ?: 0).toDouble())
         }
+        // Dimmer: gelen değerlerde parlaklık kodu varsa yüzdeye çevrilir (yalnız tek kanallı parlaklık).
+        val levelCode = before.levelKey?.takeIf { it in values } ?: Dimmer.tuyaCode(values.keys)
+        val level = levelCode?.let { c -> (values[c] as? Number)?.let { Dimmer.tuyaPct(it, Dimmer.tuyaRange(c, scales)) } }
         return before.copy(
+            brightness = level ?: before.brightness,
+            levelKey = if (level != null) levelCode else before.levelKey,
             switches = switches.toSortedMap(),
             power = scaled("cur_power") ?: before.power,
             voltage = scaled("cur_voltage") ?: before.voltage,

@@ -143,6 +143,27 @@ object WindowsWifi {
             .firstOrNull { SSID_LINE.containsMatchIn(it) }
             ?.substringAfter(':')?.trim()?.takeIf { it.isNotEmpty() }
     }.getOrNull()
+
+    @Volatile private var last: String? = null
+    @Volatile private var lastAt = 0L
+    @Volatile private var refreshing = false
+
+    /**
+     * Son okunan ad (ekran ve yerel ağ kararları için; netsh çağrısı beklenmez). [maxAgeMs]'den eskiyse arka planda
+     * yenilenir. İlk çağrıda bir kez beklenir.
+     */
+    fun cached(maxAgeMs: Long = 10_000): String? {
+        val now = System.currentTimeMillis()
+        if (lastAt == 0L) { last = ssid(); lastAt = now; return last }
+        if (now - lastAt > maxAgeMs && !refreshing) {
+            refreshing = true
+            Thread({ try { last = ssid(); lastAt = System.currentTimeMillis() } finally { refreshing = false } }, "wifi-name").apply { isDaemon = true }.start()
+        }
+        return last
+    }
+
+    /** Hemen okur ve önbelleği günceller (ağ değişimi denetimi; arka plan thread'inde çağırın). */
+    fun refresh(): String? = ssid().also { last = it; lastAt = System.currentTimeMillis() }
 }
 
 private val SSID_LINE = Regex("^SSID\\s*:")

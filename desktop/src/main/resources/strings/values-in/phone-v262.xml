@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.62.0: cihaz başına ağ adı / sabit IP, Tuya yerel ağ kartı -->
+<resources>
+    <string name="net_pin_network_label">Nama jaringan Wi-Fi (SSID)</string>
+    <string name="net_pin_network_any">Kosong = semua jaringan</string>
+    <string name="net_pin_use_current">Pakai jaringan saat ini: %1$s</string>
+    <string name="net_pin_ip_label">Alamat IP tetap (opsional)</string>
+    <string name="net_pin_ip_invalid">Masukkan alamat seperti 192.168.1.50 atau colokan.local</string>
+    <string name="net_pin_hint">SwitchGuard hanya mencari perangkat ini saat ponsel terhubung ke Wi-Fi tersebut; di jaringan lain perangkat tidak dicari dan tidak dikirimi perintah lokal. Jika perangkat tidak mengumumkan dirinya, IP tetap dicoba.</string>
+    <string name="net_pin_edit">Jaringan dan IP</string>
+    <string name="net_pin_only">Hanya dicari di: %1$s</string>
+    <string name="net_pin_any">Dicari di semua jaringan</string>
+    <string name="net_pin_ip">IP tetap: %1$s</string>
+    <string name="net_pin_paused">Anda sedang di %1$s: perangkat ini tidak dicari di sini.</string>
+    <string name="net_pin_ssid_unknown">Nama Wi-Fi saat ini tidak terbaca (tidak ada izin lokasi atau lokasi mati), jadi perangkat dicari di jaringan mana pun.</string>
+    <string name="tuya_local_title">Jaringan lokal</string>
+    <string name="tuya_local_live">Dibaca langsung lewat Wi-Fi (%1$s)</string>
+    <string name="tuya_local_waiting">Tidak terhubung lokal; nilai datang dari cloud</string>
+</resources>
