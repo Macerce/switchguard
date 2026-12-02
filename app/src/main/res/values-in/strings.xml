@@ -2216,7 +2216,7 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="site_hint_edit">Seret ruang untuk memindahkan, seret sudutnya untuk mengubah ukuran. Cubit untuk zoom.</string>
     <string name="site_hint_door">Ketuk dinding untuk menambah atau menghapus pintu.</string>
     <string name="site_hint_place">Ketuk denah di lokasi %1$s.</string>
-    <string name="site_hint_view">Ketuk ruang untuk membukanya, perangkat untuk menyalakan/mematikan. Tekan lama untuk detail.</string>
+    <string name="site_hint_view">Ketuk ruang untuk memperbesar, perangkat untuk menyalakan/mematikan. Tekan lama untuk detail.</string>
     <string name="site_empty">Belum ada ruang. Ketuk Edit denah untuk menggambar tempat Anda.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">Hapus dari denah</string>
@@ -2316,4 +2316,7 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="acc_sensor">Sensor pintu</string>
     <string name="acc_no_sensors">Tidak ada sensor pintu</string>
     <string name="acc_confirm">Tanya sebelum menjalankan</string>
+    <string name="site_zoom_out">Seluruh denah</string>
+    <string name="site_open_area">Buka area</string>
+    <string name="site_hint_focus">Ketuk lagi untuk membuka, ketuk di luar untuk memperkecil.</string>
 </resources>

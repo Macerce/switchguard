@@ -6,6 +6,26 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.64.0 — 2026-12-02
+**Yeni: Mekanlar, kat planı ve 3B ev görünümü**
+- **Mekanlar** (Ev, İş yeri, Diğer): her mekânın kendi kat planı vardır, alanlar (odalar) onun içinde durur. İstenirse örnek planla başlanır: ev (salon, mutfak, koridor, yatak ve çocuk odası, banyo, garaj, bahçe, kapı önü) ya da iş yeri (üretim hattı, depo, ofis, koridor, WC, otopark, kapı önü, çevre).
+- **Plan düzenleyici**: odaları sürükleyerek taşıyın, köşelerinden boyutlandırın (yarım metrelik ızgara), zemin türünü seçin (oda, fayans, koridor, beton, bahçe, taş zemin), duvara dokunarak kapı ekleyin, cihazları plana yerleştirin. Cihazı bir odaya koymak onu o alana da atar.
+- **3B görünüm**: kesit ev görünümü; ışığı yanan oda aydınlanır, kapı/su alarmı olan oda kırmızı çerçevelenir, cihazlar canlı durumlarıyla (açık, kapalı, sıcaklık, watt) görünür. Cihaza dokunmak aç/kapa yapar. Görünüm döndürülür, iki parmakla yakınlaştırılır.
+- **Alana yakınlaşma**: bir alana dokununca görünüm ona animasyonla yakınlaşır, diğer alanlar kararır ve seçili alan belirginleşir; yeniden dokununca alanın sayfası açılır.
+- **Bekleme ekranında ev planı**: her mekân bekleme ekranına widget olarak gelir. Alana dokununca yakınlaşır; yeniden dokununca uygulama o alanın yerinden büyüyerek, mekânın o alanına odaklanmış olarak açılır.
+
+**Yeni: Kameralar**
+- Görüntüsünü **RTSP ya da ONVIF** ile veren kameralar: ağda **ONVIF araması**, Hikvision/HiLook/Annke, Dahua/Amcrest/Lorex, Reolink, Axis, Uniview, Hanwha Wisenet, TP-Link Tapo/VIGI, Foscam, EZVIZ (yerel RTSP) şablonları, NVR/DVR kanalı ve elle RTSP adresi. Yalnız kendi bulut uygulamasıyla çalışan kameralar desteklenmez.
+- Canlı izleme (yüksek/düşük kalite, ses, fotoğraf kaydı), ONVIF **PTZ** (yön ve yakınlaştırma), kamera ızgarası (anlık görüntü ya da canlı).
+- **Uzaktan izleme**: dış adres (DDNS + port yönlendirme ya da Tailscale/VPN) tanımlanırsa yerel adrese ulaşılamayınca o kullanılır; ekranda "Yerel / Uzaktan" yazar.
+- Kameralar plana ve alanlara yerleştirilir; alan sayfasında o alanın kameraları görünür.
+
+**Yeni: Kapı kilidi, garaj kapısı, bahçe kapısı ve panjur**
+- Var olan herhangi bir röle (eWeLink, Tuya, Shelly, Home Assistant ...) **kapı kilidi**, **garaj kapısı**, **bahçe kapısı / bariyer** ya da **panjur / perde** olarak tanımlanır.
+- Kilit ve kapılar: darbe (röle açılır, ayarlanan süre sonra kapanır; ya da cihazın kendi inching'i), tek düğmeli kumanda ya da ayrı aç/kapat röleleri, kapı sensörüyle açık/kapalı durumu, çalıştırmadan önce onay.
+- Panjur: yukarı ve aşağı röleleri (ikisi asla birlikte açılmaz), yukarı/dur/aşağı ve **konuma götürme** (tam yol süresine göre tahmin).
+- Ana ekranda, alan sayfasında ve planda denetlenir.
+
 ## 2.63.0 — 2026-12-02
 **Yeni: 3D yazıcılar**
 - **Bambu Lab** (X1, P1, A1, H2D): yerel ağda yazıcının kendi bağlantısıyla (ekrandaki erişim koduyla; "LAN Only" kipinde de) ve **Bambu Lab hesabıyla uzaktan** (bulut). Yazıcılar ağda kendiliğinden bulunur; hesapla girişte yazıcılarınız erişim kodlarıyla birlikte gelir, evdeyken yerel ağdan, dışarıdayken buluttan izlenir.

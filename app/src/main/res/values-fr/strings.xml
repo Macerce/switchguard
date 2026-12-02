@@ -2362,7 +2362,7 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="site_hint_edit">Faites glisser une pièce pour la déplacer, ses coins pour la redimensionner. Pincez pour zoomer.</string>
     <string name="site_hint_door">Touchez un mur pour ajouter ou retirer une porte.</string>
     <string name="site_hint_place">Touchez le plan à l\'endroit où se trouve %1$s.</string>
-    <string name="site_hint_view">Touchez une pièce pour l\'ouvrir, un appareil pour le commuter. Appui long pour les détails.</string>
+    <string name="site_hint_view">Touchez une pièce pour zoomer, un appareil pour le commuter. Appui long pour les détails.</string>
     <string name="site_empty">Aucune pièce pour l\'instant. Touchez Modifier le plan pour dessiner votre lieu.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">Retirer du plan</string>
@@ -2462,4 +2462,7 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="acc_sensor">Capteur de porte</string>
     <string name="acc_no_sensors">Aucun capteur de porte</string>
     <string name="acc_confirm">Demander avant d\'actionner</string>
+    <string name="site_zoom_out">Plan entier</string>
+    <string name="site_open_area">Ouvrir la zone</string>
+    <string name="site_hint_focus">Touchez à nouveau pour ouvrir, à l\'extérieur pour dézoomer.</string>
 </resources>

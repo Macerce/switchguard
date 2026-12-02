@@ -2258,7 +2258,7 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="site_hint_edit">Kéo phòng để di chuyển, kéo góc để đổi kích thước. Chụm hai ngón để thu phóng.</string>
     <string name="site_hint_door">Chạm vào tường để thêm hoặc bỏ cửa.</string>
     <string name="site_hint_place">Chạm vào sơ đồ tại vị trí của %1$s.</string>
-    <string name="site_hint_view">Chạm phòng để mở, chạm thiết bị để bật/tắt. Nhấn giữ để xem chi tiết.</string>
+    <string name="site_hint_view">Chạm phòng để phóng to, chạm thiết bị để bật/tắt. Nhấn giữ để xem chi tiết.</string>
     <string name="site_empty">Chưa có phòng. Chạm Sửa sơ đồ để vẽ địa điểm.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">Gỡ khỏi sơ đồ</string>
@@ -2358,4 +2358,7 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="acc_sensor">Cảm biến cửa</string>
     <string name="acc_no_sensors">Không có cảm biến cửa</string>
     <string name="acc_confirm">Hỏi trước khi chạy</string>
+    <string name="site_zoom_out">Toàn sơ đồ</string>
+    <string name="site_open_area">Mở khu vực</string>
+    <string name="site_hint_focus">Chạm lần nữa để mở, chạm ra ngoài để thu nhỏ.</string>
 </resources>

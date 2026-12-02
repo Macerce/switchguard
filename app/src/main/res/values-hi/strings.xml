@@ -2254,7 +2254,7 @@
     <string name="site_hint_edit">कमरा खिसकाने के लिए खींचें, आकार बदलने के लिए कोने खींचें। ज़ूम के लिए पिंच करें।</string>
     <string name="site_hint_door">दरवाज़ा जोड़ने या हटाने के लिए दीवार पर टैप करें।</string>
     <string name="site_hint_place">नक्शे पर वहाँ टैप करें जहाँ %1$s है।</string>
-    <string name="site_hint_view">कमरा खोलने के लिए टैप करें, डिवाइस चालू/बंद करने के लिए टैप करें। विवरण के लिए देर तक दबाएँ।</string>
+    <string name="site_hint_view">ज़ूम के लिए कमरे पर, चालू/बंद करने के लिए डिवाइस पर टैप करें। विवरण के लिए देर तक दबाएँ।</string>
     <string name="site_empty">अभी कोई कमरा नहीं। अपना स्थान बनाने के लिए नक्शा संपादित करें पर टैप करें।</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">नक्शे से हटाएँ</string>
@@ -2354,4 +2354,7 @@
     <string name="acc_sensor">दरवाज़ा सेंसर</string>
     <string name="acc_no_sensors">कोई दरवाज़ा सेंसर नहीं</string>
     <string name="acc_confirm">चलाने से पहले पूछें</string>
+    <string name="site_zoom_out">पूरा नक्शा</string>
+    <string name="site_open_area">क्षेत्र खोलें</string>
+    <string name="site_hint_focus">खोलने के लिए फिर टैप करें, ज़ूम आउट के लिए बाहर टैप करें।</string>
 </resources>

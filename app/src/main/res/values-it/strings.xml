@@ -2334,7 +2334,7 @@ L\'accensione e lo spegnimento dei dispositivi e le scene devono essere consenti
     <string name="site_hint_edit">Trascina una stanza per spostarla, i suoi angoli per ridimensionarla. Pizzica per lo zoom.</string>
     <string name="site_hint_door">Tocca un muro per aggiungere o rimuovere una porta.</string>
     <string name="site_hint_place">Tocca la planimetria dove si trova %1$s.</string>
-    <string name="site_hint_view">Tocca una stanza per aprirla, un dispositivo per commutarlo. Tieni premuto per i dettagli.</string>
+    <string name="site_hint_view">Tocca una stanza per ingrandirla, un dispositivo per commutarlo. Tieni premuto per i dettagli.</string>
     <string name="site_empty">Nessuna stanza. Tocca Modifica planimetria per disegnare il tuo luogo.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">Rimuovi dalla planimetria</string>
@@ -2434,4 +2434,7 @@ L\'accensione e lo spegnimento dei dispositivi e le scene devono essere consenti
     <string name="acc_sensor">Sensore porta</string>
     <string name="acc_no_sensors">Nessun sensore porta</string>
     <string name="acc_confirm">Chiedi prima di azionare</string>
+    <string name="site_zoom_out">Pianta intera</string>
+    <string name="site_open_area">Apri area</string>
+    <string name="site_hint_focus">Tocca di nuovo per aprire, fuori per ridurre.</string>
 </resources>

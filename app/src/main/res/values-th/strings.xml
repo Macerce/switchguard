@@ -2258,7 +2258,7 @@
     <string name="site_hint_edit">ลากห้องเพื่อย้าย ลากมุมเพื่อปรับขนาด ใช้สองนิ้วเพื่อซูม</string>
     <string name="site_hint_door">แตะผนังเพื่อเพิ่มหรือลบประตู</string>
     <string name="site_hint_place">แตะแผนผังตรงตำแหน่งของ %1$s</string>
-    <string name="site_hint_view">แตะห้องเพื่อเปิด แตะอุปกรณ์เพื่อเปิด/ปิด กดค้างเพื่อดูรายละเอียด</string>
+    <string name="site_hint_view">แตะห้องเพื่อซูม แตะอุปกรณ์เพื่อเปิด/ปิด กดค้างเพื่อดูรายละเอียด</string>
     <string name="site_empty">ยังไม่มีห้อง แตะแก้ไขแผนผังเพื่อวาดสถานที่ของคุณ</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">นำออกจากแผนผัง</string>
@@ -2358,4 +2358,7 @@
     <string name="acc_sensor">เซ็นเซอร์ประตู</string>
     <string name="acc_no_sensors">ไม่มีเซ็นเซอร์ประตู</string>
     <string name="acc_confirm">ถามก่อนสั่งงาน</string>
+    <string name="site_zoom_out">ทั้งแผนผัง</string>
+    <string name="site_open_area">เปิดพื้นที่</string>
+    <string name="site_hint_focus">แตะอีกครั้งเพื่อเปิด แตะด้านนอกเพื่อย่อ</string>
 </resources>

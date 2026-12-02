@@ -2287,7 +2287,7 @@
     <string name="site_hint_edit">部屋をドラッグで移動、角をドラッグでサイズ変更。2本指でズーム。</string>
     <string name="site_hint_door">壁をタップしてドアを追加・削除します。</string>
     <string name="site_hint_place">%1$sがある場所を間取りでタップしてください。</string>
-    <string name="site_hint_view">部屋をタップで開く、デバイスをタップで切り替え。長押しで詳細。</string>
+    <string name="site_hint_view">部屋をタップで拡大、デバイスをタップで切り替え。長押しで詳細。</string>
     <string name="site_empty">まだ部屋がありません。「間取りを編集」で場所を描きましょう。</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">間取りから外す</string>
@@ -2387,4 +2387,7 @@
     <string name="acc_sensor">ドアセンサー</string>
     <string name="acc_no_sensors">ドアセンサーなし</string>
     <string name="acc_confirm">実行前に確認</string>
+    <string name="site_zoom_out">全体</string>
+    <string name="site_open_area">エリアを開く</string>
+    <string name="site_hint_focus">もう一度タップで開く、外側をタップで縮小。</string>
 </resources>

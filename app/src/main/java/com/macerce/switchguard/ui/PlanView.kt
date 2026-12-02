@@ -133,10 +133,11 @@ private class Projection(
         const val SIN = 0.5f
         const val WALL = 1.1f
 
-        fun fit(site: Site, mode: PlanMode, rot: Int, size: Size, zoom: Float, pan: Offset, pad: Float): Projection {
-            val b = site.bounds()
-            val cx = (b[0] + b[2]) / 2
-            val cy = (b[1] + b[3]) / 2
+        fun fit(site: Site, mode: PlanMode, rot: Int, size: Size, zoom: Float, pan: Offset, pad: Float, focus: FloatArray? = null): Projection {
+            val sb = site.bounds()
+            val cx = (sb[0] + sb[2]) / 2
+            val cy = (sb[1] + sb[3]) / 2
+            val b = focus ?: sb
             val base = Projection(mode, rot, cx, cy, 1f, 0f, 0f)
             val corners = listOf(b[0] to b[1], b[2] to b[1], b[0] to b[3], b[2] to b[3])
             val pts = corners.flatMap { (x, y) -> listOf(base.screen(x, y), base.screen(x, y, if (mode == PlanMode.ISO) WALL else 0f)) }
@@ -148,7 +149,18 @@ private class Projection(
             val oy = size.height / 2 - (minY + maxY) / 2 * k + pan.y
             return Projection(mode, rot, cx, cy, k, ox, oy)
         }
+
+        /** İki görünüm arasında yumuşak geçiş (yakınlaşma animasyonu). */
+        fun lerp(a: Projection, b: Projection, t: Float) =
+            Projection(b.mode, b.rot, b.cx, b.cy, a.k + (b.k - a.k) * t, a.ox + (b.ox - a.ox) * t, a.oy + (b.oy - a.oy) * t)
     }
+}
+
+/** Odaklanılan alanın sınırları (kenarda biraz pay bırakılır). */
+private fun focusBounds(site: Site, areaId: String?): FloatArray? {
+    val r = areaId?.let { site.room(it) } ?: return null
+    val m = 0.6f
+    return floatArrayOf(r.x - m, r.y - m, r.right + m, r.bottom + m)
 }
 
 private data class Palette(
@@ -200,6 +212,13 @@ fun PlanView(
     onPinLong: (String) -> Unit = {},
     /** Cihaz olmayan iğnelerin (kapı/panjur) görünümü. */
     extraLooks: Map<String, PinLook> = emptyMap(),
+    /**
+     * Odaklanılan alan: görünüm ona animasyonla yakınlaşır, diğer alanlar kararır, seçili alan vurgulanır.
+     * null'a dönünce tüm plana geri uzaklaşır.
+     */
+    focusRoom: String? = null,
+    /** Odaklı alanın ekrandaki dikdörtgeni (Canvas koordinatı); ekranlar arası yakınlaşma geçişi için. */
+    onFocusRect: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
 ) {
     val pal = palette()
     val density = LocalDensity.current
@@ -211,7 +230,27 @@ fun PlanView(
     var draft by remember { mutableStateOf<Site?>(null) }
     val shown = draft ?: site
     val pad = with(density) { 28.dp.toPx() }
-    val proj = if (size == Size.Zero) null else Projection.fit(site, mode, rotation, size, zoom, pan, pad)
+    // Odak geçişi: önceki odaktan yenisine [focusAnim] 0→1 ilerler.
+    var fromFocus by remember(site.id) { mutableStateOf<String?>(null) }
+    var toFocus by remember(site.id) { mutableStateOf<String?>(null) }
+    val focusAnim = remember(site.id) { androidx.compose.animation.core.Animatable(1f) }
+    androidx.compose.runtime.LaunchedEffect(focusRoom, site.id) {
+        if (focusRoom == toFocus) return@LaunchedEffect
+        fromFocus = toFocus
+        toFocus = focusRoom
+        zoom = 1f
+        pan = Offset.Zero
+        focusAnim.snapTo(0f)
+        focusAnim.animateTo(1f, androidx.compose.animation.core.tween(750, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    val t = focusAnim.value
+    val dim = (if (fromFocus != null) 1f - t else 0f) + (if (toFocus != null) t else 0f)
+    val dimTarget = toFocus ?: fromFocus
+    val proj = if (size == Size.Zero) null else Projection.lerp(
+        Projection.fit(site, mode, rotation, size, zoom, pan, pad, focusBounds(site, fromFocus)),
+        Projection.fit(site, mode, rotation, size, zoom, pan, pad, focusBounds(site, toFocus)),
+        t,
+    )
     val currentProj by rememberUpdatedState(proj)
     val currentSite by rememberUpdatedState(site)
     val currentEditor by rememberUpdatedState(editor)
@@ -349,6 +388,20 @@ fun PlanView(
             drawTopWalls(pr, shown, pal)
             if (editor != null) drawGrid(pr, shown, pal)
         } else drawIsoWalls(pr, shown, pal)
+        // Odak: diğer alanlar kararır, odaklı alan parlak bir çerçeveyle belirginleşir.
+        if (dimTarget != null && dim > 0.01f) {
+            for (r in shown.rooms) if (r.areaId != dimTarget) drawPath(roomPath(pr, r), Color.Black.copy(alpha = 0.5f * dim))
+            shown.room(dimTarget)?.let { fr ->
+                drawPath(roomPath(pr, fr), pal.select.copy(alpha = 0.25f * dim), style = Stroke(width = 10.dp.toPx()))
+                drawPath(roomPath(pr, fr), pal.select.copy(alpha = dim), style = Stroke(width = 3.dp.toPx()))
+            }
+        }
+        toFocus?.let { id -> shown.room(id) }?.let { fr ->
+            onFocusRect?.let { cb ->
+                val pts = listOf(pr.screen(fr.x, fr.y), pr.screen(fr.right, fr.y), pr.screen(fr.x, fr.bottom), pr.screen(fr.right, fr.bottom))
+                cb(androidx.compose.ui.geometry.Rect(pts.minOf { it.x }, pts.minOf { it.y }, pts.maxOf { it.x }, pts.maxOf { it.y }))
+            }
+        }
         // Seçili oda ve alarmdaki odalar.
         for (r in shown.rooms) {
             val alert = live[r.areaId]?.alert == true
@@ -366,6 +419,8 @@ fun PlanView(
         // Oda adları.
         for (r in shown.rooms) {
             val name = names[r.areaId] ?: continue
+            // Odaktayken yalnız odaklı alanın adı.
+            if (dimTarget != null && dim > 0.5f && r.areaId != dimTarget) continue
             val c = pr.screen(r.x + r.w / 2, r.y + r.h / 2)
             val maxW = max(40f, min(r.w, r.h) * pr.k * if (mode == PlanMode.ISO) 1.2f else 0.95f).toInt()
             val t = measurer.measure(name, labelStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, constraints = Constraints(maxWidth = maxW))

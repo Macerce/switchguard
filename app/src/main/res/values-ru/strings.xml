@@ -2401,7 +2401,7 @@
     <string name="site_hint_edit">Перетащите комнату, чтобы переместить, углы — чтобы изменить размер. Масштаб — двумя пальцами.</string>
     <string name="site_hint_door">Нажмите на стену, чтобы добавить или убрать дверь.</string>
     <string name="site_hint_place">Нажмите на плане, где находится %1$s.</string>
-    <string name="site_hint_view">Нажмите на комнату, чтобы открыть, на устройство — чтобы переключить. Долгое нажатие — подробности.</string>
+    <string name="site_hint_view">Нажмите на комнату, чтобы приблизить, на устройство — чтобы переключить. Долгое нажатие — подробности.</string>
     <string name="site_empty">Комнат пока нет. Нажмите «Изменить план», чтобы нарисовать место.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">Убрать с плана</string>
@@ -2501,4 +2501,7 @@
     <string name="acc_sensor">Датчик двери</string>
     <string name="acc_no_sensors">Нет датчика двери</string>
     <string name="acc_confirm">Спрашивать перед запуском</string>
+    <string name="site_zoom_out">Весь план</string>
+    <string name="site_open_area">Открыть зону</string>
+    <string name="site_hint_focus">Нажмите ещё раз, чтобы открыть, снаружи — чтобы отдалить.</string>
 </resources>

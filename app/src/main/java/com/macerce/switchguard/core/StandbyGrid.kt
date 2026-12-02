@@ -45,6 +45,7 @@ object StandbyGrid {
      */
     fun defaultSize(id: String): Pair<Int, Int> = when {
         id == CLOCK || id == WEATHER -> 8 to 2
+        id.startsWith("site:") -> 8 to 6
         id == STATUS -> 8 to 1
         id == POWER -> 8 to 3
         id == RECENT || id == UPCOMING || id == RULES -> 8 to 4
@@ -53,6 +54,7 @@ object StandbyGrid {
 
     fun minSize(id: String): Pair<Int, Int> = when {
         id == CLOCK || id == WEATHER || id == STATUS -> 3 to 1
+        id.startsWith("site:") -> 4 to 3
         id == POWER -> 4 to 2
         id == RECENT || id == UPCOMING || id == RULES -> 4 to 2
         else -> 2 to 1

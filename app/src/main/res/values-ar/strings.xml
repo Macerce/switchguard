@@ -2477,7 +2477,7 @@
     <string name="site_hint_edit">اسحب الغرفة لنقلها، واسحب زواياها لتغيير الحجم. استخدم إصبعين للتكبير.</string>
     <string name="site_hint_door">انقر على جدار لإضافة باب أو إزالته.</string>
     <string name="site_hint_place">انقر على المخطط حيث يوجد %1$s.</string>
-    <string name="site_hint_view">انقر على غرفة لفتحها، وعلى جهاز لتشغيله أو إيقافه. اضغط مطولًا للتفاصيل.</string>
+    <string name="site_hint_view">انقر على غرفة للتكبير، وعلى جهاز لتشغيله أو إيقافه. اضغط مطولًا للتفاصيل.</string>
     <string name="site_empty">لا توجد غرف بعد. انقر على تعديل المخطط لرسم مكانك.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">إزالة من المخطط</string>
@@ -2577,4 +2577,7 @@
     <string name="acc_sensor">حساس الباب</string>
     <string name="acc_no_sensors">لا يوجد حساس باب</string>
     <string name="acc_confirm">اسأل قبل التشغيل</string>
+    <string name="site_zoom_out">المخطط كاملًا</string>
+    <string name="site_open_area">فتح المنطقة</string>
+    <string name="site_hint_focus">انقر مجددًا للفتح، وخارجها للتصغير.</string>
 </resources>

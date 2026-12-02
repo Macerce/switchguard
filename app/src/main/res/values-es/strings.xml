@@ -2333,7 +2333,7 @@ Encender y apagar dispositivos y las escenas debe permitirse en la app (Alertas 
     <string name="site_hint_edit">Arrastra una estancia para moverla y sus esquinas para cambiar el tamaño. Pellizca para ampliar.</string>
     <string name="site_hint_door">Toca una pared para añadir o quitar una puerta.</string>
     <string name="site_hint_place">Toca el plano donde está %1$s.</string>
-    <string name="site_hint_view">Toca una estancia para abrirla y un dispositivo para conmutarlo. Mantén pulsado para ver detalles.</string>
+    <string name="site_hint_view">Toca una estancia para acercarte y un dispositivo para conmutarlo. Mantén pulsado para ver detalles.</string>
     <string name="site_empty">Aún no hay estancias. Toca Editar plano para dibujar tu lugar.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">Quitar del plano</string>
@@ -2433,4 +2433,7 @@ Encender y apagar dispositivos y las escenas debe permitirse en la app (Alertas 
     <string name="acc_sensor">Sensor de puerta</string>
     <string name="acc_no_sensors">Sin sensor de puerta</string>
     <string name="acc_confirm">Preguntar antes de accionar</string>
+    <string name="site_zoom_out">Plano completo</string>
+    <string name="site_open_area">Abrir área</string>
+    <string name="site_hint_focus">Toca de nuevo para abrir, toca fuera para alejar.</string>
 </resources>

@@ -2323,7 +2323,7 @@ Das Ein- und Ausschalten von Geräten und Szenen muss in der App erlaubt sein (W
     <string name="site_hint_edit">Raum ziehen zum Verschieben, Ecken ziehen zum Ändern der Größe. Mit zwei Fingern zoomen.</string>
     <string name="site_hint_door">Tippe auf eine Wand, um eine Tür hinzuzufügen oder zu entfernen.</string>
     <string name="site_hint_place">Tippe im Grundriss auf die Stelle von %1$s.</string>
-    <string name="site_hint_view">Tippe auf einen Raum zum Öffnen, auf ein Gerät zum Schalten. Lange drücken für Details.</string>
+    <string name="site_hint_view">Tippe auf einen Raum zum Heranzoomen, auf ein Gerät zum Schalten. Lange drücken für Details.</string>
     <string name="site_empty">Noch keine Räume. Tippe auf „Grundriss bearbeiten“, um deinen Ort zu zeichnen.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">Aus dem Grundriss entfernen</string>
@@ -2423,4 +2423,7 @@ Das Ein- und Ausschalten von Geräten und Szenen muss in der App erlaubt sein (W
     <string name="acc_sensor">Türsensor</string>
     <string name="acc_no_sensors">Kein Türsensor</string>
     <string name="acc_confirm">Vor dem Auslösen fragen</string>
+    <string name="site_zoom_out">Ganzer Plan</string>
+    <string name="site_open_area">Bereich öffnen</string>
+    <string name="site_hint_focus">Erneut tippen zum Öffnen, außerhalb tippen zum Verkleinern.</string>
 </resources>

@@ -241,7 +241,12 @@ class StandbyActivity : ComponentActivity() {
     /** Kilit ekranındaysa önce kilidi açtırır, sonra uygulamayı açar. */
     private fun openApp() {
         val go = {
-            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            // Ev planından açılınca uygulama, dokunulan alanın yerinden büyüyerek gelir.
+            val from = PendingSiteNav.fromRect.also { PendingSiteNav.fromRect = null }
+            val opts = from?.takeIf { it.width() > 0 && it.height() > 0 }?.let {
+                android.app.ActivityOptions.makeScaleUpAnimation(window.decorView, it.left, it.top, it.width(), it.height()).toBundle()
+            }
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), opts)
             finish()
         }
         val km = getSystemService(KeyguardManager::class.java)
@@ -387,6 +392,8 @@ private fun StandbyBoard(onOpenApp: (() -> Unit)?, onClose: (() -> Unit)?, host:
     // Yalnız sensörler aç/kapa widget'ı değil, kendi sensör widget'ında değerleriyle gösterilir.
     val tiles = remember(version) { store.snapshotsForRules.filterNot { it.sensorOnly } }
     val sensors = remember(version) { snapshots.filter { it.hasSensors } }
+    // Mekânlar (ev/iş yeri planı): her biri bir widget.
+    val sites = remember(version) { store.sites.filter { it.rooms.isNotEmpty() } }
     // Açık kurallar (otomasyon + koşullu uyarı); sensör hızlı uyarıları da dahil.
     val rules = remember(version) { store.automations.filter { it.enabled } }
     val ruleDevices = remember(version) { store.snapshotsWithGroups }
@@ -467,9 +474,10 @@ private fun StandbyBoard(onOpenApp: (() -> Unit)?, onClose: (() -> Unit)?, host:
     // Son yerleşim ("Ekle" mevcutları ekrandaki yerlerinde sabitler).
     val lastPlaced = remember { object { var value: List<StandbyGrid.Placed> = emptyList() } }
     val lastCols = remember { object { var value = 8 } }
-    val available = remember(tiles, sensors, energyIds, rules.isNotEmpty()) {
+    val available = remember(tiles, sensors, energyIds, rules.isNotEmpty(), sites) {
         buildList {
             add(StandbyGrid.CLOCK); add(StandbyGrid.WEATHER); add(StandbyGrid.STATUS)
+            for (s in sites) add(StandbySiteIds.of(s.id))
             for (d in tiles) for (ch in channelsOf(d)) add(StandbyGrid.device(d.id, ch))
             for (d in sensors) add(StandbyGrid.sensor(d.id))
             if (energyIds.isNotEmpty()) add(StandbyGrid.POWER)
@@ -584,6 +592,16 @@ private fun StandbyBoard(onOpenApp: (() -> Unit)?, onClose: (() -> Unit)?, host:
                                 }
                             }
                             StandbyGrid.parseSensor(id)?.let { sid -> sensors.firstOrNull { it.id == sid }?.let { SensorWidget(it, w, h, stale && it.cloud != Cloud.LAN) } }
+                            StandbySiteIds.parse(id)?.let { sid ->
+                                sites.firstOrNull { it.id == sid }?.let { s ->
+                                    StandbySiteWidget(s, snapshots, store, if (editing) null else onToggle, onOpenApp?.takeIf { !editing }?.let { open ->
+                                        { r: androidx.compose.ui.geometry.Rect? ->
+                                            PendingSiteNav.fromRect = r?.let { android.graphics.Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) }
+                                            open()
+                                        }
+                                    })
+                                }
+                            }
                         }
                     }
                 }
@@ -952,7 +970,8 @@ private fun widgetName(id: String, devices: List<DeviceSnapshot>): String = when
     StandbyGrid.RULES -> stringResource(R.string.automations_rules_title)
     else -> StandbyGrid.parseDevice(id)?.let { (did, ch) ->
         devices.firstOrNull { it.id == did }?.let { if (it.isMultiChannel) "${it.name} · ${ch + 1}" else it.name }
-    } ?: StandbyGrid.parseSensor(id)?.let { sid -> devices.firstOrNull { it.id == sid }?.name } ?: id
+    } ?: StandbyGrid.parseSensor(id)?.let { sid -> devices.firstOrNull { it.id == sid }?.name }
+        ?: StandbySiteIds.parse(id)?.let { sid -> com.macerce.switchguard.data.Store.get(LocalContext.current).sites.firstOrNull { it.id == sid }?.name } ?: id
 }
 
 /** dp cinsinden boyutu yazı boyutuna çevirir (yazı ölçeği widget'ı taşırmasın diye yok sayılır). */

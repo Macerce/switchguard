@@ -2401,7 +2401,7 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="site_hint_edit">Przeciągnij pomieszczenie, aby je przesunąć, a narożniki, aby zmienić rozmiar. Zsuń palce, aby powiększyć.</string>
     <string name="site_hint_door">Dotknij ściany, aby dodać lub usunąć drzwi.</string>
     <string name="site_hint_place">Dotknij planu w miejscu, gdzie jest %1$s.</string>
-    <string name="site_hint_view">Dotknij pomieszczenia, aby je otworzyć, urządzenia, aby je przełączyć. Przytrzymaj, aby zobaczyć szczegóły.</string>
+    <string name="site_hint_view">Dotknij pomieszczenia, aby je przybliżyć, urządzenia, aby je przełączyć. Przytrzymaj, aby zobaczyć szczegóły.</string>
     <string name="site_empty">Brak pomieszczeń. Dotknij Edytuj plan, aby narysować miejsce.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">Usuń z planu</string>
@@ -2501,4 +2501,7 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="acc_sensor">Czujnik drzwi</string>
     <string name="acc_no_sensors">Brak czujnika drzwi</string>
     <string name="acc_confirm">Pytaj przed uruchomieniem</string>
+    <string name="site_zoom_out">Cały plan</string>
+    <string name="site_open_area">Otwórz obszar</string>
+    <string name="site_hint_focus">Dotknij ponownie, aby otworzyć, poza obszarem, aby oddalić.</string>
 </resources>

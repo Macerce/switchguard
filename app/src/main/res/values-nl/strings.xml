@@ -2325,7 +2325,7 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="site_hint_edit">Sleep een ruimte om te verplaatsen, de hoeken om het formaat te wijzigen. Knijp om te zoomen.</string>
     <string name="site_hint_door">Tik op een muur om een deur toe te voegen of te verwijderen.</string>
     <string name="site_hint_place">Tik op de plek van %1$s op de plattegrond.</string>
-    <string name="site_hint_view">Tik op een ruimte om te openen, op een apparaat om te schakelen. Lang drukken voor details.</string>
+    <string name="site_hint_view">Tik op een ruimte om in te zoomen, op een apparaat om te schakelen. Lang drukken voor details.</string>
     <string name="site_empty">Nog geen ruimtes. Tik op Plattegrond bewerken om je locatie te tekenen.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">Van plattegrond verwijderen</string>
@@ -2425,4 +2425,7 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="acc_sensor">Deursensor</string>
     <string name="acc_no_sensors">Geen deursensor</string>
     <string name="acc_confirm">Vragen voor bediening</string>
+    <string name="site_zoom_out">Hele plan</string>
+    <string name="site_open_area">Ruimte openen</string>
+    <string name="site_hint_focus">Tik nogmaals om te openen, ernaast om uit te zoomen.</string>
 </resources>

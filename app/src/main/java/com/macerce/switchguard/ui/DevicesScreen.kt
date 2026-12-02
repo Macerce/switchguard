@@ -258,6 +258,11 @@ fun DevicesScreen(
     }
     // Mekân sayfası (ev, iş yeri planı): alan açılınca alanın sayfası üstte, geri dönünce plan.
     var openSiteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var siteFocus by rememberSaveable { mutableStateOf<String?>(null) }
+    val pendingSite by PendingSiteNav.target.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingSite) {
+        pendingSite?.let { (sid, area) -> openAreaId = null; openSiteId = sid; siteFocus = area; PendingSiteNav.target.value = null }
+    }
     var newSite by remember { mutableStateOf(false) }
     if (newSite) NewSiteDialog(onDismiss = { newSite = false }) { openSiteId = it }
     val sites = remember(version) { store.sites }
@@ -276,7 +281,7 @@ fun DevicesScreen(
     }
     openSiteId?.let { sid ->
         if (openArea == null && !editMode) {
-            Box(modifier) { SiteScreen(sid, onBack = { openSiteId = null }, onOpenArea = { openAreaId = it }, onOpenDevice = onOpenDevice, onOpenCamera = { openCamId = it }) }
+            Box(modifier) { SiteScreen(sid, onBack = { openSiteId = null; siteFocus = null }, onOpenArea = { siteFocus = it; openAreaId = it }, onOpenDevice = onOpenDevice, onOpenCamera = { openCamId = it }, initialFocus = siteFocus) }
             return
         }
     }

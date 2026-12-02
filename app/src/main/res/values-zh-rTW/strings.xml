@@ -2286,7 +2286,7 @@
     <string name="site_hint_edit">拖曳房間可移動，拖曳角落可調整大小。雙指縮放。</string>
     <string name="site_hint_door">點按牆壁可新增或移除門。</string>
     <string name="site_hint_place">在平面圖上點按 %1$s 所在位置。</string>
-    <string name="site_hint_view">點按房間可開啟，點按裝置可開關。長按查看詳情。</string>
+    <string name="site_hint_view">點按房間可放大，點按裝置可開關。長按查看詳情。</string>
     <string name="site_empty">還沒有房間。點按「編輯平面圖」來繪製場所。</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">從平面圖移除</string>
@@ -2386,4 +2386,7 @@
     <string name="acc_sensor">門磁感測器</string>
     <string name="acc_no_sensors">沒有門磁感測器</string>
     <string name="acc_confirm">執行前詢問</string>
+    <string name="site_zoom_out">整個平面圖</string>
+    <string name="site_open_area">開啟區域</string>
+    <string name="site_hint_focus">再次點按可開啟，點按外部可縮小。</string>
 </resources>

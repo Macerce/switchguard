@@ -2328,7 +2328,7 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="site_hint_edit">Odayı sürükleyerek taşıyın, köşelerinden boyutlandırın. İki parmakla yakınlaştırın.</string>
     <string name="site_hint_door">Kapı eklemek ya da kaldırmak için duvara dokunun.</string>
     <string name="site_hint_place">%1$s nerede ise plana oraya dokunun.</string>
-    <string name="site_hint_view">Odaya dokunup açın, cihaza dokunup açıp kapatın. Ayrıntı için cihaza basılı tutun.</string>
+    <string name="site_hint_view">Yakınlaşmak için odaya, açıp kapatmak için cihaza dokunun. Ayrıntı için cihaza basılı tutun.</string>
     <string name="site_empty">Henüz oda yok. Mekanınızı çizmek için Planı düzenle\'ye dokunun.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">Plandan çıkar</string>
@@ -2428,4 +2428,7 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="acc_sensor">Kapı sensörü</string>
     <string name="acc_no_sensors">Kapı sensörü yok</string>
     <string name="acc_confirm">Çalıştırmadan önce sor</string>
+    <string name="site_zoom_out">Tüm plan</string>
+    <string name="site_open_area">Alanı aç</string>
+    <string name="site_hint_focus">Açmak için yeniden dokunun, uzaklaşmak için dışarıya dokunun.</string>
 </resources>

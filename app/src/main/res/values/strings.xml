@@ -2332,7 +2332,7 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="site_hint_edit">Drag a room to move it, drag its corners to resize. Pinch to zoom.</string>
     <string name="site_hint_door">Tap a wall to add or remove a door.</string>
     <string name="site_hint_place">Tap the plan where %1$s is.</string>
-    <string name="site_hint_view">Tap a room to open it, a device to switch it. Long-press a device for details.</string>
+    <string name="site_hint_view">Tap a room to zoom in, a device to switch it. Long-press a device for details.</string>
     <string name="site_empty">No rooms yet. Tap Edit plan to draw your place.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">Remove from plan</string>
@@ -2432,4 +2432,7 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="acc_sensor">Door sensor</string>
     <string name="acc_no_sensors">No door sensor</string>
     <string name="acc_confirm">Ask before running</string>
+    <string name="site_zoom_out">Whole plan</string>
+    <string name="site_open_area">Open area</string>
+    <string name="site_hint_focus">Tap again to open, tap outside to zoom out.</string>
 </resources>

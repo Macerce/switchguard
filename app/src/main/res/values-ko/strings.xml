@@ -2287,7 +2287,7 @@
     <string name="site_hint_edit">방을 끌어 이동하고 모서리를 끌어 크기를 조절하세요. 두 손가락으로 확대합니다.</string>
     <string name="site_hint_door">벽을 탭하여 문을 추가하거나 제거하세요.</string>
     <string name="site_hint_place">%1$s이(가) 있는 위치를 평면도에서 탭하세요.</string>
-    <string name="site_hint_view">방을 탭하면 열리고 기기를 탭하면 켜고 끕니다. 길게 누르면 세부정보.</string>
+    <string name="site_hint_view">방을 탭하면 확대되고 기기를 탭하면 켜고 끕니다. 길게 누르면 세부정보.</string>
     <string name="site_empty">아직 방이 없습니다. 평면도 편집을 탭해 장소를 그리세요.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">평면도에서 제거</string>
@@ -2387,4 +2387,7 @@
     <string name="acc_sensor">문 센서</string>
     <string name="acc_no_sensors">문 센서 없음</string>
     <string name="acc_confirm">작동 전에 확인</string>
+    <string name="site_zoom_out">전체 평면도</string>
+    <string name="site_open_area">구역 열기</string>
+    <string name="site_hint_focus">다시 탭하면 열리고, 바깥을 탭하면 축소됩니다.</string>
 </resources>

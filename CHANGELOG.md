@@ -6,6 +6,26 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.64.0 — 2026-12-02
+**New: Places, floor plans and a 3D home view**
+- **Places** (Home, Workplace, Other): each place has its own floor plan, and areas (rooms) sit inside it. You can start from a sample plan: a home (living room, kitchen, hallway, bedroom and kids' room, bathroom, garage, garden, front door) or a workplace (production line, warehouse, office, corridor, WC, parking, front door, perimeter).
+- **Plan editor**: drag rooms to move them, drag their corners to resize (half-metre grid), pick the floor type (room, tiles, corridor, concrete, garden, paved), tap a wall to add a door, and place devices on the plan. Putting a device in a room also assigns it to that area.
+- **3D view**: a cut-away view of the house; rooms with a light on glow, rooms with a door or water alarm get a red outline, and devices show their live state (on, off, temperature, watts). Tap a device to switch it. Rotate the view and pinch to zoom.
+- **Zoom into an area**: tap an area and the view zooms in with an animation, the other areas dim and the selected one stands out; tap it again to open the area's page.
+- **Home plan on the standby screen**: every place is a standby widget. Tap an area to zoom in; tap again and the app opens, growing out of that area, focused on it.
+
+**New: Cameras**
+- Cameras that share their picture over **RTSP or ONVIF**: **ONVIF network search**, templates for Hikvision/HiLook/Annke, Dahua/Amcrest/Lorex, Reolink, Axis, Uniview, Hanwha Wisenet, TP-Link Tapo/VIGI, Foscam, EZVIZ (local RTSP), NVR/DVR channels and custom RTSP addresses. Cameras that only work with their own cloud app are not supported.
+- Live view (high/low quality, sound, save photo), ONVIF **PTZ** (pan, tilt, zoom), camera grid (snapshots or live).
+- **Remote viewing**: with an external address (DDNS + port forward, or Tailscale/VPN) it is used when the local address can't be reached; the screen shows "Local / Remote".
+- Cameras can be placed on the plan and in areas; an area's page shows its cameras.
+
+**New: Door locks, garage doors, gates and shutters**
+- Any existing relay (eWeLink, Tuya, Shelly, Home Assistant ...) can act as a **door lock**, **garage door**, **gate / barrier** or **shutter / blind**.
+- Locks and doors: pulse (the relay turns on and off again after a set time, or the device's own inching), single-button remote or separate open/close relays, open/closed state from a door sensor, confirmation before running.
+- Shutters: up and down relays (never both on), up/stop/down and **go to position** (estimated from the full travel time).
+- Controlled from the home screen, the area page and the plan.
+
 ## 2.63.0 — 2026-12-02
 **New: 3D printers**
 - **Bambu Lab** (X1, P1, A1, H2D): on the local network through the printer's own connection (with the access code from its screen; also in "LAN Only" mode) and **remotely with your Bambu Lab account** (cloud). Printers are found automatically; signing in brings your printers with their access codes, so they are watched over the local network at home and through the cloud when away.

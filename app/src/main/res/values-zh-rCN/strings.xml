@@ -2265,7 +2265,7 @@
     <string name="site_hint_edit">拖动房间可移动，拖动角可调整大小。双指缩放。</string>
     <string name="site_hint_door">点按墙壁可添加或移除门。</string>
     <string name="site_hint_place">在平面图上点按 %1$s 所在位置。</string>
-    <string name="site_hint_view">点按房间可打开，点按设备可开关。长按查看详情。</string>
+    <string name="site_hint_view">点按房间可放大，点按设备可开关。长按查看详情。</string>
     <string name="site_empty">还没有房间。点按“编辑平面图”来绘制场所。</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">从平面图移除</string>
@@ -2365,4 +2365,7 @@
     <string name="acc_sensor">门磁传感器</string>
     <string name="acc_no_sensors">没有门磁传感器</string>
     <string name="acc_confirm">运行前询问</string>
+    <string name="site_zoom_out">整个平面图</string>
+    <string name="site_open_area">打开区域</string>
+    <string name="site_hint_focus">再次点按可打开，点按外部可缩小。</string>
 </resources>

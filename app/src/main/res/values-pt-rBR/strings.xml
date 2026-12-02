@@ -2363,7 +2363,7 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="site_hint_edit">Arraste um cômodo para movê-lo e os cantos para redimensionar. Faça pinça para ampliar.</string>
     <string name="site_hint_door">Toque em uma parede para adicionar ou remover uma porta.</string>
     <string name="site_hint_place">Toque na planta onde fica %1$s.</string>
-    <string name="site_hint_view">Toque em um cômodo para abri-lo e em um dispositivo para ligá-lo/desligá-lo. Toque e segure para detalhes.</string>
+    <string name="site_hint_view">Toque em um cômodo para aproximar e em um dispositivo para ligá-lo/desligá-lo. Toque e segure para detalhes.</string>
     <string name="site_empty">Nenhum cômodo ainda. Toque em Editar planta para desenhar seu local.</string>
     <string name="site_room_size">%1$s × %2$s m</string>
     <string name="site_room_remove">Remover da planta</string>
@@ -2463,4 +2463,7 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="acc_sensor">Sensor de porta</string>
     <string name="acc_no_sensors">Sem sensor de porta</string>
     <string name="acc_confirm">Perguntar antes de acionar</string>
+    <string name="site_zoom_out">Planta inteira</string>
+    <string name="site_open_area">Abrir área</string>
+    <string name="site_hint_focus">Toque de novo para abrir, fora para afastar.</string>
 </resources>
