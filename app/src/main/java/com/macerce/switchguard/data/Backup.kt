@@ -39,8 +39,8 @@ object Backup {
     /** Sürüm 7'de eklenenler: Tuya prizlerinin arandığı Wi-Fi ağı ve sabit IP'si (yerel cihazlarınki kendi kaydında). */
     val KEYS_V7: Set<String> = setOf("devicePins")
 
-    /** Sürüm 8'de eklenenler: mekânlar (ev/iş yeri kat planı). */
-    val KEYS_V8: Set<String> = setOf("sites")
+    /** Sürüm 8'de eklenenler: mekânlar (ev/iş yeri kat planı) ve kameralar (parolalar şifreli yedekte). */
+    val KEYS_V8: Set<String> = setOf("sites", "cameras", "cameraPass")
 
     /** Telegram ile haber verme de girer: aynı kişinin yeni telefonu aynı kişilere haber versin. */
     val KEYS: Set<String> = Transfer.KEYS + setOf("appId", "appSecret", "redirectUrl", "region", "alwaysAwake", "tgToken", "tgBot", "tgChats", "escalateMin", "energyPrice", "devicePrices", "tgCommands", "tgControl", "tgForward", "tgStages") + KEYS_V2 + KEYS_V3 + KEYS_V4 + KEYS_V5 + KEYS_V6 + KEYS_V7 + KEYS_V8

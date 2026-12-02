@@ -53,6 +53,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.AlarmOff
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.GppMaybe
@@ -259,9 +260,17 @@ fun DevicesScreen(
     var newSite by remember { mutableStateOf(false) }
     if (newSite) NewSiteDialog(onDismiss = { newSite = false }) { openSiteId = it }
     val sites = remember(version) { store.sites }
+    // Kameralar sayfası; [openCamId] doluysa doğrudan o kameranın canlı görüntüsü.
+    var showCameras by rememberSaveable { mutableStateOf(false) }
+    var openCamId by rememberSaveable { mutableStateOf<String?>(null) }
+    val cameras = remember(version) { store.cameras }
+    if (showCameras || openCamId != null) {
+        Box(modifier) { CamerasScreen(onBack = { showCameras = false; openCamId = null }, initialOpen = openCamId) }
+        return
+    }
     openSiteId?.let { sid ->
         if (openArea == null && !editMode) {
-            Box(modifier) { SiteScreen(sid, onBack = { openSiteId = null }, onOpenArea = { openAreaId = it }, onOpenDevice = onOpenDevice) }
+            Box(modifier) { SiteScreen(sid, onBack = { openSiteId = null }, onOpenArea = { openAreaId = it }, onOpenDevice = onOpenDevice, onOpenCamera = { openCamId = it }) }
             return
         }
     }
@@ -366,6 +375,7 @@ fun DevicesScreen(
                             if (devices.any { it.hasEnergy }) MenuEntry(Icons.Rounded.Bolt, R.string.home_energy) { menuOpen = false; homeEnergy = true }
                             if (loggedIn) MenuEntry(Icons.Rounded.Add, R.string.area_new) { menuOpen = false; newArea = true }
                             if (loggedIn) MenuEntry(Icons.Rounded.Home, R.string.site_new) { menuOpen = false; newSite = true }
+                            MenuEntry(Icons.Rounded.Videocam, R.string.cam_title) { menuOpen = false; showCameras = true }
                             if (loggedIn) MenuEntry(Icons.Rounded.Router, R.string.lan_add) { menuOpen = false; lanAdd = true }
                             if (store.haServer != null) MenuEntry(Icons.Rounded.Home, R.string.ha_panel) { menuOpen = false; haPanel = true }
                         }
@@ -472,6 +482,10 @@ fun DevicesScreen(
                             onExclude = { areaExclude = true },
                         )
                     }
+                    val areaCams = cameras.filter { layout.categoryOf[it.deviceId] == openArea.id }
+                    if (areaCams.isNotEmpty()) item(key = "area-cams", span = full) {
+                        CamerasStrip(areaCams, stringResource(R.string.cam_title)) { openCamId = it }
+                    }
                     if (sections.first().devices.isEmpty()) {
                         item(key = "area-empty", span = full) {
                             Text(stringResource(R.string.category_no_devices), style = MaterialTheme.typography.bodyMedium,
@@ -488,6 +502,9 @@ fun DevicesScreen(
                             trailingIcon = { Icon(Icons.Rounded.Close, stringResource(R.string.action_clear), Modifier.size(18.dp)) },
                         )
                     }
+                }
+                if (openArea == null && !editMode && filter == null && cameras.isNotEmpty()) item(key = "cams", span = full) {
+                    CamerasStrip(cameras, stringResource(R.string.cam_title)) { openCamId = it }
                 }
                 // Mekânlar (ev, iş yeri): 3B plan kartları; dokununca mekânın planı açılır.
                 if (openArea == null && !editMode && filter == null && loggedIn && devices.isNotEmpty()) item(key = "sites", span = full) {

@@ -1,0 +1,561 @@
+package com.macerce.switchguard.ui
+
+import android.content.ContentValues
+import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import android.view.LayoutInflater
+import android.view.TextureView
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.annotation.OptIn
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.VideocamOff
+import androidx.compose.material.icons.rounded.ZoomIn
+import androidx.compose.material.icons.rounded.ZoomOut
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.rtsp.RtspMediaSource
+import androidx.media3.ui.PlayerView
+import com.macerce.switchguard.R
+import com.macerce.switchguard.api.CameraNet
+import com.macerce.switchguard.core.CameraBrand
+import com.macerce.switchguard.core.CameraConfig
+import com.macerce.switchguard.core.CameraUrls
+import com.macerce.switchguard.core.Onvif
+import com.macerce.switchguard.core.StreamQuality
+import com.macerce.switchguard.data.Store
+import com.macerce.switchguard.ui.theme.tileColor
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+/** Akışın adresi ve yerel/uzak bilgisi. */
+private data class Resolved(val url: String, val remote: Boolean)
+
+/** Kameranın oynatılacak adresi: yerel adrese ulaşılamıyorsa dış adres; ONVIF alt akışı profil listesinden. */
+private suspend fun resolve(c: CameraConfig, pass: String, q: StreamQuality): Resolved {
+    val remote = CameraNet.useRemote(c)
+    val url = if (c.brand == CameraBrand.ONVIF && q == StreamQuality.SUB) {
+        CameraNet.onvifSubStream(c, pass)?.let { CameraUrls.withAuth(CameraUrls.rebase(it, c.remoteHost.ifBlank { c.host }, if (remote && c.remoteRtspPort > 0) c.remoteRtspPort else c.rtspPort, remote), c.user, pass) }
+            ?: CameraUrls.rtsp(c, pass, StreamQuality.MAIN, remote)
+    } else CameraUrls.rtsp(c, pass, q, remote)
+    return Resolved(url, remote)
+}
+
+/**
+ * RTSP oynatıcı (ExoPlayer, RTP TCP üzerinden: NAT/VPN arkasında da çalışır). http(s) adresi ise saniyede bir
+ * yenilenen anlık görüntü gösterilir. Uygulama arka plana geçince durur, dönünce yeniden bağlanır.
+ */
+@OptIn(UnstableApi::class)
+@Composable
+fun CameraPlayer(
+    url: String?, muted: Boolean, modifier: Modifier = Modifier,
+    onError: (String?) -> Unit = {}, onView: (PlayerView) -> Unit = {},
+) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var playing by remember { mutableStateOf(false) }
+    if (url == null) {
+        Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.White) }
+        return
+    }
+    if (url.startsWith("http")) {
+        HttpImageLoop(url, modifier, onError)
+        return
+    }
+    val player = remember(url) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(true).setTimeoutMs(8_000).createMediaSource(MediaItem.fromUri(Uri.parse(url))))
+            playWhenReady = true
+            prepare()
+        }
+    }
+    LaunchedEffect(player, muted) { player.volume = if (muted) 0f else 1f }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) { onError(error.errorCodeName.removePrefix("ERROR_CODE_")) }
+            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying; if (isPlaying) onError(null) }
+        }
+        player.addListener(listener)
+        val obs = LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_STOP -> player.stop()
+                Lifecycle.Event.ON_START -> if (player.playbackState == Player.STATE_IDLE) { player.prepare(); player.play() }
+                else -> {}
+            }
+        }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs); player.removeListener(listener); player.release() }
+    }
+    Box(modifier.background(Color.Black)) {
+        AndroidView(
+            factory = { ctx -> (LayoutInflater.from(ctx).inflate(R.layout.camera_player, null) as PlayerView).also { onView(it) } },
+            update = { it.player = player },
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (!playing) CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), color = Color.White.copy(alpha = 0.7f), strokeWidth = 2.dp)
+    }
+}
+
+/** http(s) görüntü adresi (MJPEG yerine): saniyede bir yeni kare. */
+@Composable
+private fun HttpImageLoop(url: String, modifier: Modifier, onError: (String?) -> Unit) {
+    var bmp by remember(url) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(url) {
+        val m = Regex("^(https?://)([^:@/]+):([^@/]*)@(.*)$").find(url)
+        val c = CameraConfig("http", "", CameraBrand.CUSTOM, "", user = m?.groupValues?.get(2)?.let { Uri.decode(it) }.orEmpty(),
+            snapshotUrl = if (m != null) m.groupValues[1] + m.groupValues[4] else url)
+        val pass = m?.groupValues?.get(3)?.let { Uri.decode(it) }.orEmpty()
+        while (true) {
+            CameraNet.snapshot(c, pass, false).onSuccess { bmp = it; onError(null) }.onFailure { onError(it.message) }
+            delay(1000)
+        }
+    }
+    Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
+        bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+            ?: CircularProgressIndicator(color = Color.White)
+    }
+}
+
+/** Kameralar sayfası: kutucuklar (anlık görüntü ya da canlı ızgara), ekleme, ağda arama. */
+@Composable
+fun CamerasScreen(onBack: () -> Unit, initialOpen: String? = null) {
+    val context = LocalContext.current
+    val store = remember { Store.get(context) }
+    val version by store.version.collectAsState()
+    val cams = remember(version) { store.cameras }
+    var open by rememberSaveable { mutableStateOf(initialOpen) }
+    var edit by remember { mutableStateOf<CameraConfig?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var live by rememberSaveable { mutableStateOf(false) }
+    val opened = cams.firstOrNull { it.id == open }
+    if (opened != null) {
+        CameraViewer(opened, onBack = { if (initialOpen != null) onBack() else open = null }, onEdit = { edit = opened })
+        edit?.let { e -> CameraEditDialog(e, onDismiss = { edit = null }) }
+        return
+    }
+    BackHandler(onBack = onBack)
+    if (adding) CameraEditDialog(null, onDismiss = { adding = false })
+    edit?.let { e -> CameraEditDialog(e, onDismiss = { edit = null }) }
+    Column(Modifier.fillMaxSize()) {
+        AppTopBar(
+            stringResource(R.string.cam_title), small = true, navigationIcon = { BackButton(onBack) },
+            actions = {
+                if (cams.isNotEmpty()) FilterChip(live, { live = !live }, label = { Text(stringResource(R.string.cam_live_grid)) },
+                    modifier = Modifier.tvFocusRing(), leadingIcon = { Icon(Icons.Rounded.Videocam, null, Modifier.size(18.dp)) })
+                IconButton(onClick = { adding = true }, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.Add, stringResource(R.string.cam_add)) }
+            },
+        )
+        if (cams.isEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Rounded.Videocam, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.cam_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(16.dp))
+                OutlinedButton(onClick = { adding = true }, modifier = Modifier.tvFocusRing()) {
+                    Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.cam_add))
+                }
+            }
+        } else LazyVerticalGrid(
+            GridCells.Adaptive(170.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(cams, key = { it.id }) { c -> CameraTile(c, live, Modifier.fillMaxWidth()) { open = c.id } }
+        }
+    }
+}
+
+/** Kamera kutucuğu: anlık görüntü (10 sn'de bir) ya da [live] ise alt akıştan canlı (sessiz). */
+@Composable
+fun CameraTile(c: CameraConfig, live: Boolean, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+    val context = LocalContext.current
+    val store = remember { Store.get(context) }
+    val pass = store.cameraPass[c.id].orEmpty()
+    var bmp by remember(c.id) { mutableStateOf<Bitmap?>(null) }
+    var failed by remember(c.id) { mutableStateOf(false) }
+    var url by remember(c.id, live) { mutableStateOf<String?>(null) }
+    val hasSnap = CameraUrls.snapshot(c, pass) != null
+    val showLive = live || !hasSnap
+    if (showLive) LaunchedEffect(c, live) { url = resolve(c, pass, StreamQuality.SUB).url }
+    else LaunchedEffect(c) {
+        while (true) {
+            CameraNet.snapshot(c, pass, CameraNet.useRemote(c)).onSuccess { bmp = it; failed = false }.onFailure { failed = bmp == null }
+            delay(10_000)
+        }
+    }
+    Card(onClick = onOpen, modifier = modifier.tvFocusRing(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = tileColor())) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)).background(Color.Black)) {
+            when {
+                showLive -> Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onOpen() } }) { CameraPlayer(url, muted = true, Modifier.fillMaxSize()) }
+                bmp != null -> Image(bmp!!.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                failed -> Icon(Icons.Rounded.VideocamOff, null, Modifier.align(Alignment.Center).size(32.dp), tint = Color.White.copy(alpha = 0.6f))
+                else -> CircularProgressIndicator(Modifier.align(Alignment.Center).size(24.dp), color = Color.White.copy(alpha = 0.7f), strokeWidth = 2.dp)
+            }
+        }
+        Text(c.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
+    }
+}
+
+/** Ana ekran/alan sayfası için yatay kamera şeridi. */
+@Composable
+fun CamerasStrip(cams: List<CameraConfig>, title: String, onOpen: (String) -> Unit) {
+    Column {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 8.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (c in cams) CameraTile(c, live = false, Modifier.width(200.dp)) { onOpen(c.id) }
+        }
+    }
+}
+
+/** Tam ekran canlı izleme: kalite, ses, fotoğraf kaydı, PTZ (ONVIF), yerel/uzak rozeti. */
+@OptIn(UnstableApi::class)
+@Composable
+fun CameraViewer(c: CameraConfig, onBack: () -> Unit, onEdit: () -> Unit) {
+    val context = LocalContext.current
+    val res = LocalResources.current
+    val store = remember { Store.get(context) }
+    val pass = store.cameraPass[c.id].orEmpty()
+    val scope = rememberCoroutineScope()
+    var quality by rememberSaveable { mutableStateOf(StreamQuality.MAIN) }
+    var muted by rememberSaveable { mutableStateOf(true) }
+    var resolved by remember(c, quality) { mutableStateOf<Resolved?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableStateOf(0) }
+    var view by remember { mutableStateOf<PlayerView?>(null) }
+    BackHandler(onBack = onBack)
+    LaunchedEffect(c, quality, attempt) { resolved = null; CameraNet.forgetRoute(c.id); resolved = resolve(c, pass, quality) }
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
+        AppTopBar(
+            c.name, small = true, navigationIcon = { BackButton(onBack) },
+            actions = {
+                IconButton(onClick = onEdit, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.Edit, stringResource(R.string.cam_edit)) }
+            },
+        )
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            CameraPlayer(resolved?.url, muted, Modifier.fillMaxSize(), onError = { error = it }, onView = { view = it })
+            resolved?.let { r ->
+                Surface(Modifier.align(Alignment.TopStart).padding(10.dp), shape = RoundedCornerShape(8.dp), color = Color.Black.copy(alpha = 0.55f)) {
+                    Text(stringResource(if (r.remote) R.string.cam_remote_badge else R.string.cam_local_badge), color = Color.White,
+                        style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                }
+            }
+            error?.let { e ->
+                Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.cam_error, e), color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { error = null; attempt++ }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.cam_retry)) }
+                }
+            }
+            if (c.ptz) PtzPad(Modifier.align(Alignment.BottomEnd).padding(12.dp),
+                onMove = { p, t, z -> scope.launch { CameraNet.ptzMove(c, pass, p, t, z) } },
+                onStop = { scope.launch { CameraNet.ptzStop(c, pass) } })
+        }
+        Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            IconButton(onClick = { muted = !muted }, modifier = Modifier.tvFocusRing()) {
+                Icon(if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                    stringResource(if (muted) R.string.cam_unmute else R.string.cam_mute), tint = Color.White)
+            }
+            IconButton(onClick = { quality = if (quality == StreamQuality.MAIN) StreamQuality.SUB else StreamQuality.MAIN }, modifier = Modifier.tvFocusRing()) {
+                Icon(Icons.Rounded.HighQuality, stringResource(if (quality == StreamQuality.MAIN) R.string.cam_quality_sub else R.string.cam_quality_main),
+                    tint = if (quality == StreamQuality.MAIN) Color.White else Color.White.copy(alpha = 0.45f))
+            }
+            IconButton(onClick = {
+                val bmp = (view?.videoSurfaceView as? TextureView)?.bitmap
+                if (bmp != null && saveImage(context, bmp, c.name)) Toast.makeText(context, res.getString(R.string.cam_snapshot_saved), Toast.LENGTH_SHORT).show()
+            }, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.CameraAlt, stringResource(R.string.cam_snapshot_save), tint = Color.White) }
+        }
+    }
+}
+
+@Composable
+private fun PtzPad(modifier: Modifier, onMove: (Float, Float, Float) -> Unit, onStop: () -> Unit) {
+    @Composable
+    fun key(icon: androidx.compose.ui.graphics.vector.ImageVector, p: Float, t: Float, z: Float) {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)).pointerInput(Unit) {
+                detectTapGestures(onPress = { onMove(p, t, z); tryAwaitRelease(); onStop() })
+            },
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = Color.White) }
+    }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        key(Icons.Rounded.KeyboardArrowUp, 0f, 0.5f, 0f)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            key(Icons.Rounded.KeyboardArrowLeft, -0.5f, 0f, 0f)
+            key(Icons.Rounded.ZoomIn, 0f, 0f, 0.5f)
+            key(Icons.Rounded.KeyboardArrowRight, 0.5f, 0f, 0f)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            key(Icons.Rounded.KeyboardArrowDown, 0f, -0.5f, 0f)
+            key(Icons.Rounded.ZoomOut, 0f, 0f, -0.5f)
+        }
+    }
+}
+
+private fun saveImage(context: Context, bmp: Bitmap, name: String): Boolean = runCatching {
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, "SwitchGuard-${name.replace(Regex("[^\\w-]"), "_")}-${System.currentTimeMillis()}.jpg")
+        put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+        if (Build.VERSION.SDK_INT >= 29) put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/SwitchGuard")
+    }
+    val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+    context.contentResolver.openOutputStream(uri)?.use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) } ?: return false
+    true
+}.getOrDefault(false)
+
+/**
+ * Kamera ekleme/düzenleme. Üstte "Ağda ara" ONVIF kameraları listeler; seçilen kameranın adresi dolar. Marka seçilince
+ * portlar ve adres şablonu gelir. "Bağlantıyı dene" kaydetmeden önce görüntü/ONVIF denetler.
+ */
+@Composable
+fun CameraEditDialog(existing: CameraConfig?, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val res = LocalResources.current
+    val store = remember { Store.get(context) }
+    val scope = rememberCoroutineScope()
+    var brand by remember { mutableStateOf(existing?.brand ?: CameraBrand.ONVIF) }
+    var name by remember { mutableStateOf(existing?.name.orEmpty()) }
+    var host by remember { mutableStateOf(existing?.host.orEmpty()) }
+    var rtspPort by remember { mutableStateOf((existing?.rtspPort ?: brand.rtspPort).toString()) }
+    var httpPort by remember { mutableStateOf((existing?.httpPort ?: brand.httpPort).toString()) }
+    var user by remember { mutableStateOf(existing?.user ?: "admin") }
+    var pass by remember { mutableStateOf(existing?.let { store.cameraPass[it.id] }.orEmpty()) }
+    var channel by remember { mutableStateOf((existing?.channel ?: 1).toString()) }
+    var url by remember { mutableStateOf(existing?.url.orEmpty()) }
+    var snapUrl by remember { mutableStateOf(existing?.snapshotUrl.orEmpty()) }
+    var remoteHost by remember { mutableStateOf(existing?.remoteHost.orEmpty()) }
+    var remoteRtsp by remember { mutableStateOf(existing?.remoteRtspPort?.takeIf { it > 0 }?.toString().orEmpty()) }
+    var remoteHttp by remember { mutableStateOf(existing?.remoteHttpPort?.takeIf { it > 0 }?.toString().orEmpty()) }
+    var onvifUrl by remember { mutableStateOf(existing?.onvifUrl.orEmpty()) }
+    var brandMenu by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(false) }
+    var found by remember { mutableStateOf<List<Onvif.Found>?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    fun build(): CameraConfig = CameraConfig(
+        id = existing?.id ?: UUID.randomUUID().toString(), name = name.trim(), brand = brand, host = host.trim(),
+        rtspPort = rtspPort.toIntOrNull() ?: brand.rtspPort, httpPort = httpPort.toIntOrNull() ?: brand.httpPort,
+        user = user.trim(), channel = channel.toIntOrNull()?.coerceAtLeast(1) ?: 1, url = url.trim(), snapshotUrl = snapUrl.trim(),
+        profile = existing?.profile.orEmpty(), onvifUrl = onvifUrl.trim(), ptz = existing?.ptz ?: false, ptzUrl = existing?.ptzUrl.orEmpty(),
+        remoteHost = remoteHost.trim(), remoteRtspPort = remoteRtsp.toIntOrNull() ?: 0, remoteHttpPort = remoteHttp.toIntOrNull() ?: 0,
+    )
+
+    /** ONVIF'te kurulum (adresler kameradan okunur); diğerlerinde RTSP portu açık mı + varsa anlık görüntü. */
+    suspend fun verify(c: CameraConfig): Result<CameraConfig> {
+        if (c.brand == CameraBrand.ONVIF) return CameraNet.setupOnvif(c, pass)
+        if (c.brand == CameraBrand.CUSTOM && c.url.isBlank()) return Result.failure(IllegalArgumentException("URL"))
+        if (c.brand != CameraBrand.CUSTOM && !kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CameraNet.reachable(c.host, c.rtspPort, 3000) }) {
+            return Result.failure(IllegalStateException("RTSP ${c.host}:${c.rtspPort}"))
+        }
+        if (CameraUrls.snapshot(c, pass) != null) CameraNet.snapshot(c, pass, false).onFailure { return Result.failure(it) }
+        return Result.success(c.copy(name = c.name.ifBlank { c.host }))
+    }
+
+    if (confirmDelete && existing != null) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text(stringResource(R.string.cam_delete)) }, text = { Text(existing.name) },
+        confirmButton = { TextButton(onClick = { store.deleteCamera(existing.id); confirmDelete = false; onDismiss() }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_delete)) } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_cancel)) } },
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (existing == null) R.string.cam_add else R.string.cam_edit)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (existing == null) {
+                    OutlinedButton(onClick = {
+                        searching = true; found = null
+                        scope.launch { found = runCatching { CameraNet.discover(context) }.getOrDefault(emptyList()); searching = false }
+                    }, enabled = !searching, modifier = Modifier.fillMaxWidth().tvFocusRing()) {
+                        if (searching) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Icon(Icons.Rounded.Search, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp)); Text(stringResource(if (searching) R.string.cam_searching else R.string.cam_search))
+                    }
+                    found?.let { list ->
+                        if (list.isEmpty()) Text(stringResource(R.string.cam_found_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        else LazyColumn(Modifier.heightIn(max = 180.dp)) {
+                            items(list, key = { it.host }) { f ->
+                                DropdownMenuItem(
+                                    text = { Column { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(f.host, style = MaterialTheme.typography.bodySmall) } },
+                                    leadingIcon = { Icon(Icons.Rounded.Videocam, null) },
+                                    onClick = {
+                                        brand = CameraBrand.ONVIF; host = f.host; onvifUrl = f.xaddr; if (name.isBlank()) name = f.name
+                                        found = null
+                                    },
+                                    modifier = Modifier.tvFocusRing(),
+                                )
+                            }
+                        }
+                    }
+                }
+                Box {
+                    OutlinedButton(onClick = { brandMenu = true }, modifier = Modifier.fillMaxWidth().tvFocusRing()) {
+                        Text(stringResource(R.string.cam_brand) + ": " + brand.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    DropdownMenu(brandMenu, { brandMenu = false }) {
+                        for (b in CameraBrand.entries) DropdownMenuItem(text = { Text(b.label) }, modifier = Modifier.tvFocusRing(), onClick = {
+                            brandMenu = false
+                            if (rtspPort == brand.rtspPort.toString()) rtspPort = b.rtspPort.toString()
+                            if (httpPort == brand.httpPort.toString()) httpPort = b.httpPort.toString()
+                            brand = b
+                        })
+                    }
+                }
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.cam_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (brand == CameraBrand.CUSTOM) {
+                    OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.cam_url)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("rtsp://192.168.1.20:554/stream1") })
+                    OutlinedTextField(snapUrl, { snapUrl = it }, label = { Text(stringResource(R.string.cam_snapshot_url)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                } else {
+                    OutlinedTextField(host, { host = it }, label = { Text(stringResource(R.string.cam_host)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), placeholder = { Text("192.168.1.20") })
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(rtspPort, { rtspPort = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.cam_rtsp_port)) }, singleLine = true,
+                            modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                        OutlinedTextField(httpPort, { httpPort = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.cam_http_port)) }, singleLine = true,
+                            modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    }
+                    if (brand.multiChannel) OutlinedTextField(channel, { channel = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.cam_channel)) },
+                        singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(user, { user = it }, label = { Text(stringResource(R.string.cam_user)) }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(pass, { pass = it }, label = { Text(stringResource(R.string.cam_pass)) }, singleLine = true, modifier = Modifier.weight(1f),
+                        visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                }
+                Text(stringResource(R.string.cam_remote), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+                Text(stringResource(R.string.cam_remote_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(remoteHost, { remoteHost = it }, label = { Text(stringResource(R.string.cam_remote_host)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                if (remoteHost.isNotBlank()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(remoteRtsp, { remoteRtsp = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.cam_rtsp_port)) }, singleLine = true,
+                        modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(remoteHttp, { remoteHttp = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.cam_http_port)) }, singleLine = true,
+                        modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                }
+                status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+                if (existing != null) TextButton(onClick = { confirmDelete = true }, modifier = Modifier.tvFocusRing()) {
+                    Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.cam_delete))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy && (host.isNotBlank() || url.isNotBlank()), modifier = Modifier.tvFocusRing(), onClick = {
+                busy = true; status = res.getString(R.string.cam_testing)
+                scope.launch {
+                    verify(build()).onSuccess {
+                        CameraNet.forgetRoute(it.id)
+                        store.saveCamera(it, pass)
+                        busy = false
+                        Toast.makeText(context, res.getString(R.string.cam_test_ok), Toast.LENGTH_SHORT).show()
+                        onDismiss()
+                    }.onFailure {
+                        busy = false
+                        status = res.getString(R.string.cam_test_fail, it.message ?: it.javaClass.simpleName)
+                    }
+                }
+            }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            Row {
+                if (status != null && !busy) TextButton(onClick = { store.saveCamera(build().let { it.copy(name = it.name.ifBlank { it.host }) }, pass); onDismiss() },
+                    modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.cam_save_anyway)) }
+                TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
+    )
+}

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PinDrop
 import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -239,7 +240,7 @@ fun NewSiteDialog(onDismiss: () -> Unit, onCreated: (String) -> Unit) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SiteScreen(siteId: String, onBack: () -> Unit, onOpenArea: (String) -> Unit, onOpenDevice: (String) -> Unit) {
+fun SiteScreen(siteId: String, onBack: () -> Unit, onOpenArea: (String) -> Unit, onOpenDevice: (String) -> Unit, onOpenCamera: (String) -> Unit = {}) {
     val context = LocalContext.current
     val res = LocalResources.current
     val store = remember { Store.get(context) }
@@ -319,7 +320,8 @@ fun SiteScreen(siteId: String, onBack: () -> Unit, onOpenArea: (String) -> Unit,
         save(fresh.putRoom(PlanRoom(areaId, x, y, 4f, 3f, style)))
         selected = areaId
     }
-    if (pickDevice) DevicePickDialog(site, devices, layout.categoryOf, names, onDismiss = { pickDevice = false }) {
+    val cameraDevices = remember(version) { store.cameras.map { DeviceSnapshot(it.deviceId, it.name, true, emptyMap()) } }
+    if (pickDevice) DevicePickDialog(site, devices + cameraDevices, layout.categoryOf, names, onDismiss = { pickDevice = false }) {
         placing = it; doorMode = false; selected = null
     }
 
@@ -359,7 +361,7 @@ fun SiteScreen(siteId: String, onBack: () -> Unit, onOpenArea: (String) -> Unit,
             },
         )
         val hint = when {
-            placing != null -> stringResource(R.string.site_hint_place, byId[placing]?.name.orEmpty())
+            placing != null -> stringResource(R.string.site_hint_place, (byId[placing] ?: cameraDevices.firstOrNull { it.id == placing })?.name.orEmpty())
             doorMode -> stringResource(R.string.site_hint_door)
             editing -> stringResource(R.string.site_hint_edit)
             site.rooms.isEmpty() -> stringResource(R.string.site_empty)
@@ -384,10 +386,13 @@ fun SiteScreen(siteId: String, onBack: () -> Unit, onOpenArea: (String) -> Unit,
                     if (editing) { selected = id; selectedPin = null } else if (id != null) onOpenArea(id)
                 },
                 onPin = { id ->
+                    if (com.macerce.switchguard.core.CameraConfig.isCamera(id)) { onOpenCamera(id.removePrefix(com.macerce.switchguard.core.CameraConfig.PREFIX)); return@PlanView }
                     val d = byId[id]
                     if (d == null || d.switches.isEmpty() || DeviceGroup.isGroup(id)) onOpenDevice(id) else toggle(d)
                 },
-                onPinLong = onOpenDevice,
+                onPinLong = { id ->
+                    if (com.macerce.switchguard.core.CameraConfig.isCamera(id)) onOpenCamera(id.removePrefix(com.macerce.switchguard.core.CameraConfig.PREFIX)) else onOpenDevice(id)
+                },
             )
         }
         if (editing) EditorBar(
@@ -532,7 +537,7 @@ private fun DevicePickDialog(
             if (unplaced.isEmpty()) Text(stringResource(R.string.site_devices_none))
             else LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 items(unplaced, key = { it.id }) { d ->
-                    val look = pinLook(d)
+                    val look = if (com.macerce.switchguard.core.CameraConfig.isCamera(d.id)) PinLook(androidx.compose.material.icons.Icons.Rounded.Videocam, PinState.INFO) else pinLook(d)
                     DropdownMenuItem(
                         text = {
                             Column {

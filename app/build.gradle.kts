@@ -93,6 +93,10 @@ dependencies {
     implementation("com.google.android.play:app-update:2.1.0")
     // Bölge otomasyonları: alana giriş/çıkış bildirimi (pil dostu, sistem izler).
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    // Kameralar: RTSP canlı izleme (ExoPlayer; TCP üzerinden RTP, H.264/H.265 cihaz çözücüsüyle).
+    implementation("androidx.media3:media3-exoplayer:1.8.0")
+    implementation("androidx.media3:media3-exoplayer-rtsp:1.8.0")
+    implementation("androidx.media3:media3-ui:1.8.0")
 
     testImplementation("junit:junit:4.13.2")
     // android.jar içindeki org.json JVM testlerinde boş stub; gerçeğini ekliyoruz.
