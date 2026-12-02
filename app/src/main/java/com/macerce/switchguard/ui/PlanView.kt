@@ -526,9 +526,9 @@ private fun DrawScope.drawFloor(pr: Projection, r: PlanRoom, pal: Palette, lit: 
 }
 
 /** Duvar parçası (plan ekseninde), kapı boşlukları çıkarılmış. */
-private data class Wall(val x0: Float, val y0: Float, val x1: Float, val y1: Float)
+internal data class Wall(val x0: Float, val y0: Float, val x1: Float, val y1: Float)
 
-private fun walls(site: Site): List<Wall> {
+internal fun walls(site: Site): List<Wall> {
     val out = mutableListOf<Wall>()
     val seen = HashSet<String>()
     fun cut(horizontal: Boolean, fixed: Float, a: Float, b: Float) {

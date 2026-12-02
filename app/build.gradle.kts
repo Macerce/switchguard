@@ -40,6 +40,8 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // 3B motorun yerel kitaplıkları: yalnız telefon/TV işlemcileri (emülatör x86 yalnız debug'da).
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
@@ -97,6 +99,8 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.8.0")
     implementation("androidx.media3:media3-exoplayer-rtsp:1.8.0")
     implementation("androidx.media3:media3-ui:1.8.0")
+    // Gerçek 3B ev görünümü (Filament: ışık, gölge, ortam kapatması).
+    implementation("io.github.sceneview:sceneview:4.79.0")
 
     testImplementation("junit:junit:4.13.2")
     // android.jar içindeki org.json JVM testlerinde boş stub; gerçeğini ekliyoruz.

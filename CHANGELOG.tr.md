@@ -10,8 +10,8 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 **Yeni: Mekanlar, kat planı ve 3B ev görünümü**
 - **Mekanlar** (Ev, İş yeri, Diğer): her mekânın kendi kat planı vardır, alanlar (odalar) onun içinde durur. İstenirse örnek planla başlanır: ev (salon, mutfak, koridor, yatak ve çocuk odası, banyo, garaj, bahçe, kapı önü) ya da iş yeri (üretim hattı, depo, ofis, koridor, WC, otopark, kapı önü, çevre).
 - **Plan düzenleyici**: odaları sürükleyerek taşıyın, köşelerinden boyutlandırın (yarım metrelik ızgara), zemin türünü seçin (oda, fayans, koridor, beton, bahçe, taş zemin), duvara dokunarak kapı ekleyin, cihazları plana yerleştirin. Cihazı bir odaya koymak onu o alana da atar.
-- **3B görünüm**: kesit ev görünümü; ışığı yanan oda aydınlanır, kapı/su alarmı olan oda kırmızı çerçevelenir, cihazlar canlı durumlarıyla (açık, kapalı, sıcaklık, watt) görünür. Cihaza dokunmak aç/kapa yapar. Görünüm döndürülür, iki parmakla yakınlaştırılır.
-- **Alana yakınlaşma**: bir alana dokununca görünüm ona animasyonla yakınlaşır, diğer alanlar kararır ve seçili alan belirginleşir; yeniden dokununca alanın sayfası açılır.
+- **Gerçek 3B görünüm** (Filament motoru: güneş ışığı, yumuşak gölgeler, ortam gölgelemesi): kesit ev maketi, odanın türüne göre sade mobilya (yatak, kanepe, mutfak tezgâhı, küvet, araç, ağaç, raf, üretim bandı); ışığı yanan odada sıcak oda ışığı yanar, kapı/su alarmı olan oda kırmızı çerçevelenir, cihazlar canlı durumlarıyla (açık, kapalı, sıcaklık, watt) görünür. Cihaza dokunmak aç/kapa yapar. Tek parmak döndürür, iki parmak kaydırır ve yakınlaştırır.
+- **Alana yakınlaşma**: bir alana dokununca kamera ona uçar, diğer alanlar kararır ve seçili alan belirginleşir; yeniden dokununca alanın sayfası açılır.
 - **Bekleme ekranında ev planı**: her mekân bekleme ekranına widget olarak gelir. Alana dokununca yakınlaşır; yeniden dokununca uygulama o alanın yerinden büyüyerek, mekânın o alanına odaklanmış olarak açılır.
 
 **Yeni: Kameralar**

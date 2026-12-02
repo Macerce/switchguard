@@ -10,8 +10,8 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 **New: Places, floor plans and a 3D home view**
 - **Places** (Home, Workplace, Other): each place has its own floor plan, and areas (rooms) sit inside it. You can start from a sample plan: a home (living room, kitchen, hallway, bedroom and kids' room, bathroom, garage, garden, front door) or a workplace (production line, warehouse, office, corridor, WC, parking, front door, perimeter).
 - **Plan editor**: drag rooms to move them, drag their corners to resize (half-metre grid), pick the floor type (room, tiles, corridor, concrete, garden, paved), tap a wall to add a door, and place devices on the plan. Putting a device in a room also assigns it to that area.
-- **3D view**: a cut-away view of the house; rooms with a light on glow, rooms with a door or water alarm get a red outline, and devices show their live state (on, off, temperature, watts). Tap a device to switch it. Rotate the view and pinch to zoom.
-- **Zoom into an area**: tap an area and the view zooms in with an animation, the other areas dim and the selected one stands out; tap it again to open the area's page.
+- **Real 3D view** (Filament engine: sunlight, soft shadows, ambient occlusion): a cut-away model of the house with simple furniture by room type (bed, sofa, kitchen counter, bathtub, car, trees, racks, production line); a room with a light on gets a warm room light, rooms with a door or water alarm get a red outline, and devices show their live state (on, off, temperature, watts). Tap a device to switch it. Drag to orbit, two fingers to pan and zoom.
+- **Zoom into an area**: tap an area and the camera flies to it, the other areas dim and the selected one stands out; tap it again to open the area's page.
 - **Home plan on the standby screen**: every place is a standby widget. Tap an area to zoom in; tap again and the app opens, growing out of that area, focused on it.
 
 **New: Cameras**

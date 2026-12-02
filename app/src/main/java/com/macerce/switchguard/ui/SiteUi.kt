@@ -106,7 +106,7 @@ fun RoomStyle.label() = when (this) {
     RoomStyle.PAVED -> R.string.site_style_paved
 }
 
-private fun roomName(key: String) = when (key) {
+internal fun roomName(key: String) = when (key) {
     "garden" -> R.string.site_room_garden
     "living" -> R.string.site_room_living
     "kitchen" -> R.string.site_room_kitchen
@@ -385,7 +385,27 @@ fun SiteScreen(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         val live = roomLive(site, store, devices)
         Surface(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), shape = RoundedCornerShape(16.dp), color = tileColor()) {
-            PlanView(
+            if (!editing && mode == PlanMode.ISO) Plan3D(
+                site, names, byId, live, Modifier.fillMaxSize(), rotation = rotation, focusRoom = focus,
+                extraLooks = accessList.associate { it.deviceId to accessPinLook(it, byId) },
+                onRoom = { id ->
+                    when {
+                        id == null -> focus = null
+                        id == focus -> onOpenArea(id)
+                        else -> focus = id
+                    }
+                },
+                onPin = { id ->
+                    if (com.macerce.switchguard.core.CameraConfig.isCamera(id)) { onOpenCamera(id.removePrefix(com.macerce.switchguard.core.CameraConfig.PREFIX)); return@Plan3D }
+                    if (com.macerce.switchguard.core.AccessDevice.isAccess(id)) { accessOpen = id; return@Plan3D }
+                    val d = byId[id]
+                    if (d == null || d.switches.isEmpty() || DeviceGroup.isGroup(id)) onOpenDevice(id) else toggle(d)
+                },
+                onPinLong = { id ->
+                    if (com.macerce.switchguard.core.CameraConfig.isCamera(id)) onOpenCamera(id.removePrefix(com.macerce.switchguard.core.CameraConfig.PREFIX))
+                    else if (com.macerce.switchguard.core.AccessDevice.isAccess(id)) accessOpen = id else onOpenDevice(id)
+                },
+            ) else PlanView(
                 site, names, byId, live, if (editing) PlanMode.TOP else mode, if (editing) 0 else rotation,
                 Modifier.fillMaxSize(),
                 extraLooks = accessList.associate { it.deviceId to accessPinLook(it, byId) },

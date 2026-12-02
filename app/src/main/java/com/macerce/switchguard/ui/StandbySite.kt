@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,13 +63,14 @@ fun StandbySiteWidget(
     var focus by remember(site.id) { mutableStateOf<String?>(null) }
     var origin by remember { mutableStateOf(Offset.Zero) }
     var focusRect by remember { mutableStateOf<Rect?>(null) }
-    val names = remember(store.version.value) { store.deviceLayout.categories.associate { it.id to it.name } }
+    val ver by store.version.collectAsState()
+    val names = remember(ver) { store.deviceLayout.categories.associate { it.id to it.name } }
     val byId = remember(snapshots) { snapshots.associateBy { it.id } }
-    val access = remember(store.version.value) { store.accessDevices }
+    val access = remember(ver) { store.accessDevices }
     val live = roomLive(site, store, snapshots)
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Color(0x14FFFFFF)).onGloballyPositioned { origin = it.positionInWindow() }) {
-        PlanView(
-            site, names, byId, live, PlanMode.ISO, 0, Modifier.fillMaxSize(),
+        Plan3D(
+            site, names, byId, live, Modifier.fillMaxSize(),
             extraLooks = access.associate { it.deviceId to accessPinLook(it, byId) },
             focusRoom = focus,
             onFocusRect = { focusRect = it },
