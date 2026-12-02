@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun DimmerPanel(device: DeviceSnapshot, on: Boolean, toggle: () -> Unit) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val known = device.brightness ?: 100
     var level by remember(device.id, known) { mutableIntStateOf(known) }
@@ -33,7 +34,7 @@ internal fun DimmerPanel(device: DeviceSnapshot, on: Boolean, toggle: () -> Unit
             scope.launch {
                 Actions.setLevel(context, device, pct).onFailure {
                     level = before
-                    Toast.makeText(context, context.getString(R.string.dimmer_failed, it.message ?: ""), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.dimmer_failed, it.message ?: ""), Toast.LENGTH_SHORT).show()
                 }
             }
         },

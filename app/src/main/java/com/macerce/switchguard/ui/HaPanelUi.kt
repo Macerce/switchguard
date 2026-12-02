@@ -227,6 +227,7 @@ private fun stateText(s: HaRegistry.State?): String = when {
 @Composable
 private fun EntityLine(d: HaData, e: HaRegistry.Entity, short: Boolean, onOpen: () -> Unit, onChanged: () -> Unit) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val s = d.snap.states[e.entityId]
     var on by remember(s) { mutableStateOf(s?.state == "on") }
@@ -237,7 +238,7 @@ private fun EntityLine(d: HaData, e: HaRegistry.Entity, short: Boolean, onOpen: 
         val ok = withContext(Dispatchers.IO) {
             runCatching { HaApi.callService("light", "turn_on", JSONObject().put("entity_id", e.entityId).put("brightness_pct", pct)).code in 200..299 }.getOrDefault(false)
         }
-        if (ok) { on = true; onChanged() } else Toast.makeText(context, context.getString(R.string.ha_run_failed, e.entityId), Toast.LENGTH_SHORT).show()
+        if (ok) { on = true; onChanged() } else Toast.makeText(context, resources.getString(R.string.ha_run_failed, e.entityId), Toast.LENGTH_SHORT).show()
     }
     Column {
     Row(
@@ -255,7 +256,7 @@ private fun EntityLine(d: HaData, e: HaRegistry.Entity, short: Boolean, onOpen: 
                     val ok = withContext(Dispatchers.IO) {
                         runCatching { HaApi.callService(e.domain, if (want) "turn_on" else "turn_off", JSONObject().put("entity_id", e.entityId)).code in 200..299 }.getOrDefault(false)
                     }
-                    if (!ok) { on = !want; Toast.makeText(context, context.getString(R.string.ha_run_failed, e.entityId), Toast.LENGTH_SHORT).show() }
+                    if (!ok) { on = !want; Toast.makeText(context, resources.getString(R.string.ha_run_failed, e.entityId), Toast.LENGTH_SHORT).show() }
                     else onChanged()
                 }
             })
@@ -311,6 +312,7 @@ private fun clock(iso: String): String = runCatching {
 @Composable
 private fun HaEntityDialog(d: HaData, entityId: String, lang: String, onDismiss: () -> Unit, onChanged: () -> Unit) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val store = remember { Store.get(context) }
     val version by store.version.collectAsStateWithLifecycle()
     val entity = d.snap.entities.firstOrNull { it.entityId == entityId }
@@ -337,7 +339,7 @@ private fun HaEntityDialog(d: HaData, entityId: String, lang: String, onDismiss:
                 r to runCatching { HaApi.get("/api/states/$entityId") }.getOrNull()?.let(HaRegistry::parseState)
             }
             fresh?.let { state = it }
-            if (ok) onChanged() else Toast.makeText(context, context.getString(R.string.ha_run_failed, "$domain.$svc"), Toast.LENGTH_SHORT).show()
+            if (ok) onChanged() else Toast.makeText(context, resources.getString(R.string.ha_run_failed, "$domain.$svc"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -394,7 +396,7 @@ private fun HaEntityDialog(d: HaData, entityId: String, lang: String, onDismiss:
                         val found = LanFound(HaProtocol.idFor(entityId), LocalDevice.BRAND_HA, base, ent.deviceClass.ifEmpty { ent.domain }, if (ent.controllable) 1 else 0, supported = true, extra = entityId, name = name)
                         store.localDevices = store.localDevices.filterNot { it.id == found.id } + found.toDevice(name, currentSsid(context))
                         if (store.monitoringEnabled) MonitorService.send(context, MonitorService.ACTION_RESTART)
-                        Toast.makeText(context, context.getString(R.string.lan_added_toast, name), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.lan_added_toast, name), Toast.LENGTH_SHORT).show()
                     }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.ha_add_to_sg)) }
                 }
 
@@ -458,6 +460,7 @@ private fun choicesFrom(snap: HaRegistry.Snapshot?): Triple<(List<String>) -> Li
 @Composable
 private fun HaServiceDialog(d: HaData, s: HaServices.Service, entityId: String, attrs: JSONObject, onDismiss: () -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val fields = remember(s, attrs) { HaForm.resolveStates(HaServices.visibleFields(s, attrs), entityId.substringBefore('.'), attrs) }
     val values = remember(s) { mutableStateMapOf<String, Any?>().apply { putAll(HaForm.defaults(fields)) } }
@@ -493,12 +496,12 @@ private fun HaServiceDialog(d: HaData, s: HaServices.Service, entityId: String, 
                     busy = false
                     val res = r.getOrNull()
                     if (res != null && res.code in 200..299) {
-                        Toast.makeText(context, context.getString(R.string.ha_run_done), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.ha_run_done), Toast.LENGTH_SHORT).show()
                         onDone()
                     } else {
                         val msg = res?.body?.let { runCatching { JSONObject(it).optString("message") }.getOrNull() }?.ifEmpty { null }
                             ?: res?.let { "HTTP ${it.code}" } ?: r.exceptionOrNull()?.message ?: "?"
-                        Toast.makeText(context, context.getString(R.string.ha_run_failed, msg), Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, resources.getString(R.string.ha_run_failed, msg), Toast.LENGTH_LONG).show()
                     }
                 }
             }) { Text(stringResource(R.string.ha_run)) }
