@@ -34,7 +34,7 @@ object Transfer {
     /** Aktarılan SharedPreferences anahtarları (izin listesi). */
     val KEYS = setOf(
         "tuyaId", "tuyaSecret", "tuyaRegion", "tuyaScales",
-        "rules", "automations", "layout", "freeDevice",
+        "rules", "automations", "layout", "sites", "freeDevice",
         "alarmVolume", "vibrate", "quietEnabled", "quietStart", "quietEnd",
         "offlineGraceSec", "pollIntervalSec", "summaryEnabled", "summaryMinute",
         "blindAlertMin", "alarmBoost", "reminderMin",

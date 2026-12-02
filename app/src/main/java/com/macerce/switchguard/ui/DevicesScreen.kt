@@ -254,6 +254,17 @@ fun DevicesScreen(
         }
         return
     }
+    // Mekân sayfası (ev, iş yeri planı): alan açılınca alanın sayfası üstte, geri dönünce plan.
+    var openSiteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var newSite by remember { mutableStateOf(false) }
+    if (newSite) NewSiteDialog(onDismiss = { newSite = false }) { openSiteId = it }
+    val sites = remember(version) { store.sites }
+    openSiteId?.let { sid ->
+        if (openArea == null && !editMode) {
+            Box(modifier) { SiteScreen(sid, onBack = { openSiteId = null }, onOpenArea = { openAreaId = it }, onOpenDevice = onOpenDevice) }
+            return
+        }
+    }
     var showCategories by remember { mutableStateOf(false) }
     val saveLayout: (DeviceLayout) -> Unit = { store.deviceLayout = it }
     if (showCategories) CategoriesDialog(layout, saveLayout) { showCategories = false }
@@ -354,6 +365,7 @@ fun DevicesScreen(
                             }
                             if (devices.any { it.hasEnergy }) MenuEntry(Icons.Rounded.Bolt, R.string.home_energy) { menuOpen = false; homeEnergy = true }
                             if (loggedIn) MenuEntry(Icons.Rounded.Add, R.string.area_new) { menuOpen = false; newArea = true }
+                            if (loggedIn) MenuEntry(Icons.Rounded.Home, R.string.site_new) { menuOpen = false; newSite = true }
                             if (loggedIn) MenuEntry(Icons.Rounded.Router, R.string.lan_add) { menuOpen = false; lanAdd = true }
                             if (store.haServer != null) MenuEntry(Icons.Rounded.Home, R.string.ha_panel) { menuOpen = false; haPanel = true }
                         }
@@ -476,6 +488,10 @@ fun DevicesScreen(
                             trailingIcon = { Icon(Icons.Rounded.Close, stringResource(R.string.action_clear), Modifier.size(18.dp)) },
                         )
                     }
+                }
+                // Mekânlar (ev, iş yeri): 3B plan kartları; dokununca mekânın planı açılır.
+                if (openArea == null && !editMode && filter == null && loggedIn && devices.isNotEmpty()) item(key = "sites", span = full) {
+                    SitesStrip(sites, devices, onOpen = { openSiteId = it }, onNew = { newSite = true })
                 }
                 // Ana sayfada alan kartları (Home Assistant'ın alanları gibi); dokununca alanın sayfası açılır.
                 // Cihaz kartları gibi basılı tutup sürüklenir; düzenlemede araç çubuğu (taşı, boyut, simge, gizle, sil).

@@ -678,6 +678,21 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
         get() = parsed.get("layout", prefs.getString("layout", null)) { com.macerce.switchguard.core.DeviceLayout.fromJson(it) }
         set(v) = put { putString("layout", v.toJson()) }
 
+    /** Mekânlar (ev, iş yeri): kat planı, kapılar ve plana yerleştirilmiş cihazlar. Silinen alanlar plandan düşer. */
+    var sites: List<com.macerce.switchguard.core.Site>
+        get() {
+            val all = parsed.get("sites", prefs.getString("sites", null)) { com.macerce.switchguard.core.Site.listFromJson(it) }
+            val ids = deviceLayout.categories.map { it.id }.toSet()
+            return com.macerce.switchguard.core.Site.prune(all, ids)
+        }
+        set(v) = put { putString("sites", com.macerce.switchguard.core.Site.listToJson(v)) }
+
+    fun saveSite(site: com.macerce.switchguard.core.Site) {
+        val list = sites
+        val i = list.indexOfFirst { it.id == site.id }
+        sites = if (i < 0) list + site else list.toMutableList().also { it[i] = site }
+    }
+
     var rules: Map<String, DeviceRules>
         get() = parsed.get("rules", prefs.getString("rules", null)) { raw ->
             raw?.let { runCatching { DeviceRules.mapFromJson(it) }.getOrNull() } ?: emptyMap()
