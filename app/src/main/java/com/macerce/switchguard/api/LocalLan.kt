@@ -13,7 +13,10 @@ import com.macerce.switchguard.core.ShellyAuth
 object LocalLan {
     /** Yoklamalı markalar; yeni marka buraya eklenir. */
     val drivers: Map<String, PolledLan> by lazy {
-        listOf<PolledLan>(TasmotaLan, EsphomeLan, HueLan, KasaLan, TapoLan, HaLan).associateBy { it.brand }
+        listOf<PolledLan>(
+            TasmotaLan, EsphomeLan, HueLan, KasaLan, TapoLan, HaLan,
+            BambuLan, OctoPrintLan, MoonrakerLan, PrusaLinkLan, ElegooLan, CrealityLan,
+        ).associateBy { it.brand }
     }
 
     fun driver(brand: String): PolledLan? = drivers[brand]
@@ -50,8 +53,13 @@ object LocalLan {
     fun trySetLevel(local: LocalDevice?, channel: Int, level: Int?, color: Int?): Boolean =
         local != null && searchable(local) && drivers[local.brand]?.trySetLevel(local, channel, level, color) == true
 
+    /** 3D yazıcı komutu (duraklat, sürdür, durdur, ışık, hız, sıcaklık). Bloklayıcı. */
+    fun tryPrinter(local: LocalDevice?, cmd: com.macerce.switchguard.core.PrinterCommand): Boolean =
+        local != null && (drivers[local.brand] as? PrinterLan)?.tryCommand(local, cmd) == true
+
     /** İzleme: her yoklamalı markayı kendi cihazlarıyla başlatır, cihazı olmayanı durdurur. */
     fun startDrivers(context: Context, devices: List<LocalDevice>, auth: Map<String, ShellyAuth.Credentials>, listener: () -> Unit) {
+        com.macerce.switchguard.data.PrintLog.init(context)
         drivers.values.forEach { dr ->
             val mine = devices.filter { it.brand == dr.brand }
             if (mine.isEmpty()) dr.stop() else {

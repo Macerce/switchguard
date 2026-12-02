@@ -107,7 +107,8 @@ fun DeviceDetailScreen(deviceId: String, onBack: () -> Unit) {
             return
         }
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
-            ControlHero(device, monitored)
+            val printer = remember(version) { store.localDevices.firstOrNull { it.id == deviceId && it.isPrinter } }
+            if (printer != null) PrinterPanel(device, printer) else ControlHero(device, monitored)
             // Enerji ölçmeyen cihazlarda bu bölüm hiç görünmez. Videodaki gibi kontrolün hemen altında durur.
             // SPM/DualR3 veriyi ancak istenince gönderdiğinden, veri gelmeden de gösterilir (açılınca istenir).
             if (device.hasEnergy || device.hasChannelPower) EnergySection(device)
@@ -121,6 +122,7 @@ fun DeviceDetailScreen(deviceId: String, onBack: () -> Unit) {
 
             if (device.hasEnergy && device.cloud != Cloud.DEMO) StandbyCard(device)
             SensorHistorySection(device)
+            if (printer != null) PrintHistorySection(device.id)
 
             // Zamanlayıcılar eWeLink cihazlarının kendi özelliği.
             var timersKey by remember { mutableIntStateOf(0) }

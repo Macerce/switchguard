@@ -37,6 +37,8 @@ data class DeviceSnapshot(
     val brightness: Int? = null,
     /** Parlaklığın cihazdaki adı (Tuya DP kodu ya da eWeLink parametresi); komut gönderirken gerekir. */
     val levelKey: String? = null,
+    /** 3D yazıcı durumu (yalnız yazıcılarda; kalıcı kaydedilmez). */
+    val printer: PrinterInfo? = null,
 ) {
     val dimmable: Boolean get() = brightness != null
 

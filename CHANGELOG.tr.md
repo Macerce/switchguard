@@ -6,6 +6,14 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.63.0 — 2026-12-02
+**Yeni: 3D yazıcılar**
+- **Bambu Lab** (X1, P1, A1, H2D): yerel ağda yazıcının kendi bağlantısıyla (ekrandaki erişim koduyla; "LAN Only" kipinde de) ve **Bambu Lab hesabıyla uzaktan** (bulut). Yazıcılar ağda kendiliğinden bulunur; hesapla girişte yazıcılarınız erişim kodlarıyla birlikte gelir, evdeyken yerel ağdan, dışarıdayken buluttan izlenir.
+- **Prusa (PrusaLink)**, **Creality** (K1, K2, Hi, Ender-3 V3 fabrika yazılımı), **Elegoo** (Centauri Carbon, Saturn, Mars), **Klipper/Moonraker** (Voron, Sovol, Qidi ...) ve **OctoPrint**. OctoPrint, Klipper ve PrusaLink'e **uzaktan erişim adresi** (Tailscale, Cloudflare Tunnel, OctoEverywhere) verilebilir: yerel adres yanıt vermezse oradan izlenir.
+- Yazıcı sayfası: durum, ilerleme, katman, **geçen / kalan süre ve bitiş saati**, **nozül, tabla ve kabin sıcaklıkları** (hedefleriyle), fanlar, hız ve ışık. Yazıcının izin verdiği kontroller: duraklat / sürdür / durdur, nozül ve tabla sıcaklığı, hız kipi, kabin ışığı.
+- **Baskı geçmişi ve çalışma süreleri**: her biten baskı (dosya, başlangıç, süre, sonuç), toplam baskı süresi, tamamlanan iş sayısı, en uzun baskı. Baskı bitince, başarısız olunca ya da duraklayınca bildirim.
+- Sıcaklıklar, ilerleme ve kalan süre sensör olarak işlenir: geçmiş grafiği, sensör uyarıları ve otomasyonlar (ör. "baskı bitince prizi kapat", "nozül 260 °C'yi aşarsa alarm").
+
 ## 2.62.0 — 2026-12-02
 **Yeni**
 - **Cihaz başına ağ adı ve sabit IP**: yerel cihaz eklerken (ve sonra cihaz sayfasında "Ağ ve IP") bulunduğu Wi-Fi'nin adını ve isteğe bağlı sabit IP'sini yazabilirsiniz. SwitchGuard onu yalnız telefon o ağdayken arar; başka ağlarda aranmaz ve ona yerel komut gönderilmez; böylece başka ağdaki aynı IP'li bir cihaz yanlışlıkla açılıp kapanmaz. Yerel ağdan okunan Tuya prizlerine de aynı kart geldi; priz kendini duyurmazsa sabit IP denenir (protokol sürümü kendiliğinden bulunur).

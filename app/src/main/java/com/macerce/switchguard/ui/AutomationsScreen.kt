@@ -6,6 +6,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.HourglassBottom
+import androidx.compose.material.icons.rounded.Percent
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Restore
@@ -546,7 +551,12 @@ private fun offsetLabel(minutes: Int): String = when {
 private fun formatTemp(v: Double): String = formatNumber(v) + " °C"
 
 /** "23,5 °C", "55 %", "120 lx". */
-fun formatSensor(kind: SensorKind, v: Double): String = formatNumber(v) + " " + kind.unit
+fun formatSensor(kind: SensorKind, v: Double): String =
+    if (kind == SensorKind.PRINT_REMAINING) formatMinutesShort(v.toLong()) else formatNumber(v) + " " + kind.unit
+
+/** Dile bağlı olmayan kısa süre: "2h 05m", "12m". */
+fun formatMinutesShort(minutes: Long): String =
+    if (minutes >= 60) "%dh %02dm".format(minutes / 60, minutes % 60) else "${minutes}m"
 
 fun SensorKind.label(): Int = when (this) {
     SensorKind.TEMPERATURE -> R.string.sensor_temperature
@@ -557,6 +567,12 @@ fun SensorKind.label(): Int = when (this) {
     SensorKind.MOTION -> R.string.sensor_motion
     SensorKind.WATER -> R.string.sensor_water
     SensorKind.COUNT -> R.string.sensor_count
+    SensorKind.NOZZLE_TEMP -> R.string.sensor_nozzle
+    SensorKind.BED_TEMP -> R.string.sensor_bed
+    SensorKind.CHAMBER_TEMP -> R.string.sensor_chamber
+    SensorKind.PRINT_PROGRESS -> R.string.sensor_print_progress
+    SensorKind.PRINT_REMAINING -> R.string.sensor_print_remaining
+    SensorKind.PRINTING -> R.string.sensor_printing
 }
 
 /** İkili sensörün durumu: "Kapı açık" / "Kapı kapalı". */
@@ -564,6 +580,7 @@ fun SensorKind.stateLabel(active: Boolean): Int = when (this) {
     SensorKind.DOOR -> if (active) R.string.sensor_door_open else R.string.sensor_door_closed
     SensorKind.MOTION -> if (active) R.string.sensor_motion_on else R.string.sensor_motion_off
     SensorKind.WATER -> if (active) R.string.sensor_water_on else R.string.sensor_water_off
+    SensorKind.PRINTING -> if (active) R.string.sensor_printing_on else R.string.sensor_printing_off
     else -> label()
 }
 
@@ -576,6 +593,12 @@ fun SensorKind.icon(): ImageVector = when (this) {
     SensorKind.MOTION -> Icons.AutoMirrored.Rounded.DirectionsWalk
     SensorKind.WATER -> Icons.Rounded.Water
     SensorKind.COUNT -> Icons.Rounded.Numbers
+    SensorKind.NOZZLE_TEMP -> Icons.Rounded.Whatshot
+    SensorKind.BED_TEMP -> Icons.Rounded.LocalFireDepartment
+    SensorKind.CHAMBER_TEMP -> Icons.Rounded.Thermostat
+    SensorKind.PRINT_PROGRESS -> Icons.Rounded.Percent
+    SensorKind.PRINT_REMAINING -> Icons.Rounded.HourglassBottom
+    SensorKind.PRINTING -> Icons.Rounded.Print
 }
 
 /** "22:00–06:00, hafta içi". */

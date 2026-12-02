@@ -1022,6 +1022,7 @@ fun DeviceGlyph(device: DeviceSnapshot, active: Boolean, size: Int = 42) {
 @Composable
 fun sensorSummary(device: DeviceSnapshot): String {
     if (device.sensors.isEmpty()) return ""
+    if (device.printer != null || SensorKind.PRINTING in device.sensors) return printerSummary(device)
     val main = device.sensors.filterKeys { it != SensorKind.BATTERY && it != SensorKind.ILLUMINANCE }.ifEmpty { device.sensors }
     val res = LocalContext.current.resources
     return main.entries.joinToString(" · ") { (k, v) ->

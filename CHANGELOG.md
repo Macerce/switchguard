@@ -6,6 +6,14 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.63.0 — 2026-12-02
+**New: 3D printers**
+- **Bambu Lab** (X1, P1, A1, H2D): on the local network through the printer's own connection (with the access code from its screen; also in "LAN Only" mode) and **remotely with your Bambu Lab account** (cloud). Printers are found automatically; signing in brings your printers with their access codes, so they are watched over the local network at home and through the cloud when away.
+- **Prusa (PrusaLink)**, **Creality** (K1, K2, Hi, Ender-3 V3 stock firmware), **Elegoo** (Centauri Carbon, Saturn, Mars), **Klipper/Moonraker** (Voron, Sovol, Qidi ...) and **OctoPrint**. OctoPrint, Klipper and PrusaLink can have a **remote access address** (Tailscale, Cloudflare Tunnel, OctoEverywhere), used when the local address does not answer.
+- Printer page: state, progress, layer, **elapsed / remaining time and finish time**, **nozzle, bed and chamber temperatures** (with targets), fans, speed and light. Controls the printer allows: pause / resume / stop, nozzle and bed temperature, speed mode, chamber light.
+- **Print history and run times**: every finished print (file, start, duration, result), total print time, completed jobs, longest print. Notifications when a print finishes, fails or pauses.
+- Temperatures, progress and time left work as sensors: history charts, sensor alerts and automations (e.g. "turn the plug off when the print finishes", "alarm if the nozzle exceeds 260 °C").
+
 ## 2.62.0 — 2026-12-02
 **New**
 - **Network name and fixed IP per device**: when adding a local device (and later under Network and IP on its page) you can type the Wi-Fi name it lives on and an optional fixed IP. SwitchGuard searches for it only while the phone is on that network; on other networks it isn't searched and no local command is sent to it, so a device with the same IP on another network can never be switched by mistake. Tuya plugs read over the local network get the same card; a fixed IP is tried when the plug doesn't announce itself (protocol version found automatically).
