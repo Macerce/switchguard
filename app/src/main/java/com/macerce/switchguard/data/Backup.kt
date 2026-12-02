@@ -40,7 +40,7 @@ object Backup {
     val KEYS_V7: Set<String> = setOf("devicePins")
 
     /** Sürüm 8'de eklenenler: mekânlar (ev/iş yeri kat planı) ve kameralar (parolalar şifreli yedekte). */
-    val KEYS_V8: Set<String> = setOf("sites", "cameras", "cameraPass")
+    val KEYS_V8: Set<String> = setOf("sites", "cameras", "cameraPass", "access")
 
     /** Telegram ile haber verme de girer: aynı kişinin yeni telefonu aynı kişilere haber versin. */
     val KEYS: Set<String> = Transfer.KEYS + setOf("appId", "appSecret", "redirectUrl", "region", "alwaysAwake", "tgToken", "tgBot", "tgChats", "escalateMin", "energyPrice", "devicePrices", "tgCommands", "tgControl", "tgForward", "tgStages") + KEYS_V2 + KEYS_V3 + KEYS_V4 + KEYS_V5 + KEYS_V6 + KEYS_V7 + KEYS_V8
@@ -50,6 +50,7 @@ object Backup {
      * olmasını ister: yeni bir ayar eklenip yedeğe koyması unutulursa test kırmızı olur.
      */
     val EXCLUDED: Map<String, String> = mapOf(
+        "accessPos" to "panjurların tahmini konumu (bu cihazın gözlemi; yeni cihazda sıfırdan başlar)",
         "at" to "eWeLink oturum token'ı (gizli; yeni cihazda yeniden giriş yapılır)",
         "rt" to "eWeLink yenileme token'ı (gizli)",
         "apikey" to "eWeLink oturumunun hesap kimliği",

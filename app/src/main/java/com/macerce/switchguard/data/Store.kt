@@ -712,6 +712,29 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
         sites = sites.map { it.removePin(com.macerce.switchguard.core.CameraConfig.PREFIX + id) }
     }
 
+    /** Kilitler, garaj kapıları, bahçe kapıları ve panjurlar (rölelere bağlı roller). */
+    var accessDevices: List<com.macerce.switchguard.core.AccessDevice>
+        get() = parsed.get("access", prefs.getString("access", null)) { com.macerce.switchguard.core.AccessDevice.listFromJson(it) }
+        set(v) = put { putString("access", com.macerce.switchguard.core.AccessDevice.listToJson(v)) }
+
+    fun saveAccess(a: com.macerce.switchguard.core.AccessDevice) {
+        val list = accessDevices
+        val i = list.indexOfFirst { it.id == a.id }
+        accessDevices = if (i < 0) list + a else list.toMutableList().also { it[i] = a }
+    }
+
+    fun deleteAccess(id: String) {
+        accessDevices = accessDevices.filterNot { it.id == id }
+        sites = sites.map { it.removePin(com.macerce.switchguard.core.AccessDevice.PREFIX + id) }
+    }
+
+    /** Panjurların tahmini konumu (%); bu cihazda hesaplanır. */
+    var accessPos: Map<String, Int>
+        get() = parsed.get("accessPos", prefs.getString("accessPos", null)) { raw ->
+            raw?.let { runCatching { org.json.JSONObject(it).let { o -> o.keys().asSequence().associateWith { k -> o.getInt(k) } } }.getOrNull() }.orEmpty()
+        }
+        set(v) = put { putString("accessPos", org.json.JSONObject(v).toString()) }
+
     fun saveSite(site: com.macerce.switchguard.core.Site) {
         val list = sites
         val i = list.indexOfFirst { it.id == site.id }

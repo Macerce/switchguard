@@ -198,6 +198,8 @@ fun PlanView(
     onRoom: (String?) -> Unit = {},
     onPin: (String) -> Unit = {},
     onPinLong: (String) -> Unit = {},
+    /** Cihaz olmayan iğnelerin (kapı/panjur) görünümü. */
+    extraLooks: Map<String, PinLook> = emptyMap(),
 ) {
     val pal = palette()
     val density = LocalDensity.current
@@ -220,7 +222,8 @@ fun PlanView(
     val statusStyle = TextStyle(fontSize = 10.sp, color = pal.label.copy(alpha = 0.8f))
     val painters = remember { mutableMapOf<ImageVector, VectorPainter>() }
     val looks = shown.pins.associate {
-        it.deviceId to if (com.macerce.switchguard.core.CameraConfig.isCamera(it.deviceId)) PinLook(Icons.Rounded.Videocam, PinState.INFO) else pinLook(devices[it.deviceId])
+        it.deviceId to (extraLooks[it.deviceId]
+            ?: if (com.macerce.switchguard.core.CameraConfig.isCamera(it.deviceId)) PinLook(Icons.Rounded.Videocam, PinState.INFO) else pinLook(devices[it.deviceId]))
     }
     looks.values.map { it.icon }.distinct().forEach { icon -> painters[icon] = rememberVectorPainter(icon) }
     val colors = MaterialTheme.colorScheme

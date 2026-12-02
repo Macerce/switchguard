@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PinDrop
 import androidx.compose.material.icons.rounded.ViewInAr
@@ -320,7 +321,12 @@ fun SiteScreen(siteId: String, onBack: () -> Unit, onOpenArea: (String) -> Unit,
         save(fresh.putRoom(PlanRoom(areaId, x, y, 4f, 3f, style)))
         selected = areaId
     }
-    val cameraDevices = remember(version) { store.cameras.map { DeviceSnapshot(it.deviceId, it.name, true, emptyMap()) } }
+    val accessList = remember(version) { store.accessDevices }
+    val cameraDevices = remember(version) {
+        store.cameras.map { DeviceSnapshot(it.deviceId, it.name, true, emptyMap()) } + accessList.map { DeviceSnapshot(it.deviceId, it.name, true, emptyMap()) }
+    }
+    var accessOpen by rememberSaveable { mutableStateOf<String?>(null) }
+    accessOpen?.let { id -> accessList.firstOrNull { it.deviceId == id }?.let { a -> AccessDialog(a, byId) { accessOpen = null } } ?: run { accessOpen = null } }
     if (pickDevice) DevicePickDialog(site, devices + cameraDevices, layout.categoryOf, names, onDismiss = { pickDevice = false }) {
         placing = it; doorMode = false; selected = null
     }
@@ -374,6 +380,7 @@ fun SiteScreen(siteId: String, onBack: () -> Unit, onOpenArea: (String) -> Unit,
             PlanView(
                 site, names, byId, live, if (editing) PlanMode.TOP else mode, if (editing) 0 else rotation,
                 Modifier.fillMaxSize(),
+                extraLooks = accessList.associate { it.deviceId to accessPinLook(it, byId) },
                 selectedRoom = selected,
                 editor = if (editing) PlanEditor(
                     placing = placing, doorMode = doorMode, selectedPin = selectedPin,
@@ -387,11 +394,13 @@ fun SiteScreen(siteId: String, onBack: () -> Unit, onOpenArea: (String) -> Unit,
                 },
                 onPin = { id ->
                     if (com.macerce.switchguard.core.CameraConfig.isCamera(id)) { onOpenCamera(id.removePrefix(com.macerce.switchguard.core.CameraConfig.PREFIX)); return@PlanView }
+                    if (com.macerce.switchguard.core.AccessDevice.isAccess(id)) { accessOpen = id; return@PlanView }
                     val d = byId[id]
                     if (d == null || d.switches.isEmpty() || DeviceGroup.isGroup(id)) onOpenDevice(id) else toggle(d)
                 },
                 onPinLong = { id ->
-                    if (com.macerce.switchguard.core.CameraConfig.isCamera(id)) onOpenCamera(id.removePrefix(com.macerce.switchguard.core.CameraConfig.PREFIX)) else onOpenDevice(id)
+                    if (com.macerce.switchguard.core.CameraConfig.isCamera(id)) onOpenCamera(id.removePrefix(com.macerce.switchguard.core.CameraConfig.PREFIX))
+                    else if (com.macerce.switchguard.core.AccessDevice.isAccess(id)) accessOpen = id else onOpenDevice(id)
                 },
             )
         }
@@ -537,7 +546,8 @@ private fun DevicePickDialog(
             if (unplaced.isEmpty()) Text(stringResource(R.string.site_devices_none))
             else LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 items(unplaced, key = { it.id }) { d ->
-                    val look = if (com.macerce.switchguard.core.CameraConfig.isCamera(d.id)) PinLook(androidx.compose.material.icons.Icons.Rounded.Videocam, PinState.INFO) else pinLook(d)
+                    val look = if (com.macerce.switchguard.core.CameraConfig.isCamera(d.id)) PinLook(androidx.compose.material.icons.Icons.Rounded.Videocam, PinState.INFO)
+                        else if (com.macerce.switchguard.core.AccessDevice.isAccess(d.id)) PinLook(androidx.compose.material.icons.Icons.Rounded.Lock, PinState.INFO) else pinLook(d)
                     DropdownMenuItem(
                         text = {
                             Column {
