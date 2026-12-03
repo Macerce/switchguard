@@ -2426,4 +2426,14 @@ Das Ein- und Ausschalten von Geräten und Szenen muss in der App erlaubt sein (W
     <string name="site_zoom_out">Ganzer Plan</string>
     <string name="site_open_area">Bereich öffnen</string>
     <string name="site_hint_focus">Erneut tippen zum Öffnen, außerhalb tippen zum Verkleinern.</string>
+    <string name="trigger_button">wenn der Taster gedrückt wird</string>
+    <string name="evt_button">Taster gedrückt</string>
+    <string name="button_input">Eingang</string>
+    <string name="button_input_n">Eingang %1$d</string>
+    <string name="button_press_type">Drücken</string>
+    <string name="button_single">einfach</string>
+    <string name="button_double">doppelt</string>
+    <string name="button_triple">dreifach</string>
+    <string name="button_long">lang</string>
+    <string name="button_hint">Der Shelly-Eingang muss im Tastermodus sein. Der Druck kommt sofort über das lokale Netzwerk (Shelly Plus, Pro, Gen3, Gen4).</string>
 </resources>

@@ -33,7 +33,12 @@ enum class TriggerKind {
     /** İkili sensör etkinleşti (kapı açıldı, hareket, su kaçağı) / durdu. */
     SENSOR_ACTIVE, SENSOR_CLEAR,
     /** Saat: her seçili günde [Trigger.minutes] (gece yarısından dakika, SS:DD) vaktinde; günler [Trigger.days]. Cihaz yok. */
-    TIME;
+    TIME,
+    /**
+     * Fiziksel düğmeye basıldı (Shelly Gen2+ girişinin olayı, yerel WebSocket'ten): [Trigger.channel] = giriş
+     * (0 tabanlı), [Trigger.minutes] = basış türü ([ButtonPress] sırası: tek, çift, üçlü, uzun).
+     */
+    BUTTON_PRESS;
 
     val usesChannel get() = this in setOf(TURNED_ON, TURNED_OFF, STAYED_ON, STAYED_OFF, CHANNEL_POWER_LOW)
     /** Açık/kapalı kalma süresi tetikleyicileri. */
@@ -51,8 +56,19 @@ enum class TriggerKind {
     val usesSensorState get() = this == SENSOR_ACTIVE || this == SENSOR_CLEAR
     val usesSensor get() = usesSensorValue || usesSensorState
     val isClock get() = this == TIME
+    val usesButton get() = this == BUTTON_PRESS
     /** Bir cihaza bağlı tetikleyici (gün doğumu, sıcaklık, bölge, döngü ve saat değil). */
     val usesDevice get() = !isSun && !usesTemp && !usesZone && !usesCycle && !isClock
+}
+
+/** Düğme basış türü ([TriggerKind.BUTTON_PRESS]); sıra kayıtta [Trigger.minutes] olarak saklanır, değiştirmeyin. */
+enum class ButtonPress(val shelly: String) {
+    SINGLE("single_push"), DOUBLE("double_push"), TRIPLE("triple_push"), LONG("long_push");
+
+    companion object {
+        fun fromShelly(event: String): ButtonPress? = entries.firstOrNull { it.shelly == event }
+        fun of(code: Int): ButtonPress = entries.getOrElse(code) { SINGLE }
+    }
 }
 
 data class Trigger(
@@ -522,6 +538,7 @@ class AutomationEngine {
                 TriggerKind.SUNRISE, TriggerKind.SUNSET, TriggerKind.TEMP_ABOVE, TriggerKind.TEMP_BELOW, TriggerKind.TIME -> false // tick'te bakılır
                 TriggerKind.ZONE_ENTER, TriggerKind.ZONE_EXIT -> false // [onZone]
                 TriggerKind.CYCLE_STARTED, TriggerKind.CYCLE_FINISHED -> false // [onCycle]
+                TriggerKind.BUTTON_PRESS -> false // [onButton]
                 TriggerKind.SENSOR_ACTIVE, TriggerKind.SENSOR_CLEAR -> {
                     val s = t.sensor
                     val was = s?.let { before?.sensorActive(it) }
@@ -750,6 +767,28 @@ class AutomationEngine {
         return fired
     }
 
+    /**
+     * Cihazın [input] girişinde [press] basışı: o düğmenin kuralları. İnsan eliyle gelen olaydır, kural döngüsü
+     * üretemez; bu yüzden 10 sn tekrar sınırı uygulanmaz (art arda iki tek basış iki kez çalıştırır).
+     */
+    fun onButton(
+        deviceId: String,
+        input: Int,
+        press: ButtonPress,
+        current: Map<String, DeviceSnapshot>,
+        automations: List<Automation>,
+        now: Long,
+        env: Environment = Environment(),
+    ): List<Automation> {
+        this.env = env
+        val fired = mutableListOf<Automation>()
+        automations.filter {
+            it.enabled && it.trigger.kind == TriggerKind.BUTTON_PRESS && it.trigger.deviceId == deviceId &&
+                it.trigger.channel == input && it.trigger.minutes == press.ordinal
+        }.forEach { fire(it, now, fired, current, throttle = false) }
+        return fired
+    }
+
     /** Döngü başladı ([started]) ya da bitti/durdu: o döngünün kuralları. */
     fun onCycle(
         cycleId: String,
@@ -805,13 +844,13 @@ class AutomationEngine {
         }
     }
 
-    private fun fire(a: Automation, now: Long, out: MutableList<Automation>, current: Map<String, DeviceSnapshot>) {
+    private fun fire(a: Automation, now: Long, out: MutableList<Automation>, current: Map<String, DeviceSnapshot>, throttle: Boolean = true) {
         // Saat aralığı ve "ve" koşulu.
         val v = a.verdict(current, condCtx(now, a.triggerIndex))
         if (!v.ok) return trace(a, now, v.outcome, v.conds, current)
         // Birbirini tetikleyen otomasyonların sonsuz döngüye girmesini engeller.
         val last = lastFiredAt[a.id]
-        if (last != null && now - last < MIN_INTERVAL_MS) return trace(a, now, TraceOutcome.THROTTLED, v.conds, current)
+        if (throttle && last != null && now - last < MIN_INTERVAL_MS) return trace(a, now, TraceOutcome.THROTTLED, v.conds, current)
         lastFiredAt[a.id] = now
         if (busy?.invoke(a) == true) return trace(a, now, TraceOutcome.BUSY, v.conds, current)
         if (a.loopGuard > 0) {

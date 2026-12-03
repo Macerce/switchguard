@@ -2580,4 +2580,14 @@
     <string name="site_zoom_out">المخطط كاملًا</string>
     <string name="site_open_area">فتح المنطقة</string>
     <string name="site_hint_focus">انقر مجددًا للفتح، وخارجها للتصغير.</string>
+    <string name="trigger_button">عند الضغط على الزر</string>
+    <string name="evt_button">تم الضغط على الزر</string>
+    <string name="button_input">المدخل</string>
+    <string name="button_input_n">المدخل %1$d</string>
+    <string name="button_press_type">الضغطة</string>
+    <string name="button_single">ضغطة واحدة</string>
+    <string name="button_double">ضغطتان</string>
+    <string name="button_triple">ثلاث ضغطات</string>
+    <string name="button_long">ضغطة طويلة</string>
+    <string name="button_hint">يجب أن يكون مدخل Shelly في وضع الزر. تصل الضغطة فورًا عبر الشبكة المحلية (Shelly Plus وPro وGen3 وGen4).</string>
 </resources>

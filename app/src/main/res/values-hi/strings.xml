@@ -2357,4 +2357,14 @@
     <string name="site_zoom_out">पूरा नक्शा</string>
     <string name="site_open_area">क्षेत्र खोलें</string>
     <string name="site_hint_focus">खोलने के लिए फिर टैप करें, ज़ूम आउट के लिए बाहर टैप करें।</string>
+    <string name="trigger_button">जब बटन दबाया जाए</string>
+    <string name="evt_button">बटन दबाया</string>
+    <string name="button_input">इनपुट</string>
+    <string name="button_input_n">इनपुट %1$d</string>
+    <string name="button_press_type">दबाव</string>
+    <string name="button_single">एक बार</string>
+    <string name="button_double">दो बार</string>
+    <string name="button_triple">तीन बार</string>
+    <string name="button_long">देर तक</string>
+    <string name="button_hint">Shelly इनपुट बटन मोड में होना चाहिए। दबाव लोकल नेटवर्क से तुरंत आता है (Shelly Plus, Pro, Gen3, Gen4)।</string>
 </resources>

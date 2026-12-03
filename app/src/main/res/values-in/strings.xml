@@ -2319,4 +2319,14 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="site_zoom_out">Seluruh denah</string>
     <string name="site_open_area">Buka area</string>
     <string name="site_hint_focus">Ketuk lagi untuk membuka, ketuk di luar untuk memperkecil.</string>
+    <string name="trigger_button">saat tombol ditekan</string>
+    <string name="evt_button">Tombol ditekan</string>
+    <string name="button_input">Input</string>
+    <string name="button_input_n">Input %1$d</string>
+    <string name="button_press_type">Tekan</string>
+    <string name="button_single">tekan sekali</string>
+    <string name="button_double">tekan dua kali</string>
+    <string name="button_triple">tekan tiga kali</string>
+    <string name="button_long">tekan lama</string>
+    <string name="button_hint">Input Shelly harus dalam mode tombol. Tekanan langsung tiba lewat jaringan lokal (Shelly Plus, Pro, Gen3, Gen4).</string>
 </resources>

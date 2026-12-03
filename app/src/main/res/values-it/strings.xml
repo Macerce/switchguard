@@ -2437,4 +2437,14 @@ L\'accensione e lo spegnimento dei dispositivi e le scene devono essere consenti
     <string name="site_zoom_out">Pianta intera</string>
     <string name="site_open_area">Apri area</string>
     <string name="site_hint_focus">Tocca di nuovo per aprire, fuori per ridurre.</string>
+    <string name="trigger_button">quando si preme il pulsante</string>
+    <string name="evt_button">Pulsante premuto</string>
+    <string name="button_input">Ingresso</string>
+    <string name="button_input_n">Ingresso %1$d</string>
+    <string name="button_press_type">Pressione</string>
+    <string name="button_single">pressione singola</string>
+    <string name="button_double">doppia pressione</string>
+    <string name="button_triple">tripla pressione</string>
+    <string name="button_long">pressione lunga</string>
+    <string name="button_hint">L\'ingresso dello Shelly deve essere in modalità pulsante. La pressione arriva subito dalla rete locale (Shelly Plus, Pro, Gen3, Gen4).</string>
 </resources>

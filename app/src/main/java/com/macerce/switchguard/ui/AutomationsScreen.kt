@@ -66,6 +66,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextField
 import androidx.compose.material.icons.rounded.TimerOff
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.ElectricBolt
@@ -488,6 +489,9 @@ internal fun triggerText(t: Trigger, devices: List<DeviceSnapshot>): String {
             (if (t.days == com.macerce.switchguard.core.ActiveWindow.ALL_DAYS) stringResource(R.string.days_every)
             else daysLabel((0..6).filter { t.days and (1 shl it) != 0 }.map { (it + 1) % 7 }.toSet()))
         TriggerKind.SUNRISE, TriggerKind.SUNSET -> stringResource(t.kind.title()) + offsetSuffix(t.minutes)
+        // "Giriş 2 · çift basılınca".
+        TriggerKind.BUTTON_PRESS -> stringResource(R.string.button_input_n, t.channel + 1) + " · " +
+            stringResource(com.macerce.switchguard.core.ButtonPress.of(t.minutes).label())
         TriggerKind.TEMP_ABOVE, TriggerKind.TEMP_BELOW -> stringResource(t.kind.title()) + " " + formatTemp(t.watts)
         // "Salon sensörü · Sıcaklık > 26 °C", "Ön kapı · Kapı açık".
         TriggerKind.SENSOR_ABOVE, TriggerKind.SENSOR_BELOW -> t.sensor?.let {
@@ -674,6 +678,15 @@ fun TriggerKind.title(): Int = when (this) {
     TriggerKind.SENSOR_BELOW -> R.string.trigger_sensor_below
     TriggerKind.SENSOR_ACTIVE -> R.string.trigger_sensor_active
     TriggerKind.SENSOR_CLEAR -> R.string.trigger_sensor_clear
+    TriggerKind.BUTTON_PRESS -> R.string.trigger_button
+}
+
+/** "tek basılınca", "uzun basılınca". */
+fun com.macerce.switchguard.core.ButtonPress.label(): Int = when (this) {
+    com.macerce.switchguard.core.ButtonPress.SINGLE -> R.string.button_single
+    com.macerce.switchguard.core.ButtonPress.DOUBLE -> R.string.button_double
+    com.macerce.switchguard.core.ButtonPress.TRIPLE -> R.string.button_triple
+    com.macerce.switchguard.core.ButtonPress.LONG -> R.string.button_long
 }
 
 fun ActionKind.title(): Int = when (this) {
@@ -726,6 +739,7 @@ fun AutomationEditor(
     var triggerDevice by rememberSaveable { mutableStateOf(initial?.trigger?.deviceId ?: first?.id.orEmpty()) }
     var triggerKind by rememberSaveable { mutableStateOf(initial?.trigger?.kind ?: TriggerKind.TURNED_ON) }
     var triggerChannel by rememberSaveable { mutableStateOf(initial?.trigger?.channel ?: 0) }
+    var buttonPress by rememberSaveable { mutableStateOf(initial?.trigger?.takeIf { it.kind.usesButton }?.let { com.macerce.switchguard.core.ButtonPress.of(it.minutes) } ?: com.macerce.switchguard.core.ButtonPress.SINGLE) }
     var minutes by rememberSaveable { mutableStateOf(initial?.trigger?.minutes?.takeIf { it > 0 } ?: 30) }
     var watts by rememberSaveable { mutableStateOf(initial?.trigger?.watts?.takeIf { it > 0 }?.let(::formatNumber) ?: "1000") }
     var offset by rememberSaveable { mutableStateOf(initial?.trigger?.takeIf { it.kind.isSun }?.minutes ?: 0) }
@@ -795,6 +809,12 @@ fun AutomationEditor(
 
     val src = devices.firstOrNull { it.id == triggerDevice }
     val dst = devices.firstOrNull { it.id == actionDevice }
+    // Düğme olayı yalnız yerel WebSocket'i olan Shelly'lerde (Gen2+); giriş sayısı: i4 4, röleli cihazda kanal kadar.
+    val buttonContext = LocalContext.current
+    val buttonInputs = remember(src?.id) {
+        Store.get(buttonContext).localDevices.firstOrNull { it.id == src?.id }
+            ?.takeIf { it.isShelly && it.gen >= 2 }?.let { if (it.channels <= 0) 4 else it.channels.coerceIn(1, 4) } ?: 0
+    }
     // Güç tetikleyicileri yalnızca enerji ölçen, kanal gücü tetikleyicisi kanal başına ölçen cihazlarda sunulur.
     val kinds = TriggerKind.entries.filter {
         when {
@@ -802,6 +822,7 @@ fun AutomationEditor(
             // Bölge telefonun konumuyla çalışır; TV'de konum yok.
             it.usesZone -> !tv
             src != null && DeviceCategory.isCategory(src.id) -> !it.usesDevice || it in DeviceCategory.TRIGGER_KINDS
+            it.usesButton -> buttonInputs > 0
             it.usesChannelPower -> src?.hasChannelPower == true
             it.usesWatts -> src?.hasEnergy == true
             it.usesSensorValue -> src?.sensors?.keys?.any { k -> !k.binary } == true
@@ -838,8 +859,9 @@ fun AutomationEditor(
                 triggerKind.usesCycle -> triggerCycle
                 else -> ""
             },
-            channel = if (triggerKind.usesChannel) triggerChannel else 0,
+            channel = if (triggerKind.usesChannel || triggerKind.usesButton) triggerChannel else 0,
             minutes = when {
+                triggerKind.usesButton -> buttonPress.ordinal
                 triggerKind.isClock -> clockMinute
                 triggerKind.usesMinutes -> minutes
                 triggerKind.usesChannelPower -> lowMinutes
@@ -871,6 +893,7 @@ fun AutomationEditor(
         }
         triggerChannel = t.channel
         when {
+            t.kind.usesButton -> buttonPress = com.macerce.switchguard.core.ButtonPress.of(t.minutes)
             t.kind.isClock -> { clockMinute = t.minutes; clockDays = t.days }
             t.kind.usesMinutes -> minutes = t.minutes.coerceAtLeast(1)
             t.kind.usesChannelPower -> { lowMinutes = t.minutes; grace = t.graceMinutes }
@@ -1034,6 +1057,22 @@ fun AutomationEditor(
                     if (triggerKind.usesChannel && src?.isMultiChannel == true) {
                         FieldLabel(stringResource(R.string.automation_channel))
                         ChannelChooser(src, triggerChannel) { triggerChannel = it }
+                    }
+                    if (triggerKind.usesButton && buttonInputs > 0) {
+                        if (buttonInputs > 1) {
+                            FieldLabel(stringResource(R.string.button_input))
+                            OptionChips((0 until buttonInputs).toList(), triggerChannel.coerceIn(0, buttonInputs - 1), { Icons.Rounded.TouchApp },
+                                { stringResource(R.string.button_input_n, it + 1) }) { triggerChannel = it }
+                        }
+                        FieldLabel(stringResource(R.string.button_press_type))
+                        OptionChips(com.macerce.switchguard.core.ButtonPress.entries, buttonPress, { Icons.Rounded.TouchApp },
+                            { stringResource(it.label()) }) { buttonPress = it }
+                        Text(
+                            stringResource(R.string.button_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
                     }
                 }
                 if (triggerKind.usesSensor && sensorChoices.isNotEmpty()) {
@@ -2077,6 +2116,7 @@ private fun TriggerKind.icon(): ImageVector = when (this) {
     TriggerKind.SENSOR_BELOW -> Icons.Rounded.AcUnit
     TriggerKind.SENSOR_ACTIVE -> Icons.Rounded.Sensors
     TriggerKind.SENSOR_CLEAR -> Icons.Rounded.SensorsOff
+    TriggerKind.BUTTON_PRESS -> Icons.Rounded.TouchApp
 }
 
 /** Kutucuklardaki kısa olay adları ("Açık kalınca"). */
@@ -2103,6 +2143,7 @@ fun TriggerKind.shortTitle(): Int = when (this) {
     TriggerKind.SENSOR_BELOW -> R.string.evt_sensor_below
     TriggerKind.SENSOR_ACTIVE -> R.string.evt_sensor_active
     TriggerKind.SENSOR_CLEAR -> R.string.evt_sensor_clear
+    TriggerKind.BUTTON_PRESS -> R.string.evt_button
 }
 
 internal fun ActionKind.icon(): ImageVector = when (this) {

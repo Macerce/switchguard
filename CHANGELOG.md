@@ -6,6 +6,16 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.65.0 — 2026-12-03
+**New: start rules with a physical button (Shelly)**
+- New trigger **"Button pressed"**: a **single, double, triple or long** press on a wall button wired to a Shelly Plus, Pro, Gen3 or Gen4 input starts a rule. For example: double press for an "everything off" scene, long press for a critical alarm (panic button). On devices with several inputs you pick the input. The input must be in button mode on the Shelly.
+- Input-only devices such as **Shelly i4** (Plus i4, i4 Gen4) can now be added; they are used for button events.
+- SwitchGuard keeps a **local WebSocket** open to Shelly Gen2+ devices: presses and on/off changes arrive instantly instead of waiting for the 5-second poll. Password-protected devices use the saved password; the connection reconnects by itself.
+- Two presses in a row both run (the 10-second repeat limit between rules does not apply to buttons).
+
+**Fix**
+- **Renamed Shellys were not found on the network**: since Shelly firmware 2.0 the device's network name can be the name you gave it ("Living room"), and SwitchGuard only looked for names starting with "shelly". It now also listens for the Gen2+ `_shelly._tcp` announcement, so the device is found whatever its name.
+
 ## 2.64.0 — 2026-12-02
 **New: Places, floor plans and a 3D home view**
 - **Places** (Home, Workplace, Other): each place has its own floor plan, and areas (rooms) sit inside it. You can start from a sample plan: a home (living room, kitchen, hallway, bedroom and kids' room, bathroom, garage, garden, front door) or a workplace (production line, warehouse, office, corridor, WC, parking, front door, perimeter).

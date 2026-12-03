@@ -2465,4 +2465,14 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="site_zoom_out">Plan entier</string>
     <string name="site_open_area">Ouvrir la zone</string>
     <string name="site_hint_focus">Touchez à nouveau pour ouvrir, à l\'extérieur pour dézoomer.</string>
+    <string name="trigger_button">quand le bouton est pressé</string>
+    <string name="evt_button">Bouton pressé</string>
+    <string name="button_input">Entrée</string>
+    <string name="button_input_n">Entrée %1$d</string>
+    <string name="button_press_type">Appui</string>
+    <string name="button_single">appui simple</string>
+    <string name="button_double">double appui</string>
+    <string name="button_triple">triple appui</string>
+    <string name="button_long">appui long</string>
+    <string name="button_hint">L\'entrée du Shelly doit être en mode bouton. L\'appui arrive instantanément par le réseau local (Shelly Plus, Pro, Gen3, Gen4).</string>
 </resources>

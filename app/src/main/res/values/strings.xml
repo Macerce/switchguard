@@ -2435,4 +2435,14 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="site_zoom_out">Whole plan</string>
     <string name="site_open_area">Open area</string>
     <string name="site_hint_focus">Tap again to open, tap outside to zoom out.</string>
+    <string name="trigger_button">when the button is pressed</string>
+    <string name="evt_button">Button pressed</string>
+    <string name="button_input">Input</string>
+    <string name="button_input_n">Input %1$d</string>
+    <string name="button_press_type">Press</string>
+    <string name="button_single">single press</string>
+    <string name="button_double">double press</string>
+    <string name="button_triple">triple press</string>
+    <string name="button_long">long press</string>
+    <string name="button_hint">The Shelly input must be in button mode. The press arrives instantly over the local network (Shelly Plus, Pro, Gen3, Gen4).</string>
 </resources>

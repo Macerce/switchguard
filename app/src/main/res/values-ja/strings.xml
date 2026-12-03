@@ -2390,4 +2390,14 @@
     <string name="site_zoom_out">全体</string>
     <string name="site_open_area">エリアを開く</string>
     <string name="site_hint_focus">もう一度タップで開く、外側をタップで縮小。</string>
+    <string name="trigger_button">ボタンが押されたとき</string>
+    <string name="evt_button">ボタン押下</string>
+    <string name="button_input">入力</string>
+    <string name="button_input_n">入力 %1$d</string>
+    <string name="button_press_type">押し方</string>
+    <string name="button_single">1回押し</string>
+    <string name="button_double">2回押し</string>
+    <string name="button_triple">3回押し</string>
+    <string name="button_long">長押し</string>
+    <string name="button_hint">Shelly の入力をボタンモードにしてください。押下はローカルネットワークで即座に届きます (Shelly Plus、Pro、Gen3、Gen4)。</string>
 </resources>

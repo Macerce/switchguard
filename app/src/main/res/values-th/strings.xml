@@ -2361,4 +2361,14 @@
     <string name="site_zoom_out">ทั้งแผนผัง</string>
     <string name="site_open_area">เปิดพื้นที่</string>
     <string name="site_hint_focus">แตะอีกครั้งเพื่อเปิด แตะด้านนอกเพื่อย่อ</string>
+    <string name="trigger_button">เมื่อกดปุ่ม</string>
+    <string name="evt_button">กดปุ่ม</string>
+    <string name="button_input">อินพุต</string>
+    <string name="button_input_n">อินพุต %1$d</string>
+    <string name="button_press_type">การกด</string>
+    <string name="button_single">กดครั้งเดียว</string>
+    <string name="button_double">กดสองครั้ง</string>
+    <string name="button_triple">กดสามครั้ง</string>
+    <string name="button_long">กดค้าง</string>
+    <string name="button_hint">อินพุตของ Shelly ต้องอยู่ในโหมดปุ่ม การกดจะมาถึงทันทีผ่านเครือข่ายภายใน (Shelly Plus, Pro, Gen3, Gen4)</string>
 </resources>

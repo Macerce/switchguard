@@ -2389,4 +2389,14 @@
     <string name="site_zoom_out">整個平面圖</string>
     <string name="site_open_area">開啟區域</string>
     <string name="site_hint_focus">再次點按可開啟，點按外部可縮小。</string>
+    <string name="trigger_button">按下按鈕時</string>
+    <string name="evt_button">按鈕按下</string>
+    <string name="button_input">輸入</string>
+    <string name="button_input_n">輸入 %1$d</string>
+    <string name="button_press_type">按法</string>
+    <string name="button_single">單擊</string>
+    <string name="button_double">雙擊</string>
+    <string name="button_triple">三擊</string>
+    <string name="button_long">長按</string>
+    <string name="button_hint">Shelly 輸入需設為按鈕模式。按下事件透過區域網路即時送達（Shelly Plus、Pro、Gen3、Gen4）。</string>
 </resources>

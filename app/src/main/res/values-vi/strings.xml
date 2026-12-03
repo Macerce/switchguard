@@ -2361,4 +2361,14 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="site_zoom_out">Toàn sơ đồ</string>
     <string name="site_open_area">Mở khu vực</string>
     <string name="site_hint_focus">Chạm lần nữa để mở, chạm ra ngoài để thu nhỏ.</string>
+    <string name="trigger_button">khi nhấn nút</string>
+    <string name="evt_button">Nhấn nút</string>
+    <string name="button_input">Đầu vào</string>
+    <string name="button_input_n">Đầu vào %1$d</string>
+    <string name="button_press_type">Kiểu nhấn</string>
+    <string name="button_single">nhấn một lần</string>
+    <string name="button_double">nhấn đúp</string>
+    <string name="button_triple">nhấn ba lần</string>
+    <string name="button_long">nhấn giữ</string>
+    <string name="button_hint">Đầu vào Shelly phải ở chế độ nút nhấn. Lần nhấn đến ngay qua mạng cục bộ (Shelly Plus, Pro, Gen3, Gen4).</string>
 </resources>

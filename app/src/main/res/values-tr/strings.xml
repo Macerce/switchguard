@@ -2431,4 +2431,14 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="site_zoom_out">Tüm plan</string>
     <string name="site_open_area">Alanı aç</string>
     <string name="site_hint_focus">Açmak için yeniden dokunun, uzaklaşmak için dışarıya dokunun.</string>
+    <string name="trigger_button">düğmeye basılınca</string>
+    <string name="evt_button">Düğmeye basılınca</string>
+    <string name="button_input">Giriş</string>
+    <string name="button_input_n">Giriş %1$d</string>
+    <string name="button_press_type">Basış</string>
+    <string name="button_single">tek basış</string>
+    <string name="button_double">çift basış</string>
+    <string name="button_triple">üçlü basış</string>
+    <string name="button_long">uzun basış</string>
+    <string name="button_hint">Shelly girişi düğme (button) kipinde olmalı. Basış yerel ağdan anında gelir (Shelly Plus, Pro, Gen3, Gen4).</string>
 </resources>

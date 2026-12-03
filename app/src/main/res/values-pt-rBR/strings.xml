@@ -2466,4 +2466,14 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="site_zoom_out">Planta inteira</string>
     <string name="site_open_area">Abrir área</string>
     <string name="site_hint_focus">Toque de novo para abrir, fora para afastar.</string>
+    <string name="trigger_button">quando o botão for pressionado</string>
+    <string name="evt_button">Botão pressionado</string>
+    <string name="button_input">Entrada</string>
+    <string name="button_input_n">Entrada %1$d</string>
+    <string name="button_press_type">Toque</string>
+    <string name="button_single">toque simples</string>
+    <string name="button_double">toque duplo</string>
+    <string name="button_triple">toque triplo</string>
+    <string name="button_long">toque longo</string>
+    <string name="button_hint">A entrada do Shelly deve estar no modo botão. O toque chega na hora pela rede local (Shelly Plus, Pro, Gen3, Gen4).</string>
 </resources>

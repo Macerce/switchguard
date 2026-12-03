@@ -2428,4 +2428,14 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="site_zoom_out">Hele plan</string>
     <string name="site_open_area">Ruimte openen</string>
     <string name="site_hint_focus">Tik nogmaals om te openen, ernaast om uit te zoomen.</string>
+    <string name="trigger_button">wanneer de knop wordt ingedrukt</string>
+    <string name="evt_button">Knop ingedrukt</string>
+    <string name="button_input">Ingang</string>
+    <string name="button_input_n">Ingang %1$d</string>
+    <string name="button_press_type">Druk</string>
+    <string name="button_single">enkele druk</string>
+    <string name="button_double">dubbele druk</string>
+    <string name="button_triple">drievoudige druk</string>
+    <string name="button_long">lange druk</string>
+    <string name="button_hint">De Shelly-ingang moet in knopmodus staan. De druk komt direct via het lokale netwerk (Shelly Plus, Pro, Gen3, Gen4).</string>
 </resources>

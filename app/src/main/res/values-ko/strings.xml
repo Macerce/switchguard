@@ -2390,4 +2390,14 @@
     <string name="site_zoom_out">전체 평면도</string>
     <string name="site_open_area">구역 열기</string>
     <string name="site_hint_focus">다시 탭하면 열리고, 바깥을 탭하면 축소됩니다.</string>
+    <string name="trigger_button">버튼을 누르면</string>
+    <string name="evt_button">버튼 누름</string>
+    <string name="button_input">입력</string>
+    <string name="button_input_n">입력 %1$d</string>
+    <string name="button_press_type">누르기</string>
+    <string name="button_single">한 번</string>
+    <string name="button_double">두 번</string>
+    <string name="button_triple">세 번</string>
+    <string name="button_long">길게</string>
+    <string name="button_hint">Shelly 입력이 버튼 모드여야 합니다. 누름은 로컬 네트워크로 즉시 전달됩니다 (Shelly Plus, Pro, Gen3, Gen4).</string>
 </resources>

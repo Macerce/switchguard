@@ -2504,4 +2504,14 @@
     <string name="site_zoom_out">Весь план</string>
     <string name="site_open_area">Открыть зону</string>
     <string name="site_hint_focus">Нажмите ещё раз, чтобы открыть, снаружи — чтобы отдалить.</string>
+    <string name="trigger_button">при нажатии кнопки</string>
+    <string name="evt_button">Кнопка нажата</string>
+    <string name="button_input">Вход</string>
+    <string name="button_input_n">Вход %1$d</string>
+    <string name="button_press_type">Нажатие</string>
+    <string name="button_single">одиночное</string>
+    <string name="button_double">двойное</string>
+    <string name="button_triple">тройное</string>
+    <string name="button_long">долгое</string>
+    <string name="button_hint">Вход Shelly должен быть в режиме кнопки. Нажатие приходит сразу по локальной сети (Shelly Plus, Pro, Gen3, Gen4).</string>
 </resources>

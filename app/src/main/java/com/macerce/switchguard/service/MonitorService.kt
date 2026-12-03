@@ -841,7 +841,9 @@ class MonitorService : Service() {
         val shelly = reachable.filter { it.isShelly }
         if (running && shelly.isNotEmpty()) {
             com.macerce.switchguard.api.ShellyLan.setCredentials(store.shellyAuth)
-            com.macerce.switchguard.api.ShellyLan.start(this, shelly) { handler.post { refreshLocal() } }
+            com.macerce.switchguard.api.ShellyLan.start(this, shelly, { handler.post { refreshLocal() } }) { id, input, press ->
+                handler.post { onButton(id, input, press) }
+            }
         } else {
             com.macerce.switchguard.api.ShellyLan.stop()
             com.macerce.switchguard.api.LocalLan.stopDrivers()
@@ -2757,6 +2759,12 @@ class MonitorService : Service() {
         handler.removeCallbacks(cycleRunnable)
         val due = CycleEngine.nextDueAt(store.cycles, r.runs, System.currentTimeMillis()) ?: return
         handler.postDelayed(cycleRunnable, (due - System.currentTimeMillis()).coerceAtLeast(0) + 50)
+    }
+
+    /** Fiziksel düğmeye basıldı (Shelly girişi): o düğmenin kuralları. */
+    private fun onButton(deviceId: String, input: Int, press: com.macerce.switchguard.core.ButtonPress) {
+        val now = System.currentTimeMillis()
+        runAutomations(automations.onButton(deviceId, input, press, store.snapshotsForRules.associateBy { it.id }, store.engineAutomations(), now, env()))
     }
 
     /** Telefon bir bölgeye girdi/çıktı: o bölgenin kuralları. */

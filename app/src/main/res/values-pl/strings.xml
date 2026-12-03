@@ -2504,4 +2504,14 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="site_zoom_out">Cały plan</string>
     <string name="site_open_area">Otwórz obszar</string>
     <string name="site_hint_focus">Dotknij ponownie, aby otworzyć, poza obszarem, aby oddalić.</string>
+    <string name="trigger_button">gdy przycisk zostanie naciśnięty</string>
+    <string name="evt_button">Naciśnięto przycisk</string>
+    <string name="button_input">Wejście</string>
+    <string name="button_input_n">Wejście %1$d</string>
+    <string name="button_press_type">Naciśnięcie</string>
+    <string name="button_single">pojedyncze</string>
+    <string name="button_double">podwójne</string>
+    <string name="button_triple">potrójne</string>
+    <string name="button_long">długie</string>
+    <string name="button_hint">Wejście Shelly musi być w trybie przycisku. Naciśnięcie dociera od razu przez sieć lokalną (Shelly Plus, Pro, Gen3, Gen4).</string>
 </resources>

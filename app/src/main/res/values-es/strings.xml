@@ -2436,4 +2436,14 @@ Encender y apagar dispositivos y las escenas debe permitirse en la app (Alertas 
     <string name="site_zoom_out">Plano completo</string>
     <string name="site_open_area">Abrir área</string>
     <string name="site_hint_focus">Toca de nuevo para abrir, toca fuera para alejar.</string>
+    <string name="trigger_button">al pulsar el botón</string>
+    <string name="evt_button">Botón pulsado</string>
+    <string name="button_input">Entrada</string>
+    <string name="button_input_n">Entrada %1$d</string>
+    <string name="button_press_type">Pulsación</string>
+    <string name="button_single">pulsación simple</string>
+    <string name="button_double">doble pulsación</string>
+    <string name="button_triple">triple pulsación</string>
+    <string name="button_long">pulsación larga</string>
+    <string name="button_hint">La entrada del Shelly debe estar en modo botón. La pulsación llega al instante por la red local (Shelly Plus, Pro, Gen3, Gen4).</string>
 </resources>

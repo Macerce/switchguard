@@ -6,6 +6,16 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.65.0 — 2026-12-03
+**Yeni: Fiziksel düğmeyle kural başlatma (Shelly)**
+- Yeni tetikleyici **"Düğmeye basılınca"**: Shelly Plus, Pro, Gen3 ve Gen4 cihazların girişine bağlı duvar düğmesine **tek, çift, üçlü ya da uzun** basış bir kuralı başlatır. Örnek: çift basınca "tüm ev kapalı" sahnesi, uzun basınca kritik alarm (panik düğmesi). Birden çok girişli cihazlarda giriş seçilir. Girişin Shelly'de düğme (button) kipinde olması gerekir.
+- **Shelly i4** (Plus i4, i4 Gen4) gibi yalnızca girişi olan cihazlar artık eklenebilir; düğme olayları için kullanılır.
+- Shelly Gen2+ cihazlara **yerel WebSocket** bağlantısı açılır: basışlar ve aç/kapa değişiklikleri anında gelir (5 saniyelik yoklamayı beklemez). Şifreli cihazlarda kayıtlı şifre kullanılır; bağlantı koparsa kendiliğinden yeniden kurulur.
+- Art arda iki basış ikisi de çalışır (kurallar arasındaki 10 saniyelik tekrar sınırı düğmeye uygulanmaz).
+
+**Düzeltme**
+- **Adı değiştirilmiş Shelly'ler ağda bulunamıyordu**: Shelly 2.0 yazılımından beri cihazın ağ adı kullanıcının verdiği ad olabiliyor ("Salon"); SwitchGuard yalnız adı "shelly" ile başlayanları arıyordu. Artık Gen2+ cihazların kendi `_shelly._tcp` duyurusu da aranıyor, ad ne olursa olsun bulunuyor.
+
 ## 2.64.0 — 2026-12-02
 **Yeni: Mekanlar, kat planı ve 3B ev görünümü**
 - **Mekanlar** (Ev, İş yeri, Diğer): her mekânın kendi kat planı vardır, alanlar (odalar) onun içinde durur. İstenirse örnek planla başlanır: ev (salon, mutfak, koridor, yatak ve çocuk odası, banyo, garaj, bahçe, kapı önü) ya da iş yeri (üretim hattı, depo, ofis, koridor, WC, otopark, kapı önü, çevre).
