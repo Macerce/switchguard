@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Pool
 import androidx.compose.material.icons.rounded.Power
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.WaterDrop
@@ -42,6 +43,7 @@ private val TESTED = listOf(
     TestedModel("SONOFF MINIR4 (×2)", "eWeLink", Icons.Rounded.WaterDrop, Hue.TEAL, R.string.tested_minir4),
     TestedModel("SONOFF BASICR2", "eWeLink", Icons.Rounded.Lightbulb, Hue.INDIGO, R.string.tested_basicr2),
     TestedModel("Bilicra Join", "Tuya / Smart Life", Icons.Rounded.Power, Hue.GREEN, R.string.tested_bilicra),
+    TestedModel("SONOFF SPM-Main + SPM-4Relay", "eWeLink", Icons.Rounded.Pool, Hue.BLUE, R.string.tested_spm),
 )
 
 @Composable

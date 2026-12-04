@@ -2499,6 +2499,11 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="tested_basicr2">✓ Her yerden aç/kapa\n✓ Açılınca/kapanınca ve çevrimdışı olunca uyarı\n✓ Gruplar ve zamanlı otomasyonlar</string>
     <string name="tested_bilicra">✓ Tuya bulutu ve yerel ağ üzerinden aç/kapa (protokol 3.3)\n✓ Anlık güç (W)\n✓ Prizin kendi sayacından enerji raporu\n✓ Arıza durumu, pompa çalışma takibi ve uyarıları</string>
     <string name="tested_ongoing_title">Testler devam ediyor</string>
+    <string name="tested_spm">✓ Ana birim olarak görünür, bağlı röle birimleri listelenir (en çok 32)
+✓ 4 kanalın her birini aç/kapa, kapatmadan önce onay
+✓ Her kanal için anlık gerilim ve güç
+✓ Kanal adları (havuz motorları ve havuz aydınlatması)
+• Testi sürüyor: havuz motorları ve aydınlatmanın zamanlı çalıştırılması</string>
     <string name="tested_ongoing_body">Uygulamanın desteklediği diğer marka ve modeller (Shelly, Tasmota, ESPHome, Hue, Kasa/Tapo, Home Assistant ve diğerleri) adım adım test ediliyor. Doğrulanan modeller buraya eklenecek. Listede olmayan bir model kullanıyorsanız Yardım → İletişim üzerinden bize yazın.</string>
     <string name="channel_names">Kanal adları</string>
     <string name="channel_names_desc">Her kanala ad verin (ör. Havuz motoru 1, Havuz aydınlatma)</string>

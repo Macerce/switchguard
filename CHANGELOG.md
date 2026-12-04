@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.69.1 — 2026-12-04
+**Improvement**
+- **Tested devices**: SONOFF SPM-Main + SPM-4Relay added to the list (main unit and connected relay units, on/off of 4 channels, per-channel voltage/power, channel names). Scheduled pool pump and light operation is still being tested.
+
 ## 2.69.0 — 2026-12-04
 **New**
 - **Sonoff SPM (SPM-Main + SPM-4Relay)**: SPM-Main is now shown as a main unit instead of a switch (router icon, no power button, "n sub-devices" on its card). Its page lists the connected relay units (up to 32); a relay unit's page shows its main unit and whether it is online. For the main unit only offline/online alerts can be chosen. On the home screen it is a slim full-width strip.

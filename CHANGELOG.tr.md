@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.69.1 — 2026-12-04
+**İyileştirme**
+- **Test edilen cihazlar**: SONOFF SPM-Main + SPM-4Relay listeye eklendi (ana birim ve bağlı röle birimleri, 4 kanal aç/kapa, kanal başına gerilim/güç, kanal adları). Havuz motorları ve aydınlatmanın zamanlı çalıştırılması testi sürüyor.
+
 ## 2.69.0 — 2026-12-04
 **Yeni**
 - **Sonoff SPM (SPM-Main + SPM-4Relay)**: SPM-Main artık açılıp kapanan bir anahtar gibi değil, ana birim olarak görünür (yönlendirici simgesi, güç düğmesi yok, kartında "n alt cihaz"). Sayfasında bağlı röle birimleri listelenir (en çok 32); röle biriminin sayfasında da bağlı olduğu ana birim ve onun çevrimiçi durumu görünür. Ana birim için yalnız çevrimdışı/çevrimiçi uyarısı seçilir. Ana ekranda ince tam satır şerit olarak durur.

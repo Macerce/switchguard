@@ -2503,6 +2503,11 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="tested_basicr2" tools:ignore="MissingTranslation">✓ On/off from anywhere\n✓ Alerts when it turns on/off or goes offline\n✓ Groups and timed automations</string>
     <string name="tested_bilicra" tools:ignore="MissingTranslation">✓ On/off via the Tuya cloud and the local network (protocol 3.3)\n✓ Live power (W)\n✓ Energy report from the plug\'s own meter\n✓ Fault status, pump run tracking and alerts</string>
     <string name="tested_ongoing_title">Testing continues</string>
+    <string name="tested_spm" tools:ignore="MissingTranslation">✓ Main unit shown as a hub, with its connected relay units (up to 32)
+✓ On/off of each of the 4 channels, with confirmation before switching off
+✓ Live voltage and power for every channel
+✓ Channel names (pool pumps and pool light)
+• Being tested: scheduled pool pump and light operation</string>
     <string name="tested_ongoing_body" tools:ignore="MissingTranslation">Other brands and models supported by the app (Shelly, Tasmota, ESPHome, Hue, Kasa/Tapo, Home Assistant and more) are being tested step by step. Tested models will be added here as they are confirmed. If you use a model that isn\'t listed, tell us via Help → Contact.</string>
     <string name="channel_names" tools:ignore="MissingTranslation">Channel names</string>
     <string name="channel_names_desc" tools:ignore="MissingTranslation">Name each channel (e.g. Pool pump 1, Pool light)</string>
