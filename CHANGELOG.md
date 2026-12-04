@@ -6,6 +6,14 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.70.0 — 2026-12-04
+**New**
+- **Show channels as separate cards**: a switch on a multi-channel device's page (SPM-4Relay, 4CH, DualR3 …) puts every channel on its own home-screen card with its own name, power button and (if measured) watts. Tapping the card opens the device page; in edit mode the device stays a single card.
+- **Channel-to-channel triggers**: the channel picker in rules and "Linked device" shows channel names ("1 · Pool pump 1"); one channel of a device can switch another. Timers, chat and the "what controls this device" list use channel names too.
+
+**Improvement**
+- **Icon guess**: the last word of the name wins, so "Pool light" gets a light icon and "Pool pump" a water icon.
+
 ## 2.69.1 — 2026-12-04
 **Improvement**
 - **Tested devices**: SONOFF SPM-Main + SPM-4Relay added to the list (main unit and connected relay units, on/off of 4 channels, per-channel voltage/power, channel names). Scheduled pool pump and light operation is still being tested.

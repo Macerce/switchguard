@@ -121,6 +121,10 @@ fun DeviceDetailScreen(deviceId: String, onBack: () -> Unit, sheet: Boolean = fa
                 Box(Modifier.padding(top = 8.dp)) {
                     SectionCard {
                         ChannelNamesRow(device)
+                        if (namable) {
+                            RowDivider(56.dp)
+                            SplitChannelsRow(device)
+                        }
                         if (hubLink && namable) RowDivider(56.dp)
                         HubLinkRow(device)
                     }

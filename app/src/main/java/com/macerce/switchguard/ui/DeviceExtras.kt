@@ -520,7 +520,7 @@ fun TimersSection(device: DeviceSnapshot, refreshKey: Int = 0) {
                         InfoRow(
                             Icons.Rounded.Schedule,
                             formatMinute(context, t.hour * 60 + t.minute) + " · " +
-                                (if (device.isMultiChannel) stringResource(R.string.channel_n, t.channel + 1) + " " else "") +
+                                (if (device.isMultiChannel) channelName(device, t.channel) + " " else "") +
                                 stringResource(if (t.on) R.string.auto_action_turn_on else R.string.auto_action_turn_off),
                             daysLabel(t.days) + (
                                 if (!com.macerce.switchguard.core.DeviceUsage.isAppTimer(t.id)) ""
@@ -608,7 +608,7 @@ private fun TimerDialog(
                 }
                 if (device.isMultiChannel) {
                     Picker(stringResource(R.string.automation_channel), device.switches.keys.sorted(), t.channel,
-                        { stringResource(R.string.channel_n, it + 1) }) { t = t.copy(channel = it) }
+                        { channelName(device, it) }) { t = t.copy(channel = it) }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     WEEK_ORDER.forEach { d ->

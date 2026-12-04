@@ -6,6 +6,14 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.70.0 — 2026-12-04
+**Yeni**
+- **Kanalları ayrı kart olarak göster**: çok kanallı bir cihazın (SPM-4Relay, 4CH, DualR3 …) sayfasındaki anahtarla her kanal ana ekranda kendi kartına çıkar: kendi adı, güç düğmesi ve (ölçülüyorsa) watt'ı. Karta dokununca cihaz sayfası açılır; düzenleme kipinde cihaz yine tek kart görünür.
+- **Kanaldan kanala tetikleme**: kural ve "Bağlı cihaz" ekranlarındaki kanal seçici kanal adlarını gösterir ("1 · Havuz motoru 1"); aynı cihazın bir kanalı diğerini açıp kapatabilir. Zamanlayıcı, sohbet ve "neler kontrol ediyor" listeleri de kanal adlarını kullanır.
+
+**İyileştirme**
+- **Simge tahmini**: addaki son kelimeye öncelik verilir; "Havuz aydınlatma" ışık, "Havuz motoru" su simgesiyle görünür.
+
 ## 2.69.1 — 2026-12-04
 **İyileştirme**
 - **Test edilen cihazlar**: SONOFF SPM-Main + SPM-4Relay listeye eklendi (ana birim ve bağlı röle birimleri, 4 kanal aç/kapa, kanal başına gerilim/güç, kanal adları). Havuz motorları ve aydınlatmanın zamanlı çalıştırılması testi sürüyor.

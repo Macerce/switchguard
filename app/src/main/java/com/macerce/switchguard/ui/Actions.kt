@@ -68,8 +68,10 @@ object Actions {
     }
 
     /** Cihazı uygulamadan açar/kapatır. Bu değişiklik alarm çaldırmaz, geçmişe "uygulamadan" diye yazılır. */
-    suspend fun setSwitch(context: Context, device: DeviceSnapshot, channel: Int, on: Boolean): Result<Unit> =
-        if (DeviceGroup.isGroup(device.id)) setGroup(context, device.id, on)
+    suspend fun setSwitch(context: Context, shown: DeviceSnapshot, channel: Int, on: Boolean): Result<Unit> {
+        // Ayrı kanal kartı: komut gerçek cihazın kaydıyla gider (kanal sayısı, rota, dizi biçimi).
+        val device = if (shown.viewChannel != null) Store.get(context).snapshots.firstOrNull { it.id == shown.id } ?: shown else shown
+        return if (DeviceGroup.isGroup(device.id)) setGroup(context, device.id, on)
         else if (com.macerce.switchguard.core.Helpers.isHelper(device.id)) {
             // Yardımcı (sanal anahtar/zamanlayıcı): buluta gitmez, kurallar değişimi görür.
             com.macerce.switchguard.service.HelperControl.switch(context, device.id, on)
@@ -111,6 +113,7 @@ object Actions {
                 }
             }
         }
+    }
 
     /**
      * Dimmer parlaklığını (%1–100) ayarlar; ışık kapalıysa açılır. Geçmişe uygulamadan açıldı diye yazılır (alarm yok).

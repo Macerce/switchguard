@@ -461,7 +461,7 @@ private fun TemplateDialog(
                                     val d = byId[key.substringBefore('/')]
                                     val ch = key.substringAfter('/').toIntOrNull() ?: 0
                                     if (d == null) key
-                                    else if (kind.usesChannel && d.isMultiChannel) "${d.name} · " + stringResource(R.string.channel_n, ch + 1) else d.name
+                                    else if (kind.usesChannel && d.isMultiChannel) "${d.name} · " + channelName(d, ch) else d.name
                                 },
                                 onPick = { target = it },
                             )

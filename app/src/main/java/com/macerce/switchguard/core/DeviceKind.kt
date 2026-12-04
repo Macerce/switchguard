@@ -42,7 +42,8 @@ object DeviceKinds {
         if (device.isHub) return DeviceKind.HUB
         // Yalnız sensör: addan bağımsız, ne ölçtüğüne göre ("Salon ışığı sensörü" lamba görünmesin).
         if (device.sensorOnly) return if (SensorKind.DOOR in device.sensors) DeviceKind.DOOR else DeviceKind.SENSOR
-        for (word in words(device.name)) {
+        // Türkçede ve İngilizcede asıl isim sondadır: "Havuz aydınlatma" ışık, "Rögar pompası" su, "Pool light" ışık.
+        for (word in words(device.name).asReversed()) {
             exact[word]?.let { return it }
             for ((kind, list) in prefixes) if (list.any { word.startsWith(it) }) return kind
         }

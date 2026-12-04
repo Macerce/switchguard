@@ -9,11 +9,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -94,6 +96,21 @@ private fun ChannelNamesDialog(device: DeviceSnapshot, close: () -> Unit) {
             TextButton(modifier = Modifier.tvFocusRing(), enabled = !busy, onClick = close) { Text(stringResource(R.string.action_cancel)) }
         },
     )
+}
+
+/** "Kanalları ayrı kart olarak göster": her kanal ana ekranda kendi kartı, kendi güç düğmesiyle. */
+@Composable
+fun SplitChannelsRow(device: DeviceSnapshot) {
+    if (device.switches.size < 2) return
+    val context = LocalContext.current
+    val store = remember { Store.get(context) }
+    var on by remember(device.id) { mutableStateOf(device.id in store.deviceLayout.split) }
+    InfoRow(
+        Icons.Rounded.GridView, stringResource(R.string.split_channels), stringResource(R.string.split_channels_desc),
+        Modifier.clickable { store.deviceLayout = store.deviceLayout.toggleSplit(device.id); on = !on },
+    ) {
+        Switch(checked = on, onCheckedChange = { store.deviceLayout = store.deviceLayout.toggleSplit(device.id); on = it }, modifier = Modifier.tvFocusRing())
+    }
 }
 
 /**

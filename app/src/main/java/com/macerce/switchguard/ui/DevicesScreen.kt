@@ -632,14 +632,20 @@ fun DevicesScreen(
                     }
                     if (!collapsed) {
                         // Düzenleme dışında yarım kartlar çiftlenir: geniş kartın önünde tek kalan yarım kartın yanı boş kalmaz.
-                        val packed = if (editMode) section.devices else DeviceLayout.packHalves(section.devices) { layout.isLarge(it) }
+                        // "Kanalları ayrı kart olarak göster": her kanal kendi kartı (düzenlemede cihaz tek kart kalır).
+                        val expanded = if (editMode) section.devices else section.devices.flatMap { d ->
+                            if (d.id in layout.split && d.isMultiChannel) d.switches.keys.sorted().map { ch ->
+                                d.channelView(ch, d.channelNames[ch] ?: "${d.name} · " + context.getString(R.string.channel_n, ch + 1))
+                            } else listOf(d)
+                        }
+                        val packed = if (editMode) expanded else DeviceLayout.packHalves(expanded) { layout.isLarge(it) }
                         itemsIndexed(
                             packed,
-                            key = { _, d -> d.id },
+                            key = { _, d -> d.viewChannel?.let { "${d.id}#ch$it" } ?: d.id },
                             // Düzenlemede her kart tam satır: düzen araçları sığsın.
                             span = { _, d -> if (editMode || layout.isLarge(d)) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
                         ) { i, device ->
-                            ReorderableItem(reorder, key = device.id) { isDragging ->
+                            ReorderableItem(reorder, key = device.viewChannel?.let { "${device.id}#ch$it" } ?: device.id) { isDragging ->
                                 // Kalkan kart: hafif büyür ve gölgelenir; yalnızca çizim katmanı değişir.
                                 val lift by animateFloatAsState(if (isDragging) 1f else 0f, label = "lift")
                                 val moving = tv && movingId == device.id && !editMode
@@ -1054,7 +1060,7 @@ private fun PendingBadge(device: DeviceSnapshot, change: com.macerce.switchguard
     if (left <= 0) return
     val time = com.macerce.switchguard.core.DurationText.format(left + 999, com.macerce.switchguard.data.EventLog.durations(context))
     val text = buildString {
-        if (device.isMultiChannel) append(stringResource(R.string.channel_n, change.channel + 1)).append(" · ")
+        if (device.isMultiChannel) append(channelName(device, change.channel)).append(" · ")
         append(stringResource(if (change.on) R.string.pending_on_in else R.string.pending_off_in, time))
     }
     val color = if (change.on) MaterialTheme.colorScheme.primary else if (LocalDarkTheme.current) Brand.amber else Color(0xFFB26A00)

@@ -1588,19 +1588,26 @@ internal fun DeviceChooser(devices: List<DeviceSnapshot>, selectedId: String, on
 @Composable
 internal fun ChannelChooser(device: DeviceSnapshot, selected: Int, onPick: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val named = device.channelNames.isNotEmpty()
+    // Adlı kanallar ("Havuz motoru 1") sığsın: yan yana kayan, içeriğe göre genişleyen düğmeler.
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         device.switches.keys.sorted().forEach { ch ->
             val on = ch == selected
             val shape = RoundedCornerShape(14.dp)
             Box(
-                Modifier.size(52.dp)
+                (if (named) Modifier.height(52.dp).widthIn(min = 52.dp) else Modifier.size(52.dp))
                     .tvFocusRing(shape)
                     .clip(shape)
                     .background(if (on) scheme.primary else raisedOnTile())
                     .selectable(selected = on, onClick = { onPick(ch) }, role = Role.RadioButton),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("${ch + 1}", style = MaterialTheme.typography.titleMedium, color = if (on) scheme.onPrimary else scheme.onSurface)
+                val name = device.channelNames[ch]
+                if (name == null) Text("${ch + 1}", style = MaterialTheme.typography.titleMedium, color = if (on) scheme.onPrimary else scheme.onSurface)
+                else Text(
+                    "${ch + 1} · $name", style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                    color = if (on) scheme.onPrimary else scheme.onSurface, modifier = Modifier.padding(horizontal = 14.dp),
+                )
             }
         }
     }

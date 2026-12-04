@@ -2513,4 +2513,6 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="hub_subs_short">%d alt cihaz</string>
     <string name="hub_no_subs">Henüz bağlı röle birimi yok</string>
     <string name="hub_parent">Ana birim</string>
+    <string name="split_channels">Kanalları ayrı kart olarak göster</string>
+    <string name="split_channels_desc">Ana ekranda her kanal kendi kartı ve güç düğmesiyle görünür</string>
 </resources>

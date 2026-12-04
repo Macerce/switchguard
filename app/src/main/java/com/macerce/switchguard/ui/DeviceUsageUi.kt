@@ -168,7 +168,7 @@ fun DeviceUsageDialog(device: DeviceSnapshot, onDismiss: () -> Unit) {
                                     InfoRow(Icons.Rounded.Schedule, stringResource(R.string.timer_other), source)
                                 } else {
                                     val what = formatMinute(context, t.hour * 60 + t.minute) + " · " +
-                                        (if (device.isMultiChannel) stringResource(R.string.channel_n, t.channel + 1) + " " else "") +
+                                        (if (device.isMultiChannel) channelName(device, t.channel) + " " else "") +
                                         stringResource(if (t.on) R.string.auto_action_turn_on else R.string.auto_action_turn_off)
                                     val off = if (t.enabled) "" else " · " + stringResource(R.string.state_off_title)
                                     val days = daysLabel(t.days)

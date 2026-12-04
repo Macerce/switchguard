@@ -2517,4 +2517,6 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="hub_subs_short" tools:ignore="MissingTranslation">%d sub-devices</string>
     <string name="hub_no_subs" tools:ignore="MissingTranslation">No relay unit is connected yet</string>
     <string name="hub_parent" tools:ignore="MissingTranslation">Main unit</string>
+    <string name="split_channels" tools:ignore="MissingTranslation">Show channels as separate cards</string>
+    <string name="split_channels_desc" tools:ignore="MissingTranslation">Each channel gets its own card and power button on the home screen</string>
 </resources>
