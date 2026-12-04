@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.67.0 — 2026-12-04
+**İyileştirme**
+- **Cihaz ve alan sayfaları alt sayfa olarak açılır**: Cihazlar ekranında bir cihaz ya da alan kartına dokununca sayfası aşağıdan akıcı biçimde kayarak gelir, arkadaki liste kararır ve bulanıklaşır (bulanıklık Android 12+). Tutamaktan ya da sayfanın en üstünden aşağı çekerek, dışarıya dokunarak, kapat düğmesiyle veya Geri ile kapanır. Alanın içinden açılan cihaz, alan sayfasının üstüne kayar. İki bölmeli tablet düzeni ve TV değişmedi.
+
 ## 2.66.1 — 2026-12-04
 **Düzeltme**
 - **Sonoff POWR316 / POWR320D canlı güç**: uygulama bu sayaçlardan canlı ölçümü kabul etmedikleri bir biçimde istiyordu; cihaz sayfasındaki watt donuk kalabiliyordu. Artık sayfa açıkken canlı güç güncellenir.

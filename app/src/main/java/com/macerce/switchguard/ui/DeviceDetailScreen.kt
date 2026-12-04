@@ -88,7 +88,7 @@ import androidx.compose.ui.graphics.SolidColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DeviceDetailScreen(deviceId: String, onBack: () -> Unit) {
+fun DeviceDetailScreen(deviceId: String, onBack: () -> Unit, sheet: Boolean = false) {
     val context = LocalContext.current
     val store = remember { Store.get(context) }
     val log = remember { EventLog.get(context) }
@@ -101,7 +101,8 @@ fun DeviceDetailScreen(deviceId: String, onBack: () -> Unit) {
     val events = remember(logVersion) { log.recent(deviceId, limit = 15) }
 
     Column(Modifier.fillMaxSize()) {
-        AppTopBar(device?.name ?: "", navigationIcon = { BackButton(onBack) }, small = true)
+        if (sheet) SheetHeader(device?.name ?: "", onBack)
+        else AppTopBar(device?.name ?: "", navigationIcon = { BackButton(onBack) }, small = true)
         if (device == null) {
             Text(stringResource(R.string.device_missing), Modifier.padding(24.dp))
             return
@@ -468,5 +469,23 @@ private fun ChannelList(device: DeviceSnapshot) {
                 }
             }
         }
+    }
+}
+
+/** Alt sayfa başlığı: tutamağın altında başlık, sağda yuvarlak kapat düğmesi. */
+@Composable
+private fun SheetHeader(title: String, onClose: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 24.dp, end = 14.dp, top = 22.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        SheetCloseButton(onClose, Modifier.padding(start = 8.dp))
     }
 }

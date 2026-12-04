@@ -85,6 +85,7 @@ fun AppTopBar(
     actions: @Composable RowScope.() -> Unit = {},
     /** Alt sayfalarda (geri oku olan) başlık bir boy küçük. */
     small: Boolean = false,
+    insets: androidx.compose.foundation.layout.WindowInsets = TopAppBarDefaults.windowInsets,
 ) {
     TopAppBar(
         title = {
@@ -98,6 +99,7 @@ fun AppTopBar(
         modifier = modifier,
         navigationIcon = navigationIcon,
         actions = actions,
+        windowInsets = insets,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.background,
             scrolledContainerColor = MaterialTheme.colorScheme.background,

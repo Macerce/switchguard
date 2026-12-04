@@ -167,8 +167,14 @@ fun DevicesScreen(
     onOpenChat: () -> Unit = {},
     restoreFocusTo: String? = null,
     onFocusRestored: () -> Unit = {},
+    /** Alanı alt sayfada açar (App üstlenirse true); false ise alan bu ekranın içinde açılır. */
+    openAreaExternally: (String) -> Boolean = { false },
+    /** Doluysa bu ekran alt sayfada yalnız bu alanı gösterir; geri/kapat [onSheetClose]'u çağırır. */
+    sheetArea: String? = null,
+    onSheetClose: () -> Unit = {},
 ) {
     val tv = LocalIsTv.current
+    val inSheet = sheetArea != null
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     val store = remember { Store.get(context) }
@@ -217,9 +223,13 @@ fun DevicesScreen(
     val shownLayout = if (order.dragging) layout.copy(order = order.ids) else layout
     // Alan sayfası (Home Assistant'taki gibi): alan kartına dokununca yalnız o alanın cihazları gösterilir.
     val inviteDismissed = remember(version) { store.areasInviteDismissed }
-    var openAreaId by rememberSaveable { mutableStateOf<String?>(null) }
+    var openAreaId by rememberSaveable { mutableStateOf(sheetArea) }
     var relayPanelId by rememberSaveable { mutableStateOf<String?>(null) }
     val openArea = layout.categories.firstOrNull { it.id == openAreaId }
+    // Alt sayfadaki alan silinirse ya da sayfa alandan çıkarsa sayfa kapanır.
+    if (inSheet) LaunchedEffect(openArea == null) { if (openArea == null) onSheetClose() }
+    val openAreaFn: (String) -> Unit = { if (!openAreaExternally(it)) openAreaId = it }
+    val closeArea: () -> Unit = { if (inSheet) onSheetClose() else openAreaId = null }
     // Alan kartlarının sürükle-bırak sırası (cihazlarınki gibi): bırakınca bir kez kaydedilir.
     val areaOrder = remember { DragOrder() }
     val areaGroups = remember(version) { store.snapshotsWithGroups.filter { DeviceGroup.isArea(it.id) }.associateBy { it.id } }
@@ -260,7 +270,7 @@ fun DevicesScreen(
     var openSiteId by rememberSaveable { mutableStateOf<String?>(null) }
     var siteFocus by rememberSaveable { mutableStateOf<String?>(null) }
     val pendingSite by PendingSiteNav.target.collectAsStateWithLifecycle()
-    LaunchedEffect(pendingSite) {
+    if (!inSheet) LaunchedEffect(pendingSite) {
         pendingSite?.let { (sid, area) -> openAreaId = null; openSiteId = sid; siteFocus = area; PendingSiteNav.target.value = null }
     }
     var newSite by remember { mutableStateOf(false) }
@@ -281,7 +291,7 @@ fun DevicesScreen(
     }
     openSiteId?.let { sid ->
         if (openArea == null && !editMode) {
-            Box(modifier) { SiteScreen(sid, onBack = { openSiteId = null; siteFocus = null }, onOpenArea = { siteFocus = it; openAreaId = it }, onOpenDevice = onOpenDevice, onOpenCamera = { openCamId = it }, initialFocus = siteFocus) }
+            Box(modifier) { SiteScreen(sid, onBack = { openSiteId = null; siteFocus = null }, onOpenArea = { siteFocus = it; openAreaFn(it) }, onOpenDevice = onOpenDevice, onOpenCamera = { openCamId = it }, initialFocus = siteFocus) }
             return
         }
     }
@@ -292,7 +302,7 @@ fun DevicesScreen(
     if (newArea) NameDialog(stringResource(R.string.area_new), "", onDismiss = { newArea = false }) { name ->
         val c = Category(UUID.randomUUID().toString(), name)
         saveLayout(store.deviceLayout.addCategory(c))
-        openAreaId = c.id
+        openAreaFn(c.id)
     }
     var areaMembers by remember { mutableStateOf(false) }
     var areaRename by remember { mutableStateOf(false) }
@@ -313,7 +323,7 @@ fun DevicesScreen(
         if (d == null) relayPanelId = null
         else RelayPanel(d, onDetails = { relayPanelId = null; onOpenDevice(id) }, onDismiss = { relayPanelId = null })
     }
-    BackHandler(enabled = !editMode && openArea != null) { openAreaId = null }
+    BackHandler(enabled = !editMode && openArea != null) { closeArea() }
     var refreshing by remember { mutableStateOf(false) }
     // Bağlantı yokken bulut cihazlarının durumu son bilinen: kartlar soluk (yerel ağdakiler güncel kalır).
     val stale = loggedIn && (!monitoring || connection.state in setOf(ConnState.STOPPED, ConnState.NO_INTERNET, ConnState.AUTH_ERROR, ConnState.ERROR))
@@ -346,10 +356,14 @@ fun DevicesScreen(
     Column(modifier.fillMaxSize()) {
         AppTopBar(
             title = if (editMode) stringResource(R.string.action_edit_layout) else openArea?.name ?: stringResource(R.string.app_name),
-            navigationIcon = { if (openArea != null && !editMode) BackButton { openAreaId = null } },
+            navigationIcon = { if (openArea != null && !editMode && !inSheet) BackButton { openAreaId = null } },
             small = openArea != null && !editMode,
+            insets = if (inSheet) androidx.compose.foundation.layout.WindowInsets(0) else androidx.compose.material3.TopAppBarDefaults.windowInsets,
+            modifier = if (inSheet) Modifier.padding(top = 14.dp) else Modifier,
             actions = {
-                if (editMode) {
+                if (inSheet) {
+                    SheetCloseButton(onSheetClose, Modifier.padding(end = 6.dp))
+                } else if (editMode) {
                     val doneFocus = remember { FocusRequester() }
                     LaunchedEffect(Unit) { if (tv) runCatching { doneFocus.requestFocus() } }
                     TextButton(onClick = { editMode = false }, modifier = Modifier.focusRequester(doneFocus).tvFocusRing()) {
@@ -556,7 +570,7 @@ fun DevicesScreen(
                                 }
                                 AreaTile(
                                     area, areaSummaries[area.id] ?: AreaSummary.of(emptyList()),
-                                    onOpen = { if (!areaOrder.dragging) openAreaId = area.id },
+                                    onOpen = { if (!areaOrder.dragging) openAreaFn(area.id) },
                                     large = area.id in layout.areaLarge,
                                     group = areaGroups[DeviceGroup.areaDeviceId(area.id)],
                                     members = members,

@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -116,6 +117,12 @@ fun App() {
     // Büyük tablet (yatay): Cihazlar'da liste solda, seçilen cihazın sayfası sağda (iki bölme); TV'de yok.
     val twoPane = isWideScreen() && !tv && LocalConfiguration.current.screenWidthDp >= TWO_PANE_DP
     BackHandler(enabled = openDeviceId != null && (!twoPane || tab == Tab.DEVICES)) { closeDevice() }
+    // Telefon ve dar tablet: cihaz ve alan sayfaları listenin üstünde alt sayfa olarak açılır (arkası bulanıklaşır).
+    // TV'de tam ekran, geniş tablette sağ bölme kalır.
+    val sheetMode = !tv && !twoPane
+    val sheetModeNow by rememberUpdatedState(sheetMode)
+    var openAreaSheet by rememberSaveable { mutableStateOf<String?>(null) }
+    if (!sheetMode && openAreaSheet != null) openAreaSheet = null
     BackHandler(enabled = chatOpen) { chatOpen = false }
 
     // Geçmiş rozeti: son bakıştan beri alarm/bildirim üretmiş olay sayısı. Geçmiş açıkken yeni olaylar da görülmüş sayılır.
@@ -158,6 +165,7 @@ fun App() {
                     onOpenChat = { chatOpen = true },
                     restoreFocusTo = returnFocusTo,
                     onFocusRestored = { returnFocusTo = null },
+                    openAreaExternally = { id -> sheetModeNow.also { if (it) openAreaSheet = id } },
                 )
                 Tab.ALERTS -> AlertsScreen(mod, onOpenPermissions = { openPermissions = true; tab = Tab.SETTINGS })
                 Tab.AUTOMATIONS -> AutomationsScreen(mod)
@@ -181,8 +189,12 @@ fun App() {
         return
     }
 
+    val sheetState = rememberDetailSheetState()
+    val areaSheetState = rememberDetailSheetState()
+    Box(Modifier.fillMaxSize()) {
     AnimatedContent(
-        targetState = openDeviceId.takeUnless { twoPane },
+        targetState = openDeviceId.takeUnless { twoPane || sheetMode },
+        modifier = Modifier.behindSheet(sheetState, areaSheetState),
         transitionSpec = { fadeIn() togetherWith fadeOut() },
         label = "detail",
     ) { deviceId ->
@@ -268,6 +280,18 @@ fun App() {
                 }
             }
         }
+    }
+    if (sheetMode) {
+        // Alan sayfası; içinden açılan cihaz sayfası bunun da üstüne gelir.
+        DetailSheet(openAreaSheet.takeIf { tab == Tab.DEVICES }, areaSheetState, onDismiss = { openAreaSheet = null }) { id, onClose ->
+            key(id) {
+                DevicesScreen(Modifier, onOpenDevice = { openDeviceId = it }, onOpenChat = { chatOpen = true }, sheetArea = id, onSheetClose = onClose)
+            }
+        }
+        DetailSheet(openDeviceId, sheetState, onDismiss = closeDevice) { id, onClose ->
+            key(id) { DeviceDetailScreen(deviceId = id, onBack = onClose, sheet = true) }
+        }
+    }
     }
 }
 
