@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.68.0: test edilen cihazlar -->
+<resources>
+    <string name="tested_title">อุปกรณ์ที่ทดสอบแล้ว</string>
+    <string name="tested_desc">รุ่นที่ยืนยันว่าใช้งานได้ในการติดตั้งจริง การทดสอบยังดำเนินต่อไป</string>
+    <string name="tested_intro">These devices are used every day in a real installation with SwitchGuard and work. The features listed under each model were tested on that device. Testing continues and new models will be added to this list.</string>
+    <string name="tested_powr316">✓ On/off from anywhere and on the local network\n✓ Live power, voltage and current\n✓ Daily and monthly energy, estimated cost\n✓ Online/offline and on/off alerts, power-drop alarm</string>
+    <string name="tested_minir4">✓ On/off from anywhere and on the local network\n✓ Alarm when the state changes (water level warning)\n✓ Groups: several devices switched together\n✓ Sunset automation, online/offline alerts</string>
+    <string name="tested_basicr2">✓ On/off from anywhere\n✓ Alerts when it turns on/off or goes offline\n✓ Groups and timed automations</string>
+    <string name="tested_bilicra">✓ On/off via the Tuya cloud and the local network (protocol 3.3)\n✓ Live power (W)\n✓ Energy report from the plug\'s own meter\n✓ Fault status, pump run tracking and alerts</string>
+    <string name="tested_ongoing_title">การทดสอบยังดำเนินต่อไป</string>
+    <string name="tested_ongoing_body">Other brands and models supported by the app (Shelly, Tasmota, ESPHome, Hue, Kasa/Tapo, Home Assistant and more) are being tested step by step. Tested models will be added here as they are confirmed. If you use a model that isn\'t listed, tell us via Help → Contact.</string>
+</resources>

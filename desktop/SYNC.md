@@ -239,3 +239,6 @@ Masaüstüne uyarlanan:
 - Ekranlar: Cihazlar başlığında "Diğer" menüsü (Yeni mekân, Kameralar, Kapı/panjur ekle, HA paneli), Kapılar ve panjurlar / Kameralar / Mekânlar şeritleri, alan sayfasında alanın kapıları ve kameraları, "yerel cihazlar dışarıdayken" notu, mekân sayfası, kameralar sayfası; cihaz sayfasında yazıcı paneli + baskı geçmişi, dimmer sürgüsü, "Nereden çalışır" kartı; sensör uyarılarında duman/gaz/CO/arıza; Ayarlar → Yardım → "Neyi nereden kullanırım?"; bekleme ekranında mekân widget'ı ve güvenlik sensörleri.
 - Metinler `phone-v266.xml` (20 dil). Düzeltme: 0.22.0'daki `phone-v262.xml` Strings.FILES listesinde yoktu (metinler anahtar adıyla görünüyordu), eklendi. Simgeler `icons-v266.txt`.
 Taşınmayan: gerçek 3B (Filament), kamera sesi, bekleme ekranından alanın yerinden büyüyen geçiş animasyonu (uygulama penceresi açılır, mekân planı alana odaklı gelir).
+
+## 0.24.0 eşitlemesi (telefon 2.68.0)
+Test edilen cihazlar sayfası: ui/TestedDevices.kt port_ui.sh ile taşındı; Yardım bölümünde giriş (CheckCircle simgesi — masaüstü simge kitaplığında Verified yok). Dizgeler phone-v268.xml (uzun metinler yalnız EN/TR; diğer dillerde EN kopyası, StringsTest her dilde anahtar istiyor).

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.68.0: test edilen cihazlar -->
+<resources>
+    <string name="tested_title">Test edilen cihazlar</string>
+    <string name="tested_desc">Gerçek kurulumda çalıştığı doğrulanan modeller. Testler devam ediyor.</string>
+    <string name="tested_intro">Bu cihazlar gerçek bir kurulumda SwitchGuard ile her gün kullanılıyor ve çalışıyor. Her modelin altındaki özellikler o cihazda test edildi. Testler devam ediyor; yeni modeller bu listeye eklenecek.</string>
+    <string name="tested_powr316">✓ Her yerden ve yerel ağdan aç/kapa\n✓ Anlık güç, gerilim ve akım\n✓ Günlük ve aylık enerji, tahmini maliyet\n✓ Çevrimiçi/çevrimdışı ve açıldı/kapandı uyarıları, güç düşüşü alarmı</string>
+    <string name="tested_minir4">✓ Her yerden ve yerel ağdan aç/kapa\n✓ Durum değişince alarm (su seviyesi uyarısı)\n✓ Gruplar: birden çok cihazı birlikte açma/kapama\n✓ Gün batımı otomasyonu, çevrimiçi/çevrimdışı uyarıları</string>
+    <string name="tested_basicr2">✓ Her yerden aç/kapa\n✓ Açılınca/kapanınca ve çevrimdışı olunca uyarı\n✓ Gruplar ve zamanlı otomasyonlar</string>
+    <string name="tested_bilicra">✓ Tuya bulutu ve yerel ağ üzerinden aç/kapa (protokol 3.3)\n✓ Anlık güç (W)\n✓ Prizin kendi sayacından enerji raporu\n✓ Arıza durumu, pompa çalışma takibi ve uyarıları</string>
+    <string name="tested_ongoing_title">Testler devam ediyor</string>
+    <string name="tested_ongoing_body">Uygulamanın desteklediği diğer marka ve modeller (Shelly, Tasmota, ESPHome, Hue, Kasa/Tapo, Home Assistant ve diğerleri) adım adım test ediliyor. Doğrulanan modeller buraya eklenecek. Listede olmayan bir model kullanıyorsanız Yardım → İletişim üzerinden bize yazın.</string>
+</resources>

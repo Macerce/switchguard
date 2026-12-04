@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PrivacyTip
@@ -61,6 +62,7 @@ fun AboutPage(graph: AppGraph, strings: Strings) {
     var note by remember { mutableStateOf<Pair<String, String>?>(null) } // bölüm → not
     var aiHelp by remember { mutableStateOf(false) }
     var reachGuide by remember { mutableStateOf(false) }
+    var testedDevices by remember { mutableStateOf(false) }
     fun openLink(at: String, url: String) {
         note = if (Links.open(url)) null else at to strings["desktop_link_copied"]
     }
@@ -83,6 +85,9 @@ fun AboutPage(graph: AppGraph, strings: Strings) {
         // Telefon 2.66: hangi cihaz evde / dışarıda / internet kesilince çalışır.
         InfoRow(Icons.Rounded.Home, str("reach_guide"), str("reach_guide_desc"), Modifier.clickable { reachGuide = true }.testTag("reach-guide"))
         RowDivider()
+        // Telefon 2.68: gerçek kurulumda çalıştığı doğrulanan modeller.
+        InfoRow(Icons.Rounded.CheckCircle, str("tested_title"), str("tested_desc"), Modifier.clickable { testedDevices = true }.testTag("tested-devices"))
+        RowDivider()
         // Telefon 2.32: ChatGPT/Gemini/Claude için hazır istemler.
         InfoRow(Icons.Rounded.AutoAwesome, str("ai_help"), str("ai_help_desc"), Modifier.clickable { aiHelp = true }.testTag("ai-help"))
         RowDivider()
@@ -94,6 +99,7 @@ fun AboutPage(graph: AppGraph, strings: Strings) {
     }
     if (aiHelp) AiHelpDialog(strings) { aiHelp = false }
     if (reachGuide) com.macerce.switchguard.ui.ReachGuideDialog { reachGuide = false }
+    if (testedDevices) com.macerce.switchguard.ui.TestedDevicesDialog { testedDevices = false }
     note?.takeIf { it.first == "help" }?.let { PageIntro(it.second, Modifier.padding(top = 8.dp)) }
 
     SectionTitle(str("desktop_settings_setup"))
