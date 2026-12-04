@@ -36,6 +36,33 @@ object Actions {
     /** "Yenile / Buluttan al": eWeLink listesi, Tuya durumları ve Tuya sayaç kayıtları (telefon Actions.refresh). */
     suspend fun refresh(context: Any?): Result<Unit> = runCatching { PhoneShim.graph.engine.syncNow() }
 
+    /** Cihazı açar/kapatır (telefon Actions.setSwitch; masaüstünde motor üzerinden, alarm çaldırmaz). */
+    suspend fun setSwitch(context: Any?, device: DeviceSnapshot, channel: Int, on: Boolean): Result<Unit> =
+        kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+            PhoneShim.graph.engine.control(device.id, channel, on) { e ->
+                if (cont.isActive) cont.resumeWith(Result.success(if (e == null) Result.success(Unit) else Result.failure(e)))
+            }
+        }
+
+    /** Parlaklık (dimmer; telefon Actions.setLevel). Kapalıysa ayrıca açılır. */
+    suspend fun setLevel(context: Any?, device: DeviceSnapshot, pct: Int): Result<Unit> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching {
+            val store = PhoneShim.graph.store
+            val level = pct.coerceIn(1, 100)
+            when (device.cloud) {
+                com.macerce.switchguard.core.Cloud.TUYA -> com.macerce.switchguard.api.TuyaClient(store).setLevel(device, level)
+                com.macerce.switchguard.core.Cloud.EWELINK -> com.macerce.switchguard.api.EwelinkClient(store).setParams(
+                    device.id, com.macerce.switchguard.core.Dimmer.ewelinkCommand(device.uiid, device.levelKey ?: "brightness", level),
+                )
+                com.macerce.switchguard.core.Cloud.LAN -> if (!com.macerce.switchguard.api.LocalLan.trySetLevel(store.localDevices.firstOrNull { it.id == device.id }, 0, level, null)) {
+                    throw java.io.IOException(PhoneShim.graph.strings()["lan_unreachable"])
+                }
+                else -> Unit
+            }
+            store.snapshots = store.snapshots.map { if (it.id == device.id) it.copy(brightness = level) else it }
+        }.also { r -> if (r.isSuccess && device.switches[0] != true) setSwitch(context, device, 0, true) }
+    }
+
     suspend fun loadTimers(context: Any?, deviceId: String): Result<List<TimerEntry>> = device.loadTimers(deviceId)
 
     suspend fun saveTimer(context: Any?, d: DeviceSnapshot, id: String, timer: RepeatTimer?): Result<List<TimerEntry>> = device.saveTimer(d, id, timer)

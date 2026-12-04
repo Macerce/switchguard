@@ -53,6 +53,24 @@ object ShellyAuth {
         }
     }
 
+    /**
+     * Gen2+ RPC (WebSocket) kimlik doğrulama nesnesi. Cihaz kimliksiz isteğe `error.code` 401 ile yanıt verir;
+     * `error.message` bir JSON'dur (`realm`, `nonce`, `nc`, `algorithm`). Yanıt: SHA-256(ha1:nonce:nc:cnonce:auth:ha2),
+     * ha1 = SHA-256(admin:realm:şifre), ha2 = SHA-256("dummy_method:dummy_uri") (Shelly belgesi, "Authentication").
+     */
+    fun rpcAuth(c: Credentials, challengeJson: String, cnonce: String): org.json.JSONObject? = runCatching {
+        val ch = org.json.JSONObject(challengeJson)
+        val realm = ch.getString("realm")
+        val nonce = ch.get("nonce").toString()
+        val nc = ch.optInt("nc", 1)
+        fun h(x: String) = hex(MessageDigest.getInstance("SHA-256").digest(x.toByteArray(Charsets.UTF_8)))
+        val ha1 = h("$DEFAULT_USER:$realm:${c.password}")
+        val ha2 = h("dummy_method:dummy_uri")
+        org.json.JSONObject()
+            .put("realm", realm).put("username", DEFAULT_USER).put("nonce", ch.get("nonce")).put("cnonce", cnonce)
+            .put("response", h("$ha1:$nonce:$nc:$cnonce:auth:$ha2")).put("algorithm", "SHA-256")
+    }.getOrNull()
+
     private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
 
     /** Kayıt biçimi: cihaz → {u, p}. Bozuk girdiler atlanır. */

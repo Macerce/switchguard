@@ -388,7 +388,9 @@ internal fun StandbyBoardScreen(graph: AppGraph, strings: Strings, onOpenApp: ()
     var adding by remember { mutableStateOf(false) }
     // Son yerleşim ("Ekle" mevcutları ekrandaki yerlerinde sabitler).
     val lastPlaced = remember { object { var value: List<StandbyGrid.Placed> = emptyList() } }
-    val available = remember(tiles, sensors, energyIds, rules.isNotEmpty()) {
+    // Mekânlar (ev/iş yeri planı): her biri bir widget (telefon 2.64.0).
+    val sites = remember(version) { store.sites.filter { it.rooms.isNotEmpty() } }
+    val available = remember(tiles, sensors, energyIds, rules.isNotEmpty(), sites) {
         buildList {
             add(StandbyGrid.CLOCK); add(StandbyGrid.WEATHER); add(StandbyGrid.STATUS)
             for (d in tiles) for (ch in channelsOf(d)) add(StandbyGrid.device(d.id, ch))
@@ -396,6 +398,7 @@ internal fun StandbyBoardScreen(graph: AppGraph, strings: Strings, onOpenApp: ()
             if (energyIds.isNotEmpty()) add(StandbyGrid.POWER)
             add(StandbyGrid.RECENT); add(StandbyGrid.UPCOMING)
             if (rules.isNotEmpty()) add(StandbyGrid.RULES)
+            for (st in sites) add(com.macerce.switchguard.ui.StandbySiteIds.of(st.id))
         }
     }
     val shown = remember(grid, available) { StandbyGrid.visible(grid, available) }
@@ -468,6 +471,19 @@ internal fun StandbyBoardScreen(graph: AppGraph, strings: Strings, onOpenApp: ()
                                     }
                                 }
                                 StandbyGrid.parseSensor(id)?.let { sid -> sensors.firstOrNull { it.id == sid }?.let { SensorWidget(it, strings, h) } }
+                                com.macerce.switchguard.ui.StandbySiteIds.parse(id)?.let { sid ->
+                                    sites.firstOrNull { it.id == sid }?.let { st ->
+                                        com.macerce.switchguard.ui.StandbySiteWidget(
+                                            st, snapshots, store,
+                                            onToggle = if (editing) null else { d, ch, on ->
+                                                val go = { graph.engine.control(d.id, ch, on) }
+                                                if (store.needsConfirm(d.id, on)) confirmTap = Triple(d, ch, go) else go()
+                                            },
+                                            // Alana yeniden tıklayınca uygulama o mekânın planıyla açılır.
+                                            onOpenApp = if (editing) null else { _ -> onOpenApp() },
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -719,7 +735,8 @@ private fun widgetName(id: String, devices: List<DeviceSnapshot>, strings: Strin
     StandbyGrid.RULES -> strings["automations_rules_title"]
     else -> StandbyGrid.parseDevice(id)?.let { (did, ch) ->
         devices.firstOrNull { it.id == did }?.let { if (it.isMultiChannel) "${it.name} · ${ch + 1}" else it.name }
-    } ?: StandbyGrid.parseSensor(id)?.let { sid -> devices.firstOrNull { it.id == sid }?.name } ?: id
+    } ?: StandbyGrid.parseSensor(id)?.let { sid -> devices.firstOrNull { it.id == sid }?.name }
+        ?: com.macerce.switchguard.ui.StandbySiteIds.parse(id)?.let { sid -> com.macerce.switchguard.ui.PhoneShim.graph.store.sites.firstOrNull { it.id == sid }?.name } ?: id
 }
 
 /** dp cinsinden boyutu yazı boyutuna çevirir. */
@@ -986,7 +1003,7 @@ private fun boardWatts(w: Double): String =
 @Composable
 private fun SensorWidget(d: DeviceSnapshot, strings: Strings, h: Dp) {
     val s = d.sensors
-    val alert = d.online && (d.sensorActive(SensorKind.WATER) == true || d.sensorActive(SensorKind.DOOR) == true)
+    val alert = d.online && (d.sensorActive(SensorKind.WATER) == true || d.sensorActive(SensorKind.DOOR) == true || SensorKind.entries.any { it.safety && d.sensorActive(it) == true })
     val busy = d.online && d.sensorActive(SensorKind.MOTION) == true
     val accent = when { alert -> Color(0xFFFF6B6B); busy -> Amber; else -> Teal }
     val big = dpSp((h.value * 0.32f).coerceIn(18f, 60f))
@@ -1004,7 +1021,7 @@ private fun SensorWidget(d: DeviceSnapshot, strings: Strings, h: Dp) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             s[SensorKind.TEMPERATURE]?.let { Text(sensorNumber(it) + "°", color = Ink, fontSize = big, fontWeight = FontWeight.Light, maxLines = 1) }
             s[SensorKind.HUMIDITY]?.let { Text(Math.round(it).toString() + " %", color = Dim, fontSize = mid, maxLines = 1) }
-            for (k in listOf(SensorKind.DOOR, SensorKind.MOTION, SensorKind.WATER)) {
+            for (k in listOf(SensorKind.DOOR, SensorKind.MOTION, SensorKind.WATER, SensorKind.SMOKE, SensorKind.GAS, SensorKind.CO, SensorKind.FAULT)) {
                 val v = s[k] ?: continue
                 Text(strings[k.stateKey(v >= 0.5)], color = if (v >= 0.5) accent else Ink, fontSize = mid, fontWeight = FontWeight.Medium, maxLines = 1)
             }

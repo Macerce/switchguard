@@ -20,6 +20,26 @@ enum class SensorKind(val binary: Boolean, val unit: String = "", val hysteresis
     WATER(true),
     /** Yardımcı sayaç değeri ([Helper]); gerçek cihazlar bildirmez. */
     COUNT(false, "", 0.0),
+    /** 3D yazıcı nozül, tabla ve kabin sıcaklığı (bkz. [PrinterInfo]). */
+    NOZZLE_TEMP(false, "°C", 2.0),
+    BED_TEMP(false, "°C", 1.0),
+    CHAMBER_TEMP(false, "°C", 0.5),
+    /** Baskı ilerlemesi (%) ve kalan süre (dakika). */
+    PRINT_PROGRESS(false, "%", 1.0),
+    PRINT_REMAINING(false, "min", 1.0),
+    /** Yazıcıda iş sürüyor. */
+    PRINTING(true),
+    /** Duman algılandı. */
+    SMOKE(true),
+    /** Yanıcı gaz (doğalgaz, LPG, metan, formaldehit, aşırı CO₂) algılandı. */
+    GAS(true),
+    /** Karbonmonoksit algılandı. */
+    CO(true),
+    /** Cihaz arıza bildiriyor (kesici: kısa devre, kaçak akım, aşırı güç ...). */
+    FAULT(true);
+
+    /** Can güvenliği sensörü: cihaz ilk görüldüğünde alarm uyarısı kendiliğinden kurulur. */
+    val safety: Boolean get() = this == SMOKE || this == GAS || this == CO || this == FAULT
 }
 
 /**

@@ -114,7 +114,20 @@ fun DeviceDetailScreen(graph: AppGraph, deviceId: String, onBack: () -> Unit, ac
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         val scroll = rememberScrollState()
                         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 24.dp)) {
-                            ControlHero(device, rules.monitored)
+                            // 3D yazıcı: anahtar yerine yazıcı paneli (sıcaklıklar, ilerleme, duraklat/sürdür/iptal).
+                            val printer = remember(version) { store.localDevices.firstOrNull { it.id == deviceId && it.isPrinter } }
+                            if (printer != null) com.macerce.switchguard.ui.PrinterPanel(device, printer) else ControlHero(device, rules.monitored)
+                            // Kısılabilir ışık: parlaklık sürgüsü (telefon 2.62.0).
+                            if (printer == null && device.dimmable && device.switches.size == 1) {
+                                val (ch, on) = device.switches.entries.first()
+                                val control = rememberSwitchControl(device, ch, on)
+                                Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                    com.macerce.switchguard.ui.DimmerPanel(device, control.shown) { control.toggle(!control.shown) }
+                                }
+                            }
+                            // Nereden çalışır: evde / dışarıdayken / internet kesilince.
+                            com.macerce.switchguard.ui.ReachCard(device)
+                            if (printer != null) com.macerce.switchguard.ui.PrintHistorySection(device.id)
                             com.macerce.switchguard.ui.DeviceAreaRow(device.id)
                             com.macerce.switchguard.desktop.ui.devices.ConnectionCard(device, graph.eventLog)
                             // Yerel ağ: eWeLink cihazının kontrol yolu (Otomatik / Yalnız yerel ağ / Yalnız bulut) ve yerel ağdan eklenen cihaz.

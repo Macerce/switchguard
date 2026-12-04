@@ -16,6 +16,8 @@ data class LocalReading(
     val level: Int? = null,
     /** Parlaklığı ayarlanabilen ışık (seviye bilinmese de). */
     val dimmable: Boolean = false,
+    /** 3D yazıcı durumu (yalnız yazıcılarda). */
+    val printer: PrinterInfo? = null,
 )
 
 /**
@@ -39,7 +41,10 @@ data class LocalDevice(
     val network: String? = null,
 ) {
     /** Bu cihaz şu anki ağda aranabilir mi. Home Assistant varlıkları kendi yerel/dış adres seçimini yapar: hep aranır. */
-    fun searchable(current: String?): Boolean = brand == BRAND_HA || NetworkPin.allows(network, current)
+    fun searchable(current: String?): Boolean = brand == BRAND_HA || isPrinter || NetworkPin.allows(network, current)
+
+    /** 3D yazıcı: kendi yerel/uzak (bulut ya da dış adres) seçimini yapar. */
+    val isPrinter: Boolean get() = brand in PRINTER_BRANDS
 
     val isShelly: Boolean get() = brand == BRAND_SHELLY
     val isSonoff: Boolean get() = brand == BRAND_SONOFF
@@ -56,6 +61,7 @@ data class LocalDevice(
             id, name, online = seen != null, switches = switches, uiid = if (channels > 1) 0 else 1, cloud = Cloud.LAN,
             power = seen?.power, voltage = seen?.voltage, current = seen?.current,
             channelPower = seen?.channelPower.orEmpty().filterKeys { it in base },
+            printer = seen?.printer,
             sensors = seen?.sensors ?: previous?.sensors.orEmpty(),
             // Kapalıyken seviye gelmeyebilir: son bilinen kalır; hiç bilinmiyorsa %100 varsayılır.
             brightness = seen?.level ?: previous?.brightness
@@ -72,6 +78,13 @@ data class LocalDevice(
         const val BRAND_KASA = "kasa"
         const val BRAND_TAPO = "tapo"
         const val BRAND_HA = "ha"
+        const val BRAND_BAMBU = "bambu"
+        const val BRAND_OCTOPRINT = "octoprint"
+        const val BRAND_MOONRAKER = "moonraker"
+        const val BRAND_PRUSALINK = "prusalink"
+        const val BRAND_ELEGOO = "elegoo"
+        const val BRAND_CREALITY = "creality"
+        val PRINTER_BRANDS = setOf(BRAND_BAMBU, BRAND_OCTOPRINT, BRAND_MOONRAKER, BRAND_PRUSALINK, BRAND_ELEGOO, BRAND_CREALITY)
 
         fun listToJson(list: List<LocalDevice>): String = JSONArray().apply {
             list.forEach { d ->

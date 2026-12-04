@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.PriorityHigh
@@ -291,6 +292,7 @@ fun DeviceKind.icon(): ImageVector = when (this) {
     DeviceKind.GROUP -> Icons.Rounded.Workspaces
     DeviceKind.CATEGORY -> Icons.AutoMirrored.Rounded.Label
     DeviceKind.SENSOR -> Icons.Rounded.Thermostat
+    DeviceKind.PRINTER -> Icons.Rounded.Print
 }
 
 /**

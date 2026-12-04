@@ -13,7 +13,9 @@ object SensorAlerts {
     enum class Bound { MIN, MAX }
 
     /** Bu cihazda hızlı uyarısı sunulan sensörler: ikililer, sıcaklık/nem (sınır) ve pil. */
-    fun kinds(device: DeviceSnapshot): List<SensorKind> = SensorKind.entries.filter { it in device.sensors && it != SensorKind.ILLUMINANCE }
+    /** Yazıcının "yazdırıyor" durumu burada yok: baskı bitti / duraklatıldı bildirimini baskı geçmişi verir. */
+    fun kinds(device: DeviceSnapshot): List<SensorKind> =
+        SensorKind.entries.filter { it in device.sensors && it != SensorKind.ILLUMINANCE && it != SensorKind.PRINTING }
 
     fun id(deviceId: String, kind: SensorKind, bound: Bound? = null) =
         PREFIX + deviceId + ":" + kind.name + (bound?.let { ":" + it.name } ?: "")

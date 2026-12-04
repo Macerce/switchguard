@@ -105,14 +105,15 @@ object TuyaParser {
         // Dimmer: gelen değerlerde parlaklık kodu varsa yüzdeye çevrilir (yalnız tek kanallı parlaklık).
         val levelCode = before.levelKey?.takeIf { it in values } ?: Dimmer.tuyaCode(values.keys)
         val level = levelCode?.let { c -> (values[c] as? Number)?.let { Dimmer.tuyaPct(it, Dimmer.tuyaRange(c, scales)) } }
+        val ph = phases(values)
         return before.copy(
             brightness = level ?: before.brightness,
             levelKey = if (level != null) levelCode else before.levelKey,
             switches = switches.toSortedMap(),
-            power = scaled("cur_power") ?: before.power,
-            voltage = scaled("cur_voltage") ?: before.voltage,
+            power = scaled("cur_power") ?: ph?.power ?: before.power,
+            voltage = scaled("cur_voltage") ?: ph?.voltage ?: before.voltage,
             // cur_current mA cinsinden gelir.
-            current = scaled("cur_current")?.let { it / 1000.0 } ?: before.current,
+            current = scaled("cur_current")?.let { it / 1000.0 } ?: ph?.current ?: before.current,
             // Mesaj servisindeki iletiler kısmidir: yalnız gelen sensör değerleri öncekilerin üstüne yazılır.
             sensors = before.sensors + sensors(values, scales),
         )
@@ -160,7 +161,50 @@ object TuyaParser {
             "pir", "presence" -> out[SensorKind.MOTION] = 1.0
             "none" -> out[SensorKind.MOTION] = 0.0
         }
+        // Duman (ywbj), gaz (rqbj, jwbj metan, jqbj formaldehit, co2bj), CO (cobj); çoklu dedektör (dgnbj) hepsini yollar.
+        fun alarm(vararg codes: String): Double? {
+            var seen: Double? = null
+            for (c in codes) when (text(c)) {
+                "alarm", "1", "true" -> return 1.0
+                "normal", "2", "0", "false" -> seen = 0.0
+            }
+            return seen
+        }
+        alarm("smoke_sensor_status", "smoke_sensor_state")?.let { out[SensorKind.SMOKE] = it }
+        alarm("gas_sensor_status", "gas_sensor_state", "ch4_sensor_state", "ch4_sensor_status", "ch2o_state", "co2_state")?.let { out[SensorKind.GAS] = it }
+        alarm("co_status", "co_state")?.let { out[SensorKind.CO] = it }
+        // Kesici/sayaç arıza bit eşlemi (dlq, zndb: short_circuit_alarm, leakagecurr_alarm, ov_pwr ...): 0 dışı = arıza.
+        (values["fault"] as? Number)?.let { out[SensorKind.FAULT] = if (it.toLong() != 0L) 1.0 else 0.0 }
         return out
+    }
+
+    /** Bir fazın ölçümü: gerilim (V), akım (A), güç (W). */
+    data class Phase(val voltage: Double?, val current: Double?, val power: Double?)
+
+    /**
+     * Üç fazlı sayaç/kesici (zndb, dlq) `phase_a/b/c` değeri: ya JSON (`{"electricCurrent":A,"power":kW,"voltage":V}`)
+     * ya da base64 8 bayt (gerilim 2B ÷10 V, akım 3B ÷1000 A, güç 3B ÷1000 kW; büyük uçlu). Diğer biçimler null.
+     * Kaynak: HA Tuya / tuya-device-handlers raw_data_model.
+     */
+    fun phase(raw: Any?): Phase? {
+        val text = (raw as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (text.startsWith("{")) return runCatching {
+            val o = JSONObject(text)
+            fun n(k: String) = o.opt(k)?.toString()?.toDoubleOrNull()
+            Phase(n("voltage"), n("electricCurrent"), n("power")?.let { it * 1000 })
+        }.getOrNull()
+        val b = runCatching { java.util.Base64.getDecoder().decode(text) }.getOrNull() ?: return null
+        if (b.size != 8) return null
+        fun u(from: Int, len: Int): Long = (from until from + len).fold(0L) { acc, i -> (acc shl 8) or (b[i].toLong() and 0xff) }
+        return Phase(u(0, 2) / 10.0, u(2, 3) / 1000.0, u(5, 3).toDouble())
+    }
+
+    /** Fazlardan toplam güç (W), toplam akım (A) ve A fazı gerilimi; faz verisi yoksa null. */
+    fun phases(values: Map<String, Any?>): Phase? {
+        val list = listOf("phase_a", "phase_b", "phase_c").mapNotNull { phase(values[it]) }
+        if (list.isEmpty()) return null
+        fun sum(f: (Phase) -> Double?) = list.mapNotNull(f).takeIf { it.isNotEmpty() }?.sum()
+        return Phase(list.first().voltage, sum { it.current }, sum { it.power })
     }
 }
 

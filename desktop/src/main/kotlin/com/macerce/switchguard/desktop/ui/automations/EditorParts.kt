@@ -32,6 +32,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Stop
@@ -391,6 +392,9 @@ private fun TriggerKind.icon(): ImageVector = when (this) {
     TriggerKind.SENSOR_ABOVE -> Icons.Rounded.Thermostat
     TriggerKind.SENSOR_BELOW -> Icons.Rounded.AcUnit
     TriggerKind.SENSOR_ACTIVE -> Icons.Rounded.Sensors
+    TriggerKind.BUTTON_PRESS -> Icons.Rounded.TouchApp
+    TriggerKind.SENSOR_RISING -> Icons.AutoMirrored.Rounded.TrendingUp
+    TriggerKind.SENSOR_FALLING -> Icons.AutoMirrored.Rounded.TrendingDown
     TriggerKind.SENSOR_CLEAR -> Icons.Rounded.SensorsOff
     TriggerKind.TIME -> Icons.Rounded.Schedule
 }
@@ -418,6 +422,9 @@ internal fun TriggerKind.shortTitleKey(): String = when (this) {
     TriggerKind.SENSOR_ABOVE -> "evt_sensor_above"
     TriggerKind.SENSOR_BELOW -> "evt_sensor_below"
     TriggerKind.SENSOR_ACTIVE -> "evt_sensor_active"
+    TriggerKind.BUTTON_PRESS -> "evt_button"
+    TriggerKind.SENSOR_RISING -> "evt_sensor_rising"
+    TriggerKind.SENSOR_FALLING -> "evt_sensor_falling"
     TriggerKind.SENSOR_CLEAR -> "evt_sensor_clear"
     TriggerKind.TIME -> "evt_time"
 }

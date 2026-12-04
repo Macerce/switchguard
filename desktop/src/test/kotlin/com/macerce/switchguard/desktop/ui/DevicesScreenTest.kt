@@ -70,6 +70,8 @@ class DevicesScreenTest {
     fun channelButtonsSwitchOneChannel() {
         show()
         assertEquals(false, switchOf(Demo.PUMPS, 1))
+        // Mekânlar şeridi kartları aşağı iter: önce karta kaydırılır.
+        compose.onNodeWithTag("devices-grid").performScrollToNode(hasTestTag("channel-${Demo.PUMPS}-1"))
         compose.onNodeWithTag("channel-${Demo.PUMPS}-1").performClick()
         compose.waitUntil(5_000) { switchOf(Demo.PUMPS, 1) == true }
         assertEquals(true, switchOf(Demo.PUMPS, 0))

@@ -3,6 +3,7 @@ package com.macerce.switchguard.desktop.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Email
@@ -59,6 +60,7 @@ internal fun websiteUrl(language: String): String =
 fun AboutPage(graph: AppGraph, strings: Strings) {
     var note by remember { mutableStateOf<Pair<String, String>?>(null) } // bölüm → not
     var aiHelp by remember { mutableStateOf(false) }
+    var reachGuide by remember { mutableStateOf(false) }
     fun openLink(at: String, url: String) {
         note = if (Links.open(url)) null else at to strings["desktop_link_copied"]
     }
@@ -78,6 +80,9 @@ fun AboutPage(graph: AppGraph, strings: Strings) {
             Modifier.clickable { openLink("help", Links.guide("tuya", strings.language)) }, openIcon,
         )
         RowDivider()
+        // Telefon 2.66: hangi cihaz evde / dışarıda / internet kesilince çalışır.
+        InfoRow(Icons.Rounded.Home, str("reach_guide"), str("reach_guide_desc"), Modifier.clickable { reachGuide = true }.testTag("reach-guide"))
+        RowDivider()
         // Telefon 2.32: ChatGPT/Gemini/Claude için hazır istemler.
         InfoRow(Icons.Rounded.AutoAwesome, str("ai_help"), str("ai_help_desc"), Modifier.clickable { aiHelp = true }.testTag("ai-help"))
         RowDivider()
@@ -88,6 +93,7 @@ fun AboutPage(graph: AppGraph, strings: Strings) {
         )
     }
     if (aiHelp) AiHelpDialog(strings) { aiHelp = false }
+    if (reachGuide) com.macerce.switchguard.ui.ReachGuideDialog { reachGuide = false }
     note?.takeIf { it.first == "help" }?.let { PageIntro(it.second, Modifier.padding(top = 8.dp)) }
 
     SectionTitle(str("desktop_settings_setup"))

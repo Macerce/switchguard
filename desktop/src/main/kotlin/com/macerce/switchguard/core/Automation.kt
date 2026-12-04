@@ -33,7 +33,18 @@ enum class TriggerKind {
     /** İkili sensör etkinleşti (kapı açıldı, hareket, su kaçağı) / durdu. */
     SENSOR_ACTIVE, SENSOR_CLEAR,
     /** Saat: her seçili günde [Trigger.minutes] (gece yarısından dakika, SS:DD) vaktinde; günler [Trigger.days]. Cihaz yok. */
-    TIME;
+    TIME,
+    /**
+     * Fiziksel düğmeye basıldı (Shelly Gen2+ girişinin olayı, yerel WebSocket'ten): [Trigger.channel] = giriş
+     * (0 tabanlı), [Trigger.minutes] = basış türü ([ButtonPress] sırası: tek, çift, üçlü, uzun).
+     */
+    BUTTON_PRESS,
+    /**
+     * Sensör değeri hızla yükseliyor / düşüyor (eğilim): son [Trigger.minutes] dakikada (0 = 30) saatte en az
+     * [Trigger.watts] birim değişti (ör. dondurucu saatte 3 °C ısınıyor, nem hızla artıyor). Bir kez tetiklenir; hız
+     * eşiğin yarısının altına inince yeniden kurulur.
+     */
+    SENSOR_RISING, SENSOR_FALLING;
 
     val usesChannel get() = this in setOf(TURNED_ON, TURNED_OFF, STAYED_ON, STAYED_OFF, CHANNEL_POWER_LOW)
     /** Açık/kapalı kalma süresi tetikleyicileri. */
@@ -47,12 +58,25 @@ enum class TriggerKind {
     val usesTemp get() = this == TEMP_ABOVE || this == TEMP_BELOW
     val usesZone get() = this == ZONE_ENTER || this == ZONE_EXIT
     val usesCycle get() = this == CYCLE_STARTED || this == CYCLE_FINISHED
-    val usesSensorValue get() = this == SENSOR_ABOVE || this == SENSOR_BELOW
+    val usesSensorValue get() = this == SENSOR_ABOVE || this == SENSOR_BELOW || isTrend
+    /** Değişim hızı tetikleyicisi. */
+    val isTrend get() = this == SENSOR_RISING || this == SENSOR_FALLING
     val usesSensorState get() = this == SENSOR_ACTIVE || this == SENSOR_CLEAR
     val usesSensor get() = usesSensorValue || usesSensorState
     val isClock get() = this == TIME
+    val usesButton get() = this == BUTTON_PRESS
     /** Bir cihaza bağlı tetikleyici (gün doğumu, sıcaklık, bölge, döngü ve saat değil). */
     val usesDevice get() = !isSun && !usesTemp && !usesZone && !usesCycle && !isClock
+}
+
+/** Düğme basış türü ([TriggerKind.BUTTON_PRESS]); sıra kayıtta [Trigger.minutes] olarak saklanır, değiştirmeyin. */
+enum class ButtonPress(val shelly: String) {
+    SINGLE("single_push"), DOUBLE("double_push"), TRIPLE("triple_push"), LONG("long_push");
+
+    companion object {
+        fun fromShelly(event: String): ButtonPress? = entries.firstOrNull { it.shelly == event }
+        fun of(code: Int): ButtonPress = entries.getOrElse(code) { SINGLE }
+    }
 }
 
 data class Trigger(
@@ -430,6 +454,12 @@ class AutomationEngine {
     /** Saat tetikleyicisinin son çalıştığı gün ("kimlik@dakika" → gün başlangıcı; 0 = bugün vakti henüz gelmedi). */
     private val clockFiredDay = mutableMapOf<String, Long>()
     private val pending = mutableListOf<Pending>()
+    /** Eğilim tetikleyicileri için son ölçümler ("cihaz|sensör" → en çok [TREND_KEEP_MS] geriye; diske yazılmaz). */
+    private val trendSamples = mutableMapOf<String, ArrayDeque<SensorSample>>()
+    /** Eğilim tetikleyicisi yeniden tetiklenebilir mi. */
+    private val trendArmed = mutableMapOf<String, Boolean>()
+    /** Geçmiş istatistiği koşulu için sensör geçmişi (servis verir; yoksa koşul bilinmiyor sayılır). */
+    var history: ((deviceId: String, sensor: SensorKind, from: Long, to: Long) -> List<SensorSample>)? = null
     /** Son verilen ortam (evde/dışarıda); tetiklenen kuralların koşulları buna göre. */
     private var env = Environment()
 
@@ -472,6 +502,7 @@ class AutomationEngine {
     fun condCtx(now: Long, triggerIndex: Int? = null): CondCtx = CondCtx(
         now = now, outdoorTemp = env.outdoorTemp, away = env.away,
         sinceOf = { id, ch -> since[key(id, ch)] }, dark = isDark(now, env), triggerIndex = triggerIndex,
+        history = history ?: CondCtx.NO_HISTORY,
     )
 
     private fun allowedTraced(a: Automation, current: Map<String, DeviceSnapshot>, now: Long): Boolean {
@@ -522,6 +553,7 @@ class AutomationEngine {
                 TriggerKind.SUNRISE, TriggerKind.SUNSET, TriggerKind.TEMP_ABOVE, TriggerKind.TEMP_BELOW, TriggerKind.TIME -> false // tick'te bakılır
                 TriggerKind.ZONE_ENTER, TriggerKind.ZONE_EXIT -> false // [onZone]
                 TriggerKind.CYCLE_STARTED, TriggerKind.CYCLE_FINISHED -> false // [onCycle]
+                TriggerKind.BUTTON_PRESS -> false // [onButton]
                 TriggerKind.SENSOR_ACTIVE, TriggerKind.SENSOR_CLEAR -> {
                     val s = t.sensor
                     val was = s?.let { before?.sensorActive(it) }
@@ -529,6 +561,7 @@ class AutomationEngine {
                     was != null && now2 != null && was != now2 && now2 == (t.kind == TriggerKind.SENSOR_ACTIVE)
                 }
                 TriggerKind.SENSOR_ABOVE, TriggerKind.SENSOR_BELOW -> sensorHit(a, after)
+                TriggerKind.SENSOR_RISING, TriggerKind.SENSOR_FALLING -> trendHit(a, after, now)
             }
             if (hit) fire(a, now, fired, current)
         }
@@ -750,6 +783,56 @@ class AutomationEngine {
         return fired
     }
 
+    /**
+     * Cihazın [input] girişinde [press] basışı: o düğmenin kuralları. İnsan eliyle gelen olaydır, kural döngüsü
+     * üretemez; bu yüzden 10 sn tekrar sınırı uygulanmaz (art arda iki tek basış iki kez çalıştırır).
+     */
+    /** Eğilim tetikleyicisinin şu anki hızı (birim/saat); yeterli ölçüm yoksa null. */
+    internal fun trendRate(deviceId: String, sensor: SensorKind, windowMin: Int, now: Long): Double? {
+        val q = trendSamples["$deviceId|${sensor.name}"] ?: return null
+        val w = (if (windowMin > 0) windowMin else TREND_DEFAULT_MIN) * 60_000L
+        val first = q.firstOrNull { it.time >= now - w } ?: return null
+        val last = q.last()
+        val span = last.time - first.time
+        if (span < w / 2) return null
+        return (last.value - first.value) / (span / 3_600_000.0)
+    }
+
+    private fun trendHit(a: Automation, d: DeviceSnapshot, now: Long): Boolean {
+        val t = a.trigger
+        val s = t.sensor ?: return false
+        val v = d.sensors[s]?.takeIf { d.online } ?: return false
+        val q = trendSamples.getOrPut("${t.deviceId}|${s.name}") { ArrayDeque() }
+        if (q.lastOrNull()?.time != now) q.addLast(SensorSample(now, v))
+        while (q.isNotEmpty() && q.first().time < now - TREND_KEEP_MS) q.removeFirst()
+        val rate = trendRate(t.deviceId, s, t.minutes, now) ?: return false
+        val signed = if (t.kind == TriggerKind.SENSOR_RISING) rate else -rate
+        val armed = trendArmed[a.id] ?: true
+        return when {
+            signed >= t.watts && armed -> { trendArmed[a.id] = false; true }
+            signed < t.watts / 2 -> { trendArmed[a.id] = true; false }
+            else -> false
+        }
+    }
+
+    fun onButton(
+        deviceId: String,
+        input: Int,
+        press: ButtonPress,
+        current: Map<String, DeviceSnapshot>,
+        automations: List<Automation>,
+        now: Long,
+        env: Environment = Environment(),
+    ): List<Automation> {
+        this.env = env
+        val fired = mutableListOf<Automation>()
+        automations.filter {
+            it.enabled && it.trigger.kind == TriggerKind.BUTTON_PRESS && it.trigger.deviceId == deviceId &&
+                it.trigger.channel == input && it.trigger.minutes == press.ordinal
+        }.forEach { fire(it, now, fired, current, throttle = false) }
+        return fired
+    }
+
     /** Döngü başladı ([started]) ya da bitti/durdu: o döngünün kuralları. */
     fun onCycle(
         cycleId: String,
@@ -805,13 +888,13 @@ class AutomationEngine {
         }
     }
 
-    private fun fire(a: Automation, now: Long, out: MutableList<Automation>, current: Map<String, DeviceSnapshot>) {
+    private fun fire(a: Automation, now: Long, out: MutableList<Automation>, current: Map<String, DeviceSnapshot>, throttle: Boolean = true) {
         // Saat aralığı ve "ve" koşulu.
         val v = a.verdict(current, condCtx(now, a.triggerIndex))
         if (!v.ok) return trace(a, now, v.outcome, v.conds, current)
         // Birbirini tetikleyen otomasyonların sonsuz döngüye girmesini engeller.
         val last = lastFiredAt[a.id]
-        if (last != null && now - last < MIN_INTERVAL_MS) return trace(a, now, TraceOutcome.THROTTLED, v.conds, current)
+        if (throttle && last != null && now - last < MIN_INTERVAL_MS) return trace(a, now, TraceOutcome.THROTTLED, v.conds, current)
         lastFiredAt[a.id] = now
         if (busy?.invoke(a) == true) return trace(a, now, TraceOutcome.BUSY, v.conds, current)
         if (a.loopGuard > 0) {
@@ -889,6 +972,10 @@ class AutomationEngine {
 
     companion object {
         const val MIN_INTERVAL_MS = 10_000L
+        /** Eğilim penceresi (dakika) verilmemişse. */
+        const val TREND_DEFAULT_MIN = 30
+        /** Eğilim için tutulan ölçüm geçmişi. */
+        const val TREND_KEEP_MS = 3 * 3_600_000L
         /** Döngü korumasının saydığı pencere. */
         const val LOOP_WINDOW_MS = 3_600_000L
         /** Yeni kuralda döngü koruması açılınca varsayılan sınır. */

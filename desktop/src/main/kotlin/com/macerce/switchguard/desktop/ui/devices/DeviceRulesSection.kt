@@ -93,9 +93,14 @@ private fun SensorAlertRules(graph: AppGraph, device: DeviceSnapshot) {
                     SensorKind.DOOR -> "sensor_alert_door"
                     SensorKind.MOTION -> "sensor_alert_motion"
                     SensorKind.WATER -> "sensor_alert_water"
+                    SensorKind.SMOKE, SensorKind.GAS, SensorKind.CO, SensorKind.FAULT -> "sensor_alert_safety"
                     else -> "sensor_alert_battery"
                 }
-                SensorRuleRow(kind.icon(), if (kind == SensorKind.BATTERY) strings.format(title, SensorAlerts.LOW_BATTERY.toInt()) else strings[title], SensorAlerts.actionOf(list, id).alert(), "sensor-alert-${kind.name}") { a ->
+                SensorRuleRow(kind.icon(), when {
+                    kind == SensorKind.BATTERY -> strings.format(title, SensorAlerts.LOW_BATTERY.toInt())
+                    kind.safety -> strings.format(title, strings[kind.labelKey()])
+                    else -> strings[title]
+                }, SensorAlerts.actionOf(list, id).alert(), "sensor-alert-${kind.name}") { a ->
                     save(id, SensorAlerts.simple(device.id, name, kind, a.kind()))
                 }
             } else {

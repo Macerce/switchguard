@@ -57,6 +57,8 @@ object TuyaLocal {
     private val seen = ConcurrentHashMap<String, TuyaLocalProtocol.Announce>()
     private val links = ConcurrentHashMap<String, Link>()
     private val unsupported = ConcurrentHashMap.newKeySet<String>()
+    /** "device22" sorgusu isteyen cihazlar ([TuyaLocalProtocol.query22]). */
+    private val device22 = ConcurrentHashMap.newKeySet<String>()
     private val udp = mutableListOf<DatagramSocket>()
     private var release: (() -> Unit)? = null
 
@@ -200,10 +202,15 @@ object TuyaLocal {
                     session(d, a.ip, version)
                     backoff = 5_000L
                 } catch (e: UnsupportedDevice) {
-                    if (guessed(id) && !live) {
+                    if (version == TuyaLocalProtocol.Version.V33 && id !in device22) {
+                        // Eski 3.3 cihaz: "device22" sorgusuyla hemen yeniden denenir.
+                        Log.i(TAG, "$id: device answers 'data unvalid', switching to device22 query")
+                        device22 += id
+                        backoff = 1_000L
+                    } else if (guessed(id) && !live) {
                         guess[id] = (guess[id] ?: 0) + 1
                     } else {
-                        Log.i(TAG, "$id: device answers 'data unvalid' (device22), not supported")
+                        Log.i(TAG, "$id: device22 query rejected too, not supported")
                         unsupported += id
                         break
                     }
@@ -249,7 +256,10 @@ object TuyaLocal {
                 val finish = session.negotiationFinish(reply) ?: throw BadKey()
                 out.write(finish); out.flush()
             }
-            send(TuyaLocalProtocol.query(version, d.id))
+            fun query() = send(
+            if (d.id in device22) TuyaLocalProtocol.query22(d.id, d.dpCodes.keys) else TuyaLocalProtocol.query(version, d.id)
+            )
+            query()
             var lastQuery = System.currentTimeMillis()
             var lastRefresh = 0L
             var lastBeat = lastQuery
@@ -283,7 +293,7 @@ object TuyaLocal {
                 if (every > 0 && d.refreshDps.isNotEmpty() && now - lastRefresh >= every) {
                     send(TuyaLocalProtocol.updateDps(d.refreshDps)); lastRefresh = now
                 }
-                if (now - lastQuery >= QUERY_MS) { send(TuyaLocalProtocol.query(version, d.id)); lastQuery = now }
+                if (now - lastQuery >= QUERY_MS) { query(); lastQuery = now }
                 if (now - lastBeat >= HEARTBEAT_MS) { send(TuyaLocalProtocol.heartbeat(d.id)); lastBeat = now }
                 if (now - lastRx > SILENT_MS) throw IOException("no reply for ${SILENT_MS / 1000}s")
             }

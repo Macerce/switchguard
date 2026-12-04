@@ -63,6 +63,11 @@ class AppGraph(val dataDir: Path) {
     val engine = MonitorEngine(store, eventLog, metrics, runtime, ::strings, host, Sources.real(store))
 
     init {
+        // 3D yazıcı baskı geçmişi ve bitiş/başarısızlık bildirimleri (telefondaki PrintLog).
+        com.macerce.switchguard.data.PrintLog.init(dataDir, ::strings) { title, text -> host.notify(text, null, title) }
+    }
+
+    init {
         // Yerel komutlar yalnız cihazın ağındayken gider (bkz. LocalDevice.searchable).
         com.macerce.switchguard.api.LocalLan.network = { com.macerce.switchguard.ui.WindowsWifi.cached() }
     }

@@ -138,6 +138,8 @@ class MonitorEngine(
         e.onLockout = { onLoopLockout(it) }
         // Tek kipte önceki çalışması sürüyorsa (ya da sıra/aynı anda sınırı doluysa) yeni tetikleniş yok sayılır.
         e.busy = { a -> runDecision(a) == RunPolicy.Decision.SKIP }
+        // Geçmiş istatistiği koşulu: sensör geçmişi veritabanından.
+        e.history = { id, k, from, to -> runCatching { metrics.sensorSamples(id, k, from, to) }.getOrDefault(emptyList()) }
     }
 
     /**
@@ -931,9 +933,12 @@ class MonitorEngine(
         val shelly = locals.filter { it.isShelly }
         if (running && shelly.isNotEmpty()) {
             ShellyLan.setCredentials(store.shellyAuth)
-            ShellyLan.start(LanContext, shelly) { scheduler.post { refreshLocal() } }
+            ShellyLan.start(LanContext, shelly, { scheduler.post { refreshLocal() } }) { id, input, press ->
+                scheduler.post { onButton(id, input, press) }
+            }
         } else ShellyLan.stop()
         com.macerce.switchguard.api.HaLan.server = store.haServer
+        com.macerce.switchguard.api.HaLan.onButton = if (running) { id, input, press -> scheduler.post { onButton(id, input, press) } } else null
         if (running) LocalLan.startDrivers(LanContext, locals, store.shellyAuth) { scheduler.post { refreshLocal() } }
         else LocalLan.stopDrivers()
         val sonoff = locals.any { it.isSonoff }
@@ -1522,6 +1527,12 @@ class MonitorEngine(
         }
     }
 
+    /** Fiziksel düğmeye basıldı (Shelly girişi / HA olayı): o düğmenin kuralları. */
+    private fun onButton(deviceId: String, input: Int, press: com.macerce.switchguard.core.ButtonPress) {
+        val now = clock.wall()
+        runAutomations(automations.onButton(deviceId, input, press, store.snapshotsForRules.associateBy { it.id }, store.engineAutomations(), now, env()))
+    }
+
     private fun runAutomations(fired: List<Automation>) {
         fired.forEach { startRule(it) }
         // Bekleyen adımlar ve "şu olana kadar bekle" (durum değişmiş olabilir).
@@ -1716,7 +1727,9 @@ class MonitorEngine(
                 val text = custom ?: args.render(source?.name ?: a.name, eventStrings)
                 val action = if (act.kind == ActionKind.ALARM) AlertAction.ALARM else AlertAction.NOTIFY
                 val rules = store.rulesFor(a.trigger.deviceId)
-                val effective = RuleEngine.effective(action, quiet = quietNow(), critical = store.bypassesQuiet(a.trigger.deviceId))
+                val effective = RuleEngine.effective(action, quiet = quietNow(), critical = store.bypassesQuiet(a.trigger.deviceId) ||
+                    // Duman, gaz, CO, arıza: sessiz saatte de alarm.
+                    (a.trigger.kind == com.macerce.switchguard.core.TriggerKind.SENSOR_ACTIVE && a.trigger.sensor?.safety == true))
                 val sound = rules.soundUri
                 // Masaüstü: önce uyarı, sonra geçmiş (bkz. [record]).
                 when (effective) {
@@ -1900,9 +1913,12 @@ class MonitorEngine(
         val action = store.rulesFor(change.deviceId).actionFor(change.eventType)
 
         if (change is Change.Connection) {
-            if (!change.to && store.offlineGraceSec > 0 && action != AlertAction.IGNORE) {
-                grace.hold(change, wall, store.offlineGraceSec * 1000L)
-                scheduler.postDelayed(store.offlineGraceSec * 1000L + 50) { tick() }
+            // Yazılım güncellemesinde yeniden başlama: güncelleme süresi boyunca bekletilir (dönerse olay yazılmaz).
+            val updateWait = com.macerce.switchguard.core.FirmwareUpdates.updatingUntil(change.deviceId, wall)?.let { it - wall } ?: 0L
+            val waitMs = maxOf(store.offlineGraceSec * 1000L, updateWait)
+            if (!change.to && waitMs > 0 && action != AlertAction.IGNORE) {
+                grace.hold(change, wall, waitMs)
+                scheduler.postDelayed(waitMs + 50) { tick() }
                 return
             }
             if (change.to && grace.cameBack(change.deviceId, wall)) {

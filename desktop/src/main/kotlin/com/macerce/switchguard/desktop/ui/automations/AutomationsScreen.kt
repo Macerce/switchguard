@@ -509,6 +509,9 @@ internal fun TriggerKind.titleKey(): String = when (this) {
     TriggerKind.SENSOR_ABOVE -> "trigger_sensor_above"
     TriggerKind.SENSOR_BELOW -> "trigger_sensor_below"
     TriggerKind.SENSOR_ACTIVE -> "trigger_sensor_active"
+    TriggerKind.BUTTON_PRESS -> "trigger_button"
+    TriggerKind.SENSOR_RISING -> "trigger_sensor_rising"
+    TriggerKind.SENSOR_FALLING -> "trigger_sensor_falling"
     TriggerKind.SENSOR_CLEAR -> "trigger_sensor_clear"
     TriggerKind.TIME -> "trigger_time"
 }

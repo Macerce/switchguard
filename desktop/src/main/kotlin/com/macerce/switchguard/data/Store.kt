@@ -437,6 +437,16 @@ class Store internal constructor(
     var shellyAuth: Map<String, com.macerce.switchguard.core.ShellyAuth.Credentials>
         get() = com.macerce.switchguard.core.ShellyAuth.mapFromJson(secret("shellyAuth"))
         set(v) = setSecret("shellyAuth", if (v.isEmpty()) "" else com.macerce.switchguard.core.ShellyAuth.mapToJson(v))
+    /** Cihaza nereden ulaşılır (evde/dışarıda; bkz. [com.macerce.switchguard.core.Reach]). */
+    fun reachOf(d: DeviceSnapshot): com.macerce.switchguard.core.Reach? {
+        val local = localDevices.firstOrNull { it.id == d.id }
+        return com.macerce.switchguard.core.Reach.of(
+            d, local, routeOf(d.id),
+            tuyaLocalKey = d.id in tuyaLocalKeys,
+            haRemote = haServer?.remote?.isNotBlank() == true,
+            printerRemote = local?.let { com.macerce.switchguard.api.PrinterLan.remoteOf(it) != null } == true || d.printer?.remote == true,
+        )
+    }
     /** Home Assistant sunucusu (yerel/dış adres + erişim anahtarı). Gizli; yedeğe girmez. */
     var haServer: com.macerce.switchguard.core.HaProtocol.Server?
         get() = com.macerce.switchguard.core.HaProtocol.serverFromJson(secret("haServer").ifEmpty { null })
@@ -784,7 +794,28 @@ class Store internal constructor(
                 persist()
                 _version.value++
             }
+            ensureSafetyAlerts(v)
         }
+
+    /** Kendiliğinden alarm kurulmuş can güvenliği sensörleri ([com.macerce.switchguard.core.SensorAlerts.id]); silinen uyarı geri eklenmez. */
+    var safetyAlertsSeen: Set<String>
+        get() = strOrNull("safetyAlertsSeen")?.let { runCatching { org.json.JSONArray(it).let { a -> (0 until a.length()).map(a::getString).toSet() } }.getOrNull() } ?: emptySet()
+        set(v) = edit { put("safetyAlertsSeen", org.json.JSONArray(v.toList()).toString()) }
+
+    /** Duman/gaz/CO/arıza bildiren cihaz ilk görülünce "etkinleşince alarm" uyarısı kurulur (telefondaki gibi). */
+    private fun ensureSafetyAlerts(list: List<DeviceSnapshot>) {
+        val seen = safetyAlertsSeen
+        val fresh = list.flatMap { d -> d.sensors.keys.filter { it.safety }.map { d to it } }
+            .filter { (d, k) -> com.macerce.switchguard.core.SensorAlerts.id(d.id, k) !in seen }
+        if (fresh.isEmpty()) return
+        val have = automations.map { it.id }.toSet()
+        for ((d, k) in fresh) {
+            val id = com.macerce.switchguard.core.SensorAlerts.id(d.id, k)
+            if (id in have) continue
+            com.macerce.switchguard.core.SensorAlerts.simple(d.id, d.name, k, com.macerce.switchguard.core.ActionKind.ALARM)?.let(::saveAutomation)
+        }
+        safetyAlertsSeen = seen + fresh.map { (d, k) -> com.macerce.switchguard.core.SensorAlerts.id(d.id, k) }
+    }
 
     @Volatile private var liveSnapshots: List<DeviceSnapshot>? = null
     private var snapshotPending: java.util.concurrent.ScheduledFuture<*>? = null
@@ -806,6 +837,67 @@ class Store internal constructor(
     var deviceLayout: DeviceLayout
         get() = DeviceLayout.fromJson(strOrNull("layout"))
         set(v) = edit { put("layout", v.toJson()) }
+
+    /** Mekânlar (ev, iş yeri): kat planı, kapılar ve plana yerleştirilmiş cihazlar. Silinen alanlar plandan düşer. */
+    var sites: List<com.macerce.switchguard.core.Site>
+        get() {
+            val all = com.macerce.switchguard.core.Site.listFromJson(strOrNull("sites"))
+            val ids = deviceLayout.categories.map { it.id }.toSet()
+            return com.macerce.switchguard.core.Site.prune(all, ids)
+        }
+        set(v) = edit { put("sites", com.macerce.switchguard.core.Site.listToJson(v)) }
+
+    fun saveSite(site: com.macerce.switchguard.core.Site) {
+        val list = sites
+        val i = list.indexOfFirst { it.id == site.id }
+        sites = if (i < 0) list + site else list.toMutableList().also { it[i] = site }
+    }
+
+    /** Kameralar (RTSP/ONVIF); parolaları ayrı ve şifreli ([cameraPass]). */
+    var cameras: List<com.macerce.switchguard.core.CameraConfig>
+        get() = com.macerce.switchguard.core.CameraConfig.listFromJson(strOrNull("cameras"))
+        set(v) = edit { put("cameras", com.macerce.switchguard.core.CameraConfig.listToJson(v)) }
+
+    /** Kamera kimliği → parola (gizli). */
+    var cameraPass: Map<String, String>
+        get() = secret("cameraPass").takeIf { it.isNotEmpty() }?.let { text ->
+            runCatching { JSONObject(text).let { o -> o.keys().asSequence().associateWith { o.getString(it) } } }.getOrNull()
+        }.orEmpty()
+        set(v) = setSecret("cameraPass", if (v.isEmpty()) "" else JSONObject(v).toString())
+
+    fun saveCamera(c: com.macerce.switchguard.core.CameraConfig, pass: String?) {
+        val list = cameras
+        val i = list.indexOfFirst { it.id == c.id }
+        cameras = if (i < 0) list + c else list.toMutableList().also { it[i] = c }
+        if (pass != null) cameraPass = cameraPass + (c.id to pass)
+    }
+
+    fun deleteCamera(id: String) {
+        cameras = cameras.filterNot { it.id == id }
+        cameraPass = cameraPass - id
+        sites = sites.map { it.removePin(com.macerce.switchguard.core.CameraConfig.PREFIX + id) }
+    }
+
+    /** Kilitler, garaj kapıları, bahçe kapıları ve panjurlar (rölelere bağlı roller). */
+    var accessDevices: List<com.macerce.switchguard.core.AccessDevice>
+        get() = com.macerce.switchguard.core.AccessDevice.listFromJson(strOrNull("access"))
+        set(v) = edit { put("access", com.macerce.switchguard.core.AccessDevice.listToJson(v)) }
+
+    fun saveAccess(a: com.macerce.switchguard.core.AccessDevice) {
+        val list = accessDevices
+        val i = list.indexOfFirst { it.id == a.id }
+        accessDevices = if (i < 0) list + a else list.toMutableList().also { it[i] = a }
+    }
+
+    fun deleteAccess(id: String) {
+        accessDevices = accessDevices.filterNot { it.id == id }
+        sites = sites.map { it.removePin(com.macerce.switchguard.core.AccessDevice.PREFIX + id) }
+    }
+
+    /** Panjurların tahmini konumu (%); bu bilgisayarda hesaplanır, yedeğe girmez. */
+    var accessPos: Map<String, Int>
+        get() = strOrNull("accessPos")?.let { runCatching { JSONObject(it).let { o -> o.keys().asSequence().associateWith { k -> o.getInt(k) } } }.getOrNull() }.orEmpty()
+        set(v) = edit { put("accessPos", JSONObject(v).toString()) }
 
     var rules: Map<String, DeviceRules>
         get() = strOrNull("rules")?.let {
@@ -904,7 +996,7 @@ class Store internal constructor(
         private const val SECRET_RETRY_DELAY_MS = 50L
 
         /** Diske yalnızca [SecretCodec] ile kodlanarak yazılan alanlar. */
-        val SECRET_KEYS: Set<String> = setOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer", "tuyaLocalKeys")
+        val SECRET_KEYS: Set<String> = setOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer", "tuyaLocalKeys", "cameraPass")
         /** Yalnız ölçüm değişen canlı durumun diske yazılma aralığı. */
         const val SNAPSHOT_WRITE_MS = 30_000L
         private val snapshotWriter = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "store-write").apply { isDaemon = true } }

@@ -1,5 +1,6 @@
 package com.macerce.switchguard.api
 
+import com.macerce.switchguard.core.ButtonPress
 import com.macerce.switchguard.core.HaProtocol
 import com.macerce.switchguard.core.LanFound
 import com.macerce.switchguard.core.LocalDevice
@@ -142,10 +143,15 @@ object HaLan : PolledLan(LocalDevice.BRAND_HA) {
         scheduleRetry()
     }
 
+    /** Düğme olayı ([HaProtocol.pressOf]) dinleyicisi: cihaz kimliği, giriş (hep 0), basış türü. */
+    @Volatile var onButton: ((deviceId: String, input: Int, press: ButtonPress) -> Unit)? = null
+
     private fun onState(m: HaProtocol.WsMessage.StateChanged) {
+        val press = HaProtocol.pressOf(m)
         for (d in watched()) {
             if (d.extra != m.entityId) continue
             pushReading(d.id, m.state?.reading())
+            if (press != null) { Log.i(tag, "${d.id} ${m.state?.eventType}"); onButton?.invoke(d.id, 0, press) }
         }
     }
 

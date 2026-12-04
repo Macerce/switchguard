@@ -36,6 +36,58 @@ object ShellyProtocol {
         (0 until 4).count { o.has("switch:$it") }
     }.getOrDefault(0)
 
+    /** Gen2+ durumundaki giriş sayısı (`input:0` ... `input:3`). */
+    fun inputsOf(statusJson: String): Int = runCatching {
+        val o = JSONObject(statusJson)
+        (0 until 4).count { o.has("input:$it") }
+    }.getOrDefault(0)
+
+    // ------------------------------------------------ Yerel WebSocket (Gen2+, ws://<ip>/rpc)
+    // Bildirim almak için bağlanınca geçerli "src" içeren bir istek gönderilir; sonra cihaz NotifyStatus (durum
+    // değişti) ve NotifyEvent (ör. input:0 single_push) çerçevelerini kendiliğinden yollar.
+
+    /** RPC isteği çerçevesi; [auth] şifreli cihazda [ShellyAuth.rpcAuth]. */
+    fun rpcFrame(id: Int, src: String, method: String, auth: JSONObject? = null): String =
+        JSONObject().put("id", id).put("src", src).put("method", method).apply { if (auth != null) put("auth", auth) }.toString()
+
+    /** Gelen çerçevenin türü. */
+    sealed interface WsFrame {
+        /** Cihaz şifre istiyor: [challenge] = `error.message` (JSON). */
+        data class AuthRequired(val challenge: String) : WsFrame
+        /** Durum değişti (ayrıntı yeniden okunur). */
+        data object Status : WsFrame
+        /** Düğme olayları: giriş → basış. */
+        /** [updating]: cihaz yazılım güncellemesine başladı / sürüyor (sys ota_begin, ota_progress); birazdan yeniden başlar. */
+        data class Events(val presses: List<Pair<Int, ButtonPress>>, val updating: Boolean = false) : WsFrame
+        data object Other : WsFrame
+    }
+
+    private val OTA_EVENTS = setOf("ota_begin", "ota_progress")
+
+    fun parseWsFrame(text: String): WsFrame = runCatching {
+        val o = JSONObject(text)
+        o.optJSONObject("error")?.let { e ->
+            return if (e.optInt("code") == 401) WsFrame.AuthRequired(e.optString("message")) else WsFrame.Other
+        }
+        when (o.optString("method")) {
+            "NotifyStatus", "NotifyFullStatus" -> WsFrame.Status
+            "NotifyEvent" -> {
+                val arr = o.optJSONObject("params")?.optJSONArray("events") ?: return WsFrame.Other
+                val updating = (0 until arr.length()).any { i -> arr.optJSONObject(i)?.optString("event") in OTA_EVENTS }
+                val presses = (0 until arr.length()).mapNotNull { i ->
+                    val e = arr.optJSONObject(i) ?: return@mapNotNull null
+                    val comp = e.optString("component")
+                    if (!comp.startsWith("input:")) return@mapNotNull null
+                    val input = comp.substringAfter(':').toIntOrNull() ?: e.optInt("id", -1)
+                    val press = ButtonPress.fromShelly(e.optString("event")) ?: return@mapNotNull null
+                    if (input < 0) null else input to press
+                }
+                if (presses.isEmpty() && !updating) WsFrame.Other else WsFrame.Events(presses, updating)
+            }
+            else -> WsFrame.Other
+        }
+    }.getOrDefault(WsFrame.Other)
+
     /** Durum okuma adresi (sunucu kökünden sonra). */
     fun statusPath(gen: Int): String = if (gen <= 1) "/status" else "/rpc/Shelly.GetStatus"
 
@@ -120,6 +172,8 @@ object ShellyProtocol {
             if (sensors.isNotEmpty()) o.optJSONObject("devicepower:0")?.optJSONObject("battery")?.takeIf { it.has("percent") }
                 ?.let { sensors[SensorKind.BATTERY] = it.getDouble("percent") }
         }
+        // Yalnız girişi olan cihaz (Shelly i4 / Plus i4 / i4 Gen4): rölesi ve ölçümü yok, düğme olayları için eklenir.
+        if (switches.isEmpty() && meter == null && sensors.isEmpty() && gen >= 2 && inputsOf(json) > 0) return LocalReading(emptyMap())
         if (switches.isEmpty() && meter == null && sensors.isEmpty()) return null
         val total = meter ?: if (power.isEmpty()) null else power.values.sum()
         LocalReading(
@@ -170,4 +224,10 @@ object ShellyProtocol {
 
     /** mDNS servis adı Shelly'ye mi ait ("shelly1pm-A1B2C3", "ShellyPlus1PM-a8032ab12345"). */
     fun isShellyServiceName(name: String): Boolean = name.startsWith("shelly", ignoreCase = true)
+
+    /**
+     * Gen2+ cihazların kendine özgü mDNS hizmeti. Bunda ad süzülmez: Shelly 2.0.0'dan beri cihazın ağ adı
+     * kullanıcının verdiği ad olabilir ("Salon"), `_http._tcp`'deki "shelly" önek süzgecine takılır.
+     */
+    const val SHELLY_SERVICE = "_shelly._tcp"
 }

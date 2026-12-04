@@ -81,3 +81,41 @@ fun rememberTimePicker(): TimePicker {
     }
     return picker
 }
+
+/** android.text.format.DateUtils karşılığı (yalnız taşınan ekranların kullandıkları). */
+object DateUtils {
+    const val SECOND_IN_MILLIS = 1000L
+    const val MINUTE_IN_MILLIS = 60_000L
+    const val FORMAT_SHOW_DATE = 1
+    const val FORMAT_SHOW_TIME = 2
+    const val FORMAT_ABBREV_MONTH = 4
+
+    fun getRelativeTimeSpanString(time: Long, now: Long = System.currentTimeMillis(), @Suppress("UNUSED_PARAMETER") minResolution: Long = MINUTE_IN_MILLIS): CharSequence {
+        val s = PhoneShim.graph.strings()
+        val sec = ((now - time) / 1000).coerceAtLeast(0)
+        return when {
+            sec < 60 -> s["desktop_just_now"]
+            sec < 3600 -> s.format("desktop_ago", s.plural("minutes_n", (sec / 60).toInt(), (sec / 60).toInt()))
+            sec < 86_400 -> s.format("desktop_ago", s.plural("hours_n", (sec / 3600).toInt(), (sec / 3600).toInt()))
+            else -> formatDateTime(null, time, FORMAT_SHOW_DATE or FORMAT_ABBREV_MONTH)
+        }
+    }
+
+    @Suppress("UNUSED_PARAMETER")
+    fun formatDateTime(context: Any?, time: Long, flags: Int): String {
+        val date = flags and FORMAT_SHOW_DATE != 0
+        val clock = flags and FORMAT_SHOW_TIME != 0
+        val fmt = when {
+            date && clock -> java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+            clock -> java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+            else -> java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+        }
+        return fmt.format(java.util.Date(time))
+    }
+}
+
+/** android.text.format.DateFormat karşılığı. */
+object DateFormat {
+    @Suppress("UNUSED_PARAMETER")
+    fun getTimeFormat(context: Any?): java.text.DateFormat = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+}

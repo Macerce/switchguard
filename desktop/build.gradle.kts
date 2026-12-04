@@ -80,6 +80,13 @@ dependencies {
     // Raporları PDF olarak kaydetmek (Apache-2.0): telefondaki Canvas çizimi Graphics2D üzerinden vektör PDF'e.
     implementation("org.apache.pdfbox:pdfbox:3.0.5")
     implementation("de.rototor.pdfbox:graphics2d:3.0.5")
+    // Kamera canlı izleme (RTSP; telefondaki ExoPlayer karşılığı): FFmpeg, yalnız Windows x64 yerel kitaplıkları.
+    // JavaCV'nin OpenCV vb. bağımlılıkları alınmaz; yalnız FFmpegFrameGrabber + Java2DFrameConverter kullanılır.
+    implementation("org.bytedeco:javacv:1.5.11") { isTransitive = false }
+    implementation("org.bytedeco:javacpp:1.5.11")
+    implementation("org.bytedeco:javacpp:1.5.11:windows-x86_64")
+    implementation("org.bytedeco:ffmpeg:7.1-1.5.11")
+    implementation("org.bytedeco:ffmpeg:7.1-1.5.11:windows-x86_64")
     testImplementation("junit:junit:4.13.2")
     @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
     testImplementation(compose.desktop.uiTestJUnit4)
@@ -101,7 +108,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe)
             packageName = "SwitchGuard"
-            packageVersion = "0.22.0"
+            packageVersion = "0.23.0"
             vendor = "Macerce"
             description = "SwitchGuard"
 

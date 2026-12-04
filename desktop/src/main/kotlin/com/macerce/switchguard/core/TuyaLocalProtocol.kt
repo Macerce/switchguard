@@ -178,6 +178,16 @@ object TuyaLocalProtocol {
         if (version == Version.V33) DP_QUERY to """{"gwId":"$deviceId","devId":"$deviceId","uid":"$deviceId","t":"$nowSec"}""".toByteArray()
         else DP_QUERY_NEW to "{}".toByteArray()
 
+    /**
+     * "device22" (22 karakterli kimlikli eski 3.3 cihazlar): DP_QUERY'ye "data unvalid" der; sorgu CONTROL_NEW komutuyla
+     * ve istenen DP'ler adlandırılarak yapılır (tinytuya "device22" yükü). DP listesi boşsa 1. DP istenir.
+     */
+    fun query22(deviceId: String, dps: Collection<String>, nowSec: Long = System.currentTimeMillis() / 1000): Pair<Int, ByteArray> {
+        val req = JSONObject().apply { (dps.ifEmpty { listOf("1") }).sortedBy { it.toIntOrNull() ?: 0 }.forEach { put(it, JSONObject.NULL) } }
+        val body = JSONObject().put("devId", deviceId).put("uid", deviceId).put("t", nowSec.toString()).put("dps", req)
+        return CONTROL_NEW to body.toString().toByteArray()
+    }
+
     /** Cihazdan seçili DP'leri (güç/akım/gerilim) yeniden ölçüp göndermesini ister. */
     fun updateDps(dps: List<Int>): Pair<Int, ByteArray> = UPDATEDPS to """{"dpId":[${dps.joinToString(",")}]}""".toByteArray()
 

@@ -105,6 +105,7 @@ abstract class PolledLan(val brand: String) {
         poll = null
         browser?.stop()
         browser = null
+        onDiscoveryStop()
         onChange = null
         devices = emptyList()
         readings.clear()
@@ -114,8 +115,11 @@ abstract class PolledLan(val brand: String) {
 
     @Synchronized
     fun stopDiscoveryIfIdle() {
-        if (poll == null) { browser?.stop(); browser = null }
+        if (poll == null) { browser?.stop(); browser = null; onDiscoveryStop() }
     }
+
+    /** Kendi keşfini (UDP duyuruları gibi) yapan marka burada durdurur. */
+    protected open fun onDiscoveryStop() {}
 
     fun pollNow() = io.execute { pollAll() }
 

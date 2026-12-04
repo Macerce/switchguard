@@ -11,7 +11,9 @@ enum class DeviceKind { LIGHT, WATER, COLD, AIR, HEAT, DOOR, PLUG, RELAYS, SWITC
     /** Otomasyon tetikleyicisindeki sanal cihaz: [DeviceCategory]. */
     CATEGORY,
     /** Rölesi olmayan sıcaklık/nem/hareket/su sensörü ([DeviceSnapshot.sensorOnly]). */
-    SENSOR }
+    SENSOR,
+    /** 3D yazıcı ([DeviceSnapshot.printer]). */
+    PRINTER }
 
 object DeviceKinds {
     /** Ad içindeki kelimenin başına bakılır: Türkçe ekler ("rögarı", "pompası") eşleşmeyi bozmasın. */
@@ -34,6 +36,7 @@ object DeviceKinds {
     fun of(device: DeviceSnapshot): DeviceKind {
         if (DeviceGroup.isGroup(device.id)) return DeviceKind.GROUP
         if (DeviceCategory.isCategory(device.id)) return DeviceKind.CATEGORY
+        if (device.printer != null || SensorKind.PRINTING in device.sensors) return DeviceKind.PRINTER
         // Yalnız sensör: addan bağımsız, ne ölçtüğüne göre ("Salon ışığı sensörü" lamba görünmesin).
         if (device.sensorOnly) return if (SensorKind.DOOR in device.sensors) DeviceKind.DOOR else DeviceKind.SENSOR
         for (word in words(device.name)) {

@@ -25,6 +25,11 @@ import androidx.compose.material.icons.rounded.Nightlight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.layout.Row
@@ -147,6 +152,26 @@ fun DevicesScreen(
     var areaExclude by remember { mutableStateOf(false) }
     var areaConfirm by remember { mutableStateOf(false) }
     var lanAdd by remember { mutableStateOf(false) }
+    // Telefon 2.62–2.66: Home Assistant paneli, mekânlar (kat planı), kameralar, kilit/garaj/panjur.
+    var haPanel by remember { mutableStateOf(false) }
+    if (haPanel) com.macerce.switchguard.ui.HaPanelDialog { haPanel = false }
+    var openSiteId by remember { mutableStateOf<String?>(null) }
+    var siteFocus by remember { mutableStateOf<String?>(null) }
+    val pendingSite by com.macerce.switchguard.ui.PendingSiteNav.target.collectAsState()
+    LaunchedEffect(pendingSite) {
+        pendingSite?.let { (sid, area) -> openAreaId = null; openSiteId = sid; siteFocus = area; com.macerce.switchguard.ui.PendingSiteNav.target.value = null }
+    }
+    var newSite by remember { mutableStateOf(false) }
+    if (newSite) com.macerce.switchguard.ui.NewSiteDialog(onDismiss = { newSite = false }) { openSiteId = it }
+    val sites = remember(version) { store.sites }
+    var showCameras by remember { mutableStateOf(false) }
+    var openCamId by remember { mutableStateOf<String?>(null) }
+    val cameras = remember(version) { store.cameras }
+    val accessList = remember(version) { store.accessDevices }
+    var accessEdit by remember { mutableStateOf<com.macerce.switchguard.core.AccessDevice?>(null) }
+    var accessNew by remember { mutableStateOf(false) }
+    accessEdit?.let { a -> com.macerce.switchguard.ui.AccessEditDialog(a) { accessEdit = null } }
+    if (accessNew) com.macerce.switchguard.ui.AccessEditDialog(null) { accessNew = false }
     var homeEnergy by remember { mutableStateOf(false) }
     val groupCounts = remember(version) {
         val byId = devices.associateBy { it.id }
@@ -206,6 +231,22 @@ fun DevicesScreen(
         return
     }
 
+    if (showCameras || openCamId != null) {
+        Box(modifier) { com.macerce.switchguard.ui.CamerasScreen(onBack = { showCameras = false; openCamId = null }, initialOpen = openCamId) }
+        return
+    }
+    openSiteId?.let { sid ->
+        if (openArea == null && !editMode) {
+            Box(modifier) {
+                com.macerce.switchguard.ui.SiteScreen(
+                    sid, onBack = { openSiteId = null; siteFocus = null }, onOpenArea = { siteFocus = it; openAreaId = it },
+                    onOpenDevice = { graph.appState.openDevice.value = it }, onOpenCamera = { openCamId = it }, initialFocus = siteFocus,
+                )
+            }
+            return
+        }
+    }
+
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val deviceUi = remember(engine) {
@@ -233,6 +274,23 @@ fun DevicesScreen(
                                 HintIconButton(Icons.Rounded.Bolt, str("home_energy"), { homeEnergy = true }, Modifier.testTag("home-energy"))
                             }
                             HintIconButton(Icons.Rounded.Router, str("lan_add"), { lanAdd = true }, Modifier.testTag("lan-add"))
+                            // Mekân, kameralar, kapı/panjur ve HA paneli tek menüde (telefondaki "⋮" gibi): başlık sığsın.
+                            if (openArea == null) Box {
+                                var more by remember { mutableStateOf(false) }
+                                HintIconButton(Icons.Rounded.MoreVert, str("action_more"), { more = true }, Modifier.testTag("devices-more"))
+                                androidx.compose.material3.DropdownMenu(more, onDismissRequest = { more = false }) {
+                                    @Composable
+                                    fun entry(icon: androidx.compose.ui.graphics.vector.ImageVector, key: String, tag: String, go: () -> Unit) =
+                                        androidx.compose.material3.DropdownMenuItem(
+                                            text = { Text(str(key)) }, leadingIcon = { Icon(icon, null) },
+                                            onClick = { more = false; go() }, modifier = Modifier.testTag(tag),
+                                        )
+                                    if (hasAccount) entry(Icons.Rounded.Home, "site_new", "site-new") { newSite = true }
+                                    entry(Icons.Rounded.Videocam, "cam_title", "cameras") { showCameras = true }
+                                    if (hasAccount) entry(Icons.Rounded.Lock, "acc_add", "access-add") { accessNew = true }
+                                    if (store.haServer != null) entry(Icons.Rounded.Dashboard, "ha_panel", "ha-panel") { haPanel = true }
+                                }
+                            }
                             if (devices.isNotEmpty()) {
                                 HintIconButton(Icons.Rounded.Tune, str("action_edit_layout"), { editMode = true }, Modifier.testTag("edit-layout"))
                                 HintIconButton(
@@ -301,6 +359,27 @@ fun DevicesScreen(
                                 }
                             }
                             blind?.let { text -> item(key = "blind", span = full) { BlindCard(text) } }
+                        }
+                        if (!editMode && openArea == null) item(key = "local-away", span = full) { com.macerce.switchguard.ui.LocalAwayNote(devices) }
+                        if (!editMode && openArea != null) {
+                            val areaAccess = accessList.filter { layout.categoryOf[it.deviceId] == openArea.id }
+                            if (areaAccess.isNotEmpty()) item(key = "area-access", span = full) {
+                                com.macerce.switchguard.ui.AccessStrip(areaAccess, devices) { accessEdit = it }
+                            }
+                            val areaCams = cameras.filter { layout.categoryOf[it.deviceId] == openArea.id }
+                            if (areaCams.isNotEmpty()) item(key = "area-cams", span = full) {
+                                com.macerce.switchguard.ui.CamerasStrip(areaCams, strings["cam_title"]) { openCamId = it }
+                            }
+                        }
+                        if (openArea == null && !editMode && accessList.isNotEmpty()) item(key = "access", span = full) {
+                            com.macerce.switchguard.ui.AccessStrip(accessList, devices) { accessEdit = it }
+                        }
+                        if (openArea == null && !editMode && cameras.isNotEmpty()) item(key = "cams", span = full) {
+                            com.macerce.switchguard.ui.CamerasStrip(cameras, strings["cam_title"]) { openCamId = it }
+                        }
+                        // Mekânlar (ev, iş yeri): plan kartları; tıklayınca mekânın planı açılır.
+                        if (openArea == null && !editMode && hasAccount && devices.isNotEmpty()) item(key = "sites", span = full) {
+                            com.macerce.switchguard.ui.SitesStrip(sites, devices, onOpen = { openSiteId = it }, onNew = { newSite = true })
                         }
                         if (hasAccount && devices.isEmpty()) {
                             item(key = "empty", span = full) { EmptyDevices(showTuyaHint = store.hasTuya) }
