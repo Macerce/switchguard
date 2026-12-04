@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.70.1 — 2026-12-04
+**Düzeltme**
+- Adsız ayrı kanal kartlarının etiketi dil değişince yeniden başlatmadan güncellenir (GitHub derlemesini durduran lint hatası giderildi).
+
 ## 2.70.0 — 2026-12-04
 **Yeni**
 - **Kanalları ayrı kart olarak göster**: çok kanallı bir cihazın (SPM-4Relay, 4CH, DualR3 …) sayfasındaki anahtarla her kanal ana ekranda kendi kartına çıkar: kendi adı, güç düğmesi ve (ölçülüyorsa) watt'ı. Karta dokununca cihaz sayfası açılır; düzenleme kipinde cihaz yine tek kart görünür.

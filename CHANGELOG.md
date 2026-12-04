@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.70.1 — 2026-12-04
+**Fixed**
+- Unnamed split channel cards now follow a language change without restarting (lint fix that stopped the GitHub build).
+
 ## 2.70.0 — 2026-12-04
 **New**
 - **Show channels as separate cards**: a switch on a multi-channel device's page (SPM-4Relay, 4CH, DualR3 …) puts every channel on its own home-screen card with its own name, power button and (if measured) watts. Tapping the card opens the device page; in edit mode the device stays a single card.

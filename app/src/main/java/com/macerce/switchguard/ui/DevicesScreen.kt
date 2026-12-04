@@ -635,7 +635,7 @@ fun DevicesScreen(
                         // "Kanalları ayrı kart olarak göster": her kanal kendi kartı (düzenlemede cihaz tek kart kalır).
                         val expanded = if (editMode) section.devices else section.devices.flatMap { d ->
                             if (d.id in layout.split && d.isMultiChannel) d.switches.keys.sorted().map { ch ->
-                                d.channelView(ch, d.channelNames[ch] ?: "${d.name} · " + context.getString(R.string.channel_n, ch + 1))
+                                d.channelView(ch, d.channelNames[ch] ?: "${d.name} · " + resources.getString(R.string.channel_n, ch + 1))
                             } else listOf(d)
                         }
                         val packed = if (editMode) expanded else DeviceLayout.packHalves(expanded) { layout.isLarge(it) }
