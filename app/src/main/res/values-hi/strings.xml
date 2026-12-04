@@ -2417,4 +2417,7 @@
     <string name="reach_away_title">%1$d लोकल डिवाइस नहीं दिख रहे</string>
     <string name="reach_away_body">ये डिवाइस केवल घर के Wi-Fi पर दिखते हैं। फ़ोन घर पर न हो तो यह सामान्य है। विवरण के लिए टैप करें।</string>
     <string name="reach_rule_note">केवल घर का नेटवर्क: %1$s। यह नियम तब चलता है जब फ़ोन घर के Wi-Fi पर हो।</string>
+    <string name="tested_title">परीक्षित डिवाइस</string>
+    <string name="tested_desc">असली इंस्टॉलेशन में काम करते पाए गए मॉडल। परीक्षण जारी है।</string>
+    <string name="tested_ongoing_title">परीक्षण जारी है</string>
 </resources>

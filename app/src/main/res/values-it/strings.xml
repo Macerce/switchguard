@@ -2497,4 +2497,7 @@ L\'accensione e lo spegnimento dei dispositivi e le scene devono essere consenti
     <string name="reach_away_title">%1$d dispositivi locali non visibili</string>
     <string name="reach_away_body">Questi dispositivi si vedono solo sulla Wi-Fi di casa. È normale se il telefono non è a casa. Tocca per i dettagli.</string>
     <string name="reach_rule_note">Solo rete di casa: %1$s. Questa regola funziona quando il telefono è sulla Wi-Fi di casa.</string>
+    <string name="tested_title">Dispositivi testati</string>
+    <string name="tested_desc">Modelli confermati in un\'installazione reale. I test continuano.</string>
+    <string name="tested_ongoing_title">I test continuano</string>
 </resources>

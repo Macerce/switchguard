@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.68.0 — 2026-12-04
+**New**
+- **Tested devices**: Settings → Help & about → Tested devices lists the models confirmed working in a real installation and which features were tested on each: SONOFF POWR316, SONOFF MINIR4, SONOFF BASICR2 (eWeLink) and the Bilicra Join plug (Tuya / Smart Life). Testing continues and more models will be added.
+
 ## 2.67.0 — 2026-12-04
 **Improved**
 - **Device and area pages open as a sheet**: tapping a device or area card on the Devices screen slides its page up from the bottom while the list behind it dims and blurs (blur on Android 12+). Close it by dragging the handle or pulling down from the top of the page, tapping outside, the close button or Back. A device opened from an area slides over the area page. Tablets with the two-pane layout and TV are unchanged.

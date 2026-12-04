@@ -2526,4 +2526,7 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="reach_away_title">%1$d dispositivos locais não visíveis</string>
     <string name="reach_away_body">Esses dispositivos só aparecem no Wi-Fi de casa. É normal se o celular não estiver em casa. Toque para detalhes.</string>
     <string name="reach_rule_note">Só rede de casa: %1$s. Esta regra roda quando o celular está no Wi-Fi de casa.</string>
+    <string name="tested_title">Dispositivos testados</string>
+    <string name="tested_desc">Modelos confirmados em uma instalação real. Os testes continuam.</string>
+    <string name="tested_ongoing_title">Os testes continuam</string>
 </resources>

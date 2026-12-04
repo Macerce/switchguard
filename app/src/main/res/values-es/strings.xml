@@ -2496,4 +2496,7 @@ Encender y apagar dispositivos y las escenas debe permitirse en la app (Alertas 
     <string name="reach_away_title">%1$d dispositivos locales no visibles</string>
     <string name="reach_away_body">Estos dispositivos solo se ven en la Wi-Fi de casa. Es normal si el teléfono no está en casa. Toca para más detalles.</string>
     <string name="reach_rule_note">Solo red de casa: %1$s. Esta regla funciona cuando el teléfono está en la Wi-Fi de casa.</string>
+    <string name="tested_title">Dispositivos probados</string>
+    <string name="tested_desc">Modelos confirmados en una instalación real. Las pruebas continúan.</string>
+    <string name="tested_ongoing_title">Las pruebas continúan</string>
 </resources>

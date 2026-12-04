@@ -2525,4 +2525,7 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="reach_away_title">%1$d appareils locaux invisibles</string>
     <string name="reach_away_body">Ces appareils ne sont visibles que sur le Wi-Fi de la maison. C’est normal si le téléphone n’y est pas. Touchez pour en savoir plus.</string>
     <string name="reach_rule_note">Réseau domestique uniquement : %1$s. Cette règle s’exécute quand le téléphone est sur le Wi-Fi de la maison.</string>
+    <string name="tested_title">Appareils testés</string>
+    <string name="tested_desc">Modèles confirmés dans une installation réelle. Les tests continuent.</string>
+    <string name="tested_ongoing_title">Les tests continuent</string>
 </resources>

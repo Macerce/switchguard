@@ -2564,4 +2564,7 @@
     <string name="reach_away_title">Не видно локальных устройств: %1$d</string>
     <string name="reach_away_body">Эти устройства видны только в домашнем Wi-Fi. Это нормально, если телефона нет дома. Нажмите для подробностей.</string>
     <string name="reach_rule_note">Только домашняя сеть: %1$s. Правило работает, когда телефон в домашнем Wi-Fi.</string>
+    <string name="tested_title">Проверенные устройства</string>
+    <string name="tested_desc">Модели, подтверждённые в реальной установке. Тесты продолжаются.</string>
+    <string name="tested_ongoing_title">Тесты продолжаются</string>
 </resources>

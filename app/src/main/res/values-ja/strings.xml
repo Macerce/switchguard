@@ -2450,4 +2450,7 @@
     <string name="reach_away_title">ローカルデバイス %1$d 台が見えません</string>
     <string name="reach_away_body">これらのデバイスは自宅のWi-Fiでのみ見えます。電話が自宅にない場合は正常です。タップして詳細を表示。</string>
     <string name="reach_rule_note">自宅ネットワークのみ:%1$s。このルールは電話が自宅のWi-Fiにあるときに動きます。</string>
+    <string name="tested_title">テスト済みデバイス</string>
+    <string name="tested_desc">実際の設置で動作を確認したモデル。テストは継続中です。</string>
+    <string name="tested_ongoing_title">テストは継続中</string>
 </resources>

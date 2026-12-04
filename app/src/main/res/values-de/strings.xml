@@ -2486,4 +2486,7 @@ Das Ein- und Ausschalten von Geräten und Szenen muss in der App erlaubt sein (W
     <string name="reach_away_title">%1$d lokale Geräte nicht sichtbar</string>
     <string name="reach_away_body">Diese Geräte sind nur im Heim-WLAN sichtbar. Das ist normal, wenn das Telefon nicht zu Hause ist. Für Details tippen.</string>
     <string name="reach_rule_note">Nur im Heimnetz: %1$s. Diese Regel läuft, wenn das Telefon im Heim-WLAN ist.</string>
+    <string name="tested_title">Getestete Geräte</string>
+    <string name="tested_desc">In einer echten Installation bestätigte Modelle. Tests laufen weiter.</string>
+    <string name="tested_ongoing_title">Tests laufen weiter</string>
 </resources>

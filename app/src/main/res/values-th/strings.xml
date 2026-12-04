@@ -2421,4 +2421,7 @@
     <string name="reach_away_title">มองไม่เห็นอุปกรณ์โลคัล %1$d เครื่อง</string>
     <string name="reach_away_body">อุปกรณ์เหล่านี้เห็นได้เฉพาะใน Wi-Fi บ้าน เป็นเรื่องปกติหากโทรศัพท์ไม่อยู่บ้าน แตะเพื่อดูรายละเอียด</string>
     <string name="reach_rule_note">เฉพาะเครือข่ายบ้าน: %1$s กฎนี้ทำงานเมื่อโทรศัพท์อยู่ใน Wi-Fi บ้าน</string>
+    <string name="tested_title">อุปกรณ์ที่ทดสอบแล้ว</string>
+    <string name="tested_desc">รุ่นที่ยืนยันว่าใช้งานได้ในการติดตั้งจริง การทดสอบยังดำเนินต่อไป</string>
+    <string name="tested_ongoing_title">การทดสอบยังดำเนินต่อไป</string>
 </resources>

@@ -2421,4 +2421,7 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="reach_away_title">%1$d thiết bị nội bộ không hiển thị</string>
     <string name="reach_away_body">Các thiết bị này chỉ thấy trên Wi-Fi nhà. Bình thường nếu điện thoại không ở nhà. Chạm để xem chi tiết.</string>
     <string name="reach_rule_note">Chỉ mạng nhà: %1$s. Quy tắc này chạy khi điện thoại ở Wi-Fi nhà.</string>
+    <string name="tested_title">Thiết bị đã thử nghiệm</string>
+    <string name="tested_desc">Các mẫu đã xác nhận hoạt động trong lắp đặt thực tế. Việc thử nghiệm vẫn tiếp tục.</string>
+    <string name="tested_ongoing_title">Thử nghiệm vẫn tiếp tục</string>
 </resources>

@@ -2488,4 +2488,7 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="reach_away_title">%1$d lokale apparaten niet zichtbaar</string>
     <string name="reach_away_body">Deze apparaten zijn alleen op je thuiswifi zichtbaar. Dat is normaal als de telefoon niet thuis is. Tik voor details.</string>
     <string name="reach_rule_note">Alleen thuisnetwerk: %1$s. Deze regel draait als de telefoon op de thuiswifi zit.</string>
+    <string name="tested_title">Geteste apparaten</string>
+    <string name="tested_desc">Modellen die in een echte installatie werken. Testen gaan door.</string>
+    <string name="tested_ongoing_title">Testen gaan door</string>
 </resources>

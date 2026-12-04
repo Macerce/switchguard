@@ -2379,4 +2379,7 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="reach_away_title">%1$d perangkat lokal tidak terlihat</string>
     <string name="reach_away_body">Perangkat ini hanya terlihat di Wi-Fi rumah. Wajar jika ponsel tidak di rumah. Ketuk untuk detail.</string>
     <string name="reach_rule_note">Hanya jaringan rumah: %1$s. Aturan ini berjalan saat ponsel di Wi-Fi rumah.</string>
+    <string name="tested_title">Perangkat yang diuji</string>
+    <string name="tested_desc">Model yang terbukti berfungsi di instalasi nyata. Pengujian berlanjut.</string>
+    <string name="tested_ongoing_title">Pengujian berlanjut</string>
 </resources>

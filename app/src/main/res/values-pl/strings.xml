@@ -2564,4 +2564,7 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="reach_away_title">Niewidoczne urządzenia lokalne: %1$d</string>
     <string name="reach_away_body">Te urządzenia są widoczne tylko w domowym Wi-Fi. To normalne, jeśli telefonu nie ma w domu. Dotknij, by zobaczyć szczegóły.</string>
     <string name="reach_rule_note">Tylko sieć domowa: %1$s. Ta reguła działa, gdy telefon jest w domowym Wi-Fi.</string>
+    <string name="tested_title">Przetestowane urządzenia</string>
+    <string name="tested_desc">Modele potwierdzone w prawdziwej instalacji. Testy trwają.</string>
+    <string name="tested_ongoing_title">Testy trwają</string>
 </resources>

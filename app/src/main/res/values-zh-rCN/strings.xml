@@ -2428,4 +2428,7 @@
     <string name="reach_away_title">%1$d 个本地设备不可见</string>
     <string name="reach_away_body">这些设备只在家里的 Wi-Fi 中可见。手机不在家时属正常。点按查看详情。</string>
     <string name="reach_rule_note">仅家庭网络:%1$s。手机连着家里的 Wi-Fi 时此规则才运行。</string>
+    <string name="tested_title">已测试设备</string>
+    <string name="tested_desc">已在真实环境中确认可用的型号。测试仍在继续。</string>
+    <string name="tested_ongoing_title">测试仍在继续</string>
 </resources>

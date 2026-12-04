@@ -96,6 +96,7 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Snooze
@@ -1439,6 +1440,11 @@ private fun AboutPage(showDialog: ((@Composable () -> Unit)?) -> Unit) {
         InfoRow(
             Icons.Rounded.Home, stringResource(R.string.reach_guide), stringResource(R.string.reach_guide_desc),
             Modifier.clickable { showDialog { ReachGuideDialog { showDialog(null) } } },
+        )
+        Divider()
+        InfoRow(
+            Icons.Rounded.Verified, stringResource(R.string.tested_title), stringResource(R.string.tested_desc),
+            Modifier.clickable { showDialog { TestedDevicesDialog { showDialog(null) } } },
         )
         // TV'de sohbet uygulaması/pano yok: yalnız telefonda.
         if (!LocalIsTv.current) {

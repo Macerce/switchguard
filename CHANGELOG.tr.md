@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.68.0 — 2026-12-04
+**Yeni**
+- **Test edilen cihazlar**: Ayarlar → Yardım ve hakkında → Test edilen cihazlar, gerçek bir kurulumda çalıştığı doğrulanan modelleri ve her birinde hangi özelliklerin test edildiğini gösterir: SONOFF POWR316, SONOFF MINIR4, SONOFF BASICR2 (eWeLink) ve Bilicra Join priz (Tuya / Smart Life). Testler devam ediyor; yeni modeller eklenecek.
+
 ## 2.67.0 — 2026-12-04
 **İyileştirme**
 - **Cihaz ve alan sayfaları alt sayfa olarak açılır**: Cihazlar ekranında bir cihaz ya da alan kartına dokununca sayfası aşağıdan akıcı biçimde kayarak gelir, arkadaki liste kararır ve bulanıklaşır (bulanıklık Android 12+). Tutamaktan ya da sayfanın en üstünden aşağı çekerek, dışarıya dokunarak, kapat düğmesiyle veya Geri ile kapanır. Alanın içinden açılan cihaz, alan sayfasının üstüne kayar. İki bölmeli tablet düzeni ve TV değişmedi.

@@ -2449,4 +2449,7 @@
     <string name="reach_away_title">%1$d 個本機裝置不可見</string>
     <string name="reach_away_body">這些裝置只在家裡的 Wi-Fi 中可見。手機不在家時屬正常。輕觸查看詳情。</string>
     <string name="reach_rule_note">僅家用網路:%1$s。手機連著家裡的 Wi-Fi 時此規則才會執行。</string>
+    <string name="tested_title">已測試裝置</string>
+    <string name="tested_desc">已在實際環境中確認可用的型號。測試仍在持續。</string>
+    <string name="tested_ongoing_title">測試仍在持續</string>
 </resources>

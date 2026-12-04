@@ -2450,4 +2450,7 @@
     <string name="reach_away_title">로컬 기기 %1$d대가 보이지 않음</string>
     <string name="reach_away_body">이 기기들은 집 Wi-Fi에서만 보입니다. 휴대폰이 집에 없으면 정상입니다. 자세히 보려면 탭하세요.</string>
     <string name="reach_rule_note">집 네트워크 전용: %1$s. 이 규칙은 휴대폰이 집 Wi-Fi에 있을 때 실행됩니다.</string>
+    <string name="tested_title">테스트된 기기</string>
+    <string name="tested_desc">실제 설치 환경에서 작동이 확인된 모델. 테스트는 계속됩니다.</string>
+    <string name="tested_ongoing_title">테스트 계속 진행 중</string>
 </resources>

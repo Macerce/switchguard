@@ -2640,4 +2640,7 @@
     <string name="reach_away_title">أجهزة محلية غير ظاهرة: %1$d</string>
     <string name="reach_away_body">تظهر هذه الأجهزة على Wi-Fi المنزل فقط. هذا طبيعي إن لم يكن الهاتف في المنزل. اضغط للتفاصيل.</string>
     <string name="reach_rule_note">شبكة المنزل فقط: %1$s. تعمل هذه القاعدة عندما يكون الهاتف على Wi-Fi المنزل.</string>
+    <string name="tested_title">الأجهزة المختبرة</string>
+    <string name="tested_desc">طرازات ثبت عملها في تركيب حقيقي. الاختبارات مستمرة.</string>
+    <string name="tested_ongoing_title">الاختبارات مستمرة</string>
 </resources>
