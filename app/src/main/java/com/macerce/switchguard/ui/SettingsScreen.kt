@@ -1435,6 +1435,11 @@ private fun AboutPage(showDialog: ((@Composable () -> Unit)?) -> Unit) {
             Icons.AutoMirrored.Rounded.MenuBook, stringResource(R.string.guide_tuya), stringResource(R.string.guide_desc),
             Modifier.clickable { Actions.openUrl(context, Actions.guideUrl(context, "tuya")) },
         ) { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Divider()
+        InfoRow(
+            Icons.Rounded.Home, stringResource(R.string.reach_guide), stringResource(R.string.reach_guide_desc),
+            Modifier.clickable { showDialog { ReachGuideDialog { showDialog(null) } } },
+        )
         // TV'de sohbet uygulaması/pano yok: yalnız telefonda.
         if (!LocalIsTv.current) {
             Divider()

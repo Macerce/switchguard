@@ -6,6 +6,27 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.66.0 — 2026-12-04
+**New: what works from where? (local / internet)**
+- A **"Where it works"** card on every device page: whether the device works **on the home network only**, **over the internet from anywhere**, or **locally at home and over the internet when away**, with ticks/crosses for at home, away and when the internet is down.
+- **"What works from where?"** guide (Settings and device page): brand-by-brand home/away support, the fact that rules run on the phone, and ways to reach local devices when away (a phone at home + Telegram, Home Assistant remote address, Tailscale).
+- When none of the local devices are visible (the phone is probably away), the Devices screen explains why.
+- The rule editor notes when a rule uses a home-network-only device: "this rule runs while the phone is on the home Wi-Fi".
+
+**New: rules**
+- **Trend trigger**: "when the sensor value rises / falls fast" fires once when the value changes at least the given amount per hour over the last 30 minutes (e.g. a freezer warming 3 °C per hour: the door was left open).
+- **History condition**: the sensor's **average, lowest or highest** value over the last 1–72 hours is above/below a threshold (e.g. turn on the dehumidifier if the 24-hour humidity average is above 70%).
+- **Home Assistant buttons**: HA button / doorbell event entities (`event.*`) can be added; the "Button pressed" trigger works with single/double/triple/long presses.
+
+**New: devices**
+- **Smoke, gas and carbon monoxide detectors** (Tuya smoke/gas/methane/CO/multi detectors, Home Assistant smoke/gas/carbon_monoxide sensors). When such a device is first seen, an **alarm alert is set up automatically** and it rings during quiet hours too.
+- **Breaker / meter fault alert**: Tuya breakers' fault report (short circuit, leakage current, overpower) shows as "Fault"; an alarm is set up automatically.
+- **Three-phase Tuya meters and breakers**: per-phase voltage/current/power is read; total power is shown.
+- **Older Tuya devices (device22)** can now be read over the local network; previously they were "not supported".
+
+**Improvement**
+- **No false "offline" alarm during firmware updates**: when a Shelly reports that it started updating, SwitchGuard waits up to 10 minutes while it restarts; no alarm if it comes back in time.
+
 ## 2.65.0 — 2026-12-03
 **New: start rules with a physical button (Shelly)**
 - New trigger **"Button pressed"**: a **single, double, triple or long** press on a wall button wired to a Shelly Plus, Pro, Gen3 or Gen4 input starts a rule. For example: double press for an "everything off" scene, long press for a critical alarm (panic button). On devices with several inputs you pick the input. The input must be in button mode on the Shelly.

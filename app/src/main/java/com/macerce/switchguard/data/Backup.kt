@@ -22,7 +22,7 @@ object Backup {
     const val KEYS_VERSION = 8
 
     /** Sürüm 2'de eklenen anahtarlar: bunlardan önce alınmış bir yedek yüklenince mevcut değerleri silinmez. */
-    val KEYS_V2: Set<String> = setOf("chatTemplates", "chatDefaultsSeen", "chatTemplateUses", "chatSpeak", "standbyGrid", "standbyDim")
+    val KEYS_V2: Set<String> = setOf("chatTemplates", "chatDefaultsSeen", "chatTemplateUses", "chatSpeak", "standbyGrid", "standbyDim", "safetyAlertsSeen")
 
     /** Sürüm 3'te eklenenler: ntfy ve webhook haber kanalları. */
     val KEYS_V3: Set<String> = setOf("ntfyUrl", "webhookUrl")

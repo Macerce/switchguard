@@ -113,6 +113,7 @@ fun DeviceDetailScreen(deviceId: String, onBack: () -> Unit) {
             // SPM/DualR3 veriyi ancak istenince gönderdiğinden, veri gelmeden de gösterilir (açılınca istenir).
             if (device.hasEnergy || device.hasChannelPower) EnergySection(device)
             DeviceAreaRow(device.id)
+            ReachCard(device)
             ConnectionCard(device)
             RouteCard(device)
             TuyaLocalCard(device)
@@ -266,9 +267,14 @@ private fun SensorAlertRules(device: DeviceSnapshot) {
                     SensorKind.DOOR -> R.string.sensor_alert_door
                     SensorKind.MOTION -> R.string.sensor_alert_motion
                     SensorKind.WATER -> R.string.sensor_alert_water
+                    SensorKind.SMOKE, SensorKind.GAS, SensorKind.CO, SensorKind.FAULT -> R.string.sensor_alert_safety
                     else -> R.string.sensor_alert_battery
                 }
-                SensorRuleRow(kind.icon(), if (kind == SensorKind.BATTERY) stringResource(title, SensorAlerts.LOW_BATTERY.toInt()) else stringResource(title), SensorAlerts.actionOf(list, id).alert()) { a ->
+                SensorRuleRow(kind.icon(), when {
+                    kind == SensorKind.BATTERY -> stringResource(title, SensorAlerts.LOW_BATTERY.toInt())
+                    kind.safety -> stringResource(title, stringResource(kind.label()))
+                    else -> stringResource(title)
+                }, SensorAlerts.actionOf(list, id).alert()) { a ->
                     SensorAlerts.simple(device.id, name, kind, a.kind())?.let(store::saveAutomation) ?: store.deleteAutomation(id)
                 }
             } else {

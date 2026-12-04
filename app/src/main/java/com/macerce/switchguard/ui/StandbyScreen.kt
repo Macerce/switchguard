@@ -1059,12 +1059,12 @@ private fun DeviceWidget(
 private fun SensorWidget(d: DeviceSnapshot, w: Dp, h: Dp, stale: Boolean) {
     val res = LocalContext.current.resources
     val s = d.sensors
-    val alert = d.online && (d.sensorActive(SensorKind.WATER) == true || d.sensorActive(SensorKind.DOOR) == true)
+    val alert = d.online && (d.sensorActive(SensorKind.WATER) == true || d.sensorActive(SensorKind.DOOR) == true || SensorKind.entries.any { it.safety && d.sensorActive(it) == true })
     val busy = d.online && d.sensorActive(SensorKind.MOTION) == true
     val parts = buildList {
         s[SensorKind.TEMPERATURE]?.let { add(formatNumber(it) + " °C") }
         s[SensorKind.HUMIDITY]?.let { add(formatNumber(it.roundToInt().toDouble()) + " %") }
-        for (k in listOf(SensorKind.DOOR, SensorKind.MOTION, SensorKind.WATER)) s[k]?.let { add(res.getString(k.stateLabel(it >= 0.5))) }
+        for (k in listOf(SensorKind.DOOR, SensorKind.MOTION, SensorKind.WATER, SensorKind.SMOKE, SensorKind.GAS, SensorKind.CO, SensorKind.FAULT)) s[k]?.let { add(res.getString(k.stateLabel(it >= 0.5))) }
         s[SensorKind.BATTERY]?.takeIf { it < 20 }?.let { add("🔋 " + it.roundToInt() + " %") }
     }
     val state = if (!d.online) stringResource(R.string.label_offline_title) else parts.joinToString(" · ")

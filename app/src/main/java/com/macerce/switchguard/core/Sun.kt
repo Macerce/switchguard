@@ -104,13 +104,20 @@ enum class ConditionKind {
     /** Telefon evde / dışarıda (bölgelere göre). */
     HOME, AWAY,
     /** Kuralı [Condition.channel] numaralı tetikleyici başlattı (0 = ilki). */
-    TRIGGERED_BY;
+    TRIGGERED_BY,
+    /**
+     * Sensörün son [Condition.hours] saatteki ortalaması / en düşüğü / en yükseği ([Condition.stat], [HistoryStat])
+     * [Condition.value]'nun üstünde / altında (ör. son 24 saatte nem ortalaması %70'in üstünde). Geçmiş kaydı gerekir.
+     */
+    STAT_ABOVE, STAT_BELOW;
 
     val usesChannel get() = this == IS_ON || this == IS_OFF || this == ON_FOR || this == OFF_FOR
     val usesPower get() = this == POWER_ABOVE || this == POWER_BELOW
-    val usesSensorValue get() = this == SENSOR_ABOVE || this == SENSOR_BELOW
+    val usesSensorValue get() = this == SENSOR_ABOVE || this == SENSOR_BELOW || isStat
     val usesSensorState get() = this == SENSOR_ACTIVE || this == SENSOR_CLEAR
     val usesSensor get() = usesSensorValue || usesSensorState
+    /** Geçmiş istatistiği koşulu. */
+    val isStat get() = this == STAT_ABOVE || this == STAT_BELOW
     val usesTemp get() = this == TEMP_ABOVE || this == TEMP_BELOW
     /** Süre (dakika) alır. */
     val usesDuration get() = this == ON_FOR || this == OFF_FOR
@@ -123,7 +130,12 @@ enum class ConditionKind {
     /** Cihaz dışı koşul (sıcaklık, saat, güneş, evde/dışarıda, tetikleyici). */
     val deviceless get() = usesTemp || isTime || isSun || isPresence || isTrigger
     val usesDevice get() = !deviceless
-    val above get() = this == POWER_ABOVE || this == SENSOR_ABOVE || this == TEMP_ABOVE
+    val above get() = this == POWER_ABOVE || this == SENSOR_ABOVE || this == TEMP_ABOVE || this == STAT_ABOVE
+}
+
+/** Geçmiş istatistiği: ortalama, en düşük, en yüksek (sıra kayıtta [Condition.stat]; değiştirmeyin). */
+enum class HistoryStat { AVG, MIN, MAX;
+    companion object { fun of(i: Int) = entries.getOrElse(i) { AVG } }
 }
 
 /** Birden çok koşul: hepsi (ve) ya da herhangi biri (veya) sağlanmalı. */
@@ -140,7 +152,13 @@ data class CondCtx(
     val sinceOf: (String, Int) -> Long? = { _, _ -> null },
     val dark: Boolean? = null,
     val triggerIndex: Int? = null,
-)
+    /** Sensör geçmişi ([from], [to]) aralığında; [ConditionKind.isStat] koşulları için. */
+    val history: (deviceId: String, sensor: SensorKind, from: Long, to: Long) -> List<SensorSample> = NO_HISTORY,
+) {
+    companion object {
+        val NO_HISTORY: (String, SensorKind, Long, Long) -> List<SensorSample> = { _, _, _, _ -> emptyList() }
+    }
+}
 
 data class Condition(
     val kind: ConditionKind,
@@ -157,6 +175,9 @@ data class Condition(
     val start: Int = 0,
     val end: Int = 0,
     val days: Int = ActiveWindow.ALL_DAYS,
+    /** [ConditionKind.isStat]: kaç saatlik geçmiş ve hangi istatistik ([HistoryStat] sırası). */
+    val hours: Int = 0,
+    val stat: Int = 0,
 ) {
     /** Cihaz, değer ya da dış sıcaklık bilinmiyorsa koşul sağlanmamış sayılır; çevrimdışı cihazın eski değeri sayılmaz. */
     fun holds(devices: Map<String, DeviceSnapshot>, outdoorTemp: Double? = null): Boolean =
@@ -199,6 +220,17 @@ data class Condition(
             }
             ConditionKind.SENSOR_ABOVE, ConditionKind.SENSOR_BELOW -> {
                 val v = sensor?.let { d.sensors[it] }?.takeIf { d.online } ?: return null
+                if (kind.above) v > value else v < value
+            }
+            ConditionKind.STAT_ABOVE, ConditionKind.STAT_BELOW -> {
+                val k = sensor ?: return null
+                val values = ctx.history(deviceId, k, ctx.now - hours.coerceAtLeast(1) * 3_600_000L, ctx.now + 1).map { it.value }
+                if (values.isEmpty()) return null
+                val v = when (HistoryStat.of(stat)) {
+                    HistoryStat.AVG -> values.average()
+                    HistoryStat.MIN -> values.min()
+                    HistoryStat.MAX -> values.max()
+                }
                 if (kind.above) v > value else v < value
             }
             ConditionKind.SENSOR_ACTIVE, ConditionKind.SENSOR_CLEAR -> {
@@ -264,6 +296,7 @@ data class CondSet(
                 if (c.negate) put("neg", true)
                 if (c.group > 0) put("grp", c.group)
                 if (c.kind.isTime) put("start", c.start).put("end", c.end).put("days", c.days)
+                if (c.kind.isStat) put("hrs", c.hours).put("stat", c.stat)
             }
 
         fun condsToJson(list: List<Condition>): JSONArray = JSONArray().apply { list.forEach { put(condToJson(it)) } }
@@ -280,6 +313,7 @@ data class CondSet(
             negate = c.optBoolean("neg", false),
             group = c.optInt("grp", 0),
             start = c.optInt("start", 0), end = c.optInt("end", 0), days = c.optInt("days", ActiveWindow.ALL_DAYS),
+            hours = c.optInt("hrs", 0), stat = c.optInt("stat", 0),
         )
 
         fun groupMatchToJson(m: Map<Int, ConditionMatch>): JSONObject = JSONObject().apply { m.forEach { (k, v) -> put(k.toString(), v.name) } }

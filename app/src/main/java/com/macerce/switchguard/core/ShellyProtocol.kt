@@ -57,9 +57,12 @@ object ShellyProtocol {
         /** Durum değişti (ayrıntı yeniden okunur). */
         data object Status : WsFrame
         /** Düğme olayları: giriş → basış. */
-        data class Events(val presses: List<Pair<Int, ButtonPress>>) : WsFrame
+        /** [updating]: cihaz yazılım güncellemesine başladı / sürüyor (sys ota_begin, ota_progress); birazdan yeniden başlar. */
+        data class Events(val presses: List<Pair<Int, ButtonPress>>, val updating: Boolean = false) : WsFrame
         data object Other : WsFrame
     }
+
+    private val OTA_EVENTS = setOf("ota_begin", "ota_progress")
 
     fun parseWsFrame(text: String): WsFrame = runCatching {
         val o = JSONObject(text)
@@ -70,6 +73,7 @@ object ShellyProtocol {
             "NotifyStatus", "NotifyFullStatus" -> WsFrame.Status
             "NotifyEvent" -> {
                 val arr = o.optJSONObject("params")?.optJSONArray("events") ?: return WsFrame.Other
+                val updating = (0 until arr.length()).any { i -> arr.optJSONObject(i)?.optString("event") in OTA_EVENTS }
                 val presses = (0 until arr.length()).mapNotNull { i ->
                     val e = arr.optJSONObject(i) ?: return@mapNotNull null
                     val comp = e.optString("component")
@@ -78,7 +82,7 @@ object ShellyProtocol {
                     val press = ButtonPress.fromShelly(e.optString("event")) ?: return@mapNotNull null
                     if (input < 0) null else input to press
                 }
-                if (presses.isEmpty()) WsFrame.Other else WsFrame.Events(presses)
+                if (presses.isEmpty() && !updating) WsFrame.Other else WsFrame.Events(presses, updating)
             }
             else -> WsFrame.Other
         }

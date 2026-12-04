@@ -6,6 +6,27 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.66.0 — 2026-12-04
+**Yeni: Neyi nereden kullanırım? (yerel / internet)**
+- Her cihazın sayfasında **"Nereden çalışır"** kartı: cihaz **yalnız ev ağında** mı, **internetten her yerden** mi, yoksa **evde yerel, dışarıda internetten** mi çalışıyor; evde, dışarıdayken ve internet kesilince çalışıp çalışmadığı tik/çarpı ile gösterilir.
+- **"Neyi nereden kullanırım?"** rehberi (Ayarlar ve cihaz sayfası): marka marka evde/dışarıda durumu, kuralların telefonda çalıştığı ve dışarıdan yerel cihazlara erişim yolları (evdeki telefon + Telegram, Home Assistant dış adresi, Tailscale).
+- Telefon evde değilken yerel cihazların hepsi görünmüyorsa Cihazlar ekranında açıklama çıkar ("telefon evde değilse normaldir").
+- Kural düzenleyicide, kuralda yalnız ev ağında çalışan cihaz varsa "bu kural telefon ev Wi-Fi'sindeyken çalışır" notu.
+
+**Yeni: Kurallar**
+- **Eğilim tetikleyicisi**: "sensör değeri hızla yükselince / düşünce" — son 30 dakikada saatte en az belirlenen kadar değişince bir kez tetiklenir (ör. dondurucu saatte 3 °C ısınıyor: kapı açık kalmış).
+- **Geçmiş koşulu**: sensörün son 1–72 saatteki **ortalaması, en düşüğü ya da en yükseği** eşiğin üstünde/altında (ör. son 24 saatte nem ortalaması %70'in üstündeyse nem alıcıyı aç).
+- **Home Assistant düğmeleri**: HA'daki düğme / kapı zili olay varlıkları (`event.*`) eklenebilir; "Düğmeye basılınca" tetikleyicisi tek/çift/üçlü/uzun basışla çalışır.
+
+**Yeni: Cihazlar**
+- **Duman, gaz ve karbonmonoksit dedektörleri** (Tuya duman/gaz/metan/CO/çoklu dedektörler, Home Assistant smoke/gas/carbon_monoxide sensörleri). Böyle bir cihaz ilk görüldüğünde **alarm uyarısı kendiliğinden kurulur** ve sessiz saatlerde de çalar.
+- **Kesici / sayaç arıza uyarısı**: Tuya kesicilerin arıza bildirimi (kısa devre, kaçak akım, aşırı güç) "Arıza var" olarak gelir; alarm kendiliğinden kurulur.
+- **Üç fazlı Tuya sayaç ve kesiciler**: faz başına gelen gerilim/akım/güç verisi okunur; toplam güç gösterilir.
+- **Eski Tuya cihazlar (device22)** artık yerel ağdan okunabiliyor; önceden "desteklenmiyor" deniyordu.
+
+**İyileştirme**
+- **Yazılım güncellemesi sırasında sahte "çevrimdışı" alarmı yok**: Shelly güncellemeye başladığını bildirince cihaz yeniden başlarken en çok 10 dakika beklenir; zamanında dönerse alarm çalmaz.
+
 ## 2.65.0 — 2026-12-03
 **Yeni: Fiziksel düğmeyle kural başlatma (Shelly)**
 - Yeni tetikleyici **"Düğmeye basılınca"**: Shelly Plus, Pro, Gen3 ve Gen4 cihazların girişine bağlı duvar düğmesine **tek, çift, üçlü ya da uzun** basış bir kuralı başlatır. Örnek: çift basınca "tüm ev kapalı" sahnesi, uzun basınca kritik alarm (panik düğmesi). Birden çok girişli cihazlarda giriş seçilir. Girişin Shelly'de düğme (button) kipinde olması gerekir.

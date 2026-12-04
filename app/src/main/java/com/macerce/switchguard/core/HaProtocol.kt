@@ -56,6 +56,8 @@ object HaProtocol {
         /** light: parlaklık % (açıkken; HA 0–255) ve parlaklık ayarı var mı. */
         val brightness: Int? = null,
         val dimmable: Boolean = false,
+        /** event: son olayın türü (`event_type`, ör. "double_press", "long_press", "short_release"). */
+        val eventType: String = "",
     ) {
         val domain: String get() = id.substringBefore('.')
         val on: Boolean get() =
@@ -76,6 +78,10 @@ object HaProtocol {
                 "door", "window", "garage_door", "opening" -> SensorKind.DOOR
                 "motion", "occupancy", "presence" -> SensorKind.MOTION
                 "moisture" -> SensorKind.WATER
+                "smoke" -> SensorKind.SMOKE
+                "gas" -> SensorKind.GAS
+                "carbon_monoxide" -> SensorKind.CO
+                "problem", "safety" -> SensorKind.FAULT
                 else -> null
             }
             else -> null
@@ -90,12 +96,16 @@ object HaProtocol {
             return if (k == SensorKind.TEMPERATURE && unit == "°F") (v - 32) * 5 / 9 else v
         }
 
-        /** Listede gösterilip eklenebilir: aç/kapa yapılabilen ya da eşlenen sensör. */
-        val listable: Boolean get() = controllable || sensorKind != null
+        /** Düğme/kapı zili olay varlığı (`event.*`): düğme tetikleyicisinde kullanılır. */
+        val isEvent: Boolean get() = domain == "event"
+
+        /** Listede gösterilip eklenebilir: aç/kapa yapılabilen, eşlenen sensör ya da düğme olayı. */
+        val listable: Boolean get() = controllable || sensorKind != null || isEvent
 
         /** Yerel okuma: anahtar + (climate'te) oda sıcaklığı/nem; sensör varlığında yalnız sensör. Erişilemezse null. */
         fun reading(): LocalReading? {
             if (!available) return null
+            if (isEvent) return LocalReading(emptyMap())
             sensorKind?.let { k -> return LocalReading(emptyMap(), sensors = sensorValue?.let { mapOf(k to it) }.orEmpty()) }
             val sensors = buildMap {
                 currentTemp?.let { put(SensorKind.TEMPERATURE, it) }
@@ -118,6 +128,7 @@ object HaProtocol {
             id, name, o.optString("state"), a?.optString("device_class").orEmpty(), unit, temp, num("current_humidity"),
             brightness = if (light) HaRegistry.brightnessPct(a!!) else null,
             dimmable = light && HaRegistry.dimmable(a!!),
+            eventType = a?.optString("event_type").orEmpty(),
         )
     }
 
@@ -129,6 +140,36 @@ object HaProtocol {
         (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::entity) }.filter { it.listable }
             .sortedWith(compareBy<Entity> { !it.controllable }.thenBy { it.name.lowercase() })
     }.getOrDefault(emptyList())
+
+    /**
+     * HA olay varlığının basış türü. Hue gibi bir basışta birden çok olay yollayanlarda yalnız biri sayılır
+     * (ilk basış, tekrar ve uzun bırakma atlanır; kısa bırakma = tek basış). Tanınmayan tür null.
+     */
+    fun buttonPress(eventType: String): ButtonPress? {
+        val t = eventType.lowercase()
+        return when {
+            t.isEmpty() -> null
+            "triple" in t || "3x" in t -> ButtonPress.TRIPLE
+            "double" in t || "2x" in t -> ButtonPress.DOUBLE
+            "release" in t && "short" !in t -> null
+            "initial" in t || "repeat" in t || "ongoing" in t -> null
+            "long" in t || "hold" in t || "held" in t -> ButtonPress.LONG
+            "single" in t || "short" in t || "press" in t || "click" in t || t == "ring" || t == "pushed" -> ButtonPress.SINGLE
+            else -> null
+        }
+    }
+
+    /**
+     * Durum değişikliği gerçek bir düğme olayı mı: olay varlığında yeni zaman damgası, önceki durum kullanılabilir
+     * (HA yeniden başlarken "unavailable" → eski damga geri yüklenmesi olay sayılmaz).
+     */
+    fun pressOf(m: WsMessage.StateChanged): ButtonPress? {
+        val e = m.state ?: return null
+        if (!e.isEvent || !e.available) return null
+        val old = m.oldState ?: return null
+        if (old == "unavailable" || old == e.state) return null
+        return buttonPress(e.eventType)
+    }
 
     fun servicePath(entityId: String, on: Boolean) = "/api/services/${entityId.substringBefore('.')}/${if (on) "turn_on" else "turn_off"}"
     fun serviceBody(entityId: String): String = JSONObject().put("entity_id", entityId).toString()
@@ -156,7 +197,8 @@ object HaProtocol {
         object AuthOk : WsMessage()
         data class AuthInvalid(val message: String) : WsMessage()
         /** [state] null: varlık silindi. */
-        data class StateChanged(val entityId: String, val state: Entity?) : WsMessage()
+        /** [oldState]: önceki durum metni (yoksa null). */
+        data class StateChanged(val entityId: String, val state: Entity?, val oldState: String? = null) : WsMessage()
         /** Abonelik sonucu ("result"). */
         data class Result(val id: Int, val success: Boolean) : WsMessage()
         object Other : WsMessage()
@@ -181,7 +223,10 @@ object HaProtocol {
             val data = o.optJSONObject("event")?.optJSONObject("data")
             val id = data?.optString("entity_id").orEmpty()
             if (id.isEmpty()) WsMessage.Other
-            else WsMessage.StateChanged(id, data?.optJSONObject("new_state")?.let(::entity))
+            else WsMessage.StateChanged(
+                id, data?.optJSONObject("new_state")?.let(::entity),
+                data?.optJSONObject("old_state")?.optString("state"),
+            )
         }
         else -> WsMessage.Other
     }

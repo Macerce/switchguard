@@ -12,6 +12,7 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import com.macerce.switchguard.core.ButtonPress
+import com.macerce.switchguard.core.FirmwareUpdates
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -246,6 +247,7 @@ object ShellyLan {
                     }
                     is ShellyProtocol.WsFrame.Events -> {
                         markAlive(sock)
+                        if (f.updating) { Log.i(TAG, "$id firmware update"); FirmwareUpdates.mark(id) }
                         f.presses.forEach { (input, press) ->
                             Log.i(TAG, "$id input:$input ${press.shelly}")
                             onButton?.invoke(id, input, press)

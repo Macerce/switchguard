@@ -471,6 +471,7 @@ fun DevicesScreen(
                 if (shownReadiness.isNotEmpty() && !editMode) {
                     item(span = full) { ReadinessCard(shownReadiness) }
                 }
+                if (!editMode && openArea == null) item(key = "local-away", span = full) { LocalAwayNote(devices) }
                 if (loggedIn && devices.isEmpty()) {
                     item(span = full) { EmptyDevices(showTuyaHint = store.hasTuya) }
                 }

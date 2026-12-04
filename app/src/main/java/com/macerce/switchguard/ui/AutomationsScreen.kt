@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Bookmark
@@ -52,6 +53,7 @@ import androidx.compose.ui.res.stringArrayResource
 import com.macerce.switchguard.core.ActiveWindow
 import com.macerce.switchguard.core.Condition
 import com.macerce.switchguard.core.ConditionKind
+import com.macerce.switchguard.core.HistoryStat
 import com.macerce.switchguard.core.ConditionMatch
 import androidx.compose.material.icons.rounded.Done
 import androidx.compose.material.icons.rounded.DoneAll
@@ -494,6 +496,10 @@ internal fun triggerText(t: Trigger, devices: List<DeviceSnapshot>): String {
             stringResource(com.macerce.switchguard.core.ButtonPress.of(t.minutes).label())
         TriggerKind.TEMP_ABOVE, TriggerKind.TEMP_BELOW -> stringResource(t.kind.title()) + " " + formatTemp(t.watts)
         // "Salon sensörü · Sıcaklık > 26 °C", "Ön kapı · Kapı açık".
+        TriggerKind.SENSOR_RISING, TriggerKind.SENSOR_FALLING -> t.sensor?.let {
+            stringResource(it.label()) + " " + (if (t.kind == TriggerKind.SENSOR_RISING) "+" else "−") +
+                stringResource(R.string.trend_per_hour, formatSensor(it, t.watts))
+        } ?: stringResource(t.kind.title())
         TriggerKind.SENSOR_ABOVE, TriggerKind.SENSOR_BELOW -> t.sensor?.let {
             stringResource(it.label()) + (if (t.kind == TriggerKind.SENSOR_ABOVE) " > " else " < ") + formatSensor(it, t.watts)
         } ?: stringResource(t.kind.title())
@@ -577,6 +583,10 @@ fun SensorKind.label(): Int = when (this) {
     SensorKind.PRINT_PROGRESS -> R.string.sensor_print_progress
     SensorKind.PRINT_REMAINING -> R.string.sensor_print_remaining
     SensorKind.PRINTING -> R.string.sensor_printing
+    SensorKind.SMOKE -> R.string.sensor_smoke
+    SensorKind.GAS -> R.string.sensor_gas
+    SensorKind.CO -> R.string.sensor_co
+    SensorKind.FAULT -> R.string.sensor_fault
 }
 
 /** İkili sensörün durumu: "Kapı açık" / "Kapı kapalı". */
@@ -585,6 +595,10 @@ fun SensorKind.stateLabel(active: Boolean): Int = when (this) {
     SensorKind.MOTION -> if (active) R.string.sensor_motion_on else R.string.sensor_motion_off
     SensorKind.WATER -> if (active) R.string.sensor_water_on else R.string.sensor_water_off
     SensorKind.PRINTING -> if (active) R.string.sensor_printing_on else R.string.sensor_printing_off
+    SensorKind.SMOKE -> if (active) R.string.sensor_smoke_on else R.string.sensor_safe
+    SensorKind.GAS -> if (active) R.string.sensor_gas_on else R.string.sensor_safe
+    SensorKind.CO -> if (active) R.string.sensor_co_on else R.string.sensor_safe
+    SensorKind.FAULT -> if (active) R.string.sensor_fault_on else R.string.sensor_fault_off
     else -> label()
 }
 
@@ -603,6 +617,10 @@ fun SensorKind.icon(): ImageVector = when (this) {
     SensorKind.PRINT_PROGRESS -> Icons.Rounded.Percent
     SensorKind.PRINT_REMAINING -> Icons.Rounded.HourglassBottom
     SensorKind.PRINTING -> Icons.Rounded.Print
+    SensorKind.SMOKE -> Icons.Rounded.LocalFireDepartment
+    SensorKind.GAS -> Icons.Rounded.Warning
+    SensorKind.CO -> Icons.Rounded.Warning
+    SensorKind.FAULT -> Icons.Rounded.ElectricBolt
 }
 
 /** "22:00–06:00, hafta içi". */
@@ -641,6 +659,8 @@ fun ConditionKind.title(): Int = when (this) {
     ConditionKind.HOME -> R.string.cond_home
     ConditionKind.AWAY -> R.string.cond_away
     ConditionKind.TRIGGERED_BY -> R.string.cond_triggered_by
+    ConditionKind.STAT_ABOVE -> R.string.cond_stat_above
+    ConditionKind.STAT_BELOW -> R.string.cond_stat_below
 }
 
 /** "45 dk", "6 sa", "1 sa 30 dk". */
@@ -679,6 +699,8 @@ fun TriggerKind.title(): Int = when (this) {
     TriggerKind.SENSOR_ACTIVE -> R.string.trigger_sensor_active
     TriggerKind.SENSOR_CLEAR -> R.string.trigger_sensor_clear
     TriggerKind.BUTTON_PRESS -> R.string.trigger_button
+    TriggerKind.SENSOR_RISING -> R.string.trigger_sensor_rising
+    TriggerKind.SENSOR_FALLING -> R.string.trigger_sensor_falling
 }
 
 /** "tek basılınca", "uzun basılınca". */
@@ -809,11 +831,18 @@ fun AutomationEditor(
 
     val src = devices.firstOrNull { it.id == triggerDevice }
     val dst = devices.firstOrNull { it.id == actionDevice }
-    // Düğme olayı yalnız yerel WebSocket'i olan Shelly'lerde (Gen2+); giriş sayısı: i4 4, röleli cihazda kanal kadar.
+    // Düğme olayı yerel WebSocket'i olan Shelly'lerde (Gen2+; giriş: i4 4, röleli cihazda kanal kadar) ve HA olay varlıklarında.
     val buttonContext = LocalContext.current
     val buttonInputs = remember(src?.id) {
         Store.get(buttonContext).localDevices.firstOrNull { it.id == src?.id }
-            ?.takeIf { it.isShelly && it.gen >= 2 }?.let { if (it.channels <= 0) 4 else it.channels.coerceIn(1, 4) } ?: 0
+            ?.let { d ->
+                when {
+                    d.isShelly && d.gen >= 2 -> if (d.channels <= 0) 4 else d.channels.coerceIn(1, 4)
+                    // Home Assistant olay varlığı (event.*): tek düğme.
+                    d.brand == com.macerce.switchguard.core.LocalDevice.BRAND_HA && d.extra.startsWith("event.") -> 1
+                    else -> 0
+                }
+            } ?: 0
     }
     // Güç tetikleyicileri yalnızca enerji ölçen, kanal gücü tetikleyicisi kanal başına ölçen cihazlarda sunulur.
     val kinds = TriggerKind.entries.filter {
@@ -838,7 +867,8 @@ fun AutomationEditor(
     if (triggerKind.usesSensor && sensorKind !in sensorChoices) sensorKind = sensorChoices.firstOrNull()
     // Yeni eşik alanı sensörün şu anki değeriyle (yuvarlanmış) dolar: kullanıcı neyin üstünde/altında olduğunu görsün.
     if (triggerKind.usesSensorValue && sensorValue.isEmpty()) {
-        sensorKind?.let { k -> src?.sensors?.get(k) }?.let { sensorValue = formatNumber(Math.round(it).toDouble()) }
+        if (triggerKind.isTrend) sensorValue = "2"
+        else sensorKind?.let { k -> src?.sensors?.get(k) }?.let { sensorValue = formatNumber(Math.round(it).toDouble()) }
     }
     val sensorThreshold = sensorValue.replace(',', '.').toDoubleOrNull()
 
@@ -1068,7 +1098,7 @@ fun AutomationEditor(
                         OptionChips(com.macerce.switchguard.core.ButtonPress.entries, buttonPress, { Icons.Rounded.TouchApp },
                             { stringResource(it.label()) }) { buttonPress = it }
                         Text(
-                            stringResource(R.string.button_hint),
+                            stringResource(if (src?.id?.startsWith("ha-") == true) R.string.button_hint_ha else R.string.button_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 8.dp),
@@ -1079,7 +1109,15 @@ fun AutomationEditor(
                     FieldLabel(stringResource(R.string.sensor_choose))
                     OptionChips(sensorChoices, sensorKind ?: sensorChoices.first(), { it.icon() }, { stringResource(it.label()) }) { if (it != sensorKind) { sensorKind = it; sensorValue = "" } }
                     val kind = sensorKind
-                    if (triggerKind.usesSensorValue && kind != null) {
+                    if (triggerKind.isTrend && kind != null) {
+                        NumberField(sensorValue, stringResource(R.string.trend_rate), kind.unit) { sensorValue = it }
+                        Text(
+                            stringResource(R.string.trend_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    } else if (triggerKind.usesSensorValue && kind != null) {
                         NumberField(sensorValue, stringResource(R.string.sensor_threshold), kind.unit, allowNegative = kind == SensorKind.TEMPERATURE) { sensorValue = it }
                     }
                     val current = kind?.let { src?.sensors?.get(it) }
@@ -1213,6 +1251,10 @@ fun AutomationEditor(
                         ChoiceSummary(text, t.kind.icon(), Brand.amber) { editTrigger(i); sheet = "trigger" }
                     }
                 }
+                // Yalnız ev ağında çalışan cihaz varsa: kural telefon evdeyken çalışır.
+                RuleReachNote(remember(draft) {
+                    (draft.allTriggers.map { it.deviceId } + draft.flatActions.map { it.deviceId } + draft.conditions.map { it.deviceId }).toSet()
+                })
                 TextButton(modifier = Modifier.padding(top = 4.dp).tvFocusRing(), onClick = { addTrigger(); if (!tv) sheet = "trigger" }) {
                     Icon(Icons.Rounded.Add, null)
                     Spacer(Modifier.width(8.dp))
@@ -1880,6 +1922,14 @@ internal fun ConditionKind.icon(): ImageVector = when (this) {
     ConditionKind.HOME -> Icons.Rounded.Home
     ConditionKind.AWAY -> Icons.AutoMirrored.Rounded.DirectionsWalk
     ConditionKind.TRIGGERED_BY -> Icons.Rounded.Bolt
+    ConditionKind.STAT_ABOVE -> Icons.AutoMirrored.Rounded.TrendingUp
+    ConditionKind.STAT_BELOW -> Icons.AutoMirrored.Rounded.TrendingDown
+}
+
+fun HistoryStat.label(): Int = when (this) {
+    HistoryStat.AVG -> R.string.stat_avg
+    HistoryStat.MIN -> R.string.stat_min
+    HistoryStat.MAX -> R.string.stat_max
 }
 
 /** Düzenleyicideki bir koşul; eşik yazıldığı gibi tutulur. */
@@ -1894,6 +1944,9 @@ internal data class CondDraft(
     val start: Int = 22 * 60,
     val end: Int = 6 * 60,
     val days: Int = ActiveWindow.ALL_DAYS,
+    /** Geçmiş istatistiği: saat ve [HistoryStat] sırası. */
+    val hours: Int = 6,
+    val stat: Int = 0,
 ) {
     fun number(): Double? = value.replace(',', '.').toDoubleOrNull()
     fun toCondition() = Condition(
@@ -1901,22 +1954,24 @@ internal data class CondDraft(
         if (kind.usesValue) number() ?: 0.0 else 0.0, if (kind.usesSensor) sensor else null,
         negate = negate, group = group,
         start = if (kind.isTime) start else 0, end = if (kind.isTime) end else 0, days = if (kind.isTime) days else ActiveWindow.ALL_DAYS,
+        hours = if (kind.isStat) hours else 0, stat = if (kind.isStat) stat else 0,
     )
 
     companion object {
         fun of(c: Condition) = CondDraft(
             c.kind, c.deviceId, c.channel, if (c.kind.usesValue) formatNumber(c.value) else "", c.sensor, c.negate, c.group,
             if (c.kind.isTime) c.start else 22 * 60, if (c.kind.isTime) c.end else 6 * 60, c.days,
+            hours = c.hours.takeIf { it > 0 } ?: 6, stat = c.stat,
         )
 
         fun encode(d: CondDraft): String = org.json.JSONObject().put("k", d.kind.name).put("d", d.deviceId).put("c", d.channel).put("v", d.value)
-            .put("s", d.sensor?.name ?: "").put("n", d.negate).put("g", d.group).put("a", d.start).put("b", d.end).put("y", d.days).toString()
+            .put("s", d.sensor?.name ?: "").put("n", d.negate).put("g", d.group).put("a", d.start).put("b", d.end).put("y", d.days).put("h", d.hours).put("t", d.stat).toString()
 
         fun decode(s: String): CondDraft {
             val o = org.json.JSONObject(s)
             return CondDraft(ConditionKind.valueOf(o.getString("k")), o.getString("d"), o.getInt("c"), o.getString("v"),
                 o.getString("s").takeIf { it.isNotEmpty() }?.let { SensorKind.valueOf(it) }, o.optBoolean("n"), o.optInt("g"),
-                o.optInt("a", 22 * 60), o.optInt("b", 6 * 60), o.optInt("y", ActiveWindow.ALL_DAYS))
+                o.optInt("a", 22 * 60), o.optInt("b", 6 * 60), o.optInt("y", ActiveWindow.ALL_DAYS), o.optInt("h", 6), o.optInt("t", 0))
         }
 
         val ListSaver = androidx.compose.runtime.saveable.listSaver<List<CondDraft>, String>(
@@ -2007,6 +2062,16 @@ internal fun ConditionBlock(
             draft.kind.usesTemp -> NumberField(draft.value, stringResource(R.string.automation_temp), "°C", allowNegative = true) { onChange(draft.copy(value = it)) }
             draft.kind.usesDuration -> NumberField(draft.value, stringResource(R.string.cond_minutes), "") { onChange(draft.copy(value = it)) }
         }
+        if (draft.kind.isStat) {
+            FieldLabel(stringResource(R.string.cond_stat_kind))
+            OptionChips(HistoryStat.entries.toList(), HistoryStat.of(draft.stat), { Icons.Rounded.Rule }, { stringResource(it.label()) }) {
+                onChange(draft.copy(stat = it.ordinal))
+            }
+            FieldLabel(stringResource(R.string.cond_stat_hours))
+            OptionChips(listOf(1, 3, 6, 12, 24, 72), draft.hours, { Icons.Rounded.HourglassBottom }, { stringResource(R.string.stat_last_hours, it) }) {
+                onChange(draft.copy(hours = it))
+            }
+        }
         if (draft.kind.isTime) {
             val context = LocalContext.current
             val picker = rememberTimePicker()
@@ -2062,6 +2127,10 @@ private fun conditionTextPlain(c: Condition, devices: List<DeviceSnapshot>): Str
     val cmp = if (c.kind.above) " > " else " < "
     val state = when {
         c.kind.usesPower -> stringResource(R.string.cond_power) + cmp + formatWatts(c.value)
+        c.kind.isStat -> c.sensor?.let {
+            stringResource(it.label()) + " · " + stringResource(HistoryStat.of(c.stat).label()) + " (" +
+                stringResource(R.string.stat_last_hours, c.hours.coerceAtLeast(1)) + ")" + cmp + formatSensor(it, c.value)
+        } ?: stringResource(c.kind.title())
         c.kind.usesSensorValue -> c.sensor?.let { stringResource(it.label()) + cmp + formatSensor(it, c.value) } ?: stringResource(c.kind.title())
         c.kind.usesSensorState -> c.sensor?.let { stringResource(it.stateLabel(c.kind == ConditionKind.SENSOR_ACTIVE)) } ?: stringResource(c.kind.title())
         c.kind.usesTemp -> stringResource(R.string.cond_outdoor) + cmp + formatTemp(c.value)
@@ -2117,6 +2186,8 @@ private fun TriggerKind.icon(): ImageVector = when (this) {
     TriggerKind.SENSOR_ACTIVE -> Icons.Rounded.Sensors
     TriggerKind.SENSOR_CLEAR -> Icons.Rounded.SensorsOff
     TriggerKind.BUTTON_PRESS -> Icons.Rounded.TouchApp
+    TriggerKind.SENSOR_RISING -> Icons.AutoMirrored.Rounded.TrendingUp
+    TriggerKind.SENSOR_FALLING -> Icons.AutoMirrored.Rounded.TrendingDown
 }
 
 /** Kutucuklardaki kısa olay adları ("Açık kalınca"). */
@@ -2144,6 +2215,8 @@ fun TriggerKind.shortTitle(): Int = when (this) {
     TriggerKind.SENSOR_ACTIVE -> R.string.evt_sensor_active
     TriggerKind.SENSOR_CLEAR -> R.string.evt_sensor_clear
     TriggerKind.BUTTON_PRESS -> R.string.evt_button
+    TriggerKind.SENSOR_RISING -> R.string.evt_sensor_rising
+    TriggerKind.SENSOR_FALLING -> R.string.evt_sensor_falling
 }
 
 internal fun ActionKind.icon(): ImageVector = when (this) {

@@ -73,7 +73,7 @@ fun pinLook(d: DeviceSnapshot?): PinLook {
     val light = d.dimmable || LIGHT_WORDS.any { it in n }
     val state = when {
         !d.online -> PinState.OFFLINE
-        d.sensorActive(SensorKind.WATER) == true || d.sensorActive(SensorKind.DOOR) == true || d.sensorActive(SensorKind.MOTION) == true -> PinState.ALERT
+        d.sensorActive(SensorKind.WATER) == true || d.sensorActive(SensorKind.DOOR) == true || SensorKind.entries.any { it.safety && d.sensorActive(it) == true } || d.sensorActive(SensorKind.MOTION) == true -> PinState.ALERT
         d.switches.values.any { it } -> PinState.ON
         d.switches.isEmpty() -> PinState.INFO
         else -> PinState.OFF

@@ -1,5 +1,6 @@
 package com.macerce.switchguard.service
 
+import com.macerce.switchguard.core.FirmwareUpdates
 import com.macerce.switchguard.core.StepResult
 import com.macerce.switchguard.core.TraceStep
 import com.macerce.switchguard.core.StateSnapshot
@@ -147,6 +148,8 @@ class MonitorService : Service() {
         e.onLockout = { onLoopLockout(it) }
         // Tek kipte önceki çalışması sürüyorsa (ya da sıra/aynı anda sınırı doluysa) yeni tetikleniş yok sayılır.
         e.busy = { a -> runDecision(a) == RunPolicy.Decision.SKIP }
+        // Geçmiş istatistiği koşulu: sensör geçmişi veritabanından.
+        e.history = { id, k, from, to -> runCatching { MetricsLog.get(this).sensorSamples(id, k, from, to) }.getOrDefault(emptyList()) }
     }
 
     /**
@@ -849,6 +852,7 @@ class MonitorService : Service() {
             com.macerce.switchguard.api.LocalLan.stopDrivers()
         }
         com.macerce.switchguard.api.HaLan.server = store.haServer
+        com.macerce.switchguard.api.HaLan.onButton = if (running) { id, input, press -> handler.post { onButton(id, input, press) } } else null
         if (running) com.macerce.switchguard.api.LocalLan.startDrivers(this, reachable, store.shellyAuth) { handler.post { refreshLocal() } }
         else com.macerce.switchguard.api.LocalLan.stopDrivers()
         val locals = store.localDevices.any { it.isSonoff }
@@ -1685,7 +1689,9 @@ class MonitorService : Service() {
                 val text = custom ?: args.render(source?.name ?: a.name, strings)
                 val action = if (act.kind == ActionKind.ALARM) AlertAction.ALARM else AlertAction.NOTIFY
                 val rules = store.rulesFor(a.trigger.deviceId)
-                val effective = RuleEngine.effective(action, quiet = quietNow(), critical = store.bypassesQuiet(a.trigger.deviceId))
+                val effective = RuleEngine.effective(action, quiet = quietNow(), critical = store.bypassesQuiet(a.trigger.deviceId) ||
+                    // Duman, gaz, CO, arıza: sessiz saatte de alarm.
+                    (a.trigger.kind == com.macerce.switchguard.core.TriggerKind.SENSOR_ACTIVE && a.trigger.sensor?.safety == true))
                 log.add(a.trigger.deviceId, source?.name ?: a.name, EventKind.AUTOMATION, text, effective.name, if (custom == null) args else null)
                 val sound = rules.soundUri
                 // Tetikleyen cihaz şu an açıksa bildirimde "Kapat" düğmesi (kapatırken onay istenen cihazlarda yok).
@@ -1894,9 +1900,12 @@ class MonitorService : Service() {
         val action = store.rulesFor(change.deviceId).actionFor(change.eventType)
 
         if (change is Change.Connection) {
-            if (!change.to && store.offlineGraceSec > 0 && action != AlertAction.IGNORE) {
-                grace.hold(change, wall, store.offlineGraceSec * 1000L)
-                wakeIn(store.offlineGraceSec * 1000L + 50)
+            // Yazılım güncellemesinde yeniden başlama: güncelleme süresi boyunca bekletilir (dönerse olay yazılmaz).
+            val updateWait = FirmwareUpdates.updatingUntil(change.deviceId, wall)?.let { it - wall } ?: 0L
+            val waitMs = maxOf(store.offlineGraceSec * 1000L, updateWait)
+            if (!change.to && waitMs > 0 && action != AlertAction.IGNORE) {
+                grace.hold(change, wall, waitMs)
+                wakeIn(waitMs + 50)
                 return
             }
             if (change.to && grace.cameBack(change.deviceId, wall)) {

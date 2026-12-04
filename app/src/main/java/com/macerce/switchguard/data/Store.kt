@@ -301,6 +301,16 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
     var shellyAuth: Map<String, com.macerce.switchguard.core.ShellyAuth.Credentials>
         get() = com.macerce.switchguard.core.ShellyAuth.mapFromJson(secret("shellyAuth"))
         set(v) = putSecret("shellyAuth", if (v.isEmpty()) "" else com.macerce.switchguard.core.ShellyAuth.mapToJson(v))
+    /** Cihaza nereden ulaşılır (evde/dışarıda; bkz. [com.macerce.switchguard.core.Reach]). */
+    fun reachOf(d: DeviceSnapshot): com.macerce.switchguard.core.Reach? {
+        val local = localDevices.firstOrNull { it.id == d.id }
+        return com.macerce.switchguard.core.Reach.of(
+            d, local, routeOf(d.id),
+            tuyaLocalKey = d.id in tuyaLocalKeys,
+            haRemote = haServer?.remote?.isNotBlank() == true,
+            printerRemote = local?.let { com.macerce.switchguard.api.PrinterLan.remoteOf(it) != null } == true || d.printer?.remote == true,
+        )
+    }
     /** Home Assistant sunucusu (yerel/dış adres + erişim anahtarı). Gizli; yedeğe ve aktarıma girmez. */
     var haServer: com.macerce.switchguard.core.HaProtocol.Server?
         get() = com.macerce.switchguard.core.HaProtocol.serverFromJson(secret("haServer").ifEmpty { null })
@@ -645,7 +655,28 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
                 _version.value++
                 scheduleSnapshotWrite()
             } else writeSnapshots()
+            ensureSafetyAlerts(v)
         }
+
+    /** Kendiliğinden alarm kurulmuş can güvenliği sensörleri ([SensorAlerts.id]); silinen uyarı geri eklenmez. */
+    var safetyAlertsSeen: Set<String>
+        get() = prefs.getStringSet("safetyAlertsSeen", null) ?: emptySet()
+        set(v) = put { putStringSet("safetyAlertsSeen", v) }
+
+    /** Duman/gaz/CO/arıza bildiren cihaz ilk görülünce "etkinleşince alarm" uyarısı kurulur (bkz. [SensorKind.safety]). */
+    private fun ensureSafetyAlerts(list: List<DeviceSnapshot>) {
+        val seen = safetyAlertsSeen
+        val fresh = list.flatMap { d -> d.sensors.keys.filter { it.safety }.map { d to it } }
+            .filter { (d, k) -> com.macerce.switchguard.core.SensorAlerts.id(d.id, k) !in seen }
+        if (fresh.isEmpty()) return
+        val have = automations.map { it.id }.toSet()
+        for ((d, k) in fresh) {
+            val id = com.macerce.switchguard.core.SensorAlerts.id(d.id, k)
+            if (id in have) continue
+            com.macerce.switchguard.core.SensorAlerts.simple(d.id, d.name, k, com.macerce.switchguard.core.ActionKind.ALARM)?.let(::saveAutomation)
+        }
+        safetyAlertsSeen = seen + fresh.map { (d, k) -> com.macerce.switchguard.core.SensorAlerts.id(d.id, k) }
+    }
 
     @Volatile private var liveSnapshots: List<DeviceSnapshot>? = null
     @Volatile private var lastSnapshotJson: String? = null

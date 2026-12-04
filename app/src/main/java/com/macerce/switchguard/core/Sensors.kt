@@ -29,6 +29,17 @@ enum class SensorKind(val binary: Boolean, val unit: String = "", val hysteresis
     PRINT_REMAINING(false, "min", 1.0),
     /** Yazıcıda iş sürüyor. */
     PRINTING(true),
+    /** Duman algılandı. */
+    SMOKE(true),
+    /** Yanıcı gaz (doğalgaz, LPG, metan, formaldehit, aşırı CO₂) algılandı. */
+    GAS(true),
+    /** Karbonmonoksit algılandı. */
+    CO(true),
+    /** Cihaz arıza bildiriyor (kesici: kısa devre, kaçak akım, aşırı güç ...). */
+    FAULT(true);
+
+    /** Can güvenliği sensörü: cihaz ilk görüldüğünde alarm uyarısı kendiliğinden kurulur. */
+    val safety: Boolean get() = this == SMOKE || this == GAS || this == CO || this == FAULT
 }
 
 /**
