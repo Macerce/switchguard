@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.66.1 — 2026-12-04
+**Düzeltme**
+- **Sonoff POWR316 / POWR320D canlı güç**: uygulama bu sayaçlardan canlı ölçümü kabul etmedikleri bir biçimde istiyordu; cihaz sayfasındaki watt donuk kalabiliyordu. Artık sayfa açıkken canlı güç güncellenir.
+
 ## 2.66.0 — 2026-12-04
 **Yeni: Neyi nereden kullanırım? (yerel / internet)**
 - Her cihazın sayfasında **"Nereden çalışır"** kartı: cihaz **yalnız ev ağında** mı, **internetten her yerden** mi, yoksa **evde yerel, dışarıda internetten** mi çalışıyor; evde, dışarıdayken ve internet kesilince çalışıp çalışmadığı tik/çarpı ile gösterilir.

@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.66.1 — 2026-12-04
+**Fix**
+- **Sonoff POWR316 / POWR320D live power**: the app asked these meters for live readings in a format they reject, so the watts on the device page could stay frozen. Live power now updates while the page is open.
+
 ## 2.66.0 — 2026-12-04
 **New: what works from where? (local / internet)**
 - A **"Where it works"** card on every device page: whether the device works **on the home network only**, **over the internet from anywhere**, or **locally at home and over the internet when away**, with ticks/crosses for at home, away and when the internet is down.

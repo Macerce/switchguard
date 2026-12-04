@@ -122,11 +122,19 @@ class EwelinkClient(private val store: Store) {
 
     /**
      * Enerji ölçen cihazdan [seconds] saniye boyunca canlı güç göndermesini ister.
-     * POW R2 düz sayı, yeni modeller nesne biçimi bekler.
+     * POW R2 ve POWR316/POWR320D (uiid 190) düz sayı bekler; nesne biçimini 4002 ile reddeder (POWR316 fw 1.2.0
+     * ile denendi, 4 Ara 2026). DualR3/SPM gibi diğerleri nesne biçimi bekler; bilinmeyen bir model nesneyi
+     * reddederse düz sayıyla tekrar denenir.
      */
     fun requestLiveEnergy(device: DeviceSnapshot, seconds: Int = 120) {
-        val value: Any = if (device.uiid == 32) seconds else JSONObject().put("all", 1).put("time", seconds)
-        setParams(device.id, JSONObject().put("uiActive", value))
+        val plain = JSONObject().put("uiActive", seconds)
+        if (device.uiid in PLAIN_UI_ACTIVE_UIIDS) return setParams(device.id, plain)
+        try {
+            setParams(device.id, JSONObject().put("uiActive", JSONObject().put("all", 1).put("time", seconds)))
+        } catch (e: ApiException) {
+            if (e.code != PARAMS_REJECTED) throw e
+            setParams(device.id, plain)
+        }
     }
 
     /** WebSocket sunucusunun adresini döndürür: wss://domain:port/api/ws */
@@ -214,6 +222,8 @@ class EwelinkClient(private val store: Store) {
         private val TOKEN_ERRORS = setOf(401, 402)
         /** Cihaz gönderilen parametre biçimini kabul etmedi. */
         private const val PARAMS_REJECTED = 4002
+        /** `uiActive` değerini düz saniye olarak bekleyen modeller (POW R2, POWR316/POWR320D). */
+        private val PLAIN_UI_ACTIVE_UIIDS = setOf(32, 190)
         /** Uygulama genelinde tek: farklı EwelinkClient örnekleri de aynı kilidi kullanır. */
         private val tokens = TokenRefresh()
         /** Bu thread'in son isteğinde kullanılan access token (bkz. withTokenRetry). */
