@@ -87,7 +87,7 @@ class DeviceWidgetConfigActivity : ComponentActivity() {
                             items(choices, key = { "${it.first.id}/${it.second}" }) { (d, ch) ->
                                 InfoRow(
                                     Icons.Rounded.PowerSettingsNew,
-                                    if (d.isMultiChannel) stringResource(R.string.label_channel, d.name, ch + 1) else d.name,
+                                    if (d.isMultiChannel) (d.channelNames[ch]?.let { "${d.name} · $it" } ?: stringResource(R.string.label_channel, d.name, ch + 1)) else d.name,
                                     null,
                                     Modifier.clickable { choose(widgetId, d.id, ch) },
                                 )

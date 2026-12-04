@@ -6,6 +6,17 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.69.0 — 2026-12-04
+**Yeni**
+- **Sonoff SPM (SPM-Main + SPM-4Relay)**: SPM-Main artık açılıp kapanan bir anahtar gibi değil, ana birim olarak görünür (yönlendirici simgesi, güç düğmesi yok, kartında "n alt cihaz"). Sayfasında bağlı röle birimleri listelenir (en çok 32); röle biriminin sayfasında da bağlı olduğu ana birim ve onun çevrimiçi durumu görünür. Ana birim için yalnız çevrimdışı/çevrimiçi uyarısı seçilir. Ana ekranda ince tam satır şerit olarak durur.
+- **Kanal adları**: çok kanallı cihazlarda (SPM-4Relay, 4CH, DualR3 …) cihaz sayfasından her kanala ad verilebilir (ör. "Havuz motoru 1", "Havuz aydınlatma"). Ad; kanal düğmelerinde, kurallarda, sahnelerde, gruplarda, döngülerde, widget'larda, olay geçmişinde ve günlük özette kullanılır, yedeğe girer. Ad verilmemiş kanal, varsa eWeLink uygulamasındaki adıyla gösterilir.
+
+**İyileştirme**
+- **Ana ekranda boşluksuz dizilim**: geniş bir kartın önünde tek kalan yarım kart, yanına bir sonraki yarım kart gelecek şekilde dizilir (düzenleme kipinde sıra değişmez).
+
+**Düzeltme**
+- **SPM-4Relay kanal gücü**: canlı ölçüm yalnız 1. kanal için geliyordu; artık açık kanalların her biri ayrı ayrı istenir, tüm kanalların gücü güncellenir (kanal gücü düşük tetikleyicisi dahil).
+
 ## 2.68.0 — 2026-12-04
 **Yeni**
 - **Test edilen cihazlar**: Ayarlar → Yardım ve hakkında → Test edilen cihazlar, gerçek bir kurulumda çalıştığı doğrulanan modelleri ve her birinde hangi özelliklerin test edildiğini gösterir: SONOFF POWR316, SONOFF MINIR4, SONOFF BASICR2 (eWeLink) ve Bilicra Join priz (Tuya / Smart Life). Testler devam ediyor; yeni modeller eklenecek.

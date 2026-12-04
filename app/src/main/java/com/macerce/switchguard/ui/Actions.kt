@@ -263,6 +263,13 @@ object Actions {
         store.saveAutomation(rule.copy(enabled = false))
     }
 
+    /** Kanal adlarını kaydeder ve ekrandaki cihaza hemen uygular. */
+    suspend fun setChannelNames(context: Context, device: DeviceSnapshot, names: Map<Int, String>): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            Store.get(context).setChannelNames(device.id, names)
+        }
+    }
+
     /** Enerji ölçen cihazdan bir süre canlı güç ister (detay ekranı açıkken). */
     suspend fun requestLiveEnergy(context: Context, device: DeviceSnapshot) = withContext(Dispatchers.IO) {
         runCatching { EwelinkClient(Store.get(context)).requestLiveEnergy(device) }

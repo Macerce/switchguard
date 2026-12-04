@@ -114,6 +114,18 @@ fun DeviceDetailScreen(deviceId: String, onBack: () -> Unit, sheet: Boolean = fa
             // SPM/DualR3 veriyi ancak istenince gönderdiğinden, veri gelmeden de gösterilir (açılınca istenir).
             if (device.hasEnergy || device.hasChannelPower) EnergySection(device)
             DeviceAreaRow(device.id)
+            // Kanal adları (Havuz motoru 1 …) ve ana birim bağı (SPM-Main ↔ SPM-4Relay).
+            val hubLink = device.isHub || device.parentId != null
+            val namable = device.cloud != Cloud.DEMO && device.switches.size >= 2
+            if (hubLink || namable) {
+                Box(Modifier.padding(top = 8.dp)) {
+                    SectionCard {
+                        ChannelNamesRow(device)
+                        if (hubLink && namable) RowDivider(56.dp)
+                        HubLinkRow(device)
+                    }
+                }
+            }
             ReachCard(device)
             ConnectionCard(device)
             RouteCard(device)
@@ -433,7 +445,8 @@ private fun ChannelList(device: DeviceSnapshot) {
             val shown = control.shown
             val enabled = device.online
             val shape = RoundedCornerShape(16.dp)
-            val label = stringResource(R.string.channel_n, channel + 1)
+            val label = channelName(device, channel)
+            val named = channel in device.channelNames
             val state = stringResource(if (shown) R.string.state_on_title else R.string.state_off_title)
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 54.dp)
@@ -458,12 +471,14 @@ private fun ChannelList(device: DeviceSnapshot) {
                     )
                 }
                 Spacer(Modifier.width(14.dp))
-                Text(
-                    state,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (enabled) scheme.onSurface else scheme.outline,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                    if (named) Text(label, style = MaterialTheme.typography.titleSmall, color = if (enabled) scheme.onSurface else scheme.outline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        state,
+                        style = if (named) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleSmall,
+                        color = if (!enabled) scheme.outline else if (named) scheme.onSurfaceVariant else scheme.onSurface,
+                    )
+                }
                 device.channelPower[channel]?.takeIf { enabled }?.let { w ->
                     Text(formatWatts(if (shown) w else 0.0), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 }

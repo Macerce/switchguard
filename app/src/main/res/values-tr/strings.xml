@@ -2500,4 +2500,12 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="tested_bilicra">✓ Tuya bulutu ve yerel ağ üzerinden aç/kapa (protokol 3.3)\n✓ Anlık güç (W)\n✓ Prizin kendi sayacından enerji raporu\n✓ Arıza durumu, pompa çalışma takibi ve uyarıları</string>
     <string name="tested_ongoing_title">Testler devam ediyor</string>
     <string name="tested_ongoing_body">Uygulamanın desteklediği diğer marka ve modeller (Shelly, Tasmota, ESPHome, Hue, Kasa/Tapo, Home Assistant ve diğerleri) adım adım test ediliyor. Doğrulanan modeller buraya eklenecek. Listede olmayan bir model kullanıyorsanız Yardım → İletişim üzerinden bize yazın.</string>
+    <string name="channel_names">Kanal adları</string>
+    <string name="channel_names_desc">Her kanala ad verin (ör. Havuz motoru 1, Havuz aydınlatma)</string>
+    <string name="channel_names_hint">Adlar düğmelerde, kurallarda, uyarılarda ve widget\'larda görünür, yedeğe girer. Boş bırakılan kanal numarasıyla (ya da eWeLink uygulamasındaki adıyla) gösterilir.</string>
+    <string name="channel_names_saved">Kanal adları kaydedildi</string>
+    <string name="hub_subs">Alt cihazlar: %d</string>
+    <string name="hub_subs_short">%d alt cihaz</string>
+    <string name="hub_no_subs">Henüz bağlı röle birimi yok</string>
+    <string name="hub_parent">Ana birim</string>
 </resources>

@@ -82,4 +82,13 @@ class ChangeDetectorTest {
             Change.Connection("x", "Salon", from = true, to = false).describe(tr)
         )
     }
+
+    @Test
+    fun `adli kanal olayda adiyla yazilir`() {
+        val before = DeviceSnapshot("p", "4 Röle", true, mapOf(0 to false, 1 to false), channelNames = mapOf(0 to "Havuz motoru 1"))
+        val after = before.copy(switches = mapOf(0 to true, 1 to true))
+        val labels = ChangeLabels("AÇIK", "KAPALI", "ÇEVRİMİÇİ", "ÇEVRİMDIŞI") { n, c -> "$n (K$c)" }
+        val texts = ChangeDetector.detect(map(before), map(after), setOf("p")).map { it.describe(labels) }
+        assertEquals(listOf("4 Röle · Havuz motoru 1: KAPALI → AÇIK", "4 Röle (K2): KAPALI → AÇIK"), texts)
+    }
 }

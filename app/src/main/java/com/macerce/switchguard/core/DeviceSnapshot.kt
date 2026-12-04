@@ -39,13 +39,19 @@ data class DeviceSnapshot(
     val levelKey: String? = null,
     /** 3D yazıcı durumu (yalnız yazıcılarda; kalıcı kaydedilmez). */
     val printer: PrinterInfo? = null,
+    /** Alt cihazın ana birimi (SPM-4Relay → SPM-Main deviceid); bağımsız cihazda null. */
+    val parentId: String? = null,
+    /** Kanal numarası → kullanıcının verdiği ad (eWeLink `ck_channel_name`, eWeLink uygulamasıyla ortak). */
+    val channelNames: Map<Int, String> = emptyMap(),
 ) {
     val dimmable: Boolean get() = brightness != null
 
     val isMultiChannel: Boolean get() = switches.size > 1
     val hasSensors: Boolean get() = sensors.isNotEmpty()
-    /** Yalnızca sensör ya da ölçer: açılıp kapatılacak rölesi yok (kapı, hareket, sıcaklık sensörü, Shelly EM). */
-    val sensorOnly: Boolean get() = switches.isEmpty() && (sensors.isNotEmpty() || power != null)
+    /** Alt cihazları yöneten ana birim (SPM-Main, Zigbee köprüsü): kendi rölesi yok, yalnız çevrimiçi durumu izlenir. */
+    val isHub: Boolean get() = uiid in HUB_UIIDS
+    /** Yalnızca sensör, ölçer ya da ana birim: açılıp kapatılacak rölesi yok (kapı, hareket, sıcaklık sensörü, Shelly EM, SPM-Main). */
+    val sensorOnly: Boolean get() = switches.isEmpty() && (sensors.isNotEmpty() || power != null || isHub)
     fun sensorActive(kind: SensorKind): Boolean? = sensors[kind]?.let { it >= 0.5 }
     /** Komutlar `switches` dizisiyle gider (tek kanallı olsa da diziyle çalışan modeller dahil). */
     val usesSwitchArray: Boolean get() = isMultiChannel || uiid in CHANNEL_LIMITS || uiid in SWITCH_ARRAY_UIIDS
@@ -62,6 +68,12 @@ data class DeviceSnapshot(
         channelPower[channel] ?: if (!isMultiChannel && channel == 0) power else null
 
     companion object {
+        /**
+         * Rölesiz ana birimler: SPM-Main (128; SPM-4Relay alt cihazlarını RS-485 ile yönetir), Zigbee Bridge (66),
+         * ZBBridge-P (168). Bulutta ayrı cihaz olarak gelir ama açılıp kapatılmaz (eWeLink'te de düğmesi yok).
+         */
+        val HUB_UIIDS = setOf(66, 128, 168)
+
         /** DualR3 (126), SPM-4Relay (130). */
         val CHANNEL_METERING_UIIDS = setOf(126, 130)
 

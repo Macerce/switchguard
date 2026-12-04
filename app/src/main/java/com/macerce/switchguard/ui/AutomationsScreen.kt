@@ -673,7 +673,7 @@ internal fun holdLabel(minutes: Int): String = when {
 
 @Composable
 internal fun channelLabel(d: DeviceSnapshot, channel: Int, withChannel: Boolean): String =
-    if (withChannel && d.isMultiChannel) "${d.name} · " + stringResource(R.string.channel_n, channel + 1) else d.name
+    if (withChannel && d.isMultiChannel) "${d.name} · " + channelName(d, channel) else d.name
 
 fun TriggerKind.title(): Int = when (this) {
     TriggerKind.TIME -> R.string.trigger_time

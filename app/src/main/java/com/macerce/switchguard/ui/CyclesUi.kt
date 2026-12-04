@@ -351,7 +351,7 @@ private fun DurationField(label: String, seconds: Int, onChange: (Int) -> Unit) 
 
 private fun targetLabel(t: CycleTarget, devices: List<DeviceSnapshot>, resources: android.content.res.Resources): String {
     val d = devices.firstOrNull { it.id == t.deviceId } ?: return t.deviceId
-    return if (d.isMultiChannel) resources.getString(R.string.label_channel, d.name, t.channel + 1) else d.name
+    return if (d.isMultiChannel) (d.channelNames[t.channel]?.let { "${d.name} · $it" } ?: resources.getString(R.string.label_channel, d.name, t.channel + 1)) else d.name
 }
 
 /**

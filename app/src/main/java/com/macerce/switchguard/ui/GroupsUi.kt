@@ -148,7 +148,7 @@ fun GroupEditor(initial: DeviceGroup?, devices: List<DeviceSnapshot>, onSave: (D
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            if (d.isMultiChannel) stringResource(R.string.label_channel, d.name, ch + 1) else d.name,
+                            if (d.isMultiChannel) (d.channelNames[ch]?.let { "${d.name} · $it" } ?: stringResource(R.string.label_channel, d.name, ch + 1)) else d.name,
                             style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )

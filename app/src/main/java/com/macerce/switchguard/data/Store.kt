@@ -644,11 +644,43 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
      * diske en çok [SNAPSHOT_WRITE_MS]'de bir yazılır (güç ölçen cihazlar birkaç saniyede bir değer yollar: ayar dosyası
      * her seferinde baştan yazılmasın). Aç/kapa, çevrimiçi, ad, cihaz listesi ve ikili sensör değişince hemen yazılır.
      */
+    /**
+     * Kullanıcının bu uygulamada verdiği kanal adları: cihaz → (kanal → ad). eWeLink'in etiket yazma ucu bu App ID'ye
+     * kapalı (407), bu yüzden adlar burada tutulur ve eWeLink'teki adın (`ck_channel_name`) önüne geçer.
+     */
+    var channelNames: Map<String, Map<Int, String>>
+        get() = runCatching {
+            val o = org.json.JSONObject(prefs.getString("channelNames", "{}")!!)
+            o.keys().asSequence().associateWith { id ->
+                val m = o.getJSONObject(id)
+                m.keys().asSequence().mapNotNull { k -> k.toIntOrNull()?.let { it to m.getString(k) } }.toMap()
+            }
+        }.getOrDefault(emptyMap())
+        set(v) = put {
+            val o = org.json.JSONObject()
+            v.filterValues { it.isNotEmpty() }.forEach { (id, m) -> o.put(id, org.json.JSONObject().apply { m.forEach { (k, n) -> put(k.toString(), n) } }) }
+            putString("channelNames", o.toString())
+        }
+
+    /** Kanal adlarını yazar (boş ad silinir) ve ekrandaki cihaza hemen uygular. */
+    fun setChannelNames(deviceId: String, names: Map<Int, String>) {
+        val clean = names.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }.toSortedMap()
+        channelNames = channelNames - deviceId + (if (clean.isEmpty()) emptyMap() else mapOf(deviceId to clean))
+        snapshots = snapshots.map { if (it.id == deviceId) it.copy(channelNames = clean) else it }
+    }
+
+    private fun withChannelNames(list: List<DeviceSnapshot>): List<DeviceSnapshot> {
+        val local = channelNames
+        if (local.isEmpty()) return list
+        return list.map { d -> local[d.id]?.let { if (d.channelNames == it) d else d.copy(channelNames = it) } ?: d }
+    }
+
     var snapshots: List<DeviceSnapshot>
         get() = liveSnapshots ?: parsed.get("snapshots", prefs.getString("snapshots", null)) { raw ->
             raw?.let { runCatching { DeviceParser.snapshotsFromJson(it) }.getOrNull() } ?: emptyList()
         }.also { liveSnapshots = it }
-        set(v) {
+        set(value) {
+            val v = withChannelNames(value)
             val old = liveSnapshots
             liveSnapshots = v
             if (old != null && com.macerce.switchguard.core.SnapshotDiff.onlyReadings(old, v)) {

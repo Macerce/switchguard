@@ -111,7 +111,7 @@ class DeviceWidget : AppWidgetProvider() {
             }
             val channel = bound.second
             val on = device.switches[channel] == true
-            val title = if (device.isMultiChannel) context.getString(R.string.label_channel, device.name, channel + 1) else device.name
+            val title = if (device.isMultiChannel) (device.channelNames[channel]?.let { "${device.name} · $it" } ?: context.getString(R.string.label_channel, device.name, channel + 1)) else device.name
             val state = when {
                 !device.online -> context.getString(R.string.label_offline)
                 on -> context.getString(R.string.label_on)

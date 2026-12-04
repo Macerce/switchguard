@@ -63,7 +63,8 @@ data class DeviceLayout(
     fun isLarge(device: DeviceSnapshot): Boolean = when (device.id) {
         in large -> true
         in compact -> false
-        else -> device.isMultiChannel
+        // Ana birim (SPM-Main) ince tam satır şerit: kontrolü yok, yarım kart olarak yanında boşluk bırakırdı.
+        else -> device.isMultiChannel || device.isHub
     }
 
     /** Kartı büyüt/küçült; varsayılan boyuta dönülürse açık seçim saklanmaz. */
@@ -171,6 +172,28 @@ data class DeviceLayout(
         .toString()
 
     companion object {
+        /**
+         * Kartları iki sütunlu ızgarada boşluksuz dizer: satırda tek yarım kart açıkken gelen geniş kart, satır bir
+         * sonraki yarım kartla dolana kadar ertelenir. Yarım kartların ve geniş kartların kendi aralarındaki sırası
+         * korunur; eşi çıkmayan son yarım kart yine tek kalır.
+         */
+        fun <T> packHalves(items: List<T>, isLarge: (T) -> Boolean): List<T> {
+            val out = ArrayList<T>(items.size)
+            val deferred = ArrayList<T>()
+            var open = false
+            for (item in items) {
+                if (isLarge(item)) {
+                    if (open) deferred += item else out += item
+                } else {
+                    out += item
+                    open = !open
+                    if (!open && deferred.isNotEmpty()) { out += deferred; deferred.clear() }
+                }
+            }
+            out += deferred
+            return out
+        }
+
         fun fromJson(json: String?): DeviceLayout {
             if (json.isNullOrEmpty()) return DeviceLayout()
             return runCatching {

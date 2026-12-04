@@ -23,11 +23,17 @@ sealed class Change {
         val multiChannel: Boolean,
         val from: Boolean,
         val to: Boolean,
+        /** Kullanıcının kanala verdiği ad (Havuz motoru 1); yoksa "Ad (K2)". */
+        val channelName: String? = null,
     ) : Change() {
         override val eventType get() = if (to) EventType.TURNED_ON else EventType.TURNED_OFF
 
         override fun describe(labels: ChangeLabels): String {
-            val label = if (multiChannel) labels.channel(name, channel + 1) else name
+            val label = when {
+                !multiChannel -> name
+                channelName != null -> "$name · $channelName"
+                else -> labels.channel(name, channel + 1)
+            }
             return "$label: ${labels.onOff(from)} → ${labels.onOff(to)}"
         }
     }
@@ -70,7 +76,7 @@ object ChangeDetector {
             for ((channel, on) in now.switches.toSortedMap()) {
                 val was = before.switches[channel] ?: continue
                 if (was != on) {
-                    changes += Change.Switch(id, now.name, channel, now.isMultiChannel, was, on)
+                    changes += Change.Switch(id, now.name, channel, now.isMultiChannel, was, on, now.channelNames[channel])
                 }
             }
         }

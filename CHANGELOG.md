@@ -6,6 +6,17 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.69.0 — 2026-12-04
+**New**
+- **Sonoff SPM (SPM-Main + SPM-4Relay)**: SPM-Main is now shown as a main unit instead of a switch (router icon, no power button, "n sub-devices" on its card). Its page lists the connected relay units (up to 32); a relay unit's page shows its main unit and whether it is online. For the main unit only offline/online alerts can be chosen. On the home screen it is a slim full-width strip.
+- **Channel names**: on multi-channel devices (SPM-4Relay, 4CH, DualR3 …) each channel can be named from the device page (e.g. "Pool pump 1", "Pool light"). The name is used on channel buttons, in rules, scenes, groups, cycles, widgets, event history and the daily summary, and is included in backups. Unnamed channels use the name set in the eWeLink app, if any.
+
+**Improvement**
+- **No gaps on the home screen**: a half-width card left alone before a wide card is paired with the next half-width card (order is unchanged in edit mode).
+
+**Fix**
+- **SPM-4Relay channel power**: live readings only arrived for channel 1; each switched-on channel is now requested separately, so every channel's power updates (including the channel-power-low trigger).
+
 ## 2.68.0 — 2026-12-04
 **New**
 - **Tested devices**: Settings → Help & about → Tested devices lists the models confirmed working in a real installation and which features were tested on each: SONOFF POWR316, SONOFF MINIR4, SONOFF BASICR2 (eWeLink) and the Bilicra Join plug (Tuya / Smart Life). Testing continues and more models will be added.

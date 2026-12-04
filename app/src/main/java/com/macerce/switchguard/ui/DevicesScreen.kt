@@ -129,6 +129,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -630,8 +631,10 @@ fun DevicesScreen(
                         }
                     }
                     if (!collapsed) {
+                        // Düzenleme dışında yarım kartlar çiftlenir: geniş kartın önünde tek kalan yarım kartın yanı boş kalmaz.
+                        val packed = if (editMode) section.devices else DeviceLayout.packHalves(section.devices) { layout.isLarge(it) }
                         itemsIndexed(
-                            section.devices,
+                            packed,
                             key = { _, d -> d.id },
                             // Düzenlemede her kart tam satır: düzen araçları sığsın.
                             span = { _, d -> if (editMode || layout.isLarge(d)) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
@@ -640,7 +643,7 @@ fun DevicesScreen(
                                 // Kalkan kart: hafif büyür ve gölgelenir; yalnızca çizim katmanı değişir.
                                 val lift by animateFloatAsState(if (isDragging) 1f else 0f, label = "lift")
                                 val moving = tv && movingId == device.id && !editMode
-                                val targets = if (moving) moveTargets(gridState, section.devices.map { it.id }, i) else null
+                                val targets = if (moving) moveTargets(gridState, packed.map { it.id }, i) else null
                                 val bringIntoView = remember { BringIntoViewRequester() }
                                 LaunchedEffect(moving, i) { if (moving) runCatching { bringIntoView.bringIntoView() } }
                                 DeviceTile(
@@ -1106,11 +1109,19 @@ private fun TileStatus(device: DeviceSnapshot, active: Boolean, monitored: Boole
     Row(verticalAlignment = Alignment.CenterVertically) {
         val onCount = device.switches.values.count { it }
         val sensorText = sensorSummary(device)
+        // Ana birim (SPM-Main): bağlı alt röle sayısı (en çok 32).
+        val hubContext = LocalContext.current
+        val subCount = if (device.isHub) remember(device.id, device.online) {
+            com.macerce.switchguard.data.Store.get(hubContext).snapshots.count { it.parentId == device.id }
+        } else 0
+        val hubText = if (device.isHub) stringResource(R.string.hub_subs_short, subCount) else ""
         val text = buildString {
             append(
                 when {
                     !device.online -> stringResource(R.string.label_offline_title)
                     groupCounts != null -> stringResource(R.string.channels_on_short, groupCounts.first, groupCounts.second)
+                    // Ana birim (SPM-Main): rölesi yok, yalnız bağlı olduğu söylenir.
+                    device.isHub -> hubText
                     // Yalnız ölçer (Shelly EM, PM Mini): durum yerine güç.
                     device.sensorOnly -> sensorText.ifEmpty { device.power?.let { formatWatts(it) }.orEmpty() }
                     device.isMultiChannel -> stringResource(R.string.channels_on_short, onCount, device.switches.size)
@@ -1258,7 +1269,9 @@ private fun ChannelButton(device: DeviceSnapshot, channel: Int, on: Boolean, mod
         shown -> scheme.onPrimary
         else -> scheme.onSurfaceVariant
     }
-    val label = stringResource(R.string.channel_n, channel + 1)
+    val label = channelName(device, channel)
+    // Adlı kanal (Havuz motoru 1): düğmede numara yerine kısa ad.
+    val short = device.channelNames[channel]
     val state = stringResource(if (shown) R.string.state_on_title else R.string.state_off_title)
     Box(
         modifier
@@ -1271,12 +1284,21 @@ private fun ChannelButton(device: DeviceSnapshot, channel: Int, on: Boolean, mod
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!compact) {
-                    Icon(Icons.Rounded.PowerSettingsNew, null, tint = fg, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
+            if (short == null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!compact) {
+                        Icon(Icons.Rounded.PowerSettingsNew, null, tint = fg, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Text("${channel + 1}", style = MaterialTheme.typography.titleMedium, color = fg)
                 }
-                Text("${channel + 1}", style = MaterialTheme.typography.titleMedium, color = fg)
+            } else {
+                // Adlı kanal: simge yerine ortalanmış ad (dar düğmede iki satır).
+                Text(
+                    short, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = if (compact) 1 else 2,
+                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, lineHeight = 15.sp,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
             }
             val watts = device.channelPower[channel]
             if (watts != null && enabled && !compact) {

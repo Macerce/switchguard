@@ -174,7 +174,7 @@ fun SceneEditor(initial: Scene?, devices: List<DeviceSnapshot>, onSave: (Scene) 
                     val key = "${d.id}/$ch"
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                         Text(
-                            if (d.isMultiChannel) stringResource(R.string.label_channel, d.name, ch + 1) else d.name,
+                            if (d.isMultiChannel) (d.channelNames[ch]?.let { "${d.name} · $it" } ?: stringResource(R.string.label_channel, d.name, ch + 1)) else d.name,
                             style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.height(6.dp))

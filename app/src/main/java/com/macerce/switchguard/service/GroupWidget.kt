@@ -136,7 +136,7 @@ class GroupWidget : AppWidgetProvider() {
         private fun cell(context: Context, widgetId: Int, index: Int, d: DeviceSnapshot, channel: Int): RemoteViews {
             val cell = RemoteViews(context.packageName, R.layout.widget_group_cell)
             val on = d.online && d.switches[channel] == true
-            cell.setTextViewText(R.id.cell_title, if (d.isMultiChannel) context.getString(R.string.label_channel, d.name, channel + 1) else d.name)
+            cell.setTextViewText(R.id.cell_title, if (d.isMultiChannel) (d.channelNames[channel]?.let { "${d.name} · $it" } ?: context.getString(R.string.label_channel, d.name, channel + 1)) else d.name)
             cell.setTextViewText(
                 R.id.cell_status,
                 context.getString(when {

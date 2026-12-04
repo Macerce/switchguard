@@ -2504,4 +2504,12 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="tested_bilicra" tools:ignore="MissingTranslation">✓ On/off via the Tuya cloud and the local network (protocol 3.3)\n✓ Live power (W)\n✓ Energy report from the plug\'s own meter\n✓ Fault status, pump run tracking and alerts</string>
     <string name="tested_ongoing_title">Testing continues</string>
     <string name="tested_ongoing_body" tools:ignore="MissingTranslation">Other brands and models supported by the app (Shelly, Tasmota, ESPHome, Hue, Kasa/Tapo, Home Assistant and more) are being tested step by step. Tested models will be added here as they are confirmed. If you use a model that isn\'t listed, tell us via Help → Contact.</string>
+    <string name="channel_names" tools:ignore="MissingTranslation">Channel names</string>
+    <string name="channel_names_desc" tools:ignore="MissingTranslation">Name each channel (e.g. Pool pump 1, Pool light)</string>
+    <string name="channel_names_hint" tools:ignore="MissingTranslation">Names appear on buttons, rules, alerts and widgets, and are included in backups. Leave empty to use the channel number (or the name given in the eWeLink app).</string>
+    <string name="channel_names_saved" tools:ignore="MissingTranslation">Channel names saved</string>
+    <string name="hub_subs" tools:ignore="MissingTranslation">Sub-devices: %d</string>
+    <string name="hub_subs_short" tools:ignore="MissingTranslation">%d sub-devices</string>
+    <string name="hub_no_subs" tools:ignore="MissingTranslation">No relay unit is connected yet</string>
+    <string name="hub_parent" tools:ignore="MissingTranslation">Main unit</string>
 </resources>
