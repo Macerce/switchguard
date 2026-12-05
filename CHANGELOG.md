@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.73.1 — 2026-12-06
+**Fix**
+- **QR scan crash**: tapping "Scan a QR command" closed the app; the scanner now opens (and if it can't, a message is shown instead of a crash).
+
 ## 2.73.0 — 2026-12-06
 **New**
 - **QR commands** (Settings › QR commands): turn one task into a QR code and stick it where you need it — turn a device or channel on/off/toggle, set a dimmer's brightness, run a scene, run/enable/disable an automation, start/stop a cycle, open a lock or gate, open/close/position/stop a shutter or garage door, or set Home/Away. Scan it with the phone camera or the in-app scanner. Codes made on this phone run straight away; codes made elsewhere (or critical ones such as unlocking a door) ask first. Share the code as a printable image.

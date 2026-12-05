@@ -53,11 +53,18 @@ class QrCommandActivity : ComponentActivity() {
     }
 
     private fun scan() {
-        val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
-        GmsBarcodeScanning.getClient(this, options).startScan()
-            .addOnSuccessListener { handle(it.rawValue) }
-            .addOnCanceledListener { finish() }
-            .addOnFailureListener { toast(getString(R.string.qr_scan_unavailable)); finish() }
+        // Tarayıcı Play hizmetlerinden gelir; yoksa ya da başlatılamazsa çökmeden kamera uygulamasına yönlendir.
+        runCatching {
+            val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
+            GmsBarcodeScanning.getClient(this, options).startScan()
+                .addOnSuccessListener { handle(it.rawValue) }
+                .addOnCanceledListener { finish() }
+                .addOnFailureListener { toast(getString(R.string.qr_scan_unavailable)); finish() }
+        }.onFailure {
+            android.util.Log.w("QrCommand", "scanner", it)
+            toast(getString(R.string.qr_scan_unavailable))
+            finish()
+        }
     }
 
     private fun handle(text: String?) {

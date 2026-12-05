@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.73.1 — 2026-12-06
+**Düzeltme**
+- **QR okutma çökmesi**: "QR komutu okut"a dokununca uygulama kapanıyordu; tarayıcı artık açılıyor (açılamazsa çökmek yerine uyarı gösterir).
+
 ## 2.73.0 — 2026-12-06
 **Yeni**
 - **QR komutları** (Ayarlar › QR komutları): bir işi QR koda çevirip gereken yere yapıştırın — cihazı ya da kanalı aç/kapat/tersine çevir, dimmer parlaklığı, sahne çalıştır, otomasyonu şimdi çalıştır/etkinleştir/kapat, döngü başlat/durdur, kilit ya da kapı aç, panjur/garaj aç/kapat/konum/durdur, Evdeyim/Dışarıdayım. Telefonun kamerasıyla ya da uygulama içi tarayıcıyla okutun. Bu telefonda oluşturulan kodlar hemen çalışır; başka yerde oluşturulanlar (ve kapı kilidi açmak gibi kritik işler) önce sorar. Kodu yazdırılabilir resim olarak paylaşın.
