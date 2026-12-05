@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.73.0 — 2026-12-06
+**New**
+- **QR commands** (Settings › QR commands): turn one task into a QR code and stick it where you need it — turn a device or channel on/off/toggle, set a dimmer's brightness, run a scene, run/enable/disable an automation, start/stop a cycle, open a lock or gate, open/close/position/stop a shutter or garage door, or set Home/Away. Scan it with the phone camera or the in-app scanner. Codes made on this phone run straight away; codes made elsewhere (or critical ones such as unlocking a door) ask first. Share the code as a printable image.
+
 ## 2.72.0 — 2026-12-05
 **Improvement**
 - **One history line per cycle run**: History no longer lists every relay switch a cycle makes. Each run is a single line that updates while it runs — e.g. "Cycle “Pool” finished · 14:09–14:40 · 24 switches". Failed commands are still listed.

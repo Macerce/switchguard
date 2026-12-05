@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.73.0 — 2026-12-06
+**Yeni**
+- **QR komutları** (Ayarlar › QR komutları): bir işi QR koda çevirip gereken yere yapıştırın — cihazı ya da kanalı aç/kapat/tersine çevir, dimmer parlaklığı, sahne çalıştır, otomasyonu şimdi çalıştır/etkinleştir/kapat, döngü başlat/durdur, kilit ya da kapı aç, panjur/garaj aç/kapat/konum/durdur, Evdeyim/Dışarıdayım. Telefonun kamerasıyla ya da uygulama içi tarayıcıyla okutun. Bu telefonda oluşturulan kodlar hemen çalışır; başka yerde oluşturulanlar (ve kapı kilidi açmak gibi kritik işler) önce sorar. Kodu yazdırılabilir resim olarak paylaşın.
+
 ## 2.72.0 — 2026-12-05
 **İyileştirme**
 - **Her döngü çalışması geçmişte tek satır**: Geçmiş artık döngünün yaptığı her röle aç/kapasını ayrı yazmıyor. Her çalışma, sürerken güncellenen tek bir satır — ör. "Döngü “Havuz” bitti · 14:09–14:40 · 24 aç/kapa". Gidemeyen komutlar yine yazılır.

@@ -19,8 +19,8 @@ android {
         applicationId = "com.macerce.switchguard"
         minSdk = 26
         targetSdk = 37
-        versionCode = 132
-        versionName = "2.72.0"
+        versionCode = 133
+        versionName = "2.73.0"
         // Cihaz üstü testler (Keystore, bildirimler, ses): ./gradlew connectedDebugAndroidTest
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -86,6 +86,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // TV'de telefondan anahtar girme için QR kodu (yalnızca üretme).
     implementation("com.google.zxing:core:3.5.4")
+    // QR komutlarını uygulama içinden okutma: Play hizmetlerinin tarayıcısı (kamera izni gerekmez).
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // Cihaz kartlarını basılı tutup sürükleyerek sıralama (masaüstüyle aynı kütüphane).
     implementation("sh.calvin.reorderable:reorderable:3.1.0")
     // play-services-base eski fragment 1.1.0'ı çekiyor; Play Console "eski SDK" uyarısı veriyor.

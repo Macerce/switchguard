@@ -2527,4 +2527,55 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="hub_parent" tools:ignore="MissingTranslation">Main unit</string>
     <string name="split_channels" tools:ignore="MissingTranslation">Show channels as separate cards</string>
     <string name="split_channels_desc" tools:ignore="MissingTranslation">Each channel gets its own card and power button on the home screen</string>
+    <string name="qr_title" tools:ignore="MissingTranslation">QR commands</string>
+    <string name="qr_row_desc" tools:ignore="MissingTranslation">Turn a task into a QR code: scan it to run</string>
+    <string name="qr_page_intro" tools:ignore="MissingTranslation">Make a QR code for one task (turn a device on/off, dim, run a scene or rule, start a cycle, open a door, set Home/Away) and stick it where you need it. Scan it with the phone camera or the button below. Codes made on this phone run straight away; codes from elsewhere ask first.</string>
+    <string name="qr_scan" tools:ignore="MissingTranslation">Scan a QR command</string>
+    <string name="qr_create" tools:ignore="MissingTranslation">Create a code</string>
+    <string name="qr_what" tools:ignore="MissingTranslation">What should it control?</string>
+    <string name="qr_none_of_kind" tools:ignore="MissingTranslation">Nothing of this kind yet.</string>
+    <string name="qr_channel" tools:ignore="MissingTranslation">Channel</string>
+    <string name="qr_channel_n" tools:ignore="MissingTranslation">Channel %1$d</string>
+    <string name="qr_action" tools:ignore="MissingTranslation">Action</string>
+    <string name="qr_result" tools:ignore="MissingTranslation">QR code</string>
+    <string name="qr_result_hint" tools:ignore="MissingTranslation">Share to print or save it. The same choice always gives the same code.</string>
+    <string name="qr_kind_device" tools:ignore="MissingTranslation">Device</string>
+    <string name="qr_kind_scene" tools:ignore="MissingTranslation">Scene</string>
+    <string name="qr_kind_rule" tools:ignore="MissingTranslation">Automation</string>
+    <string name="qr_kind_cycle" tools:ignore="MissingTranslation">Cycle</string>
+    <string name="qr_kind_access" tools:ignore="MissingTranslation">Door / shutter</string>
+    <string name="qr_kind_presence" tools:ignore="MissingTranslation">Home / Away</string>
+    <string name="qr_op_on" tools:ignore="MissingTranslation">Turn on</string>
+    <string name="qr_op_off" tools:ignore="MissingTranslation">Turn off</string>
+    <string name="qr_op_toggle" tools:ignore="MissingTranslation">Toggle</string>
+    <string name="qr_op_level" tools:ignore="MissingTranslation">Brightness %1$d%%</string>
+    <string name="qr_op_position" tools:ignore="MissingTranslation">Position %1$d%%</string>
+    <string name="qr_op_stop" tools:ignore="MissingTranslation">Stop</string>
+    <string name="qr_op_scene" tools:ignore="MissingTranslation">Run scene</string>
+    <string name="qr_op_away" tools:ignore="MissingTranslation">I’m away</string>
+    <string name="qr_op_home" tools:ignore="MissingTranslation">I’m home</string>
+    <string name="qr_op_presence_toggle" tools:ignore="MissingTranslation">Switch Home/Away</string>
+    <string name="qr_op_start" tools:ignore="MissingTranslation">Start</string>
+    <string name="qr_op_start_stop" tools:ignore="MissingTranslation">Start / stop</string>
+    <string name="qr_op_close" tools:ignore="MissingTranslation">Close</string>
+    <string name="qr_op_open" tools:ignore="MissingTranslation">Open</string>
+    <string name="qr_op_unlock" tools:ignore="MissingTranslation">Unlock</string>
+    <string name="qr_op_trigger" tools:ignore="MissingTranslation">Trigger</string>
+    <string name="qr_op_run" tools:ignore="MissingTranslation">Run now</string>
+    <string name="qr_op_enable" tools:ignore="MissingTranslation">Enable</string>
+    <string name="qr_op_disable" tools:ignore="MissingTranslation">Disable</string>
+    <string name="qr_op_enable_toggle" tools:ignore="MissingTranslation">Enable / disable</string>
+    <string name="qr_source" tools:ignore="MissingTranslation">QR code</string>
+    <string name="qr_done" tools:ignore="MissingTranslation">%1$s: %2$s ✓</string>
+    <string name="qr_failed" tools:ignore="MissingTranslation">%1$s: failed (%2$s)</string>
+    <string name="qr_not_found" tools:ignore="MissingTranslation">\"%1$s\" was not found on this phone.</string>
+    <string name="qr_offline" tools:ignore="MissingTranslation">%1$s is offline.</string>
+    <string name="qr_rule_enabled" tools:ignore="MissingTranslation">Automation enabled: %1$s</string>
+    <string name="qr_rule_disabled" tools:ignore="MissingTranslation">Automation disabled: %1$s</string>
+    <string name="qr_scan_unavailable" tools:ignore="MissingTranslation">QR scanner is not available on this device. Use the camera app instead.</string>
+    <string name="qr_no_account" tools:ignore="MissingTranslation">Sign in to SwitchGuard first.</string>
+    <string name="qr_not_ours" tools:ignore="MissingTranslation">This is not a SwitchGuard QR command.</string>
+    <string name="qr_confirm_title" tools:ignore="MissingTranslation">Run QR command?</string>
+    <string name="qr_foreign" tools:ignore="MissingTranslation">This code was not made on this phone. Run it only if you trust where it came from.</string>
+    <string name="qr_run" tools:ignore="MissingTranslation">Run</string>
 </resources>

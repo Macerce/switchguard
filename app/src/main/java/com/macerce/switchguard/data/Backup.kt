@@ -19,7 +19,7 @@ object Backup {
      * Anahtar listesinin sürümü. 2: sohbet şablonları, sesli okuma ve bekleme ekranı düzeni eklendi ([KEYS_V2]).
      * Geri yüklemede "yedekte olmayanı temizle" kuralı, yedeğin alındığı sürümde var olmayan anahtarlara uygulanmaz.
      */
-    const val KEYS_VERSION = 9
+    const val KEYS_VERSION = 10
 
     /** Sürüm 2'de eklenen anahtarlar: bunlardan önce alınmış bir yedek yüklenince mevcut değerleri silinmez. */
     val KEYS_V2: Set<String> = setOf("chatTemplates", "chatDefaultsSeen", "chatTemplateUses", "chatSpeak", "standbyGrid", "standbyDim", "safetyAlertsSeen")
@@ -45,8 +45,11 @@ object Backup {
     /** Sürüm 9'da eklenenler: kanal adları (SPM/çok röleli cihazlarda "Havuz motoru 1" gibi). */
     val KEYS_V9: Set<String> = setOf("channelNames")
 
+    /** Sürüm 10: QR komutlarının imza anahtarı (geri yüklenince basılı kodlar sormadan çalışmaya devam eder). */
+    val KEYS_V10: Set<String> = setOf("qrKey")
+
     /** Telegram ile haber verme de girer: aynı kişinin yeni telefonu aynı kişilere haber versin. */
-    val KEYS: Set<String> = Transfer.KEYS + setOf("appId", "appSecret", "redirectUrl", "region", "alwaysAwake", "tgToken", "tgBot", "tgChats", "escalateMin", "energyPrice", "devicePrices", "tgCommands", "tgControl", "tgForward", "tgStages") + KEYS_V2 + KEYS_V3 + KEYS_V4 + KEYS_V5 + KEYS_V6 + KEYS_V7 + KEYS_V8 + KEYS_V9
+    val KEYS: Set<String> = Transfer.KEYS + setOf("appId", "appSecret", "redirectUrl", "region", "alwaysAwake", "tgToken", "tgBot", "tgChats", "escalateMin", "energyPrice", "devicePrices", "tgCommands", "tgControl", "tgForward", "tgStages") + KEYS_V2 + KEYS_V3 + KEYS_V4 + KEYS_V5 + KEYS_V6 + KEYS_V7 + KEYS_V8 + KEYS_V9 + KEYS_V10
 
     /**
      * Yedeğe bilerek girmeyen ayarlar ve nedenleri. Koruma testi, Store'daki her anahtarın ya [KEYS]'te ya burada

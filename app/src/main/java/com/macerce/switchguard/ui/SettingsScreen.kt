@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.BeachAccess
 import androidx.compose.material.icons.rounded.Stairs
 import androidx.compose.material.icons.rounded.Payments
@@ -188,6 +189,7 @@ internal enum class SettingsPage(val title: Int) {
     MONITORING(R.string.section_monitoring),
     PERMISSIONS(R.string.section_permissions),
     BACKUP(R.string.settings_backup),
+    QR(R.string.qr_title),
     ABOUT(R.string.settings_about),
 }
 
@@ -341,6 +343,12 @@ private fun SettingsHome(
                     summary = stringResource(if (tv) R.string.settings_backup_desc_tv else R.string.settings_backup_desc),
                 )
                 Divider(68.dp)
+                MenuRow(
+                    Icons.Rounded.QrCode2, Hue.TEAL, stringResource(R.string.qr_title),
+                    onClick = { onOpen(SettingsPage.QR) }, modifier = row(SettingsPage.QR),
+                    summary = stringResource(R.string.qr_row_desc),
+                )
+                Divider(68.dp)
                 val lang = remember(resumed) { AppLanguage.current(context) }
                 MenuRow(
                     Icons.Rounded.Language, Hue.SLATE, stringResource(R.string.language),
@@ -478,6 +486,7 @@ internal fun SettingsSubPage(page: SettingsPage, onBack: () -> Unit, showDialog:
                 SettingsPage.MONITORING -> MonitoringPage(showDialog)
                 SettingsPage.PERMISSIONS -> PermissionsPage()
                 SettingsPage.BACKUP -> BackupPage(showDialog)
+                SettingsPage.QR -> QrCommandsPage()
                 SettingsPage.ABOUT -> AboutPage(showDialog)
             }
         }

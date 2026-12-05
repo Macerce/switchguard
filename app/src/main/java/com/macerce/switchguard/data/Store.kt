@@ -544,6 +544,19 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
         get() = prefs.getStringSet("confirmOff", null) ?: emptySet()
         set(v) = put { putStringSet("confirmOff", v) }
 
+    /**
+     * QR komutlarını imzalayan bu kurulumun anahtarı (32 bayt, base64); ilk istenince üretilir. Yedeğe girer: yeni
+     * telefona geri yüklenince duvardaki eski kodlar yine sormadan çalışır.
+     */
+    val qrKey: ByteArray
+        @Synchronized get() {
+            val saved = str("qrKey")
+            if (saved.isNotEmpty()) runCatching { return java.util.Base64.getDecoder().decode(saved) }
+            val fresh = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+            prefs.edit().putString("qrKey", java.util.Base64.getEncoder().encodeToString(fresh)).commit()
+            return fresh
+        }
+
     /** [deviceId] (cihaz, grup ya da alan) [on] yapılırken önce sorulmalı mı. */
     fun needsConfirm(deviceId: String, on: Boolean): Boolean {
         val ids = confirmOff

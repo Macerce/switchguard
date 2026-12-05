@@ -182,6 +182,27 @@
             </intent-filter>
             <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="true" />
         </service>
+        <!-- QR komutu: duvardaki kod telefonun kamerasıyla okutulunca (App Link) ya da uygulama içi tarayıcıyla. -->
+        <activity
+            android:name=".ui.QrCommandActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Theme.SwitchGuard.Qr">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="switchguard.macerce.workers.dev" android:path="/q" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="switchguard" android:host="q" />
+            </intent-filter>
+        </activity>
         <!-- Uygulama simgesine basılı tutunca çıkan kısayollar (Evdeyim/Dışarıdayım, sahneler): ekran açmadan çalışır. -->
         <activity
             android:name=".service.AppShortcuts$ShortcutActivity"
