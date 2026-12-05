@@ -1346,6 +1346,9 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="cycle_end_keep">Biarkan apa adanya</string>
     <string name="cycle_end_restore">Kembalikan ke keadaan sebelumnya</string>
     <string name="cycle_advanced">Lanjutan</string>
+    <string name="cycle_delay">Jeda (delay)</string>
+    <string name="cycle_delay_value">%d dtk</string>
+    <string name="cycle_delay_desc">Saat berpindah langkah, relai baru menyala dulu dan yang dimatikan menyusul setelah sekian detik (mis. pompa 2 menyala, pompa 1 mati 5 dtk kemudian). Tidak ada: matikan dulu, lalu nyalakan; dua relai tak pernah menyala bersamaan. Ketuk nilai untuk mengetik lebih lama.</string>
     <string name="cycle_jitter">Variasi acak</string>
     <string name="cycle_jitter_desc">Durasi berubah sedikit setiap kali, sehingga lampu tampak seperti ada penghuni saat Anda bepergian.</string>
     <string name="cycle_jitter_off">Tidak ada</string>

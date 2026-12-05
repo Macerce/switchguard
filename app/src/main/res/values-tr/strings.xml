@@ -1449,6 +1449,9 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="cycle_end_keep">Olduğu gibi bırak</string>
     <string name="cycle_end_restore">Önceki duruma döndür</string>
     <string name="cycle_advanced">Gelişmiş</string>
+    <string name="cycle_delay">Gecikme (delay)</string>
+    <string name="cycle_delay_value">%d sn</string>
+    <string name="cycle_delay_desc">Döngü geçişinde önce yeni röle açılır, kapanacaklar bu kadar saniye sonra kapanır (ör. 2. motor açılır, 5 sn sonra 1. motor kapanır). Yok: önce kapanır, sonra açılır; iki röle aynı anda açık kalmaz. Daha uzun süre için değere dokunup yazın.</string>
     <string name="cycle_jitter">Rastgele sapma</string>
     <string name="cycle_jitter_desc">Süreler her seferinde biraz değişir; tatilde ışıkların evde biri varmış gibi yanıp sönmesi için.</string>
     <string name="cycle_jitter_off">Yok</string>

@@ -1487,6 +1487,9 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="cycle_end_keep">Laisser tel quel</string>
     <string name="cycle_end_restore">Restaurer l\'état précédent</string>
     <string name="cycle_advanced">Avancé</string>
+    <string name="cycle_delay">Délai (delay)</string>
+    <string name="cycle_delay_value">%d s</string>
+    <string name="cycle_delay_desc">Au changement d’étape, le nouveau relais s’allume d’abord et ceux à éteindre suivent après ce nombre de secondes (ex. la pompe 2 démarre, la pompe 1 s’arrête 5 s après). Aucun : extinction d’abord, puis allumage ; jamais deux relais allumés ensemble. Touchez la valeur pour saisir plus long.</string>
     <string name="cycle_jitter">Variation aléatoire</string>
     <string name="cycle_jitter_desc">Les durées changent un peu à chaque fois, pour que les lumières paraissent naturelles pendant votre absence.</string>
     <string name="cycle_jitter_off">Aucune</string>

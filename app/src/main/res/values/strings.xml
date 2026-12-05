@@ -1453,6 +1453,9 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="cycle_end_keep">Leave as is</string>
     <string name="cycle_end_restore">Restore previous state</string>
     <string name="cycle_advanced">Advanced</string>
+    <string name="cycle_delay">Delay</string>
+    <string name="cycle_delay_value">%d s</string>
+    <string name="cycle_delay_desc">When the cycle moves on, the newly switched-on relay starts first and the ones switching off follow this many seconds later (e.g. pump 2 starts, pump 1 stops 5 s later). None: switch-offs go first, then switch-ons, so two relays are never on together. Tap the value to type a longer delay.</string>
     <string name="cycle_jitter">Random variation</string>
     <string name="cycle_jitter_desc">Durations change a little each time, so lights look lived-in while you are away.</string>
     <string name="cycle_jitter_off">None</string>

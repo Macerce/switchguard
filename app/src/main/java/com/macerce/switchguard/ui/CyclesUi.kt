@@ -379,6 +379,7 @@ fun CycleEditor(initial: Cycle?, devices: List<DeviceSnapshot>, onSave: (Cycle) 
     var days by remember { mutableIntStateOf(initial?.days ?: com.macerce.switchguard.core.ActiveWindow.ALL_DAYS) }
     var end by remember { mutableStateOf(initial?.end ?: CycleEnd.OFF) }
     var jitter by remember { mutableIntStateOf(initial?.jitterPct ?: 0) }
+    var delaySec by remember { mutableIntStateOf(initial?.delaySeconds ?: 0) }
     var presence by remember { mutableStateOf(initial?.presence) }
     var stopOnManual by remember { mutableStateOf(initial?.stopOnManual ?: false) }
     var enabled by remember { mutableStateOf(initial?.enabled ?: true) }
@@ -413,6 +414,7 @@ fun CycleEditor(initial: Cycle?, devices: List<DeviceSnapshot>, onSave: (Cycle) 
         presence = if (start == CycleStart.MANUAL) null else presence,
         stopOnManual = stopOnManual,
         preset = preset,
+        delaySeconds = delaySec,
     )
 
     Column(Modifier.fillMaxSize()) {
@@ -558,6 +560,12 @@ fun CycleEditor(initial: Cycle?, devices: List<DeviceSnapshot>, onSave: (Cycle) 
 
             // ------------------------------------------------ Gelişmiş
             StepCard(Icons.Rounded.Tune, Hue.SLATE, stringResource(R.string.cycle_advanced), "") {
+                // Geçiş gecikmesi: 1-10 sn düğmelerle; değere dokunup daha uzun da yazılabilir.
+                Stepper(stringResource(R.string.cycle_delay), delaySec, CYCLE_DELAY_STEPS, unit = StepUnit.SECONDS, max = Cycle.MAX_DELAY_SECONDS, format = {
+                    if (it == 0) stringResource(R.string.cycle_jitter_off) else stringResource(R.string.cycle_delay_value, it)
+                }) { delaySec = it }
+                Text(stringResource(R.string.cycle_delay_desc), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, start = 4.dp))
                 Stepper(stringResource(R.string.cycle_jitter), jitter, JITTER_STEPS, unit = StepUnit.COUNT, format = {
                     if (it == 0) stringResource(R.string.cycle_jitter_off) else "±%$it"
                 }) { jitter = it }
@@ -654,3 +662,4 @@ private fun CustomSteps(steps: MutableList<CycleStep>, targets: List<CycleTarget
 
 private val REPEAT_STEPS = listOf(1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 24, 30, 40, 50, 60, 75, 100)
 private val JITTER_STEPS = listOf(0, 10, 20, 30, 40, 50)
+private val CYCLE_DELAY_STEPS = (0..10).toList()

@@ -6,6 +6,13 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.71.0 — 2026-12-05
+**Yeni**
+- **Döngüde gecikme (delay)**: döngünün Gelişmiş ayarlarında "Gecikme" (düğmelerle 1–10 sn, değere dokunup daha uzun yazılabilir). Geçişte önce açılacak röle açılır, kapanacaklar bu süre sonra kapanır — ör. 2. motor açılır, 5 sn sonra 1. motor kapanır.
+
+**Düzeltildi**
+- **Döngü geçişleri**: gecikme yokken artık hep önce kapanır, sonra açılır. Döngü başa dönerken (3. röle → 1. röle) 1. röle, 3. röle kapanmadan açılıyordu.
+
 ## 2.70.2 — 2026-12-05
 **Düzeltildi**
 - **Döngü geri sayımı kanal kanal**: ayrı kanal kartlarında (SPM-4Relay …) her kanal kendi süresini gösterir — sırayla yanan döngüde o kanalın sırasının gelmesine kalan süre; döngüde olmayan kanalda süre yazmaz (önceden cihazın bütün kanalları aynı süreyi gösteriyordu).

@@ -1416,6 +1416,9 @@
     <string name="cycle_end_keep">그대로 두기</string>
     <string name="cycle_end_restore">이전 상태로 복원</string>
     <string name="cycle_advanced">고급</string>
+    <string name="cycle_delay">지연 (delay)</string>
+    <string name="cycle_delay_value">%d초</string>
+    <string name="cycle_delay_desc">단계가 바뀔 때 새 릴레이가 먼저 켜지고 꺼질 릴레이는 이 초만큼 뒤에 꺼집니다(예: 펌프 2 시작, 5초 뒤 펌프 1 정지). 없음: 먼저 끄고 나서 켬; 두 릴레이가 동시에 켜지지 않습니다. 값을 눌러 더 길게 입력할 수 있습니다.</string>
     <string name="cycle_jitter">무작위 변화</string>
     <string name="cycle_jitter_desc">지속 시간이 매번 조금씩 달라져, 집을 비운 동안에도 사람이 있는 것처럼 조명이 보입니다.</string>
     <string name="cycle_jitter_off">없음</string>

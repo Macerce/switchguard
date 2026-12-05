@@ -1452,6 +1452,9 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="cycle_end_keep">Laten zoals het is</string>
     <string name="cycle_end_restore">Vorige toestand herstellen</string>
     <string name="cycle_advanced">Geavanceerd</string>
+    <string name="cycle_delay">Vertraging (delay)</string>
+    <string name="cycle_delay_value">%d s</string>
+    <string name="cycle_delay_desc">Bij de overgang gaat eerst het nieuwe relais aan en gaan de uit te schakelen zoveel seconden later uit (bijv. pomp 2 start, pomp 1 stopt 5 s later). Geen: eerst uit, dan aan; nooit twee relais tegelijk aan. Tik op de waarde voor een langere tijd.</string>
     <string name="cycle_jitter">Willekeurige variatie</string>
     <string name="cycle_jitter_desc">Duren veranderen telkens een beetje, zodat lampen er bewoond uitzien terwijl je weg bent.</string>
     <string name="cycle_jitter_off">Geen</string>

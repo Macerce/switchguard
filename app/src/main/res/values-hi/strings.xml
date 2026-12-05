@@ -1382,6 +1382,9 @@
     <string name="cycle_end_keep">जैसा है वैसा रहने दें</string>
     <string name="cycle_end_restore">पिछली स्थिति बहाल करें</string>
     <string name="cycle_advanced">उन्नत</string>
+    <string name="cycle_delay">विलंब (delay)</string>
+    <string name="cycle_delay_value">%d से</string>
+    <string name="cycle_delay_desc">बदलाव पर पहले नया रिले चालू होता है, बंद होने वाले इतने सेकंड बाद बंद होते हैं (जैसे पंप 2 चालू, पंप 1 5 से बाद बंद)। कोई नहीं: पहले बंद, फिर चालू; दो रिले कभी साथ चालू नहीं। लंबा मान लिखने के लिए मान पर टैप करें।</string>
     <string name="cycle_jitter">बेतरतीब बदलाव</string>
     <string name="cycle_jitter_desc">अवधि हर बार थोड़ी बदलती है, ताकि आपके बाहर रहने पर घर में लाइटें रहने जैसी लगें।</string>
     <string name="cycle_jitter_off">कोई नहीं</string>

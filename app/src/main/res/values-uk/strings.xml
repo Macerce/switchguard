@@ -1496,6 +1496,9 @@
     <string name="cycle_end_keep">Залишити як є</string>
     <string name="cycle_end_restore">Відновити попередній стан</string>
     <string name="cycle_advanced">Додатково</string>
+    <string name="cycle_delay">Затримка (delay)</string>
+    <string name="cycle_delay_value">%d с</string>
+    <string name="cycle_delay_desc">Під час переходу спершу вмикається нове реле, а ті, що вимикаються, — через стільки секунд (напр. насос 2 стартує, насос 1 зупиняється через 5 с). Немає: спершу вимкнення, потім увімкнення; два реле не ввімкнені разом. Торкніться значення, щоб ввести більше.</string>
     <string name="cycle_jitter">Випадкове відхилення</string>
     <string name="cycle_jitter_desc">Тривалості щоразу трохи змінюються, тож світло виглядає так, ніби в домі хтось є, поки вас немає.</string>
     <string name="cycle_jitter_off">Немає</string>

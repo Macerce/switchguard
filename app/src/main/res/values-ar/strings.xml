@@ -1596,6 +1596,9 @@
     <string name="cycle_end_keep">الترك كما هي</string>
     <string name="cycle_end_restore">استعادة الحالة السابقة</string>
     <string name="cycle_advanced">متقدم</string>
+    <string name="cycle_delay">التأخير (delay)</string>
+    <string name="cycle_delay_value">%d ث</string>
+    <string name="cycle_delay_desc">عند الانتقال يعمل المرحّل الجديد أولًا ثم تُطفأ المرحّلات الأخرى بعد هذه الثواني (مثلًا تعمل المضخة 2 وتتوقف المضخة 1 بعد 5 ث). بلا: الإطفاء أولًا ثم التشغيل؛ لا يعمل مرحّلان معًا. المس القيمة لكتابة مدة أطول.</string>
     <string name="cycle_jitter">تغيير عشوائي</string>
     <string name="cycle_jitter_desc">تتغير المدد قليلًا في كل مرة، فتبدو الأضواء كأن أحدًا في المنزل أثناء غيابك.</string>
     <string name="cycle_jitter_off">لا شيء</string>

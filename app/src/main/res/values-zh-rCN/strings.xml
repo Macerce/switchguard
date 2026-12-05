@@ -1395,6 +1395,9 @@
     <string name="cycle_end_keep">保持现状</string>
     <string name="cycle_end_restore">恢复之前的状态</string>
     <string name="cycle_advanced">高级</string>
+    <string name="cycle_delay">延迟 (delay)</string>
+    <string name="cycle_delay_value">%d 秒</string>
+    <string name="cycle_delay_desc">切换步骤时先打开新的继电器，要关闭的在这些秒数后关闭（例如水泵 2 启动，5 秒后水泵 1 停止）。无：先关后开，两个继电器不会同时打开。点按数值可输入更长时间。</string>
     <string name="cycle_jitter">随机变化</string>
     <string name="cycle_jitter_desc">每次时长略有变化，让您不在家时灯光看起来像有人居住。</string>
     <string name="cycle_jitter_off">无</string>

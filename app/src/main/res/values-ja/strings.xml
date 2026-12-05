@@ -1416,6 +1416,9 @@
     <string name="cycle_end_keep">そのままにする</string>
     <string name="cycle_end_restore">以前の状態に戻す</string>
     <string name="cycle_advanced">詳細設定</string>
+    <string name="cycle_delay">遅延 (delay)</string>
+    <string name="cycle_delay_value">%d 秒</string>
+    <string name="cycle_delay_desc">切り替え時、新しくオンになるリレーが先に動き、オフになるものはこの秒数後に止まります（例: ポンプ2 が始動し、5 秒後にポンプ1 が停止）。なし: 先にオフ、次にオン。2 つのリレーが同時にオンになりません。値をタップすると長い時間を入力できます。</string>
     <string name="cycle_jitter">ランダムなばらつき</string>
     <string name="cycle_jitter_desc">毎回時間が少しずつ変わるため、外出中でも照明が自然に見えます。</string>
     <string name="cycle_jitter_off">なし</string>

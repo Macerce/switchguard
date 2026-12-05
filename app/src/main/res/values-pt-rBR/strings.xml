@@ -1488,6 +1488,9 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="cycle_end_keep">Deixar como está</string>
     <string name="cycle_end_restore">Restaurar o estado anterior</string>
     <string name="cycle_advanced">Avançado</string>
+    <string name="cycle_delay">Atraso (delay)</string>
+    <string name="cycle_delay_value">%d s</string>
+    <string name="cycle_delay_desc">Na troca de etapa, o novo relé liga primeiro e os que desligam seguem após esses segundos (ex.: a bomba 2 liga, a 1 desliga 5 s depois). Nenhum: desliga primeiro, depois liga; nunca dois relés ligados juntos. Toque no valor para digitar um maior.</string>
     <string name="cycle_jitter">Variação aleatória</string>
     <string name="cycle_jitter_desc">As durações mudam um pouco a cada vez, para que as luzes pareçam de uma casa habitada enquanto você está ausente.</string>
     <string name="cycle_jitter_off">Nenhuma</string>

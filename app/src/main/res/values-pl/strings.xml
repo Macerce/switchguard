@@ -1524,6 +1524,9 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="cycle_end_keep">Zostaw bez zmian</string>
     <string name="cycle_end_restore">Przywróć poprzedni stan</string>
     <string name="cycle_advanced">Zaawansowane</string>
+    <string name="cycle_delay">Opóźnienie (delay)</string>
+    <string name="cycle_delay_value">%d s</string>
+    <string name="cycle_delay_desc">Przy przejściu najpierw włącza się nowy przekaźnik, a wyłączane gasną po tylu sekundach (np. startuje pompa 2, pompa 1 staje 5 s później). Brak: najpierw wyłącza, potem włącza; nigdy dwa naraz. Dotknij wartości, aby wpisać dłuższą.</string>
     <string name="cycle_jitter">Losowe odchylenie</string>
     <string name="cycle_jitter_desc">Czasy zmieniają się za każdym razem nieznacznie, aby światła wyglądały na używane, gdy Cię nie ma.</string>
     <string name="cycle_jitter_off">Brak</string>

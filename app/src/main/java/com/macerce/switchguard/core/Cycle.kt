@@ -35,6 +35,11 @@ data class Cycle(
     val stopOnManual: Boolean = false,
     /** Düzenleyicide hangi kalıpla kurulduğu (adımlar ondan üretilir). */
     val preset: CyclePreset = CyclePreset.CUSTOM,
+    /**
+     * Geçiş gecikmesi (sn). 0: adım değişince önce kapananlar, sonra açılanlar gider (iki röle aynı anda açık kalmaz).
+     * >0: önce açılanlar gider, kapananlar bu kadar saniye sonra (motorlarda yenisi devreye girdikten sonra eskisi durur).
+     */
+    val delaySeconds: Int = 0,
 ) {
     val valid get() = name.isNotBlank() && targets.isNotEmpty() && steps.isNotEmpty() && steps.all { it.seconds >= MIN_STEP_SECONDS }
 
@@ -45,6 +50,7 @@ data class Cycle(
         const val MIN_STEP_SECONDS = 5
         const val MAX_STEP_SECONDS = 7 * 24 * 3600
         const val MAX_STEPS = 20
+        const val MAX_DELAY_SECONDS = 3600
 
         fun listToJson(list: List<Cycle>): String = JSONArray().apply { list.forEach { put(toJson(it)) } }.toString()
 
@@ -58,6 +64,7 @@ data class Cycle(
             })
             .put("repeat", c.repeat).put("start", c.start.name).put("from", c.startMinute).put("to", c.endMinute)
             .put("days", c.days).put("end", c.end.name).put("jitter", c.jitterPct).put("manualStop", c.stopOnManual).put("preset", c.preset.name)
+            .put("delay", c.delaySeconds)
             .apply { c.presence?.let { put("presence", it.name) } }
 
         /** Bozuk / tanınmayan kayıtlar atlanır. */
@@ -90,6 +97,7 @@ data class Cycle(
                 presence = o.optString("presence").takeIf { it.isNotEmpty() }?.let { runCatching { PresenceRule.valueOf(it) }.getOrNull() },
                 stopOnManual = o.optBoolean("manualStop"),
                 preset = runCatching { CyclePreset.valueOf(o.optString("preset")) }.getOrDefault(CyclePreset.CUSTOM),
+                delaySeconds = o.optInt("delay").coerceIn(0, MAX_DELAY_SECONDS),
             )
         }
     }
@@ -139,12 +147,16 @@ data class CycleRun(
     val before: Map<String, Boolean> = emptyMap(),
     /** Saat aralığıyla başladıysa aralığın bittiği an; 0 = yok. */
     val windowEnd: Long = 0,
+    /** Geçiş gecikmesiyle ertelenen kapatmalar (hedef anahtarı → durum) ve gönderilecekleri an; 0 = yok. */
+    val lag: Map<String, Boolean> = emptyMap(),
+    val lagAt: Long = 0,
 ) {
     companion object {
         fun mapToJson(runs: Map<String, CycleRun>): String = JSONObject().apply {
             runs.forEach { (id, r) ->
                 put(id, JSONObject().put("at", r.startedAt).put("manual", r.manual).put("step", r.step).put("round", r.round)
-                    .put("ends", r.stepEndsAt).put("winEnd", r.windowEnd)
+                    .put("ends", r.stepEndsAt).put("winEnd", r.windowEnd).put("lagAt", r.lagAt)
+                    .put("lag", JSONObject().apply { r.lag.forEach { (k, v) -> put(k, v) } })
                     .put("before", JSONObject().apply { r.before.forEach { (k, v) -> put(k, v) } }))
             }
         }.toString()
@@ -156,9 +168,11 @@ data class CycleRun(
                 runCatching {
                     val r = o.getJSONObject(id)
                     val b = r.optJSONObject("before") ?: JSONObject()
+                    val l = r.optJSONObject("lag") ?: JSONObject()
                     id to CycleRun(
                         id, r.getLong("at"), r.optBoolean("manual"), r.getInt("step"), r.getInt("round"), r.getLong("ends"),
                         b.keys().asSequence().associateWith { b.getBoolean(it) }, r.optLong("winEnd"),
+                        l.keys().asSequence().associateWith { l.getBoolean(it) }, r.optLong("lagAt"),
                     )
                 }.getOrNull()
             }.toMap()
@@ -200,7 +214,7 @@ object CycleEngine {
     /** Düğmeyle durdurur; bitiş eylemi uygulanır. */
     fun stop(cycle: Cycle, runs: Map<String, CycleRun>, done: Map<String, Long>): CycleResult {
         val run = runs[cycle.id] ?: return CycleResult(runs, done)
-        return CycleResult(runs - cycle.id, done, finish(cycle, run), listOf(CycleEvent(cycle, CycleEventKind.STOPPED)))
+        return CycleResult(runs - cycle.id, done, ordered(dedupe(lagCommands(cycle, run) + finish(cycle, run))), listOf(CycleEvent(cycle, CycleEventKind.STOPPED)))
     }
 
     /**
@@ -239,8 +253,14 @@ object CycleEngine {
                 (!run.manual && !presenceOk(c, away))
             if (stopNow) {
                 newRuns.remove(id)
-                commands += finish(c, run)
+                commands += ordered(dedupe(lagCommands(c, run) + finish(c, run)))
                 events += CycleEvent(c, if (run.windowEnd in 1..now) CycleEventKind.FINISHED else CycleEventKind.STOPPED)
+                continue
+            }
+            // Vakti gelen ertelenmiş kapatmalar (adım sürmeye devam eder).
+            if (run.lagAt in 1..now && now < run.stepEndsAt) {
+                commands += lagCommands(c, run)
+                newRuns[id] = run.copy(lag = emptyMap(), lagAt = 0)
                 continue
             }
             if (now < run.stepEndsAt) continue
@@ -265,7 +285,7 @@ object CycleEngine {
             commands += cmds
             events += CycleEvent(c, CycleEventKind.STARTED)
         }
-        return CycleResult(newRuns, newDone, dedupe(commands), events)
+        return CycleResult(newRuns, newDone, commands.toList(), events)
     }
 
     /** Sıradaki uyanma anı (adım sonu, aralık sonu ya da sıradaki kendiliğinden başlama). */
@@ -274,6 +294,7 @@ object CycleEngine {
         for (r in runs.values) {
             times += r.stepEndsAt
             if (r.windowEnd > 0) times += r.windowEnd
+            if (r.lagAt > 0) times += r.lagAt
         }
         for (c in cycles) if (c.enabled && c.valid && c.start != CycleStart.MANUAL && c.id !in runs) {
             nextStart(c, now, zone)?.let { times += it }
@@ -332,7 +353,7 @@ object CycleEngine {
     ): Pair<CycleRun, List<CycleCommand>> {
         val before = c.targets.mapNotNull { t -> states[t.key]?.let { t.key to it } }.toMap()
         val run = CycleRun(c.id, now, manual, 0, 0, now + duration(c, 0, random), before, windowEnd)
-        return run to stepCommands(c, 0)
+        return split(c, run, stepCommands(c, 0), now)
     }
 
     /** Vakti gelen adımları geçer (telefon uyuduysa birkaçını birden); yalnızca son durum gönderilir. */
@@ -340,21 +361,41 @@ object CycleEngine {
         var step = run.step
         var round = run.round
         var endsAt = run.stepEndsAt
-        val cmds = mutableListOf<CycleCommand>()
+        // Önceki geçişten kalan ertelenmiş kapatmalar yeni adımdan önce gider.
+        val cmds = lagCommands(c, run).toMutableList()
         var guard = 0
         while (endsAt <= now) {
             step++
             if (step >= c.steps.size) {
                 step = 0
                 round++
-                if (c.repeat in 1..round) return Triple(null, dedupe(cmds + finish(c, run)), true)
+                if (c.repeat in 1..round) return Triple(null, ordered(dedupe(cmds + finish(c, run))), true)
             }
             cmds += stepCommands(c, step)
             // Çok geride kaldıysa (telefon saatlerce kapalıydı) ritmi şimdiden yeniden kur.
             endsAt = (if (++guard > 1000) now else endsAt) + duration(c, step, random)
         }
-        return Triple(run.copy(step = step, round = round, stepEndsAt = endsAt), dedupe(cmds), false)
+        val (next, out) = split(c, run.copy(step = step, round = round, stepEndsAt = endsAt, lag = emptyMap(), lagAt = 0), dedupe(cmds), now)
+        return Triple(next, out, false)
     }
+
+    /**
+     * Geçişin komutları: gecikme yoksa önce kapatmalar sonra açmalar; gecikme varsa açmalar şimdi, kapatmalar
+     * [Cycle.delaySeconds] sonra (adım o süreden kısaysa en geç sonraki geçişte) gider.
+     */
+    private fun split(c: Cycle, run: CycleRun, cmds: List<CycleCommand>, now: Long): Pair<CycleRun, List<CycleCommand>> {
+        val offs = cmds.filter { !it.on }
+        if (c.delaySeconds <= 0 || offs.isEmpty() || offs.size == cmds.size) return run to ordered(cmds)
+        val lagAt = (now + c.delaySeconds * 1000L).coerceAtMost(run.stepEndsAt)
+        return run.copy(lag = offs.associate { it.target.key to it.on }, lagAt = lagAt) to cmds.filter { it.on }
+    }
+
+    /** Ertelenmiş kapatmaların komutları. */
+    private fun lagCommands(c: Cycle, run: CycleRun): List<CycleCommand> =
+        c.targets.mapNotNull { t -> run.lag[t.key]?.let { CycleCommand(c, t, it) } }
+
+    /** Önce kapatmalar, sonra açmalar (iki röle bir an bile birlikte açık kalmasın). */
+    private fun ordered(cmds: List<CycleCommand>): List<CycleCommand> = cmds.sortedBy { it.on }
 
     private fun stepCommands(c: Cycle, step: Int): List<CycleCommand> {
         val states = c.steps[step].states

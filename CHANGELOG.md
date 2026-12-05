@@ -6,6 +6,13 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.71.0 — 2026-12-05
+**New**
+- **Cycle delay**: a "Delay" setting under the cycle's Advanced options (1–10 s with the buttons, longer by tapping the value). When the cycle moves on, the relay switching on starts first and the ones switching off follow after the delay — e.g. pump 2 starts, pump 1 stops 5 s later.
+
+**Fixed**
+- **Cycle transitions**: without a delay, switch-offs now always go before switch-ons. When a cycle wrapped around (relay 3 → relay 1), relay 1 used to switch on before relay 3 switched off.
+
 ## 2.70.2 — 2026-12-05
 **Fixed**
 - **Cycle countdown per channel**: on split channel cards (SPM-4Relay …) each channel now shows its own time — a "one after another" cycle shows when that channel's turn comes; channels outside the cycle show nothing (before, every channel of the device showed the same time).

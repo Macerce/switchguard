@@ -1450,6 +1450,9 @@ Das Ein- und Ausschalten von Geräten und Szenen muss in der App erlaubt sein (W
     <string name="cycle_end_keep">Unverändert lassen</string>
     <string name="cycle_end_restore">Vorherigen Zustand wiederherstellen</string>
     <string name="cycle_advanced">Erweitert</string>
+    <string name="cycle_delay">Verzögerung (Delay)</string>
+    <string name="cycle_delay_value">%d s</string>
+    <string name="cycle_delay_desc">Beim Wechsel startet zuerst das neu eingeschaltete Relais, die auszuschaltenden folgen nach so vielen Sekunden (z. B. Pumpe 2 startet, Pumpe 1 stoppt 5 s später). Keine: erst aus, dann ein – nie zwei Relais gleichzeitig an. Für längere Werte auf den Wert tippen.</string>
     <string name="cycle_jitter">Zufällige Abweichung</string>
     <string name="cycle_jitter_desc">Die Dauern ändern sich jedes Mal ein wenig, damit Lichter bewohnt wirken, während du weg bist.</string>
     <string name="cycle_jitter_off">Keine</string>

@@ -1388,6 +1388,9 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="cycle_end_keep">Giữ nguyên</string>
     <string name="cycle_end_restore">Khôi phục trạng thái trước đó</string>
     <string name="cycle_advanced">Nâng cao</string>
+    <string name="cycle_delay">Độ trễ (delay)</string>
+    <string name="cycle_delay_value">%d giây</string>
+    <string name="cycle_delay_desc">Khi chuyển bước, rơ-le mới bật trước, các rơ-le cần tắt sẽ tắt sau số giây này (vd: bơm 2 chạy, bơm 1 dừng sau 5 giây). Không: tắt trước rồi bật; không bao giờ hai rơ-le cùng bật. Chạm vào giá trị để nhập lâu hơn.</string>
     <string name="cycle_jitter">Thay đổi ngẫu nhiên</string>
     <string name="cycle_jitter_desc">Thời lượng thay đổi một chút mỗi lần, để đèn trông như có người ở khi bạn vắng nhà.</string>
     <string name="cycle_jitter_off">Không</string>

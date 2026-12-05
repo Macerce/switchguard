@@ -1460,6 +1460,9 @@ L\'accensione e lo spegnimento dei dispositivi e le scene devono essere consenti
     <string name="cycle_end_keep">Lascia com\'è</string>
     <string name="cycle_end_restore">Ripristina lo stato precedente</string>
     <string name="cycle_advanced">Avanzate</string>
+    <string name="cycle_delay">Ritardo (delay)</string>
+    <string name="cycle_delay_value">%d s</string>
+    <string name="cycle_delay_desc">Al cambio di passo si accende prima il nuovo relè e quelli da spegnere seguono dopo questi secondi (es. parte la pompa 2, la 1 si ferma 5 s dopo). Nessuno: prima spegne, poi accende; mai due relè accesi insieme. Tocca il valore per scriverne uno più lungo.</string>
     <string name="cycle_jitter">Variazione casuale</string>
     <string name="cycle_jitter_desc">Le durate cambiano un po\' ogni volta, così le luci sembrano di una casa abitata mentre sei fuori.</string>
     <string name="cycle_jitter_off">Nessuna</string>

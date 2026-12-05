@@ -1459,6 +1459,9 @@ Encender y apagar dispositivos y las escenas debe permitirse en la app (Alertas 
     <string name="cycle_end_keep">Dejar como está</string>
     <string name="cycle_end_restore">Restablecer el estado anterior</string>
     <string name="cycle_advanced">Avanzado</string>
+    <string name="cycle_delay">Retardo (delay)</string>
+    <string name="cycle_delay_value">%d s</string>
+    <string name="cycle_delay_desc">Al pasar de paso, primero se enciende el relé nuevo y los que se apagan lo hacen estos segundos después (p. ej. arranca la bomba 2 y la 1 para 5 s después). Ninguno: primero se apaga y luego se enciende; nunca dos relés encendidos a la vez. Toca el valor para escribir uno mayor.</string>
     <string name="cycle_jitter">Variación aleatoria</string>
     <string name="cycle_jitter_desc">Las duraciones cambian un poco cada vez, para que las luces den sensación de casa habitada mientras estás fuera.</string>
     <string name="cycle_jitter_off">Ninguna</string>

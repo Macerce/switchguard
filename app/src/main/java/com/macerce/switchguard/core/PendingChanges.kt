@@ -131,6 +131,8 @@ object PendingChanges {
                     offer(t.deviceId, t.channel, on, at, c.name)
                 }
             }
+            // Bu geçişten ertelenmiş kapatmalar.
+            if (run.lagAt > 0) for (t in c.targets) run.lag[t.key]?.let { offer(t.deviceId, t.channel, it, run.lagAt, c.name) }
             var step = run.step
             var round = run.round
             var at = run.stepEndsAt
@@ -146,7 +148,10 @@ object PendingChanges {
                 // Bir tur boyunca her adımın komutu görüldü; sonrası yalnız bitişi değiştirebilir.
                 if (walked < c.steps.size) {
                     val states = c.steps[step].states
-                    for (t in c.targets) states[t.key]?.let { offer(t.deviceId, t.channel, it, at, c.name) }
+                    // Geçiş gecikmesi: açılan varsa kapananlar gecikmeyle (adım süresini aşmadan) gider.
+                    val lag = if (c.delaySeconds > 0 && states.values.any { it } && states.values.any { !it })
+                        minOf(c.delaySeconds, c.steps[step].seconds) * 1000L else 0L
+                    for (t in c.targets) states[t.key]?.let { offer(t.deviceId, t.channel, it, if (it) at else at + lag, c.name) }
                 } else if (c.repeat == 0) {
                     windowEnd?.let { finish(it) }
                     break

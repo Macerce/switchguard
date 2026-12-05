@@ -1388,6 +1388,9 @@
     <string name="cycle_end_keep">ปล่อยไว้ตามเดิม</string>
     <string name="cycle_end_restore">คืนสถานะก่อนหน้า</string>
     <string name="cycle_advanced">ขั้นสูง</string>
+    <string name="cycle_delay">หน่วงเวลา (delay)</string>
+    <string name="cycle_delay_value">%d วิ</string>
+    <string name="cycle_delay_desc">เมื่อเปลี่ยนขั้น รีเลย์ใหม่จะเปิดก่อน แล้วตัวที่ต้องปิดจะปิดตามหลังตามจำนวนวินาทีนี้ (เช่น ปั๊ม 2 เริ่ม ปั๊ม 1 หยุดหลัง 5 วิ) ไม่มี: ปิดก่อนแล้วค่อยเปิด รีเลย์สองตัวจะไม่เปิดพร้อมกัน แตะค่าเพื่อพิมพ์เวลาที่นานขึ้น</string>
     <string name="cycle_jitter">การเปลี่ยนแปลงแบบสุ่ม</string>
     <string name="cycle_jitter_desc">ระยะเวลาเปลี่ยนเล็กน้อยทุกครั้ง ไฟจึงดูเหมือนมีคนอยู่ขณะที่คุณไม่อยู่</string>
     <string name="cycle_jitter_off">ไม่มี</string>
