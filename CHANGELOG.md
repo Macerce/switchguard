@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.70.2 — 2026-12-05
+**Fixed**
+- **Cycle countdown per channel**: on split channel cards (SPM-4Relay …) each channel now shows its own time — a "one after another" cycle shows when that channel's turn comes; channels outside the cycle show nothing (before, every channel of the device showed the same time).
+
 ## 2.70.1 — 2026-12-04
 **Fixed**
 - Unnamed split channel cards now follow a language change without restarting (lint fix that stopped the GitHub build).

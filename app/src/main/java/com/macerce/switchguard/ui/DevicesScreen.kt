@@ -193,12 +193,16 @@ fun DevicesScreen(
     val pending = remember(version, pendingTick) {
         val rt = com.macerce.switchguard.data.RuntimeState.get(context)
         runCatching {
-            com.macerce.switchguard.core.PendingChanges.compute(
+            com.macerce.switchguard.core.PendingChanges.computeChannels(
                 store.engineAutomations(devices), rt.automationState, rt.scriptRuns, store.cycles, store.cycleRuns, store.groups,
                 devices.associateBy { it.id }, System.currentTimeMillis(),
             )
         }.getOrDefault(emptyMap())
     }
+    // Ayrı kanal kartı yalnız kendi kanalının süresini gösterir; cihaz kartı kanallarından en yakınını.
+    fun pendingFor(d: DeviceSnapshot): com.macerce.switchguard.core.PendingChanges.Change? =
+        if (d.viewChannel != null) pending["${d.id}/${d.viewChannel}"]?.change
+        else pending.values.filter { it.deviceId == d.id }.minByOrNull { it.change.at }?.change
     val alarm = remember(version) { store.pendingAlarm }
     val monitoring = remember(version) { store.monitoringEnabled }
     val readiness = remember(version, resumed) {
@@ -673,7 +677,7 @@ fun DevicesScreen(
                                     }) else null,
                                     focusRequester = if (device.id == restoreFocusTo) restoreFocus else null,
                                     groupCounts = groupCounts[device.id],
-                                    pending = pending[device.id],
+                                    pending = pendingFor(device),
                                     stale = stale && device.cloud != Cloud.LAN && !DeviceGroup.isGroup(device.id),
                                     moveArrows = targets?.let { t -> MoveArrows(t.left != null, t.right != null, t.up != null, t.down != null) },
                                     editBar = if (editMode) {

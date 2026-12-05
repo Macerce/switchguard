@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.70.2 — 2026-12-05
+**Düzeltildi**
+- **Döngü geri sayımı kanal kanal**: ayrı kanal kartlarında (SPM-4Relay …) her kanal kendi süresini gösterir — sırayla yanan döngüde o kanalın sırasının gelmesine kalan süre; döngüde olmayan kanalda süre yazmaz (önceden cihazın bütün kanalları aynı süreyi gösteriyordu).
+
 ## 2.70.1 — 2026-12-04
 **Düzeltme**
 - Adsız ayrı kanal kartlarının etiketi dil değişince yeniden başlatmadan güncellenir (GitHub derlemesini durduran lint hatası giderildi).
