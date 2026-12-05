@@ -779,7 +779,12 @@ class MonitorService : Service() {
     private fun controlSwitch(device: DeviceSnapshot, channel: Int, on: Boolean) {
         when (device.cloud) {
             Cloud.TUYA -> tuya.setSwitch(device, channel, on)
-            Cloud.EWELINK -> client.setSwitch(device, channel, on)
+            Cloud.EWELINK -> {
+                client.setSwitch(device, channel, on)
+                // Alt cihazın (SPM-4Relay) durum değişikliği bulutun anlık mesajıyla gelmiyor: gönderilen (ve
+                // doğrulanan) durum hemen karta işlenir.
+                if (device.parentId != null) handler.post { applyUpdate(WsEvent.Update(device.id, null, mapOf(channel to on)), fromCloud = false) }
+            }
             Cloud.DEMO -> handler.post { demoUpdate(device.id) { it.copy(switches = it.switches + (channel to on)) } }
             Cloud.LAN -> if (!com.macerce.switchguard.api.LocalLan.trySwitch(device, store.localDevices.firstOrNull { it.id == device.id }, channel, on)) {
                 throw IOException(getString(R.string.lan_unreachable))

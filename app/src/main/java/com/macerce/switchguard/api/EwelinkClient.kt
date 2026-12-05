@@ -95,6 +95,7 @@ class EwelinkClient(private val store: Store) {
         }
         val value = if (on) "on" else "off"
         val array = JSONObject().put("switches", JSONArray().put(JSONObject().put("switch", value).put("outlet", channel)))
+        if (device.parentId != null) return setSubDeviceSwitch(device, channel, on, array)
         if (device.usesSwitchArray) return setParams(device.id, array)
         try {
             setParams(device.id, JSONObject().put("switch", value))
@@ -102,6 +103,21 @@ class EwelinkClient(private val store: Store) {
             // Bilinmeyen tek röleli bir model düz `switch`i reddetti (4002): diziyle tekrar denenir.
             if (e.code != PARAMS_REJECTED) throw e
             setParams(device.id, array)
+        }
+    }
+
+    /**
+     * Alt cihaz (SPM-4Relay): bulut komutu ana birime iletir, röle çalışır ama onay beklerken çoğu zaman 4002
+     * ("控制失败") döner (5 Ara 2026, SPM fw 1.3.0). 4002'de cihazın durumu okunur: kanal istenen durumdaysa
+     * komut başarılı sayılır (yoksa yeniden denensin diye hata kalır).
+     */
+    private fun setSubDeviceSwitch(device: DeviceSnapshot, channel: Int, on: Boolean, array: JSONObject) {
+        try {
+            setParams(device.id, array)
+        } catch (e: ApiException) {
+            if (e.code != PARAMS_REJECTED) throw e
+            val now = runCatching { DeviceParser.parseSwitches(getDeviceParams(device.id))[channel] }.getOrNull()
+            if (now != on) throw e
         }
     }
 

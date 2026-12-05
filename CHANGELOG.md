@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.71.1 — 2026-12-05
+**Fixed**
+- **SPM-4Relay state on the cards**: the eWeLink cloud answers commands to SPM relays with error 4002 even though the relay switches, and it does not report the change back. SwitchGuard now reads the relay's state after a 4002, counts the command as done when the relay switched, and shows the new state on the card right away (before, cards did not change, and cycles and rules retried commands that had already worked).
+
 ## 2.71.0 — 2026-12-05
 **New**
 - **Cycle delay**: a "Delay" setting under the cycle's Advanced options (1–10 s with the buttons, longer by tapping the value). When the cycle moves on, the relay switching on starts first and the ones switching off follow after the delay — e.g. pump 2 starts, pump 1 stops 5 s later.

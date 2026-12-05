@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.71.1 — 2026-12-05
+**Düzeltildi**
+- **SPM-4Relay kartlarında durum**: eWeLink bulutu SPM rölelerine giden komutlara röle çalıştığı hâlde 4002 hatası döndürüyor ve değişikliği geri bildirmiyor. Artık 4002'den sonra rölenin durumu okunuyor; röle değiştiyse komut başarılı sayılıyor ve yeni durum karta hemen yansıyor (önceden kartlar değişmiyordu, döngü ve kurallar zaten çalışmış komutu yeniden deniyordu).
+
 ## 2.71.0 — 2026-12-05
 **Yeni**
 - **Döngüde gecikme (delay)**: döngünün Gelişmiş ayarlarında "Gecikme" (düğmelerle 1–10 sn, değere dokunup daha uzun yazılabilir). Geçişte önce açılacak röle açılır, kapanacaklar bu süre sonra kapanır — ör. 2. motor açılır, 5 sn sonra 1. motor kapanır.
