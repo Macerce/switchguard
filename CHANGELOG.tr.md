@@ -6,6 +6,11 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.72.0 — 2026-12-05
+**İyileştirme**
+- **Her döngü çalışması geçmişte tek satır**: Geçmiş artık döngünün yaptığı her röle aç/kapasını ayrı yazmıyor. Her çalışma, sürerken güncellenen tek bir satır — ör. "Döngü “Havuz” bitti · 14:09–14:40 · 24 aç/kapa". Gidemeyen komutlar yine yazılır.
+- **SPM-4Relay yerel ağdan (deneme)**: komutlar önce yerel ağdan (röle biriminin kendi adresi, sonra SPM-Main) denenir, olmazsa buluta gider.
+
 ## 2.71.1 — 2026-12-05
 **Düzeltildi**
 - **SPM-4Relay kartlarında durum**: eWeLink bulutu SPM rölelerine giden komutlara röle çalıştığı hâlde 4002 hatası döndürüyor ve değişikliği geri bildirmiyor. Artık 4002'den sonra rölenin durumu okunuyor; röle değiştiyse komut başarılı sayılıyor ve yeni durum karta hemen yansıyor (önceden kartlar değişmiyordu, döngü ve kurallar zaten çalışmış komutu yeniden deniyordu).

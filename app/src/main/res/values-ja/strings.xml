@@ -1445,6 +1445,11 @@
     <string name="cycle_unit_s">秒</string>
     <string name="cycle_unit_m">分</string>
     <string name="cycle_unit_h">時間</string>
+    <string name="event_cycle_running">サイクル「%s」実行中</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d 回の切替</item>
+        <item quantity="other">%d 回の切替</item>
+    </plurals>
     <string name="event_cycle_started">サイクル「%s」を開始しました</string>
     <string name="event_cycle_finished">サイクル「%s」が完了しました</string>
     <string name="event_cycle_stopped">サイクル「%s」を停止しました</string>

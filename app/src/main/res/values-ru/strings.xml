@@ -1553,6 +1553,13 @@
     <string name="cycle_unit_s">с</string>
     <string name="cycle_unit_m">мин</string>
     <string name="cycle_unit_h">ч</string>
+    <string name="event_cycle_running">Цикл «%s» идёт</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d переключение</item>
+        <item quantity="few">%d переключения</item>
+        <item quantity="many">%d переключений</item>
+        <item quantity="other">%d переключения</item>
+    </plurals>
     <string name="event_cycle_started">Цикл «%s» запущен</string>
     <string name="event_cycle_finished">Цикл «%s» завершён</string>
     <string name="event_cycle_stopped">Цикл «%s» остановлен</string>

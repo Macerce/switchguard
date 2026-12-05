@@ -1375,6 +1375,11 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="cycle_unit_s">dtk</string>
     <string name="cycle_unit_m">mnt</string>
     <string name="cycle_unit_h">j</string>
+    <string name="event_cycle_running">Siklus “%s” berjalan</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d pengalihan</item>
+        <item quantity="other">%d pengalihan</item>
+    </plurals>
     <string name="event_cycle_started">Siklus “%s” dimulai</string>
     <string name="event_cycle_finished">Siklus “%s” selesai</string>
     <string name="event_cycle_stopped">Siklus “%s” dihentikan</string>

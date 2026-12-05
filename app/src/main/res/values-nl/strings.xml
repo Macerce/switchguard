@@ -1481,6 +1481,11 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="cycle_unit_s">s</string>
     <string name="cycle_unit_m">min</string>
     <string name="cycle_unit_h">u</string>
+    <string name="event_cycle_running">Cyclus “%s” loopt</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d schakeling</item>
+        <item quantity="other">%d schakelingen</item>
+    </plurals>
     <string name="event_cycle_started">Cyclus “%s” gestart</string>
     <string name="event_cycle_finished">Cyclus “%s” voltooid</string>
     <string name="event_cycle_stopped">Cyclus “%s” gestopt</string>

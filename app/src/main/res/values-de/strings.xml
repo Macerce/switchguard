@@ -1479,6 +1479,11 @@ Das Ein- und Ausschalten von Geräten und Szenen muss in der App erlaubt sein (W
     <string name="cycle_unit_s">s</string>
     <string name="cycle_unit_m">min</string>
     <string name="cycle_unit_h">h</string>
+    <string name="event_cycle_running">Zyklus „%s“ läuft</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d Schaltvorgang</item>
+        <item quantity="other">%d Schaltvorgänge</item>
+    </plurals>
     <string name="event_cycle_started">Zyklus „%s“ gestartet</string>
     <string name="event_cycle_finished">Zyklus „%s“ beendet</string>
     <string name="event_cycle_stopped">Zyklus „%s“ gestoppt</string>

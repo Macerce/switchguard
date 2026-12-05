@@ -1488,6 +1488,11 @@ Encender y apagar dispositivos y las escenas debe permitirse en la app (Alertas 
     <string name="cycle_unit_s">s</string>
     <string name="cycle_unit_m">min</string>
     <string name="cycle_unit_h">h</string>
+    <string name="event_cycle_running">Ciclo “%s” en curso</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d conmutación</item>
+        <item quantity="other">%d conmutaciones</item>
+    </plurals>
     <string name="event_cycle_started">Ciclo “%s” iniciado</string>
     <string name="event_cycle_finished">Ciclo “%s” terminado</string>
     <string name="event_cycle_stopped">Ciclo “%s” detenido</string>

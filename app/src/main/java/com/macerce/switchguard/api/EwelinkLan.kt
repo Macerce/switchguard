@@ -73,6 +73,18 @@ object EwelinkLan {
         keys = map
     }
 
+    /** Alt cihaz → ana birim (SPM-4Relay → SPM-Main): alt cihazın duyurusu ana birimin anahtarıyla da denenir. */
+    @Volatile private var parents: Map<String, String> = emptyMap()
+
+    fun setParents(map: Map<String, String>) {
+        parents = map
+    }
+
+    /** Duyurusu ana birimin anahtarıyla çözülen alt cihazlar. */
+    private val parentKeyed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    private fun keyOf(id: String): String? = if (id in parentKeyed) parents[id]?.let { keys[it] } else keys[id]
+
     /**
      * Keşfi başlatır. [listener]: bir cihazın anahtar durumu yerel ağdan okununca (yalnızca yeni duyuruda) çağrılır;
      * herhangi bir thread'den gelebilir.
@@ -173,13 +185,18 @@ object EwelinkLan {
     private fun read(info: NsdServiceInfo) {
         val txt = info.attributes.mapValues { (_, v) -> v?.toString(Charsets.UTF_8).orEmpty() }
         val id = txt["id"] ?: return
-        val announce = LanProtocol.parseTxt(txt, keys[id]) ?: return
+        var announce = LanProtocol.parseTxt(txt, keys[id]) ?: return
+        val parentKey = parents[id]?.let { keys[it] }
+        if (announce.params == null && parentKey != null) {
+            LanProtocol.parseTxt(txt, parentKey)?.takeIf { it.params != null }?.let { announce = it; parentKeyed += id }
+        }
         val address: InetAddress = (if (Build.VERSION.SDK_INT >= 34) info.hostAddresses.firstOrNull { it is Inet4Address } ?: info.hostAddresses.firstOrNull() else info.host)
             ?: return
         val host = address.hostAddress?.let { if (address is Inet4Address) it else "[${it.substringBefore('%')}]" } ?: return
         serviceIds[info.serviceName] = id
         val previous = entries[id]
         val switches = com.macerce.switchguard.core.DeviceParser.parseSwitches(announce.params)
+        if (previous == null && announce.params == null) Log.i(TAG, "seen $id undecoded txt=${txt.keys} encrypt=${txt["encrypt"]} dataLen=${(1..4).sumOf { txt["data$it"]?.length ?: 0 }}")
         if (previous == null) Log.i(TAG, "seen $id at $host key=${keys.containsKey(id)} decoded=${announce.params != null} channels=${switches.size} fields=${announce.params?.keys()?.asSequence()?.toList()}")
         entries[id] = Entry(host, info.port.takeIf { it > 0 } ?: LanProtocol.DEFAULT_PORT, announce.seq,
             switches.ifEmpty { previous?.switches.orEmpty() }, System.currentTimeMillis(), announce.params != null)
@@ -199,8 +216,26 @@ object EwelinkLan {
      * false (çağıran buluta düşer). Bloklayıcıdır; ana thread'den çağırmayın.
      */
     fun trySwitch(device: DeviceSnapshot, channel: Int, on: Boolean): Boolean {
+        val parent = device.parentId
+        if (parent != null) return trySubDevice(device, parent, channel, on)
         val e = entries[device.id] ?: return false
         val cmd = LanProtocol.switchCommand(device.id, keys[device.id], channel, on, multi = device.usesSwitchArray || channel > 0)
+        return post(device.id, e, cmd).also { ok -> if (ok) entries[device.id] = e.copy(switches = e.switches + (channel to on)) }
+    }
+
+    /**
+     * Alt cihaz (SPM-4Relay): kendi duyurusu varsa önce kendi adresine, olmazsa ana birime (SPM-Main) subDevId ile.
+     */
+    private fun trySubDevice(device: DeviceSnapshot, parent: String, channel: Int, on: Boolean): Boolean {
+        entries[device.id]?.let { e ->
+            val cmd = LanProtocol.switchCommand(device.id, keyOf(device.id), channel, on, multi = true, subDevId = device.id)
+            if (post(device.id, e, cmd)) return true
+        }
+        val e = entries[parent] ?: return false
+        return post(device.id, e, LanProtocol.switchCommand(parent, keys[parent], channel, on, multi = true, subDevId = device.id))
+    }
+
+    private fun post(deviceId: String, e: Entry, cmd: LanProtocol.Command): Boolean {
         val req = Request.Builder().url("http://${e.host}:${e.port}${cmd.path}")
             .post(cmd.body.toRequestBody("application/json".toMediaType())).build()
         val started = System.currentTimeMillis()
@@ -208,12 +243,11 @@ object EwelinkLan {
             http.newCall(req).execute().use { r ->
                 val text = r.body?.string().orEmpty()
                 (r.isSuccessful && LanProtocol.isOk(text)).also { ok ->
-                    Log.i(TAG, "LAN switch ${device.id} ok=$ok http=${r.code} ${System.currentTimeMillis() - started} ms" + if (ok) "" else " body=${text.take(80)}")
+                    Log.i(TAG, "LAN switch $deviceId via ${e.host} ok=$ok http=${r.code} ${System.currentTimeMillis() - started} ms" + if (ok) "" else " body=${text.take(80)}")
                 }
             }
         }
-            .onFailure { Log.w(TAG, "LAN switch failed for ${device.id}: ${it.javaClass.simpleName}") }
+            .onFailure { Log.w(TAG, "LAN switch failed for $deviceId via ${e.host}: ${it.javaClass.simpleName}") }
             .getOrDefault(false)
-            .also { ok -> if (ok) entries[device.id] = e.copy(switches = e.switches + (channel to on)) }
     }
 }

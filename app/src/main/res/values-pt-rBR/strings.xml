@@ -1517,6 +1517,11 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="cycle_unit_s">s</string>
     <string name="cycle_unit_m">min</string>
     <string name="cycle_unit_h">h</string>
+    <string name="event_cycle_running">Ciclo “%s” em andamento</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d acionamento</item>
+        <item quantity="other">%d acionamentos</item>
+    </plurals>
     <string name="event_cycle_started">Ciclo “%s” iniciado</string>
     <string name="event_cycle_finished">Ciclo “%s” concluído</string>
     <string name="event_cycle_stopped">Ciclo “%s” parado</string>

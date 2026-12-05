@@ -1553,6 +1553,13 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="cycle_unit_s">s</string>
     <string name="cycle_unit_m">min</string>
     <string name="cycle_unit_h">godz.</string>
+    <string name="event_cycle_running">Cykl „%s” trwa</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d przełączenie</item>
+        <item quantity="few">%d przełączenia</item>
+        <item quantity="many">%d przełączeń</item>
+        <item quantity="other">%d przełączenia</item>
+    </plurals>
     <string name="event_cycle_started">Cykl „%s” uruchomiony</string>
     <string name="event_cycle_finished">Cykl „%s” zakończony</string>
     <string name="event_cycle_stopped">Cykl „%s” zatrzymany</string>

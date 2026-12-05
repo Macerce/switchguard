@@ -1444,6 +1444,11 @@
     <string name="cycle_unit_s">秒</string>
     <string name="cycle_unit_m">分</string>
     <string name="cycle_unit_h">時</string>
+    <string name="event_cycle_running">循環「%s」執行中</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d 次開關</item>
+        <item quantity="other">%d 次開關</item>
+    </plurals>
     <string name="event_cycle_started">循環「%s」已開始</string>
     <string name="event_cycle_finished">循環「%s」已完成</string>
     <string name="event_cycle_stopped">循環「%s」已停止</string>

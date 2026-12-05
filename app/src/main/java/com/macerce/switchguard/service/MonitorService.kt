@@ -1899,7 +1899,10 @@ class MonitorService : Service() {
         }
         if (change is Change.Switch) cycleManualCheck(change)
         if (LiveState.expected.consume(change, wall)) {
-            log.add(change.deviceId, change.name, EventKind.USER, change.describe(labels), "", change.toArgs())
+            // Döngünün yaptığı aç/kapa ayrı satır olmaz; döngünün tek satırlık özetine sayılır.
+            if (!(change is Change.Switch && cycleCaused(change, wall))) {
+                log.add(change.deviceId, change.name, EventKind.USER, change.describe(labels), "", change.toArgs())
+            }
             return
         }
         val action = store.rulesFor(change.deviceId).actionFor(change.eventType)
@@ -2739,13 +2742,56 @@ class MonitorService : Service() {
         if (result.runs != runs) applyCycles(result, runs, null)
     }
 
+    /** Süren döngünün geçmişteki tek satırı: kayıt kimliği, başlama anı, gönderilen aç/kapa sayısı. */
+    private data class CycleLogRow(val rowId: Long, val from: Long, val switches: Int)
+    private val cycleLogRows = mutableMapOf<String, CycleLogRow>()
+    /** Döngünün gönderdiği komutlar ("cihaz/kanal" → durum, son geçerlilik): gelen değişiklik geçmişe ayrıca yazılmaz. */
+    private val cycleSent = mutableMapOf<String, Pair<Boolean, Long>>()
+
+    private fun cycleCaused(change: Change.Switch, now: Long): Boolean {
+        val key = "${change.deviceId}/${change.channel}"
+        val sent = cycleSent[key] ?: return false
+        if (sent.second < now) { cycleSent.remove(key); return false }
+        return sent.first == change.to
+    }
+
+    /** Döngünün geçmiş satırını yazar ya da yeniler: başlayınca bir satır, sürerken ve bitince aynı satır güncellenir. */
+    private fun logCycle(cycle: com.macerce.switchguard.core.Cycle, kind: String, by: String?, sent: Int, now: Long) {
+        val row = cycleLogRows[cycle.id]
+        val id = CYCLE_LOG_PREFIX + cycle.id
+        if (kind == CycleEventKind.STARTED.name || row == null) {
+            if (kind != CycleEventKind.STARTED.name && row == null && sent == 0) {
+                // Satırı bilinmeyen (servis yeniden başladı) döngünün bitişi: eskisi gibi tek kayıt.
+                val args = EventArgs.CycleState(cycle.name, kind, by)
+                log.add(id, cycle.name, EventKind.AUTOMATION, args.render(cycle.name, strings), "", args)
+                return
+            }
+            val args = EventArgs.CycleState(cycle.name, if (kind == CycleEventKind.STARTED.name) "RUNNING" else kind, by, now, now, sent)
+            val rowId = log.add(id, cycle.name, EventKind.AUTOMATION, args.render(cycle.name, strings), "", args, now)
+            if (kind == CycleEventKind.STARTED.name || kind == "RUNNING") cycleLogRows[cycle.id] = CycleLogRow(rowId, now, sent)
+            return
+        }
+        val next = row.copy(switches = row.switches + sent)
+        val running = kind == "RUNNING"
+        val args = EventArgs.CycleState(cycle.name, kind, by, next.from, now, next.switches)
+        val ok = log.update(row.rowId, args.render(cycle.name, strings), args, now)
+        if (running && ok) cycleLogRows[cycle.id] = next else cycleLogRows.remove(cycle.id)
+        if (!ok && running) logCycle(cycle, "RUNNING", by, next.switches, now)
+    }
+
     private fun applyCycles(r: CycleResult, before: Map<String, CycleRun>, by: String?) {
         if (r.runs != before) store.cycleRuns = r.runs
         if (r.done != store.cycleDone) store.cycleDone = r.done
-        for (e in r.events) {
-            val args = EventArgs.CycleState(e.cycle.name, e.kind.name, by)
-            log.add(CYCLE_LOG_PREFIX + e.cycle.id, e.cycle.name, EventKind.AUTOMATION, args.render(e.cycle.name, strings), "", args)
+        val now = System.currentTimeMillis()
+        val sentBy = r.commands.groupingBy { it.cycle.id }.eachCount()
+        val ended = r.events.filter { it.kind != CycleEventKind.STARTED }.map { it.cycle.id }.toSet()
+        for (e in r.events) if (e.kind == CycleEventKind.STARTED) logCycle(e.cycle, e.kind.name, by, sentBy[e.cycle.id] ?: 0, now)
+        // Süren döngülerin satırı her geçişte güncellenir (aç/kapa sayısı, son saat).
+        for (c in r.commands.map { it.cycle }.distinctBy { it.id }) {
+            if (c.id in ended || r.events.any { it.cycle.id == c.id && it.kind == CycleEventKind.STARTED }) continue
+            logCycle(c, "RUNNING", null, sentBy[c.id] ?: 0, now)
         }
+        for (e in r.events) if (e.kind != CycleEventKind.STARTED) logCycle(e.cycle, e.kind.name, by, sentBy[e.cycle.id] ?: 0, now)
         // "Döngü başlayınca / bitince" kuralları: bu işlem bitince (iç içe döngü başlatma durumu bozmasın).
         if (r.events.isNotEmpty()) handler.post {
             val wall = System.currentTimeMillis()
@@ -2755,14 +2801,17 @@ class MonitorService : Service() {
             }
         }
         val byId = store.snapshots.associateBy { it.id }
+        val until = now + CYCLE_SENT_MS
         for (cmd in r.commands) {
             if (DeviceGroup.isGroup(cmd.target.deviceId)) {
                 val group = store.groups.firstOrNull { it.deviceId == cmd.target.deviceId } ?: continue
                 for ((device, channel) in group.targets(byId, cmd.on)) {
+                    cycleSent["${device.id}/$channel"] = cmd.on to until
                     sendAutomationSwitch(cmd.cycle.name, device, channel, cmd.on, attempt = 1, logSuccess = false)
                 }
             } else {
                 val device = byId[cmd.target.deviceId] ?: continue
+                cycleSent["${device.id}/${cmd.target.channel}"] = cmd.on to until
                 sendAutomationSwitch(cmd.cycle.name, device, cmd.target.channel, cmd.on, attempt = 1, logSuccess = false)
             }
         }
@@ -3030,6 +3079,8 @@ class MonitorService : Service() {
         const val ACTION_CYCLE = "cycle"
         /** Geçmişte döngü kayıtlarının cihaz kimliği öneki. */
         const val CYCLE_LOG_PREFIX = "cycle:"
+        /** Döngü komutunun cihazdan dönen değişikliği bu süre içinde gelirse geçmişe ayrıca yazılmaz. */
+        const val CYCLE_SENT_MS = 2 * 60_000L
         const val EXTRA_CYCLE = "cycle"
         const val EXTRA_CYCLE_START = "cycleStart"
         const val EXTRA_CYCLE_DELETE = "cycleDelete"

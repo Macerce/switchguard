@@ -6,6 +6,11 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.72.0 — 2026-12-05
+**Improvement**
+- **One history line per cycle run**: History no longer lists every relay switch a cycle makes. Each run is a single line that updates while it runs — e.g. "Cycle “Pool” finished · 14:09–14:40 · 24 switches". Failed commands are still listed.
+- **SPM-4Relay over the local network (trial)**: commands are tried on the local network first (the relay unit's own address, then SPM-Main) and fall back to the cloud.
+
 ## 2.71.1 — 2026-12-05
 **Fixed**
 - **SPM-4Relay state on the cards**: the eWeLink cloud answers commands to SPM relays with error 4002 even though the relay switches, and it does not report the change back. SwitchGuard now reads the relay's state after a 4002, counts the command as done when the relay switched, and shows the new state on the card right away (before, cards did not change, and cycles and rules retried commands that had already worked).

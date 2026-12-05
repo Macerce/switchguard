@@ -1445,6 +1445,11 @@
     <string name="cycle_unit_s">초</string>
     <string name="cycle_unit_m">분</string>
     <string name="cycle_unit_h">시간</string>
+    <string name="event_cycle_running">사이클 “%s” 실행 중</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d회 전환</item>
+        <item quantity="other">%d회 전환</item>
+    </plurals>
     <string name="event_cycle_started">사이클 “%s” 시작됨</string>
     <string name="event_cycle_finished">사이클 “%s” 완료됨</string>
     <string name="event_cycle_stopped">사이클 “%s” 중지됨</string>

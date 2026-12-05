@@ -60,13 +60,21 @@ object LanProtocol {
     /** Komut: yol (`/zeroconf/switch` ya da `/zeroconf/switches`) ve gövde. */
     data class Command(val path: String, val body: String)
 
-    fun switchCommand(deviceId: String, deviceKey: String?, channel: Int, on: Boolean, multi: Boolean, now: Long = System.currentTimeMillis()): Command {
+    /**
+     * [subDevId]: alt cihaz (SPM-4Relay) komutu ana birime ([deviceId] = ana birim, anahtar onun) gider; hangi röle
+     * biriminin olduğu verideki `subDevId` ile söylenir.
+     */
+    fun switchCommand(
+        deviceId: String, deviceKey: String?, channel: Int, on: Boolean, multi: Boolean,
+        now: Long = System.currentTimeMillis(), subDevId: String? = null,
+    ): Command {
         val value = if (on) "on" else "off"
         val (path, data) = if (multi) {
             "/zeroconf/switches" to JSONObject().put("switches", JSONArray().put(JSONObject().put("switch", value).put("outlet", channel)))
         } else {
             "/zeroconf/switch" to JSONObject().put("switch", value)
         }
+        if (subDevId != null) data.put("subDevId", subDevId)
         val body = JSONObject().put("sequence", now.toString()).put("deviceid", deviceId).put("selfApikey", "123")
         if (deviceKey.isNullOrEmpty()) {
             body.put("data", data)

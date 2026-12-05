@@ -1417,6 +1417,11 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="cycle_unit_s">giây</string>
     <string name="cycle_unit_m">phút</string>
     <string name="cycle_unit_h">giờ</string>
+    <string name="event_cycle_running">Chu trình “%s” đang chạy</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d lần bật/tắt</item>
+        <item quantity="other">%d lần bật/tắt</item>
+    </plurals>
     <string name="event_cycle_started">Chu kỳ “%s” đã bắt đầu</string>
     <string name="event_cycle_finished">Chu kỳ “%s” đã kết thúc</string>
     <string name="event_cycle_stopped">Chu kỳ “%s” đã dừng</string>

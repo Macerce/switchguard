@@ -1489,6 +1489,11 @@ L\'accensione e lo spegnimento dei dispositivi e le scene devono essere consenti
     <string name="cycle_unit_s">s</string>
     <string name="cycle_unit_m">min</string>
     <string name="cycle_unit_h">h</string>
+    <string name="event_cycle_running">Ciclo “%s” in corso</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d commutazione</item>
+        <item quantity="other">%d commutazioni</item>
+    </plurals>
     <string name="event_cycle_started">Ciclo “%s” avviato</string>
     <string name="event_cycle_finished">Ciclo “%s” terminato</string>
     <string name="event_cycle_stopped">Ciclo “%s” fermato</string>

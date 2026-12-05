@@ -1411,6 +1411,11 @@
     <string name="cycle_unit_s">से.</string>
     <string name="cycle_unit_m">मिनट</string>
     <string name="cycle_unit_h">घं.</string>
+    <string name="event_cycle_running">चक्र “%s” चल रहा है</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d स्विच</item>
+        <item quantity="other">%d स्विच</item>
+    </plurals>
     <string name="event_cycle_started">साइकिल “%s” शुरू हुई</string>
     <string name="event_cycle_finished">साइकिल “%s” पूरी हुई</string>
     <string name="event_cycle_stopped">साइकिल “%s” रुक गई</string>

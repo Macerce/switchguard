@@ -81,7 +81,9 @@ class EwelinkClient(private val store: Store) {
             if (keys.isNotEmpty() && keys != store.lanKeys) store.lanKeys = keys
             EwelinkLan.setKeys(keys.ifEmpty { store.lanKeys })
         }
-        return DeviceParser.parseThingList(body)
+        return DeviceParser.parseThingList(body).also { list ->
+            EwelinkLan.setParents(list.mapNotNull { d -> d.parentId?.let { d.id to it } }.toMap())
+        }
     }
 
     /** Cihazı açar/kapatır. Çok kanallı cihazlarda [channel] 0'dan başlar. */

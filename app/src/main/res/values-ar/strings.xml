@@ -1625,6 +1625,15 @@
     <string name="cycle_unit_s">ث</string>
     <string name="cycle_unit_m">د</string>
     <string name="cycle_unit_h">س</string>
+    <string name="event_cycle_running">الدورة “%s” قيد التشغيل</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="zero">%d تبديل</item>
+        <item quantity="one">تبديل واحد</item>
+        <item quantity="two">تبديلان</item>
+        <item quantity="few">%d تبديلات</item>
+        <item quantity="many">%d تبديلًا</item>
+        <item quantity="other">%d تبديل</item>
+    </plurals>
     <string name="event_cycle_started">بدأت الدورة “%s”</string>
     <string name="event_cycle_finished">انتهت الدورة “%s”</string>
     <string name="event_cycle_stopped">توقفت الدورة “%s”</string>

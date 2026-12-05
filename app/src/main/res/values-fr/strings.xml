@@ -1516,6 +1516,11 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="cycle_unit_s">s</string>
     <string name="cycle_unit_m">min</string>
     <string name="cycle_unit_h">h</string>
+    <string name="event_cycle_running">Cycle « %s » en cours</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d commutation</item>
+        <item quantity="other">%d commutations</item>
+    </plurals>
     <string name="event_cycle_started">Cycle « %s » démarré</string>
     <string name="event_cycle_finished">Cycle « %s » terminé</string>
     <string name="event_cycle_stopped">Cycle « %s » arrêté</string>

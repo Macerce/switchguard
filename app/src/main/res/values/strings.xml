@@ -1482,6 +1482,11 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="cycle_unit_s">s</string>
     <string name="cycle_unit_m">min</string>
     <string name="cycle_unit_h">h</string>
+    <string name="event_cycle_running">Cycle “%s” running</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d switch</item>
+        <item quantity="other">%d switches</item>
+    </plurals>
     <string name="event_cycle_started">Cycle “%s” started</string>
     <string name="event_cycle_finished">Cycle “%s” finished</string>
     <string name="event_cycle_stopped">Cycle “%s” stopped</string>

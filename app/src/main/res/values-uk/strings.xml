@@ -1525,6 +1525,13 @@
     <string name="cycle_unit_s">с</string>
     <string name="cycle_unit_m">хв</string>
     <string name="cycle_unit_h">год</string>
+    <string name="event_cycle_running">Цикл «%s» триває</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d перемикання</item>
+        <item quantity="few">%d перемикання</item>
+        <item quantity="many">%d перемикань</item>
+        <item quantity="other">%d перемикання</item>
+    </plurals>
     <string name="event_cycle_started">Цикл «%s» запущено</string>
     <string name="event_cycle_finished">Цикл «%s» завершено</string>
     <string name="event_cycle_stopped">Цикл «%s» зупинено</string>

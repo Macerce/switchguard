@@ -89,15 +89,23 @@ class EventLog private constructor(context: Context) :
     fun add(
         deviceId: String, deviceName: String, kind: String, text: String, action: String,
         args: EventArgs? = null, time: Long = System.currentTimeMillis(),
-    ) {
-        writableDatabase.apply {
+    ): Long {
+        val id = writableDatabase.run {
             insert("events", null, ContentValues().apply {
                 put("ts", time); put("device_id", deviceId); put("device_name", deviceName)
                 put("kind", kind); put("text", text); put("action", action); put("args", args?.toJson())
-            })
-            execSQL("DELETE FROM events WHERE _id NOT IN (SELECT _id FROM events ORDER BY ts DESC LIMIT $MAX_ROWS)")
+            }).also { execSQL("DELETE FROM events WHERE _id NOT IN (SELECT _id FROM events ORDER BY ts DESC LIMIT $MAX_ROWS)") }
         }
         _version.value++
+        return id
+    }
+
+    /** Var olan kaydı yeniler (süren döngünün tek satırlık özeti). Kayıt silinmişse false. */
+    fun update(id: Long, text: String, args: EventArgs, time: Long = System.currentTimeMillis()): Boolean {
+        val n = writableDatabase.update("events", ContentValues().apply { put("ts", time); put("text", text); put("args", args.toJson()) },
+            "_id = ?", arrayOf(id.toString()))
+        if (n > 0) _version.value++
+        return n > 0
     }
 
     fun recent(deviceId: String? = null, limit: Int = 500): List<LoggedEvent> {
@@ -219,10 +227,14 @@ class EventLog private constructor(context: Context) :
             cycle = { name, kind ->
                 context.getString(when (kind) {
                     "STARTED" -> R.string.event_cycle_started
+                    "RUNNING" -> R.string.event_cycle_running
                     "FINISHED" -> R.string.event_cycle_finished
                     "OVERRIDDEN" -> R.string.event_cycle_overridden
                     else -> R.string.event_cycle_stopped
                 }, name)
+            },
+            cycleSpan = { from, to, n ->
+                timeRange(context, from, to) + " · " + context.resources.getQuantityString(R.plurals.event_cycle_switches, n, n)
             },
             scene = { name, ok, failed, by ->
                 val base = context.resources.getQuantityString(R.plurals.event_scene, ok, name, ok)

@@ -43,6 +43,8 @@ class EventStrings(
     val scene: (name: String, ok: Int, failed: Int, by: String?) -> String = { _, _, _, _ -> "" },
     /** Döngü olayı: [kind] = CycleEventKind adı. */
     val cycle: (name: String, kind: String) -> String = { n, _ -> n },
+    /** Döngü çalışmasının özeti: [from]–[to] arası, [switches] aç/kapa. */
+    val cycleSpan: (from: Long, to: Long, switches: Int) -> String = { _, _, _ -> "" },
     /** Evde/dışarıda değişti ([by] kim) ya da tatil bitti. */
     val presence: (away: Boolean, by: String?, vacationEnded: Boolean) -> String = { _, _, _ -> "" },
     /** Otomasyon komutu cihaza gidemedi, yeniden denenecek. */
@@ -106,8 +108,11 @@ sealed class EventArgs {
     data class Watchdog(val name: String, val lost: Boolean, val silentMs: Long) : EventArgs()
     data class Charger(val lost: Boolean, val ms: Long) : EventArgs()
     data class SceneRun(val name: String, val ok: Int, val failed: Int, val by: String? = null) : EventArgs()
-    /** Döngü başladı / bitti / durduruldu / elle müdahaleyle durdu ([kind] = [CycleEventKind] adı). */
-    data class CycleState(val name: String, val kind: String, val by: String? = null) : EventArgs()
+    /**
+     * Döngü başladı / sürüyor (RUNNING) / bitti / durduruldu / elle müdahaleyle durdu ([kind] = [CycleEventKind] adı).
+     * [from] > 0 ise tek satırlık özet: çalışma [from]–[to] arası, [switches] aç/kapa.
+     */
+    data class CycleState(val name: String, val kind: String, val by: String? = null, val from: Long = 0, val to: Long = 0, val switches: Int = 0) : EventArgs()
     data class Presence(val away: Boolean, val by: String? = null, val vacationEnded: Boolean = false) : EventArgs()
 
     /** [deviceName]: kayıttaki cihaz adı. */
@@ -152,7 +157,7 @@ sealed class EventArgs {
         is Watchdog -> s.watchdog(name, lost, silentMs)
         is Charger -> s.charger(lost, ms)
         is SceneRun -> s.scene(name, ok, failed, by)
-        is CycleState -> s.cycle(name, kind) + (by?.let { " · $it" } ?: "")
+        is CycleState -> s.cycle(name, kind) + (if (from > 0) " · " + s.cycleSpan(from, to, switches) else "") + (by?.let { " · $it" } ?: "")
         is Presence -> s.presence(away, by, vacationEnded)
     }
 
@@ -191,7 +196,10 @@ sealed class EventArgs {
             }
             is Watchdog -> { put("t", "watchdog"); put("name", a.name); put("lost", a.lost); put("ms", a.silentMs) }
             is Charger -> { put("t", "charger"); put("lost", a.lost); put("ms", a.ms) }
-            is CycleState -> { put("t", "cycle"); put("name", a.name); put("kind", a.kind); a.by?.let { put("by", it) } }
+            is CycleState -> {
+                put("t", "cycle"); put("name", a.name); put("kind", a.kind); a.by?.let { put("by", it) }
+                if (a.from > 0) { put("from", a.from); put("to", a.to); put("sw", a.switches) }
+            }
             is SceneRun -> { put("t", "scene"); put("name", a.name); put("ok", a.ok); put("fail", a.failed); a.by?.let { put("by", it) } }
             is Presence -> { put("t", "presence"); put("away", a.away); a.by?.let { put("by", it) }; put("vacEnd", a.vacationEnded) }
         }
@@ -232,7 +240,8 @@ sealed class EventArgs {
                     )
                     "watchdog" -> Watchdog(o.getString("name"), o.getBoolean("lost"), o.getLong("ms"))
                     "charger" -> Charger(o.getBoolean("lost"), o.getLong("ms"))
-                    "cycle" -> CycleState(o.getString("name"), o.getString("kind"), if (o.has("by")) o.getString("by") else null)
+                    "cycle" -> CycleState(o.getString("name"), o.getString("kind"), if (o.has("by")) o.getString("by") else null,
+                        o.optLong("from"), o.optLong("to"), o.optInt("sw"))
                     "scene" -> SceneRun(o.getString("name"), o.getInt("ok"), o.getInt("fail"), if (o.has("by")) o.getString("by") else null)
                     "presence" -> Presence(o.getBoolean("away"), if (o.has("by")) o.getString("by") else null, o.optBoolean("vacEnd"))
                     else -> null

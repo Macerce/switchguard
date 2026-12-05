@@ -1478,6 +1478,11 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="cycle_unit_s">sn</string>
     <string name="cycle_unit_m">dk</string>
     <string name="cycle_unit_h">sa</string>
+    <string name="event_cycle_running">Döngü “%s” sürüyor</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d aç/kapa</item>
+        <item quantity="other">%d aç/kapa</item>
+    </plurals>
     <string name="event_cycle_started">Döngü “%s” başladı</string>
     <string name="event_cycle_finished">Döngü “%s” bitti</string>
     <string name="event_cycle_stopped">Döngü “%s” durduruldu</string>

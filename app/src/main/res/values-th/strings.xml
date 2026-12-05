@@ -1417,6 +1417,11 @@
     <string name="cycle_unit_s">วิ</string>
     <string name="cycle_unit_m">นาที</string>
     <string name="cycle_unit_h">ชม.</string>
+    <string name="event_cycle_running">รอบ “%s” กำลังทำงาน</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">สลับ %d ครั้ง</item>
+        <item quantity="other">สลับ %d ครั้ง</item>
+    </plurals>
     <string name="event_cycle_started">เริ่มวงจร “%s” แล้ว</string>
     <string name="event_cycle_finished">วงจร “%s” เสร็จสิ้น</string>
     <string name="event_cycle_stopped">หยุดวงจร “%s” แล้ว</string>
