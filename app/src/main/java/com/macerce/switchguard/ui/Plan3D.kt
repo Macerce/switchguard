@@ -93,6 +93,42 @@ fun Plan3D(
     onPinLong: (String) -> Unit = {},
     onFocusRect: ((Rect) -> Unit)? = null,
 ) {
+    // 3B motor (Filament) OpenGL ES 3.0 ister; manifestte zorunlu değil (eski TV kutuları dışarıda kalmasın).
+    // Desteklemeyen cihazda aynı plan düz izometrik çizimle gösterilir.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val gles3 = remember { supportsGles3(context) }
+    if (!gles3) {
+        PlanView(
+            site, names, devices, live, PlanMode.ISO, rotation, modifier,
+            onRoom = onRoom, onPin = onPin, onPinLong = onPinLong, extraLooks = extraLooks,
+            focusRoom = focusRoom, onFocusRect = onFocusRect,
+        )
+        return
+    }
+    Plan3DScene(site, names, devices, live, modifier, rotation, focusRoom, extraLooks, onRoom, onPin, onPinLong, onFocusRect)
+}
+
+/** Cihaz OpenGL ES 3.0 destekliyor mu (Filament'in alt sınırı). */
+fun supportsGles3(context: android.content.Context): Boolean = runCatching {
+    val am = context.getSystemService(android.app.ActivityManager::class.java)
+    (am?.deviceConfigurationInfo?.reqGlEsVersion ?: 0) >= 0x30000
+}.getOrDefault(false)
+
+@Composable
+private fun Plan3DScene(
+    site: Site,
+    names: Map<String, String>,
+    devices: Map<String, DeviceSnapshot>,
+    live: Map<String, RoomLive>,
+    modifier: Modifier,
+    rotation: Int,
+    focusRoom: String?,
+    extraLooks: Map<String, PinLook>,
+    onRoom: (String?) -> Unit,
+    onPin: (String) -> Unit,
+    onPinLong: (String) -> Unit,
+    onFocusRect: ((Rect) -> Unit)?,
+) {
     val dark = LocalDarkTheme.current
     val engine = rememberEngine()
     val materialLoader = rememberMaterialLoader(engine)

@@ -19,8 +19,8 @@ android {
         applicationId = "com.macerce.switchguard"
         minSdk = 26
         targetSdk = 37
-        versionCode = 134
-        versionName = "2.73.1"
+        versionCode = 136
+        versionName = "2.73.2"
         // Cihaz üstü testler (Keystore, bildirimler, ses): ./gradlew connectedDebugAndroidTest
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -40,8 +40,12 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // 3B motorun yerel kitaplıkları: yalnız telefon/TV işlemcileri (emülatör x86 yalnız debug'da).
-            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+            // 3B motorun yerel kitaplıkları: GitHub APK'sı yalnız telefon/TV işlemcileri (boyut). Play paketi
+            // (-PallAbis) x86/x86_64'ü de taşır: Play cihaza yalnız kendi ABI'sini indirir, Chromebook'lar dışarıda kalmaz.
+            ndk {
+                abiFilters += if (project.hasProperty("allAbis")) listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+                else listOf("arm64-v8a", "armeabi-v7a")
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }

@@ -455,5 +455,8 @@ object Actions {
         "https://switchguard.macerce.workers.dev/" +
             if (context.resources.configuration.locales[0].language == "tr") "" else "en/"
 
-    const val PRIVACY_URL = "https://sites.google.com/view/switchguard-privacy"
+    /** Gizlilik politikası (Play kaydındaki adresle aynı; kaynak docs/privacy-policy.md, sitede yayınlanır). */
+    fun privacyUrl(context: Context): String =
+        "https://switchguard.macerce.workers.dev/" +
+            if (context.resources.configuration.locales[0].language == "tr") "gizlilik/" else "privacy/"
 }

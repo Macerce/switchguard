@@ -6,6 +6,12 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.73.2 — 2026-12-07
+**Fix**
+- **Google Play availability**: the QR scanner's portrait-only screen and the local-network Wi-Fi permissions had made portrait screens and Wi-Fi hardware required, so Android TV boxes, Ethernet-only devices and cars could no longer install the app. Both are optional again, and so is OpenGL ES 3.0 (devices without it show the floor plan as a flat isometric drawing instead of 3D); the Play bundle includes x86/x86_64 again (Chromebooks).
+- Settings › Privacy policy opens the policy on the SwitchGuard website (same address as on Google Play; now also covers cameras and QR commands).
+- ONVIF camera search no longer crashes on devices without Wi-Fi hardware.
+
 ## 2.73.1 — 2026-12-06
 **Fix**
 - **QR scan crash**: tapping "Scan a QR command" closed the app; the scanner now opens (and if it can't, a message is shown instead of a crash).

@@ -1502,7 +1502,7 @@ private fun AboutPage(showDialog: ((@Composable () -> Unit)?) -> Unit) {
         Divider()
         InfoRow(
             Icons.Rounded.PrivacyTip, stringResource(R.string.privacy_policy), null,
-            Modifier.clickable { Actions.openUrl(context, Actions.PRIVACY_URL) },
+            Modifier.clickable { Actions.openUrl(context, Actions.privacyUrl(context)) },
         ) { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 

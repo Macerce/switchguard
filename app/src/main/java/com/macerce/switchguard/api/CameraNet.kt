@@ -53,8 +53,8 @@ object CameraNet {
 
     /** Ağdaki ONVIF kameraları (WS-Discovery, [timeoutMs] boyunca yanıt toplar). */
     suspend fun discover(context: Context, timeoutMs: Int = 3500): List<Onvif.Found> = withContext(Dispatchers.IO) {
-        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        val lock = wifi.createMulticastLock("switchguard-onvif").apply { setReferenceCounted(false); acquire() }
+        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        val lock = runCatching { wifi?.createMulticastLock("switchguard-onvif")?.apply { setReferenceCounted(false); acquire() } }.getOrNull()
         val found = LinkedHashMap<String, Onvif.Found>()
         try {
             MulticastSocket(null).use { sock ->
@@ -72,7 +72,7 @@ object CameraNet {
                     Onvif.parseProbeMatch(String(p.data, 0, p.length)).forEach { found.putIfAbsent(it.host, it) }
                 }
             }
-        } finally { lock.release() }
+        } finally { runCatching { lock?.release() } }
         found.values.toList()
     }
 
