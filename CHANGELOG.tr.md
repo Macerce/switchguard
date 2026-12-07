@@ -8,7 +8,7 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ## 2.73.2 — 2026-12-07
 **Düzeltme**
-- **Google Play'de cihaz uyumluluğu**: QR tarayıcının yalnız dikey ekranı ve yerel ağın Wi-Fi izinleri dikey ekranı ve Wi-Fi donanımını zorunlu kılmıştı; Android TV kutuları, yalnız Ethernet'li cihazlar ve araçlar uygulamayı kuramıyordu. İkisi ve OpenGL ES 3.0 yeniden isteğe bağlı (desteklemeyen cihazda kat planı 3B yerine düz izometrik çizilir); Play paketi x86/x86_64'ü de yeniden içeriyor (Chromebook'lar).
+- **Google Play'de cihaz uyumluluğu**: QR tarayıcının yalnız dikey ekranı ve yerel ağın Wi-Fi izinleri dikey ekranı ve Wi-Fi donanımını zorunlu kılmıştı; Android TV kutuları, yalnız Ethernet'li cihazlar ve araçlar uygulamayı kuramıyordu. İkisi yeniden isteğe bağlı, OpenGL ES 3.0 artık bildirilmiyor (desteklemeyen cihazda kat planı 3B yerine düz izometrik çizilir); Play paketi x86/x86_64'ü de yeniden içeriyor (Chromebook'lar).
 - Ayarlar › Gizlilik politikası SwitchGuard web sitesindeki politikayı açar (Google Play'deki adresle aynı; artık kameraları ve QR komutlarını da kapsıyor).
 - ONVIF kamera araması Wi-Fi donanımı olmayan cihazlarda çökmüyor.
 
