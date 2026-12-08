@@ -80,7 +80,9 @@ internal fun LanAddNameDialog(
     var name by remember { mutableStateOf(defaultName) }
     var network by remember { mutableStateOf(defaultNetwork.orEmpty()) }
     var ip by remember { mutableStateOf(defaultIp.orEmpty()) }
-    val valid = name.isNotBlank() && NetworkPin.isValidHost(ip)
+    // IP alanı görünmüyorsa (Home Assistant: adres http://…:8123 URL'si; Sonoff DIY) doğrulanmaz, yoksa Kaydet hep pasif kalır.
+    val ipEditable = showNetwork && showIp
+    val valid = name.isNotBlank() && (!ipEditable || NetworkPin.isValidHost(ip))
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.lan_add)) },
