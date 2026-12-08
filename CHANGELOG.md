@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.73.3 — 2026-12-09
+**Fix**
+- **Home Assistant**: when adding a Home Assistant entity from "Add device (local network)", the Save button stayed disabled, so the entity could not be added. The hidden address field (the server URL) was being checked as an IP address; it is now checked only when the field is shown.
+
 ## 2.73.2 — 2026-12-07
 **Fix**
 - **Google Play availability**: the QR scanner's portrait-only screen and the local-network Wi-Fi permissions had made portrait screens and Wi-Fi hardware required, so Android TV boxes, Ethernet-only devices and cars could no longer install the app. Both are optional again, and OpenGL ES 3.0 is no longer declared (devices without it show the floor plan as a flat isometric drawing instead of 3D); the Play bundle includes x86/x86_64 again (Chromebooks).

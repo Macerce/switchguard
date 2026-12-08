@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.73.3 — 2026-12-09
+**Düzeltme**
+- **Home Assistant**: "Cihaz ekle (yerel ağ)" üzerinden Home Assistant varlığı eklerken Kaydet düğmesi hep pasif kalıyor, varlık eklenemiyordu. Gizli adres alanı (sunucu adresi) IP gibi denetleniyordu; artık yalnız alan görünürken denetleniyor.
+
 ## 2.73.2 — 2026-12-07
 **Düzeltme**
 - **Google Play'de cihaz uyumluluğu**: QR tarayıcının yalnız dikey ekranı ve yerel ağın Wi-Fi izinleri dikey ekranı ve Wi-Fi donanımını zorunlu kılmıştı; Android TV kutuları, yalnız Ethernet'li cihazlar ve araçlar uygulamayı kuramıyordu. İkisi yeniden isteğe bağlı, OpenGL ES 3.0 artık bildirilmiyor (desteklemeyen cihazda kat planı 3B yerine düz izometrik çizilir); Play paketi x86/x86_64'ü de yeniden içeriyor (Chromebook'lar).
