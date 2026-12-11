@@ -1432,7 +1432,10 @@ class MonitorService : Service() {
         val byId = store.snapshots.associateBy { it.id }
         // Tuya prizleri gücü kendiliğinden bildirir; istek yalnızca eWeLink için (bkz. [LivePower]).
         val rules = store.engineAutomations()
-        val shown = DeviceWidget.shownDeviceIds(this) + GroupWidget.shownDeviceIds(this)
+        // Widget yalnız ekran açıkken görünür: ekran kapalıyken widget için istek atılmaz (eWeLink istek sınırı; cihaz başına
+        // 90 sn'de bir istek günde ~960 eder). Gücü okuyan kurallar için istek ekran kapalıyken de sürer.
+        val screenOn = runCatching { getSystemService(PowerManager::class.java).isInteractive }.getOrDefault(true)
+        val shown = if (!screenOn) emptySet() else DeviceWidget.shownDeviceIds(this) + GroupWidget.shownDeviceIds(this)
         val watched = com.macerce.switchguard.core.LivePower.watched(rules, byId, shown)
         val ids = watched.map { it.id }.toSet()
         // "Veri gelmiyor" uyarısı yalnız gücü okuyan kural varsa; yalnız widget'ta gösterilen cihazda watt gizlenir.
