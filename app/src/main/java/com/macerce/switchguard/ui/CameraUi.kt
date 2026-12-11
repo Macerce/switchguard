@@ -74,6 +74,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -191,15 +192,19 @@ fun CameraPlayer(
 /** http(s) görüntü adresi (MJPEG yerine): saniyede bir yeni kare. */
 @Composable
 private fun HttpImageLoop(url: String, modifier: Modifier, onError: (String?) -> Unit) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var bmp by remember(url) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(url) {
         val m = Regex("^(https?://)([^:@/]+):([^@/]*)@(.*)$").find(url)
         val c = CameraConfig("http", "", CameraBrand.CUSTOM, "", user = m?.groupValues?.get(2)?.let { Uri.decode(it) }.orEmpty(),
             snapshotUrl = if (m != null) m.groupValues[1] + m.groupValues[4] else url)
         val pass = m?.groupValues?.get(3)?.let { Uri.decode(it) }.orEmpty()
-        while (true) {
-            CameraNet.snapshot(c, pass, false).onSuccess { bmp = it; onError(null) }.onFailure { onError(it.message) }
-            delay(1000)
+        // Uygulama arka plandayken (ekran kapalı, servis çalışıyor) kare çekmeyi durdur.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                CameraNet.snapshot(c, pass, false).onSuccess { bmp = it; onError(null) }.onFailure { onError(it.message) }
+                delay(1000)
+            }
         }
     }
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
@@ -262,6 +267,7 @@ fun CameraTile(c: CameraConfig, live: Boolean, modifier: Modifier = Modifier, on
     val context = LocalContext.current
     val store = remember { Store.get(context) }
     val pass = store.cameraPass[c.id].orEmpty()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var bmp by remember(c.id) { mutableStateOf<Bitmap?>(null) }
     var failed by remember(c.id) { mutableStateOf(false) }
     var url by remember(c.id, live) { mutableStateOf<String?>(null) }
@@ -269,9 +275,11 @@ fun CameraTile(c: CameraConfig, live: Boolean, modifier: Modifier = Modifier, on
     val showLive = live || !hasSnap
     if (showLive) LaunchedEffect(c, live) { url = resolve(c, pass, StreamQuality.SUB).url }
     else LaunchedEffect(c) {
-        while (true) {
-            CameraNet.snapshot(c, pass, CameraNet.useRemote(c)).onSuccess { bmp = it; failed = false }.onFailure { failed = bmp == null }
-            delay(10_000)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                CameraNet.snapshot(c, pass, CameraNet.useRemote(c), maxPx = 640).onSuccess { bmp = it; failed = false }.onFailure { failed = bmp == null }
+                delay(10_000)
+            }
         }
     }
     Card(onClick = onOpen, modifier = modifier.tvFocusRing(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = tileColor())) {
@@ -441,7 +449,7 @@ fun CameraEditDialog(existing: CameraConfig?, onDismiss: () -> Unit) {
         if (c.brand != CameraBrand.CUSTOM && !kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CameraNet.reachable(c.host, c.rtspPort, 3000) }) {
             return Result.failure(IllegalStateException("RTSP ${c.host}:${c.rtspPort}"))
         }
-        if (CameraUrls.snapshot(c, pass) != null) CameraNet.snapshot(c, pass, false).onFailure { return Result.failure(it) }
+        if (CameraUrls.snapshot(c, pass) != null) CameraNet.snapshot(c, pass, false, maxPx = 320).onFailure { return Result.failure(it) }
         return Result.success(c.copy(name = c.name.ifBlank { c.host }))
     }
 

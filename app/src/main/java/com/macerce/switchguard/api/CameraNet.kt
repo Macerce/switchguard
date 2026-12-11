@@ -130,8 +130,11 @@ object CameraNet {
         runCatching { soap(c.ptzUrl.ifBlank { c.onvifUrl }, Onvif.stop(c.profile), c.user, pass) }
     }
 
-    /** Anlık görüntü (JPEG); adres yoksa ya da alınamazsa hata. */
-    suspend fun snapshot(c: CameraConfig, pass: String, remote: Boolean): Result<Bitmap> = withContext(Dispatchers.IO) {
+    /**
+     * Anlık görüntü (JPEG); adres yoksa ya da alınamazsa hata. Kare, uzun kenarı [maxPx]'i geçmeyecek
+     * şekilde inSampleSize ile küçültülerek çözülür (4K kamera tam boyutta ~33 MB tutar).
+     */
+    suspend fun snapshot(c: CameraConfig, pass: String, remote: Boolean, maxPx: Int = 1920): Result<Bitmap> = withContext(Dispatchers.IO) {
         runCatching {
             val url = CameraUrls.snapshot(c, pass, remote) ?: throw IllegalStateException("no snapshot url")
             // Adrese gömülü kimlik OkHttp'de çalışmaz: ayıklayıp doğrulayıcıya ver.
@@ -139,9 +142,25 @@ object CameraNet {
             client(c.user, pass).newCall(Request.Builder().url(clean).build()).execute().use { r ->
                 if (!r.isSuccessful) throw IllegalStateException("HTTP ${r.code}")
                 val bytes = r.body?.bytes() ?: throw IllegalStateException("empty")
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw IllegalStateException("not an image")
+                decodeScaled(bytes, maxPx) ?: throw IllegalStateException("not an image")
             }
         }
+    }
+
+    /** Önce boyutu okur, sonra uzun kenarı [maxPx]'e sığacak en büyük 2'nin kuvvetiyle küçülterek çözer. */
+    internal fun decodeScaled(bytes: ByteArray, maxPx: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxPx) }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+    }
+
+    internal fun sampleSize(w: Int, h: Int, maxPx: Int): Int {
+        var s = 1
+        val long = maxOf(w, h)
+        if (long <= 0 || maxPx <= 0) return 1
+        while (long / (s * 2) >= maxPx) s *= 2
+        return s
     }
 
     /** Yerel adrese kısa sürede bağlanılamıyorsa ve dış adres tanımlıysa uzaktan izlenir. Sonuç 60 sn önbellekte. */

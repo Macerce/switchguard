@@ -1,5 +1,6 @@
 package com.macerce.switchguard.ui
 
+import android.util.LruCache
 import android.Manifest
 import android.content.Intent
 import android.provider.Settings
@@ -482,10 +483,16 @@ class MapState(latitude: Double, longitude: Double, zoom: Double) {
     }
 }
 
-/** Karoların önbelleği: dialog kapanıp açılınca yeniden indirilmesin (en çok ~200 karo). */
-private val tileCache = object : LinkedHashMap<String, ImageBitmap>(64, 0.75f, true) {
-    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 200
+/**
+ * Karoların önbelleği: dialog kapanıp açılınca yeniden indirilmesin. Bayt olarak sınırlı (12 MB ≈ 48 karo);
+ * uygulama arka plana geçince [clearTileCache] ile boşaltılır, çünkü servis çalışırken süreçte kalan
+ * her bitmap Play'in arka plan bellek ölçüsüne sayılır.
+ */
+private val tileCache = object : LruCache<String, ImageBitmap>(12 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
 }
+
+fun clearTileCache() = tileCache.evictAll()
 private val tileLimit = Semaphore(4)
 
 /**
@@ -523,13 +530,13 @@ fun TileMap(state: MapState, radius: Int, modifier: Modifier = Modifier) {
             val wx = ((tx % n) + n) % n
             val key = "$tz/$wx/$ty"
             if (key in loaded || key in inFlight) continue
-            synchronized(tileCache) { tileCache[key] }?.let { loaded[key] = it; continue }
+            tileCache.get(key)?.let { loaded[key] = it; continue }
             inFlight += key
             scope.launch {
                 val bmp = withContext(Dispatchers.IO) { tileLimit.withPermit { runCatching { fetchTile(key) }.getOrNull() } }
                 inFlight -= key
                 if (bmp == null) return@launch
-                synchronized(tileCache) { tileCache[key] = bmp }
+                tileCache.put(key, bmp)
                 loaded[key] = bmp
             }
         }
