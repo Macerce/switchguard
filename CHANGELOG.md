@@ -6,6 +6,13 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.74.0 — 2026-12-11
+**New**
+- **Bulk commands with exceptions** (chat, voice, Telegram): "turn off all lights except kitchen" or "salon hariç tüm ışıkları kapat" switches every matching device except the named one. "Everything" commands still ask for confirmation and do not take exceptions.
+
+**Improvements**
+- **Lower memory use** (Google Play memory guidelines): camera snapshots are decoded at the size they are shown (thumbnails at most 640 px, full view 1920 px) instead of full camera resolution; camera thumbnails and image streams stop fetching while the app is in the background; the map tile cache is limited by size and released when the app is hidden, so the monitoring service keeps less memory.
+
 ## 2.73.3 — 2026-12-09
 **Fix**
 - **Home Assistant**: when adding a Home Assistant entity from "Add device (local network)", the Save button stayed disabled, so the entity could not be added. The hidden address field (the server URL) was being checked as an IP address; it is now checked only when the field is shown.

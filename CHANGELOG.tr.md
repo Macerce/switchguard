@@ -6,6 +6,13 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.74.0 — 2026-12-11
+**Yeni**
+- **Toplu komutlarda hariç tutma** (sohbet, sesli komut, Telegram): "salon hariç tüm ışıkları kapat" ya da "all lights except kitchen" eşleşen bütün cihazları, adı geçen dışında kapatır. "Her şeyi" komutları yine onay ister ve hariç tutma almaz.
+
+**İyileştirmeler**
+- **Daha az bellek** (Google Play bellek kuralları): kamera görüntüleri tam çözünürlük yerine gösterildiği boyutta çözülür (küçük kutucuk en çok 640 px, tam ekran 1920 px); uygulama arka plandayken kamera kutucukları ve görüntü akışları kare çekmez; harita karo önbelleği boyutla sınırlı ve uygulama gizlenince boşaltılır, böylece izleme servisi daha az bellek tutar.
+
 ## 2.73.3 — 2026-12-09
 **Düzeltme**
 - **Home Assistant**: "Cihaz ekle (yerel ağ)" üzerinden Home Assistant varlığı eklerken Kaydet düğmesi hep pasif kalıyor, varlık eklenemiyordu. Gizli adres alanı (sunucu adresi) IP gibi denetleniyordu; artık yalnız alan görünürken denetleniyor.
