@@ -384,7 +384,7 @@
     <string name="trigger_went_offline">ऑफ़लाइन हो जाता है</string>
     <string name="trigger_came_online">फिर से ऑनलाइन आता है</string>
     <string name="trigger_power_above">पावर इससे ऊपर जाती है</string>
-    <string name="power_data_stale">%1$s: 5 मिनट से चैनल पावर का डेटा नहीं आया। पावर गिरने वाला अलार्म अभी शायद काम न करे।</string>
+    <string name="power_data_stale">%1$s: 5 मिनट से पावर डेटा नहीं मिला। पावर पर आधारित नियम अभी काम नहीं कर सकते।</string>
     <string name="trigger_channel_power_low">चालू है लेकिन उसकी पावर इससे नीचे गिरती है:</string>
     <string name="automation_low_minutes">कम से कम इतनी देर (मिनट, 0 = तुरंत)</string>
     <string name="automation_grace">चैनल चालू होने के बाद अनदेखा करें (मिनट, शुरू होने के लिए)</string>
@@ -426,6 +426,9 @@
     <string name="energy_report_desc">चुनी हुई अवधि (%1$s) को हर घंटे, दिन या महीने, कुल, अधिकतम, लागत और स्विच के इस्तेमाल के साथ सेव करता है।</string>
     <string name="energy_report_pdf">PDF रिपोर्ट (प्रिंट या शेयर करने के लिए)</string>
     <string name="energy_report_csv">CSV तालिका (Excel, Google Sheets)</string>
+    <string name="energy_report_range">तारीख की सीमा चुनें…</string>
+    <string name="energy_report_range_change">तारीख की सीमा बदलें…</string>
+    <string name="energy_report_range_clear">इसके बजाय %1$s</string>
     <string name="energy_report_done">रिपोर्ट सेव हो गई</string>
     <string name="energy_report_failed">रिपोर्ट सेव नहीं हो सकी</string>
     <string name="energy_report_file_word">ऊर्जा</string>

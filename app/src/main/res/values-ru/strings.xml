@@ -409,7 +409,7 @@
     <string name="trigger_went_offline">пропадает из сети</string>
     <string name="trigger_came_online">снова появляется в сети</string>
     <string name="trigger_power_above">мощность превышает</string>
-    <string name="power_data_stale">%1$s: данных о мощности канала нет уже 5 минут. Тревога о падении мощности сейчас может не сработать.</string>
+    <string name="power_data_stale">%1$s: нет данных о мощности уже 5 минут. Правила по мощности сейчас могут не работать.</string>
     <string name="trigger_channel_power_low">включён, но его мощность падает ниже:</string>
     <string name="automation_low_minutes">Не менее (минуты, 0 = сразу)</string>
     <string name="automation_grace">Игнорировать после включения канала (минуты, на запуск)</string>
@@ -453,6 +453,9 @@
     <string name="energy_report_desc">Сохраняет выбранный период (%1$s) с данными по каждому часу, дню или месяцу, итогами, пиками, стоимостью и использованием выключателя.</string>
     <string name="energy_report_pdf">Отчёт в PDF (для печати или отправки)</string>
     <string name="energy_report_csv">Таблица CSV (Excel, Google Таблицы)</string>
+    <string name="energy_report_range">Выбрать период…</string>
+    <string name="energy_report_range_change">Изменить период…</string>
+    <string name="energy_report_range_clear">Вместо этого %1$s</string>
     <string name="energy_report_done">Отчёт сохранён</string>
     <string name="energy_report_failed">Не удалось сохранить отчёт</string>
     <string name="energy_report_file_word">энергия</string>

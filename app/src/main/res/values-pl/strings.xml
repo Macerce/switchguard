@@ -409,7 +409,7 @@
     <string name="trigger_went_offline">przejdzie w tryb offline</string>
     <string name="trigger_came_online">wróci online</string>
     <string name="trigger_power_above">moc przekroczy</string>
-    <string name="power_data_stale">%1$s: brak danych o mocy kanału od 5 minut. Alarm spadku mocy może teraz nie działać.</string>
+    <string name="power_data_stale">%1$s: brak danych o mocy od 5 minut. Reguły oparte na mocy mogą teraz nie działać.</string>
     <string name="trigger_channel_power_low">jest włączony, ale jego moc spadnie poniżej:</string>
     <string name="automation_low_minutes">Przez co najmniej (minuty, 0 = natychmiast)</string>
     <string name="automation_grace">Ignoruj po włączeniu kanału (minuty, na rozruch)</string>
@@ -453,6 +453,9 @@
     <string name="energy_report_desc">Zapisuje wybrany okres (%1$s) z każdą godziną, dniem lub miesiącem, sumami, szczytami, kosztem i użyciem przełącznika.</string>
     <string name="energy_report_pdf">Raport PDF (do wydruku lub udostępnienia)</string>
     <string name="energy_report_csv">Tabela CSV (Excel, Arkusze Google)</string>
+    <string name="energy_report_range">Wybierz zakres dat…</string>
+    <string name="energy_report_range_change">Zmień zakres dat…</string>
+    <string name="energy_report_range_clear">Zamiast tego %1$s</string>
     <string name="energy_report_done">Raport zapisany</string>
     <string name="energy_report_failed">Nie udało się zapisać raportu</string>
     <string name="energy_report_file_word">energia</string>

@@ -51,6 +51,12 @@ object EnergyFormat {
         EnergyPeriod.YEAR -> pattern(locale, "yyyy", start)
     }
 
+    /** Özel aralık: "1 Ara 2026 – 11 Ara 2026" ([end] hariç, son gün gösterilir). */
+    fun rangeLabel(start: Long, end: Long, locale: Locale): String {
+        val f = DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
+        return f.format(Date(start)) + " – " + f.format(Date(end - 1))
+    }
+
     fun sliceLabel(period: EnergyPeriod, b: EnergyBucket, locale: Locale): String = when (period) {
         EnergyPeriod.DAY -> pattern(locale, "HH:mm", b.start) + "–" + pattern(locale, "HH:mm", b.end)
         EnergyPeriod.MONTH -> pattern(locale, "EEEdMMM", b.start)
@@ -115,8 +121,9 @@ object EnergyExport {
     enum class Format(val mime: String, val ext: String) { PDF("application/pdf", "pdf"), CSV("text/csv", "csv") }
 
     /** "switchguard-enerji-salon-2026-10.pdf" gibi önerilen ad. */
-    fun fileName(context: Context, device: DeviceSnapshot, period: EnergyPeriod, start: Long, format: Format): String {
-        val stamp = SimpleDateFormat(
+    fun fileName(context: Context, device: DeviceSnapshot, period: EnergyPeriod, start: Long, format: Format, range: Pair<Long, Long>? = null): String {
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+        val stamp = if (range != null) day.format(Date(range.first)) + "_" + day.format(Date(range.second - 1)) else SimpleDateFormat(
             when (period) { EnergyPeriod.DAY -> "yyyy-MM-dd"; EnergyPeriod.MONTH -> "yyyy-MM"; EnergyPeriod.YEAR -> "yyyy" },
             Locale.ROOT,
         ).format(Date(start))
@@ -135,27 +142,36 @@ object EnergyExport {
         /** Önceki dönem (karşılaştırma için) ve bekleme tüketimi; yoksa null. */
         val previous: EnergySummary? = null,
         val standby: com.macerce.switchguard.core.Standby.Result? = null,
+        /** Kullanıcının seçtiği özel tarih aralığı (gün/ay/yıl yerine). */
+        val custom: Boolean = false,
     ) {
+        fun label(locale: Locale): String =
+            if (custom) EnergyFormat.rangeLabel(summary.start, summary.end, locale) else EnergyFormat.periodLabel(period, summary.start, locale)
         val withCost get() = tariff.hasPrice
         val period get() = summary.period
         val elapsed get() = (minOf(summary.end, now) - summary.start).coerceAtLeast(0)
     }
 
-    suspend fun write(context: Context, uri: Uri, device: DeviceSnapshot, period: EnergyPeriod, anchor: Long, format: Format) =
+    /** [range] doluysa gün/ay/yıl yerine o özel aralık [başlangıç, bitiş) raporlanır (önceki dönemle karşılaştırma yok). */
+    suspend fun write(
+        context: Context, uri: Uri, device: DeviceSnapshot, period: EnergyPeriod, anchor: Long, format: Format, range: Pair<Long, Long>? = null,
+    ) =
         withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis()
             val metrics = MetricsLog.get(context)
             val tariff = Store.get(context).tariffFor(device.id)
-            val summary = metrics.summary(device.id, period, anchor, now, tariff)
+            val summary = if (range != null) metrics.summaryRange(device.id, range.first, range.second, now, tariff)
+                else metrics.summary(device.id, period, anchor, now, tariff)
             val until = minOf(summary.end, now)
             val usages = device.switches.keys.sorted().map { ch ->
                 val label = if (device.isMultiChannel) context.getString(R.string.channel_n, ch + 1) else device.name
                 label to metrics.usage(device.id, ch, summary.start, until)
             }
-            val previous = runCatching { metrics.summary(device.id, period, EnergyReport.shift(period, anchor, -1), now, tariff) }.getOrNull()
-                ?.takeIf { it.coveredMs > 0 }
+            val previous = if (range != null) null
+                else runCatching { metrics.summary(device.id, period, EnergyReport.shift(period, anchor, -1), now, tariff) }.getOrNull()
+                    ?.takeIf { it.coveredMs > 0 }
             val standby = runCatching { metrics.standby(device.id, now) }.getOrNull()
-            val report = Report(device, summary, usages, tariff, now, previous, standby)
+            val report = Report(device, summary, usages, tariff, now, previous, standby, custom = range != null)
             val out = context.contentResolver.openOutputStream(uri, "wt") ?: error("no output stream")
             out.use {
                 when (format) {
@@ -227,7 +243,7 @@ object EnergyExport {
         val rows = mutableListOf<List<String>>()
         rows += listOf(context.getString(R.string.energy_report_title))
         rows += listOf(context.getString(R.string.energy_report_device), r.device.name)
-        rows += listOf(context.getString(R.string.energy_report_period), EnergyFormat.periodLabel(r.period, r.summary.start, locale))
+        rows += listOf(context.getString(R.string.energy_report_period), r.label(locale))
         rows += listOf(context.getString(R.string.energy_report_created), created)
         if (r.withCost) rows += listOf(context.getString(R.string.energy_report_price), EnergyFormat.tariffText(context, r.tariff, locale))
         rows += emptyList<String>()
@@ -273,7 +289,7 @@ object EnergyExport {
         val s = r.summary
         val durations = EventLog.durations(context)
         val created = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(r.now))
-        val periodText = EnergyFormat.periodLabel(r.period, s.start, locale)
+        val periodText = r.label(locale)
         val prevLabel = context.getString(when (r.period) {
             EnergyPeriod.DAY -> R.string.report_vs_yesterday
             EnergyPeriod.MONTH -> R.string.report_vs_last_month
@@ -317,7 +333,7 @@ object EnergyExport {
         }
         if (pct < 90) findings += Finding(Severity.WARN, context.getString(R.string.ins_coverage, pct), context.getString(R.string.act_battery))
         // İçinde bulunulan ay: bu hızla ay sonu tahmini.
-        if (r.period == EnergyPeriod.MONTH && r.now < s.end && s.coveredMs > 3 * 86_400_000L) {
+        if (!r.custom && r.period == EnergyPeriod.MONTH && r.now < s.end && s.coveredMs > 3 * 86_400_000L) {
             val factor = (s.end - s.start).toDouble() / s.coveredMs
             val kwh = s.kwh * factor
             findings += Finding(Severity.INFO, context.getString(R.string.ins_projection, DailySummary.formatKwh(kwh)) +

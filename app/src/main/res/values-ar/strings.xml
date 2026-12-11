@@ -409,7 +409,7 @@
     <string name="trigger_went_offline">ينقطع اتصاله</string>
     <string name="trigger_came_online">يعود اتصاله</string>
     <string name="trigger_power_above">تتجاوز الطاقة</string>
-    <string name="power_data_stale">%1$s: لا توجد بيانات طاقة للقناة منذ 5 دقائق. قد لا يعمل إنذار انخفاض الطاقة حاليًا.</string>
+    <string name="power_data_stale">%1$s: لا توجد بيانات طاقة منذ 5 دقائق. قد لا تعمل القواعد المعتمدة على الطاقة الآن.</string>
     <string name="trigger_channel_power_low">قيد التشغيل لكن طاقتها تنخفض عن:</string>
     <string name="automation_low_minutes">لمدة لا تقل عن (دقائق، 0 = فورًا)</string>
     <string name="automation_grace">التجاهل بعد تشغيل القناة (دقائق، لفترة بدء التشغيل)</string>
@@ -453,6 +453,9 @@
     <string name="energy_report_desc">يحفظ الفترة المحددة (%1$s) مع كل ساعة أو يوم أو شهر، والإجماليات والذروات والتكلفة واستخدام المفتاح.</string>
     <string name="energy_report_pdf">تقرير PDF (للطباعة أو المشاركة)</string>
     <string name="energy_report_csv">جدول CSV (Excel وGoogle Sheets)</string>
+    <string name="energy_report_range">اختر نطاقًا زمنيًا…</string>
+    <string name="energy_report_range_change">غيّر النطاق الزمني…</string>
+    <string name="energy_report_range_clear">استخدم %1$s بدلًا من ذلك</string>
     <string name="energy_report_done">تم حفظ التقرير</string>
     <string name="energy_report_failed">تعذّر حفظ التقرير</string>
     <string name="energy_report_file_word">الطاقة</string>

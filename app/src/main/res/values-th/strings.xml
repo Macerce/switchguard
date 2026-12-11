@@ -395,7 +395,7 @@
     <string name="trigger_went_offline">ออฟไลน์</string>
     <string name="trigger_came_online">กลับมาออนไลน์</string>
     <string name="trigger_power_above">กำลังไฟเกิน</string>
-    <string name="power_data_stale">%1$s: ไม่มีข้อมูลกำลังไฟของช่องมา 5 นาที สัญญาณเตือนเมื่อกำลังไฟตกอาจใช้งานไม่ได้ในตอนนี้</string>
+    <string name="power_data_stale">%1$s: ไม่มีข้อมูลกำลังไฟมา 5 นาที กฎที่อิงกำลังไฟอาจไม่ทำงานในขณะนี้</string>
     <string name="trigger_channel_power_low">เปิดอยู่แต่กำลังไฟตกต่ำกว่า:</string>
     <string name="automation_low_minutes">อย่างน้อย (นาที, 0 = ทันที)</string>
     <string name="automation_grace">ข้ามหลังช่องเปิด (นาที, สำหรับช่วงเริ่มทำงาน)</string>
@@ -438,6 +438,9 @@
     <string name="energy_report_desc">บันทึกช่วงเวลาที่เลือก (%1$s) พร้อมทุกชั่วโมง วัน หรือเดือน ยอดรวม ค่าสูงสุด ค่าใช้จ่าย และการใช้สวิตช์</string>
     <string name="energy_report_pdf">รายงาน PDF (สำหรับพิมพ์หรือแชร์)</string>
     <string name="energy_report_csv">ตาราง CSV (Excel, Google Sheets)</string>
+    <string name="energy_report_range">เลือกช่วงวันที่…</string>
+    <string name="energy_report_range_change">เปลี่ยนช่วงวันที่…</string>
+    <string name="energy_report_range_clear">ใช้ %1$s แทน</string>
     <string name="energy_report_done">บันทึกรายงานแล้ว</string>
     <string name="energy_report_failed">บันทึกรายงานไม่ได้</string>
     <string name="energy_report_file_word">พลังงาน</string>

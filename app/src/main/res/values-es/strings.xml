@@ -395,7 +395,7 @@
     <string name="trigger_went_offline">se desconecta</string>
     <string name="trigger_came_online">vuelve a conectarse</string>
     <string name="trigger_power_above">la potencia supera</string>
-    <string name="power_data_stale">%1$s: sin datos de potencia del canal durante 5 minutos. Es posible que la alarma por caída de potencia no funcione ahora.</string>
+    <string name="power_data_stale">%1$s: sin datos de potencia durante 5 minutos. Es posible que las reglas basadas en potencia no funcionen ahora.</string>
     <string name="trigger_channel_power_low">está encendido pero su potencia cae por debajo de:</string>
     <string name="automation_low_minutes">Durante al menos (minutos, 0 = de inmediato)</string>
     <string name="automation_grace">Ignorar tras encenderse el canal (minutos, por el arranque)</string>
@@ -438,6 +438,9 @@
     <string name="energy_report_desc">Guarda el período seleccionado (%1$s) con cada hora, día o mes, totales, picos, costo y uso del interruptor.</string>
     <string name="energy_report_pdf">Informe PDF (para imprimir o compartir)</string>
     <string name="energy_report_csv">Tabla CSV (Excel, Google Sheets)</string>
+    <string name="energy_report_range">Elegir un intervalo de fechas…</string>
+    <string name="energy_report_range_change">Cambiar el intervalo…</string>
+    <string name="energy_report_range_clear">Usar %1$s en su lugar</string>
     <string name="energy_report_done">Informe guardado</string>
     <string name="energy_report_failed">No se pudo guardar el informe</string>
     <string name="energy_report_file_word">energia</string>

@@ -395,7 +395,7 @@
     <string name="trigger_went_offline">离线</string>
     <string name="trigger_came_online">恢复在线</string>
     <string name="trigger_power_above">功率高于</string>
-    <string name="power_data_stale">%1$s：已 5 分钟没有通道功率数据。功率下降警报目前可能无法工作。</string>
+    <string name="power_data_stale">%1$s：5 分钟内没有功率数据。基于功率的规则现在可能无法工作。</string>
     <string name="trigger_channel_power_low">已开启但其功率低于：</string>
     <string name="automation_low_minutes">至少持续（分钟，0 = 立即）</string>
     <string name="automation_grace">通道开启后忽略（分钟，用于启动阶段）</string>
@@ -438,6 +438,9 @@
     <string name="energy_report_desc">保存所选时段（%1$s），包含每小时、每日或每月数据、合计、峰值、费用和开关使用情况。</string>
     <string name="energy_report_pdf">PDF 报告（用于打印或分享）</string>
     <string name="energy_report_csv">CSV 表格（Excel、Google 表格）</string>
+    <string name="energy_report_range">选择日期范围…</string>
+    <string name="energy_report_range_change">更改日期范围…</string>
+    <string name="energy_report_range_clear">改用 %1$s</string>
     <string name="energy_report_done">报告已保存</string>
     <string name="energy_report_failed">无法保存报告</string>
     <string name="energy_report_file_word">能耗</string>

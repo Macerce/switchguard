@@ -6,6 +6,13 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.75.0 — 2026-12-11
+**Düzeltme**
+- **eWeLink güç değerleri artık donmuyor**: eWeLink bulutu canlı gücü (POWR3/POWR316, S40, SPM, DUALR3…) yalnızca istenince gönderiyor. Uygulama şimdiye kadar yalnız kanal gücü kuralları için ve cihaz sayfası açıkken istiyordu; bu yüzden "güç üstüne çıktı / altına indi" kuralları, güç koşulları, cihaz listesi ve ana ekran widget'ları eski değerde kalabiliyordu (POWR316 ile denendi: beslediği sunucu 5 W'tan 79 W'a çıktı, liste 6 W'ta kaldı). Artık gücü okuyan her kural, widget'ta gösterilen cihazlar ve cihaz listesi ekrandayken güç isteniyor; widget 3 dakikadan eski değeri donmuş göstermek yerine gizliyor. "Güç verisi alınamıyor" uyarısı artık bütün güç kurallarını kapsıyor.
+
+**Yeni**
+- **İstenen tarih aralığı için enerji raporu**: Rapor al › Tarih aralığı seç… ile seçtiğin günlerin PDF ya da CSV raporu alınıyor (tek gün saat saat, daha uzun aralık gün gün); yalnız gün, ay ya da yıl değil.
+
 ## 2.74.0 — 2026-12-11
 **Yeni**
 - **Toplu komutlarda hariç tutma** (sohbet, sesli komut, Telegram): "salon hariç tüm ışıkları kapat" ya da "all lights except kitchen" eşleşen bütün cihazları, adı geçen dışında kapatır. "Her şeyi" komutları yine onay ister ve hariç tutma almaz.

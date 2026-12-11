@@ -409,7 +409,7 @@
     <string name="trigger_went_offline">離線時</string>
     <string name="trigger_came_online">重新上線時</string>
     <string name="trigger_power_above">功率超過</string>
-    <string name="power_data_stale">%1$s：已 5 分鐘沒有迴路功率資料。功率下降警報目前可能無法運作。</string>
+    <string name="power_data_stale">%1$s：5 分鐘內沒有功率資料。以功率為準的規則現在可能無法運作。</string>
     <string name="trigger_channel_power_low">處於開啟狀態但功率降到低於：</string>
     <string name="automation_low_minutes">至少持續（分鐘，0 = 立即）</string>
     <string name="automation_grace">迴路開啟後忽略一段時間（分鐘，用於啟動期間）</string>
@@ -453,6 +453,9 @@
     <string name="energy_report_desc">儲存所選期間（%1$s）的報告，包含每小時、每日或每月的資料、總計、尖峰、費用和開關使用情況。</string>
     <string name="energy_report_pdf">PDF 報告（可列印或分享）</string>
     <string name="energy_report_csv">CSV 表格（Excel、Google 試算表）</string>
+    <string name="energy_report_range">選擇日期範圍…</string>
+    <string name="energy_report_range_change">變更日期範圍…</string>
+    <string name="energy_report_range_clear">改用 %1$s</string>
     <string name="energy_report_done">報告已儲存</string>
     <string name="energy_report_failed">無法儲存報告</string>
     <string name="energy_report_file_word">電能</string>

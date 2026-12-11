@@ -409,7 +409,7 @@
     <string name="trigger_went_offline">がオフラインになったとき</string>
     <string name="trigger_came_online">がオンラインに復帰したとき</string>
     <string name="trigger_power_above">の電力が次の値を超えたとき</string>
-    <string name="power_data_stale">%1$s: 5分間チャンネルの電力データがありません。電力低下アラームが現在機能しない可能性があります。</string>
+    <string name="power_data_stale">%1$s: 5分間電力データがありません。電力に基づくルールは現在動作しない可能性があります。</string>
     <string name="trigger_channel_power_low">がオンで、電力が次の値を下回ったとき:</string>
     <string name="automation_low_minutes">最低継続時間（分、0 = すぐ）</string>
     <string name="automation_grace">チャンネルがオンになってから無視する時間（分、起動時用）</string>
@@ -453,6 +453,9 @@
     <string name="energy_report_desc">選択した期間（%1$s）を、時間・日・月ごとの内訳、合計、ピーク、コスト、スイッチ使用状況とともに保存します。</string>
     <string name="energy_report_pdf">PDFレポート（印刷・共有用）</string>
     <string name="energy_report_csv">CSV表（Excel、Google スプレッドシート）</string>
+    <string name="energy_report_range">期間を選択…</string>
+    <string name="energy_report_range_change">期間を変更…</string>
+    <string name="energy_report_range_clear">代わりに %1$s</string>
     <string name="energy_report_done">レポートを保存しました</string>
     <string name="energy_report_failed">レポートを保存できませんでした</string>
     <string name="energy_report_file_word">エネルギー</string>

@@ -408,7 +408,7 @@
     <string name="trigger_went_offline">offline geht</string>
     <string name="trigger_came_online">wieder online kommt</string>
     <string name="trigger_power_above">die Leistung steigt über</string>
-    <string name="power_data_stale">%1$s: seit 5 Minuten keine Kanal-Leistungsdaten. Der Alarm bei Leistungsabfall funktioniert möglicherweise gerade nicht.</string>
+    <string name="power_data_stale">%1$s: seit 5 Minuten keine Leistungsdaten. Leistungsbasierte Regeln funktionieren möglicherweise gerade nicht.</string>
     <string name="trigger_channel_power_low">an ist, aber seine Leistung fällt unter:</string>
     <string name="automation_low_minutes">Mindestens (Minuten, 0 = sofort)</string>
     <string name="automation_grace">Nach dem Einschalten des Kanals ignorieren (Minuten, für den Anlauf)</string>
@@ -452,6 +452,9 @@
     <string name="energy_report_desc">Speichert den ausgewählten Zeitraum (%1$s) mit jeder Stunde, jedem Tag oder Monat, Summen, Spitzen, Kosten und Schaltnutzung.</string>
     <string name="energy_report_pdf">PDF-Bericht (zum Drucken oder Teilen)</string>
     <string name="energy_report_csv">CSV-Tabelle (Excel, Google Sheets)</string>
+    <string name="energy_report_range">Zeitraum wählen…</string>
+    <string name="energy_report_range_change">Zeitraum ändern…</string>
+    <string name="energy_report_range_clear">Stattdessen %1$s</string>
     <string name="energy_report_done">Bericht gespeichert</string>
     <string name="energy_report_failed">Bericht konnte nicht gespeichert werden</string>
     <string name="energy_report_file_word">energie</string>

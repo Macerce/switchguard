@@ -50,6 +50,12 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.rememberDateRangePickerState
+import com.macerce.switchguard.core.EnergyRange
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -224,6 +230,9 @@ private fun EnergyHistory(device: DeviceSnapshot, metricsVersion: Int) {
     val tariff = remember(price) { store.tariffFor(device.id) }
     var editPrice by remember { mutableStateOf(false) }
     var chooseReport by remember { mutableStateOf(false) }
+    var pickRange by remember { mutableStateOf(false) }
+    /** Dışa aktarma için seçilen özel aralık [başlangıç, bitiş); null = ekrandaki gün/ay/yıl. */
+    var customRange by remember { mutableStateOf<Pair<Long, Long>?>(null) }
 
     val now = System.currentTimeMillis()
     val (start, end) = EnergyReport.range(period, anchor)
@@ -239,7 +248,7 @@ private fun EnergyHistory(device: DeviceSnapshot, metricsVersion: Int) {
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(format.mime)) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             scope.launch {
-                val ok = runCatching { EnergyExport.write(context, uri, device, period, start, format) }.isSuccess
+                val ok = runCatching { EnergyExport.write(context, uri, device, period, start, format, customRange) }.isSuccess
                 Toast.makeText(
                     context, resources.getString(if (ok) R.string.energy_report_done else R.string.energy_report_failed),
                     Toast.LENGTH_LONG,
@@ -347,19 +356,35 @@ private fun EnergyHistory(device: DeviceSnapshot, metricsVersion: Int) {
             title = { Text(stringResource(R.string.energy_report_title)) },
             text = {
                 Column {
-                    Text(stringResource(R.string.energy_report_desc, EnergyFormat.periodLabel(period, start, locale)))
+                    val range = customRange
+                    Text(stringResource(R.string.energy_report_desc,
+                        range?.let { EnergyFormat.rangeLabel(it.first, it.second, locale) } ?: EnergyFormat.periodLabel(period, start, locale)))
+                    TextButton(onClick = { pickRange = true }) {
+                        Text(stringResource(if (range == null) R.string.energy_report_range else R.string.energy_report_range_change))
+                    }
+                    if (range != null) TextButton(onClick = { customRange = null }) {
+                        Text(stringResource(R.string.energy_report_range_clear, EnergyFormat.periodLabel(period, start, locale)))
+                    }
                     TextButton(onClick = {
                         chooseReport = false
-                        pdfSaver.launch(EnergyExport.fileName(context, device, period, start, EnergyExport.Format.PDF))
+                        pdfSaver.launch(EnergyExport.fileName(context, device, period, start, EnergyExport.Format.PDF, range))
                     }) { Text(stringResource(R.string.energy_report_pdf)) }
                     TextButton(onClick = {
                         chooseReport = false
-                        csvSaver.launch(EnergyExport.fileName(context, device, period, start, EnergyExport.Format.CSV))
+                        csvSaver.launch(EnergyExport.fileName(context, device, period, start, EnergyExport.Format.CSV, range))
                     }) { Text(stringResource(R.string.energy_report_csv)) }
                 }
             },
             confirmButton = {},
             dismissButton = { TextButton(onClick = { chooseReport = false }) { Text(stringResource(android.R.string.cancel)) } },
+        )
+    }
+    if (pickRange) {
+        EnergyRangeDialog(
+            initial = customRange ?: (start to minOf(end, now)),
+            first = first,
+            onDismiss = { pickRange = false },
+            onPicked = { customRange = it; pickRange = false },
         )
     }
     if (editPrice) {
@@ -656,4 +681,37 @@ fun RawDataRow(deviceId: String) {
             }
         },
     )
+}
+
+/**
+ * Dışa aktarma için tarih aralığı: başlangıç ve bitiş günü (ikisi de dahil). Seçici UTC gece yarısı verir; yerel
+ * günün başına çevrilir, bitiş ertesi günün başı olur. Gelecek günler ve ilk ölçümden önceki günler seçilemez.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EnergyRangeDialog(initial: Pair<Long, Long>, first: Long?, onDismiss: () -> Unit, onPicked: (Pair<Long, Long>) -> Unit) {
+    val today = EnergyRange.toPickerDay(System.currentTimeMillis())
+    val earliest = first?.let(EnergyRange::toPickerDay)
+    val state = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = EnergyRange.toPickerDay(initial.first),
+        initialSelectedEndDateMillis = EnergyRange.toPickerDay(initial.second - 1),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today && (earliest == null || utcTimeMillis >= earliest)
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            val a = state.selectedStartDateMillis
+            val b = state.selectedEndDateMillis
+            TextButton(enabled = a != null && b != null, onClick = { onPicked(EnergyRange.fromPicker(a!!, b!!)) }) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    ) {
+        DateRangePicker(state, Modifier.weight(1f), title = {
+            Text(stringResource(R.string.energy_report_range), Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp))
+        })
+    }
 }

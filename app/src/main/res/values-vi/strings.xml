@@ -395,7 +395,7 @@
     <string name="trigger_went_offline">chuyển sang ngoại tuyến</string>
     <string name="trigger_came_online">trực tuyến trở lại</string>
     <string name="trigger_power_above">công suất vượt quá</string>
-    <string name="power_data_stale">%1$s: không có dữ liệu công suất kênh trong 5 phút. Báo động sụt công suất có thể không hoạt động lúc này.</string>
+    <string name="power_data_stale">%1$s: không có dữ liệu công suất trong 5 phút. Các quy tắc dựa trên công suất có thể không hoạt động lúc này.</string>
     <string name="trigger_channel_power_low">đang bật nhưng công suất giảm xuống dưới:</string>
     <string name="automation_low_minutes">Trong ít nhất (phút, 0 = ngay lập tức)</string>
     <string name="automation_grace">Bỏ qua sau khi kênh bật (phút, cho thời gian khởi động)</string>
@@ -438,6 +438,9 @@
     <string name="energy_report_desc">Lưu khoảng thời gian đã chọn (%1$s) cùng từng giờ, ngày hoặc tháng, tổng, đỉnh, chi phí và mức sử dụng công tắc.</string>
     <string name="energy_report_pdf">Báo cáo PDF (để in hoặc chia sẻ)</string>
     <string name="energy_report_csv">Bảng CSV (Excel, Google Sheets)</string>
+    <string name="energy_report_range">Chọn khoảng ngày…</string>
+    <string name="energy_report_range_change">Đổi khoảng ngày…</string>
+    <string name="energy_report_range_clear">Dùng %1$s thay thế</string>
     <string name="energy_report_done">Đã lưu báo cáo</string>
     <string name="energy_report_failed">Không thể lưu báo cáo</string>
     <string name="energy_report_file_word">nang-luong</string>

@@ -1,5 +1,6 @@
 package com.macerce.switchguard.service
 
+import com.macerce.switchguard.core.LivePower
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -76,6 +77,16 @@ class DeviceWidget : AppWidgetProvider() {
             prefs(context).edit().putString(widgetId.toString(), raw).apply()
         }
 
+        /** Eklenmiş cihaz widget'larının gösterdiği cihazlar (grupta üyeler); canlı güç istemek için. */
+        fun shownDeviceIds(context: Context): Set<String> {
+            val ids = runCatching { AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, DeviceWidget::class.java)) }
+                .getOrNull() ?: return emptySet()
+            val groups = Store.get(context).groups
+            return ids.toList().mapNotNull { binding(context, it)?.first }.flatMap { id ->
+                if (DeviceGroup.isGroup(id)) groups.firstOrNull { it.deviceId == id }?.members?.map { m -> m.deviceId }.orEmpty() else listOf(id)
+            }.toSet()
+        }
+
         private fun rawBinding(context: Context, widgetId: Int): String? = prefs(context).getString(widgetId.toString(), null)
 
         fun binding(context: Context, widgetId: Int): Pair<String, Int>? {
@@ -130,13 +141,17 @@ class DeviceWidget : AppWidgetProvider() {
         }
 
         /**
-         * Güç ölçen cihazda anlık watt ("Açık · 125 W"); grupta güç ölçen üyelerin toplamı. Çevrimdışıyken eski
-         * değer gösterilmez.
+         * Güç ölçen cihazda anlık watt ("Açık · 125 W"); grupta güç ölçen üyelerin toplamı. Çevrimdışıyken ya da
+         * eWeLink ölçümü donmuşken ([LivePower.isFresh]) eski değer gösterilmez.
          */
         fun wattsSuffix(context: Context, device: DeviceSnapshot, channel: Int, devices: Map<String, DeviceSnapshot>): String {
             if (!device.online) return ""
-            val w = if (DeviceGroup.isGroup(device.id)) Store.get(context).groups.firstOrNull { it.deviceId == device.id }?.watts(devices)
-            else device.channelPowerOf(channel)
+            val now = System.currentTimeMillis()
+            val w = if (DeviceGroup.isGroup(device.id)) Store.get(context).groups.firstOrNull { it.deviceId == device.id }?.let { g ->
+                // Donmuş eWeLink ölçümü toplama katılmaz.
+                g.watts(devices.mapValues { (_, d) -> if (LivePower.isFresh(d, now)) d else d.copy(power = null, channelPower = emptyMap()) })
+            }
+            else device.takeIf { LivePower.isFresh(it, now) }?.channelPowerOf(channel)
             return w?.let { " · " + formatWatts(it) } ?: ""
         }
 

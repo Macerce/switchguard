@@ -407,7 +407,7 @@
     <string name="trigger_came_online">tekrar çevrimiçi olunca</string>
     <string name="trigger_power_above">güç şunu aşınca:</string>
     <string name="trigger_power_below">güç şunun altına inince:</string>
-    <string name="power_data_stale">%1$s: kanal gücü verisi 5 dakikadır alınamıyor. Güç düşmesi alarmı şu an çalışmayabilir.</string>
+    <string name="power_data_stale">%1$s: güç verisi 5 dakikadır alınamıyor. Güce bağlı kurallar şu an çalışmayabilir.</string>
     <string name="trigger_channel_power_low">açıkken gücü şunun altına düşerse:</string>
     <string name="automation_low_minutes">Bu kadar süre altında kalırsa (dakika, 0 = hemen)</string>
     <string name="automation_grace">Kanal açıldıktan sonra bekle (dakika, kalkış için)</string>
@@ -450,6 +450,9 @@
     <string name="energy_report_desc">Seçili dönemi (%1$s) saat, gün ya da ay ayrıntısıyla; toplam, en yüksek değerler, maliyet ve anahtar kullanımıyla kaydeder.</string>
     <string name="energy_report_pdf">PDF rapor (yazdırmak ya da paylaşmak için)</string>
     <string name="energy_report_csv">CSV tablo (Excel, Google E-Tablolar)</string>
+    <string name="energy_report_range">Tarih aralığı seç…</string>
+    <string name="energy_report_range_change">Tarih aralığını değiştir…</string>
+    <string name="energy_report_range_clear">Bunun yerine %1$s</string>
     <string name="energy_report_done">Rapor kaydedildi</string>
     <string name="energy_report_failed">Rapor kaydedilemedi</string>
     <string name="energy_report_file_word">enerji</string>

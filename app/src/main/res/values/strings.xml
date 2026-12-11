@@ -410,7 +410,7 @@
     <string name="trigger_went_offline">goes offline</string>
     <string name="trigger_came_online">comes back online</string>
     <string name="trigger_power_above">power goes above</string>
-    <string name="power_data_stale">%1$s: no channel power data for 5 minutes. The power-drop alarm may not work right now.</string>
+    <string name="power_data_stale">%1$s: no power data for 5 minutes. Power-based rules may not work right now.</string>
     <string name="trigger_channel_power_low">is on but its power drops below:</string>
     <string name="automation_low_minutes">For at least (minutes, 0 = immediately)</string>
     <string name="automation_grace">Ignore after the channel turns on (minutes, for start-up)</string>
@@ -454,6 +454,9 @@
     <string name="energy_report_desc">Saves the selected period (%1$s) with every hour, day or month, totals, peaks, cost and switch usage.</string>
     <string name="energy_report_pdf">PDF report (to print or share)</string>
     <string name="energy_report_csv">CSV table (Excel, Google Sheets)</string>
+    <string name="energy_report_range">Choose a date range…</string>
+    <string name="energy_report_range_change">Change date range…</string>
+    <string name="energy_report_range_clear">Use %1$s instead</string>
     <string name="energy_report_done">Report saved</string>
     <string name="energy_report_failed">Report could not be saved</string>
     <string name="energy_report_file_word">energy</string>

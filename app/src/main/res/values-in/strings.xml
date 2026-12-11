@@ -384,7 +384,7 @@
     <string name="trigger_went_offline">menjadi offline</string>
     <string name="trigger_came_online">kembali online</string>
     <string name="trigger_power_above">daya melebihi</string>
-    <string name="power_data_stale">%1$s: tidak ada data daya kanal selama 5 menit. Alarm penurunan daya mungkin tidak berfungsi saat ini.</string>
+    <string name="power_data_stale">%1$s: tidak ada data daya selama 5 menit. Aturan berbasis daya mungkin tidak berfungsi saat ini.</string>
     <string name="trigger_channel_power_low">menyala tetapi dayanya turun di bawah:</string>
     <string name="automation_low_minutes">Selama minimal (menit, 0 = langsung)</string>
     <string name="automation_grace">Abaikan setelah kanal menyala (menit, untuk fase awal)</string>
@@ -426,6 +426,9 @@
     <string name="energy_report_desc">Menyimpan periode yang dipilih (%1$s) dengan setiap jam, hari, atau bulan, total, puncak, biaya, dan penggunaan sakelar.</string>
     <string name="energy_report_pdf">Laporan PDF (untuk dicetak atau dibagikan)</string>
     <string name="energy_report_csv">Tabel CSV (Excel, Google Sheets)</string>
+    <string name="energy_report_range">Pilih rentang tanggal…</string>
+    <string name="energy_report_range_change">Ubah rentang tanggal…</string>
+    <string name="energy_report_range_clear">Gunakan %1$s saja</string>
     <string name="energy_report_done">Laporan disimpan</string>
     <string name="energy_report_failed">Laporan tidak dapat disimpan</string>
     <string name="energy_report_file_word">energi</string>

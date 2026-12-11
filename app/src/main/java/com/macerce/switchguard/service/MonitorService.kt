@@ -918,6 +918,7 @@ class MonitorService : Service() {
         val list = store.snapshots
         val before = list.firstOrNull { it.id == deviceId && it.cloud == Cloud.EWELINK } ?: return
         channelPowerSeenAt[deviceId] = System.currentTimeMillis()
+        com.macerce.switchguard.core.LivePower.seen(deviceId)
         val after = WsMessages.apply(before, WsEvent.Update(deviceId, online = null, switches = emptyMap(), params = params))
         if (after != before) process(list.map { if (it.id == after.id) after else it })
     }
@@ -935,6 +936,7 @@ class MonitorService : Service() {
         // Kanal gücü (SPM/DualR3: actPow_N) ya da tek kanallı güç ölçerde toplam güç geldi.
         if (update.params?.keys()?.asSequence()?.any { it.startsWith("actPow_") || it == "power" } == true) {
             channelPowerSeenAt[update.deviceId] = System.currentTimeMillis()
+            com.macerce.switchguard.core.LivePower.seen(update.deviceId)
             powerStaleWarned.remove(update.deviceId)
         }
         val list = store.snapshots
@@ -1408,20 +1410,19 @@ class MonitorService : Service() {
     // ---------------------------------------------------------------- otomasyon
 
     /**
-     * SPM gibi cihazlar kanal gücünü yalnızca istenince (uiActive) ve kısa süre gönderir. Kanal gücü
-     * otomasyonunun kanalı açıkken istek yenilenir. Veri uzun süre gelmezse bir kez uyarılır; aksi halde
+     * eWeLink güç ölçerleri (SPM, DualR3, POWR3…) gücü yalnızca istenince (uiActive) ve kısa süre gönderir. Gücü
+     * okuyan kuralın cihazı açıkken istek yenilenir. Veri uzun süre gelmezse bir kez uyarılır; aksi halde
      * son değer ekranda donar ve güç düşmesi hiç fark edilmez.
      */
     private fun keepChannelPowerLive(wall: Long) {
         val byId = store.snapshots.associateBy { it.id }
-        val watched = store.automations
-            .filter { it.enabled && it.trigger.kind.usesChannelPower }
-            // Tuya prizleri gücü kendiliğinden bildirir; istek yalnızca eWeLink (SPM/DualR3) için.
-            .filter { byId[it.trigger.deviceId]?.cloud == Cloud.EWELINK }
-            .filter { byId[it.trigger.deviceId]?.switches?.get(it.trigger.channel) == true }
-            .mapNotNull { byId[it.trigger.deviceId] }
-            .distinctBy { it.id }
+        // Tuya prizleri gücü kendiliğinden bildirir; istek yalnızca eWeLink için (bkz. [LivePower]).
+        val rules = store.engineAutomations()
+        val shown = DeviceWidget.shownDeviceIds(this) + GroupWidget.shownDeviceIds(this)
+        val watched = com.macerce.switchguard.core.LivePower.watched(rules, byId, shown)
         val ids = watched.map { it.id }.toSet()
+        // "Veri gelmiyor" uyarısı yalnız gücü okuyan kural varsa; yalnız widget'ta gösterilen cihazda watt gizlenir.
+        val ruleIds = if (shown.isEmpty()) ids else com.macerce.switchguard.core.LivePower.watched(rules, byId).map { it.id }.toSet()
         // Kanal kapanınca sıfırlanır; tekrar açılınca veri beklemesi baştan başlar.
         liveEnergyRequestedAt.keys.retainAll(ids)
         powerStaleWarned.retainAll(ids)
@@ -1439,7 +1440,7 @@ class MonitorService : Service() {
                 }
             }
             val seen = channelPowerSeenAt[d.id] ?: wall
-            if (wall - seen >= POWER_STALE_MS && powerStaleWarned.add(d.id)) {
+            if (d.id in ruleIds && wall - seen >= POWER_STALE_MS && powerStaleWarned.add(d.id)) {
                 val text = EventArgs.PowerStale.render(d.name, strings)
                 Log.w(TAG, "no channel power from ${d.id} for ${(wall - seen) / 1000}s")
                 log.add(d.id, d.name, EventKind.AUTOMATION, text, AlertAction.NOTIFY.name, EventArgs.PowerStale)

@@ -6,6 +6,13 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.75.0 — 2026-12-11
+**Fix**
+- **eWeLink power readings no longer freeze**: the eWeLink cloud sends live power (POWR3/POWR316, S40, SPM, DUALR3…) only when asked. Until now the app asked only for channel-power rules and while a device page was open, so "power above / below" rules, power conditions, the device list and home-screen widgets could keep an old value (tested on a POWR316: the server it powers went from 5 to 79 W, the list stayed at 6 W). Now power is requested for every rule that reads it, for devices shown in widgets and while the device list is on screen; widgets hide a reading that is more than 3 minutes old instead of showing a frozen one. The "no power data" warning now covers all power rules.
+
+**New**
+- **Energy report for any date range**: Export report › Choose a date range… exports PDF or CSV for the days you pick (one day hour by hour, longer ranges day by day), not only a day, month or year.
+
 ## 2.74.0 — 2026-12-11
 **New**
 - **Bulk commands with exceptions** (chat, voice, Telegram): "turn off all lights except kitchen" or "salon hariç tüm ışıkları kapat" switches every matching device except the named one. "Everything" commands still ask for confirmation and do not take exceptions.

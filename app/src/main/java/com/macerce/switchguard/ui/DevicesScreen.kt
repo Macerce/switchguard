@@ -187,6 +187,15 @@ fun DevicesScreen(
     val resumed = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
 
     val devices = remember(version) { store.snapshots }
+    // eWeLink bulutu gücü yalnız istenince gönderir (bkz. LivePower): ekran öndeyken açık güç ölçerlerin anlık gücü
+    // 90 sn'de bir istenir, yoksa kartlardaki ve üstteki watt donar.
+    if (resumed && sheetArea == null) LaunchedEffect(Unit) {
+        while (true) {
+            store.snapshots.filter { it.cloud == Cloud.EWELINK && it.online && it.hasEnergy && it.switches.values.any { on -> on } }
+                .forEach { Actions.requestLiveEnergy(context, it) }
+            delay(90_000)
+        }
+    }
     // Kendiliğinden açılacak/kapanacak cihazlar (bekleyen kural adımı, döngü): kartta geri sayım. 5 sn'de bir yenilenir.
     var pendingTick by remember { mutableStateOf(0L) }
     LaunchedEffect(Unit) { while (true) { delay(5_000); pendingTick++ } }

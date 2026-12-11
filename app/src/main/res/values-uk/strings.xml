@@ -395,7 +395,7 @@
     <string name="trigger_went_offline">переходить в офлайн</string>
     <string name="trigger_came_online">знову стає онлайн</string>
     <string name="trigger_power_above">потужність перевищує</string>
-    <string name="power_data_stale">%1$s: немає даних про потужність каналів уже 5 хвилин. Тривога про спад потужності зараз може не спрацювати.</string>
+    <string name="power_data_stale">%1$s: немає даних про потужність уже 5 хвилин. Правила за потужністю зараз можуть не працювати.</string>
     <string name="trigger_channel_power_low">ввімкнений, але його потужність падає нижче:</string>
     <string name="automation_low_minutes">Щонайменше протягом (хвилин, 0 = одразу)</string>
     <string name="automation_grace">Ігнорувати після ввімкнення каналу (хвилин, на запуск)</string>
@@ -438,6 +438,9 @@
     <string name="energy_report_desc">Зберігає вибраний період (%1$s) з усіма годинами, днями чи місяцями, підсумками, піками, вартістю та використанням перемикача.</string>
     <string name="energy_report_pdf">Звіт PDF (для друку чи надсилання)</string>
     <string name="energy_report_csv">Таблиця CSV (Excel, Google Sheets)</string>
+    <string name="energy_report_range">Вибрати період…</string>
+    <string name="energy_report_range_change">Змінити період…</string>
+    <string name="energy_report_range_clear">Натомість %1$s</string>
     <string name="energy_report_done">Звіт збережено</string>
     <string name="energy_report_failed">Не вдалося зберегти звіт</string>
     <string name="energy_report_file_word">енергія</string>

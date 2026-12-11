@@ -408,7 +408,7 @@
     <string name="trigger_went_offline">passe hors ligne</string>
     <string name="trigger_came_online">revient en ligne</string>
     <string name="trigger_power_above">la puissance dépasse</string>
-    <string name="power_data_stale">%1$s : aucune donnée de puissance de voie depuis 5 minutes. L\'alarme de chute de puissance peut ne pas fonctionner pour le moment.</string>
+    <string name="power_data_stale">%1$s : aucune donnée de puissance depuis 5 minutes. Les règles basées sur la puissance peuvent ne pas fonctionner pour le moment.</string>
     <string name="trigger_channel_power_low">est allumée mais sa puissance tombe sous :</string>
     <string name="automation_low_minutes">Pendant au moins (minutes, 0 = immédiat)</string>
     <string name="automation_grace">Ignorer après l\'allumage de la voie (minutes, pour le démarrage)</string>
@@ -452,6 +452,9 @@
     <string name="energy_report_desc">Enregistre la période sélectionnée (%1$s) avec chaque heure, jour ou mois, les totaux, les pics, le coût et l\'utilisation de l\'interrupteur.</string>
     <string name="energy_report_pdf">Rapport PDF (à imprimer ou partager)</string>
     <string name="energy_report_csv">Tableau CSV (Excel, Google Sheets)</string>
+    <string name="energy_report_range">Choisir une période…</string>
+    <string name="energy_report_range_change">Modifier la période…</string>
+    <string name="energy_report_range_clear">Utiliser %1$s à la place</string>
     <string name="energy_report_done">Rapport enregistré</string>
     <string name="energy_report_failed">Impossible d\'enregistrer le rapport</string>
     <string name="energy_report_file_word">energie</string>

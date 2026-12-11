@@ -409,7 +409,7 @@
     <string name="trigger_went_offline">오프라인이 됨</string>
     <string name="trigger_came_online">다시 온라인이 됨</string>
     <string name="trigger_power_above">전력이 다음 값을 초과함:</string>
-    <string name="power_data_stale">%1$s: 5분 동안 채널 전력 데이터가 없습니다. 전력 저하 알람이 지금 작동하지 않을 수 있습니다.</string>
+    <string name="power_data_stale">%1$s: 5분 동안 전력 데이터가 없습니다. 전력 기반 규칙이 지금 작동하지 않을 수 있습니다.</string>
     <string name="trigger_channel_power_low">켜져 있지만 전력이 다음 값 아래로 떨어짐:</string>
     <string name="automation_low_minutes">최소 지속 시간 (분, 0 = 즉시)</string>
     <string name="automation_grace">채널이 켜진 후 무시 (분, 시동 시간용)</string>
@@ -453,6 +453,9 @@
     <string name="energy_report_desc">선택한 기간(%1$s)을 시간별, 일별 또는 월별 내역, 합계, 최대값, 비용, 스위치 사용량과 함께 저장합니다.</string>
     <string name="energy_report_pdf">PDF 보고서 (인쇄 또는 공유용)</string>
     <string name="energy_report_csv">CSV 표 (Excel, Google 스프레드시트)</string>
+    <string name="energy_report_range">기간 선택…</string>
+    <string name="energy_report_range_change">기간 변경…</string>
+    <string name="energy_report_range_clear">대신 %1$s 사용</string>
     <string name="energy_report_done">보고서가 저장되었습니다</string>
     <string name="energy_report_failed">보고서를 저장하지 못했습니다</string>
     <string name="energy_report_file_word">에너지</string>

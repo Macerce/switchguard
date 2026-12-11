@@ -73,6 +73,13 @@ class GroupWidget : AppWidgetProvider() {
             prefs(context).edit().putString(widgetId.toString(), groupId).apply()
         }
 
+        /** Eklenmiş grup widget'larındaki üye cihazlar; canlı güç istemek için. */
+        fun shownDeviceIds(context: Context): Set<String> {
+            val ids = runCatching { AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, GroupWidget::class.java)) }
+                .getOrNull() ?: return emptySet()
+            return ids.toList().mapNotNull { group(context, it) }.flatMap { g -> g.members.map { it.deviceId } }.toSet()
+        }
+
         private fun group(context: Context, widgetId: Int): DeviceGroup? {
             val id = prefs(context).getString(widgetId.toString(), null) ?: return null
             return Store.get(context).groups.firstOrNull { it.id == id }
@@ -105,7 +112,8 @@ class GroupWidget : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_title, group.name)
             views.setTextViewText(
                 R.id.widget_status,
-                context.getString(R.string.widget_group_counts, onCount, total) + (group.watts(byId)?.let { " · " + formatWatts(it) } ?: ""),
+                context.getString(R.string.widget_group_counts, onCount, total) + (group.watts(byId.mapValues { (_, d) -> if (com.macerce.switchguard.core.LivePower.isFresh(d)) d else d.copy(power = null, channelPower = emptyMap()) })
+                    ?.let { " · " + formatWatts(it) } ?: ""),
             )
             views.setViewVisibility(R.id.widget_all, View.VISIBLE)
             views.setTextViewText(R.id.widget_all, context.getString(if (anyOn) R.string.widget_group_all_off else R.string.widget_group_all_on))

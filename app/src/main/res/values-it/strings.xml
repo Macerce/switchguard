@@ -395,7 +395,7 @@
     <string name="trigger_went_offline">va offline</string>
     <string name="trigger_came_online">torna online</string>
     <string name="trigger_power_above">la potenza supera</string>
-    <string name="power_data_stale">%1$s: nessun dato di potenza del canale da 5 minuti. L\'allarme di calo di potenza potrebbe non funzionare al momento.</string>
+    <string name="power_data_stale">%1$s: nessun dato di potenza da 5 minuti. Le regole basate sulla potenza potrebbero non funzionare ora.</string>
     <string name="trigger_channel_power_low">è acceso ma la sua potenza scende sotto:</string>
     <string name="automation_low_minutes">Per almeno (minuti, 0 = subito)</string>
     <string name="automation_grace">Ignora dopo l\'accensione del canale (minuti, per l\'avvio)</string>
@@ -438,6 +438,9 @@
     <string name="energy_report_desc">Salva il periodo selezionato (%1$s) con ogni ora, giorno o mese, totali, picchi, costo e utilizzo dell\'interruttore.</string>
     <string name="energy_report_pdf">Report PDF (da stampare o condividere)</string>
     <string name="energy_report_csv">Tabella CSV (Excel, Google Fogli)</string>
+    <string name="energy_report_range">Scegli un intervallo di date…</string>
+    <string name="energy_report_range_change">Cambia intervallo…</string>
+    <string name="energy_report_range_clear">Usa %1$s invece</string>
     <string name="energy_report_done">Report salvato</string>
     <string name="energy_report_failed">Impossibile salvare il report</string>
     <string name="energy_report_file_word">energia</string>
