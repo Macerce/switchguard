@@ -62,6 +62,9 @@ object ChatCommand {
     private val AMOUNTS = mapOf("yarim" to 0.5, "half" to 0.5, "bir" to 1.0, "iki" to 2.0, "uc" to 3.0, "dort" to 4.0, "bes" to 5.0,
         "a" to 1.0, "an" to 1.0, "one" to 1.0, "two" to 2.0, "three" to 3.0, "four" to 4.0, "five" to 5.0, "ten" to 10.0)
     private val ALL = setOf("tum", "tumu", "tumunu", "butun", "hepsi", "hepsini", "all", "every", "everything")
+    /** "salon hariç tüm ışıklar" (önündeki sözler), "all lights except kitchen" (ardındaki sözler). */
+    private val EXCEPT_BEFORE = setOf("haric", "disinda", "disindaki", "disindakileri")
+    private val EXCEPT_AFTER = setOf("except", "but", "besides")
     private val FILLER = setOf(
         "turn", "switch", "lutfen", "please", "the", "misin", "musun", "mi", "mu", "bir", "da", "de", "su", "simdi", "now", "and", "ve",
     )
@@ -242,7 +245,16 @@ object ChatCommand {
      * kelime eşleşmesi: "salon ışığını" → "Salon Işık", "pompayı" → "Pompa". "tüm/bütün" ile bütün eşleşenler.
      */
     fun resolve(target: String, devices: List<DeviceSnapshot>): Target {
-        val words = DeviceKinds.words(target)
+        val (words, excluded) = splitExcept(DeviceKinds.words(target))
+        if (excluded.isNotEmpty()) {
+            // Hariç tutma yalnız "tüm …" ile anlamlı ve hepsini kapsayan ("her şeyi") hedefle kullanılmaz: o onaylı SwitchAll'dır.
+            val rest = words.filterNot { it in ALL }
+            if (words.none { it in ALL } || rest.isEmpty() || rest.all { it in EVERYTHING }) return Target.NotFound
+            val many = resolve(words.joinToString(" "), devices) as? Target.Many ?: return Target.NotFound
+            val drop = excluded.filterNot { it in FILLER }
+            val kept = many.devices.filterNot { d -> DeviceKinds.words(d.name).let { name -> drop.isNotEmpty() && drop.all { q -> name.any { n -> similar(q, n) } } } }
+            return if (kept.isEmpty() || kept.size == many.devices.size) Target.NotFound else Target.Many(kept)
+        }
         val all = words.any { it in ALL }
         val query = words.filterNot { it in ALL }
         if (query.isEmpty()) return Target.NotFound
@@ -287,6 +299,22 @@ object ChatCommand {
                 }
             }
         }
+    }
+
+    /**
+     * Hedef sözlerini (dahil, hariç) olarak ayırır. "salon hariç tüm ışıklar": hariç sözünün önündekiler (önce "tüm"
+     * geldiyse "tüm" ve tür sözünden sonrası); "all lights except kitchen": "except" sözünün ardındakiler.
+     */
+    internal fun splitExcept(words: List<String>): Pair<List<String>, List<String>> {
+        val after = words.indexOfFirst { it in EXCEPT_AFTER }
+        if (after >= 0) return words.take(after) to words.drop(after + 1)
+        val before = words.indexOfFirst { it in EXCEPT_BEFORE }
+        if (before < 0) return words to emptyList()
+        val head = words.take(before)
+        val all = head.indexOfLast { it in ALL }
+        // "tüm ışıkları salon hariç": "tüm" ve ardındaki tür sözü dahil, sonrası hariç.
+        val keep = if (all < 0) 0 else minOf(all + 2, head.size)
+        return (head.take(keep) + words.drop(before + 1)) to head.drop(keep)
     }
 
     /** Sayı sözlerini rakama çevirir, "kanal/numara" sözlerini atar, kanal numarasını sona alır. */
