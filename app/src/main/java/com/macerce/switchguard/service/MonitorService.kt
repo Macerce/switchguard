@@ -1298,6 +1298,13 @@ class MonitorService : Service() {
 
     /** Widget'lar güç değişimiyle en son ne zaman tazelendi. */
     private var lastWidgetPower = 0L
+    private var widgetPowerQueued = false
+    private val widgetPowerRefresh = Runnable {
+        widgetPowerQueued = false
+        if (!running) return@Runnable
+        DeviceWidget.updateAll(this)
+        lastWidgetPower = System.currentTimeMillis()
+    }
 
     private fun process(current: List<DeviceSnapshot>) {
         val wall = System.currentTimeMillis()
@@ -1315,12 +1322,19 @@ class MonitorService : Service() {
         if (current.any { d -> previous[d.id]?.let { it.online != d.online || it.switches != d.switches } != false }) {
             DeviceWidget.updateAll(this)
             lastWidgetPower = wall
-        } else if (wall - lastWidgetPower >= WIDGET_POWER_EVERY_MS &&
-            current.any { d -> previous[d.id]?.let { it.power != d.power || it.channelPower != d.channelPower } == true }
-        ) {
-            // Widget'lardaki anlık watt da güncel kalsın; sık gelen güç ölçümlerinde en çok 15 sn'de bir.
-            DeviceWidget.updateAll(this)
-            lastWidgetPower = wall
+        } else if (current.any { d -> previous[d.id]?.let { it.power != d.power || it.channelPower != d.channelPower } == true }) {
+            // Widget'lardaki anlık watt da güncel kalsın; sık gelen güç ölçümlerinde en çok 15 sn'de bir. Bekleme içinde
+            // gelen son değişiklik için sonradan bir kez yenilenir: yoksa widget (ör. yük bitince) eski watt'ta kalır.
+            val wait = WIDGET_POWER_EVERY_MS - (wall - lastWidgetPower)
+            if (wait <= 0) {
+                handler.removeCallbacks(widgetPowerRefresh)
+                widgetPowerQueued = false
+                DeviceWidget.updateAll(this)
+                lastWidgetPower = wall
+            } else if (!widgetPowerQueued) {
+                widgetPowerQueued = true
+                handler.postDelayed(widgetPowerRefresh, wait)
+            }
         }
         val changes = ChangeDetector.detect(previous, current.associateBy { it.id }, store.monitoredIds())
         changes.forEach(::handle)
