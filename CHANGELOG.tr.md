@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.79.2 — 2026-12-13
+**Düzeltme**
+- **Elektrik gelince** satırları artık uygulamanın geri kalanıyla aynı görünüyor (uyarı kurallarındaki Açık / Kapalı / Son durum kapsülü, düzgün kart boşluğu).
+
 ## 2.79.0 — 2026-12-13
 **Yeni**
 - **Elektrik gelince**: cihaz sayfasından, elektrik kesilip geri geldiğinde her rölenin ne yapacağını seçebilirsiniz: **Açık**, **Kapalı** ya da **Son durum**. Bu, cihazın kendi ayarıdır; telefon kapalıyken de geçerlidir. Bu ayarı bildiren eWeLink cihazlarında (çok kanallılarda kanal kanal) ve `relay_status` kullanan Tuya cihazlarında görünür.

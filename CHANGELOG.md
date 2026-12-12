@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.79.2 — 2026-12-13
+**Fix**
+- **Power-on state** rows now look like the rest of the app (same On / Off / Last state capsule as the alert rules, with proper card spacing).
+
 ## 2.79.0 — 2026-12-13
 **New**
 - **Power-on state**: on the device page, choose what each relay does when power comes back after an outage — **On**, **Off** or **Last state**. This is the device's own setting (it works even when the phone is off). Shown for eWeLink devices that report it (single-channel `startup`, multi-channel per channel) and for Tuya devices with `relay_status`.
