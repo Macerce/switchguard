@@ -94,7 +94,9 @@ import java.util.Locale
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun EnergyHistory(device: DeviceSnapshot, metrics: MetricsLog, store: Store, message: (String) -> Unit) {
+fun EnergyHistory(
+    device: DeviceSnapshot, metrics: MetricsLog, store: Store, meter: String = device.id, channel: Int? = null, message: (String) -> Unit,
+) {
     val strings = LocalStrings.current
     val locale = strings.locale
     val scope = rememberCoroutineScope()
@@ -111,23 +113,26 @@ fun EnergyHistory(device: DeviceSnapshot, metrics: MetricsLog, store: Store, mes
     val now = System.currentTimeMillis()
     val (start, end) = EnergyReport.range(period, anchor)
     val isCurrent = now in start until end
-    val first by produceState<Long?>(null, metricsVersion) { value = withContext(Dispatchers.IO) { runCatching { metrics.firstPowerTime(device.id) }.getOrNull() } }
+    val first by produceState<Long?>(null, metricsVersion, meter) { value = withContext(Dispatchers.IO) { runCatching { metrics.firstPowerTime(meter) }.getOrNull() } }
     // Yalnızca içinde bulunulan dönem yeni ölçümle değişir; geçmiş dönemler bir kez hesaplanır.
-    val summary by produceState<EnergySummary?>(null, period, start, if (isCurrent) metricsVersion else -1, tariff) {
-        value = withContext(Dispatchers.IO) { runCatching { metrics.summary(device.id, period, start, tariff = tariff) }.getOrNull() }
+    val summary by produceState<EnergySummary?>(null, period, start, if (isCurrent) metricsVersion else -1, tariff, meter) {
+        value = withContext(Dispatchers.IO) { runCatching { metrics.summary(meter, period, start, tariff = tariff) }.getOrNull() }
     }
 
     // Dışa aktarma için seçilen özel aralık [başlangıç, bitiş); null = ekrandaki gün/ay/yıl (telefon 2.75).
     var customRange by remember { mutableStateOf<Pair<Long, Long>?>(null) }
     var pickRange by remember { mutableStateOf(false) }
 
+    // Tek kanal raporunda başlık ve dosya adı kanal adını da taşır.
+    val reportDevice = channel?.let { ch -> device.copy(name = "${device.name} · ${device.channelNames[ch] ?: strings.format("channel_n", ch + 1)}") } ?: device
+
     fun export(format: EnergyExport.Format) {
         val range = customRange
-        val target = chooseSaveTarget(EnergyExport.fileName(strings, device, period, start, format, range), strings["energy_report_title"], format.ext) ?: return
+        val target = chooseSaveTarget(EnergyExport.fileName(strings, reportDevice, period, start, format, range), strings["energy_report_title"], format.ext) ?: return
         scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
-                    Files.newOutputStream(target).use { EnergyExport.write(strings, store, metrics, it, device, period, start, format, range) }
+                    Files.newOutputStream(target).use { EnergyExport.write(strings, store, metrics, it, reportDevice, period, start, format, range, meter, channel) }
                 }.onFailure { Log.w("EnergyHistory", "export failed", it) }.isSuccess
             }
             message(strings[if (ok) "energy_report_done" else "energy_report_failed"])

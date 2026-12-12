@@ -78,6 +78,22 @@ object DeviceParser {
         return map
     }
 
+    /**
+     * Cihaz kimliği → cihazın apikey'i (sahibinin). WebSocket `update` komutu bu anahtarla gider; ev (family) apikey'i
+     * cihazınkinden farklı olabilir ve onunla gönderilen komutu sunucu sessizce yok sayar (12 Ara 2026, POWR316).
+     */
+    fun deviceApiKeys(body: String): Map<String, String> {
+        val list = JSONObject(body).optJSONObject("data")?.optJSONArray("thingList") ?: return emptyMap()
+        val map = HashMap<String, String>()
+        for (i in 0 until list.length()) {
+            val item = list.optJSONObject(i)?.optJSONObject("itemData") ?: continue
+            val id = item.optString("deviceid")
+            val key = item.optString("apikey")
+            if (id.isNotEmpty() && key.isNotEmpty()) map[id] = key
+        }
+        return map
+    }
+
     /** Tek cihaz sorgusunun (`POST /v2/device/thing`) ham params nesnesi. */
     fun parseSingleParams(body: String): JSONObject? =
         JSONObject(body).optJSONObject("data")?.optJSONArray("thingList")

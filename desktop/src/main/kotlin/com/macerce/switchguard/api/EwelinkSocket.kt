@@ -125,6 +125,19 @@ class EwelinkSocket(private val store: Store, private val listener: Listener) {
         }
     }
 
+    /**
+     * Cihaza WebSocket üzerinden parametre gönderir (eWeLink uygulamasının yolu; REST istek sınırına sayılmaz).
+     * Sunucu bu komuta yanıt vermez, sonuç cihazın kendi iletisiyle gelir. Döner: gönderildi mi (bağlantı hazır mı).
+     * [apikey]: cihazın apikey'i (bkz. DeviceParser.deviceApiKeys).
+     */
+    fun sendUpdate(apikey: String, deviceId: String, params: JSONObject): Boolean {
+        val s = socket ?: return false
+        if (!ready) return false
+        val msg = JSONObject().put("action", "update").put("apikey", apikey).put("deviceid", deviceId)
+            .put("params", params).put("userAgent", "app").put("sequence", System.currentTimeMillis().toString())
+        return s.send(msg.toString())
+    }
+
     /** Uzun süredir hiç mesaj (pong dahil) gelmediyse bağlantı ölü kabul edilir. */
     fun isStale(now: Long) = ready && now - lastMessageAt > heartbeatMs * 2
 

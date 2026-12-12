@@ -72,21 +72,21 @@ object EnergyExport {
     /** [range] doluysa gün/ay/yıl yerine o özel aralık [başlangıç, bitiş) raporlanır (önceki dönemle karşılaştırma yok). */
     fun write(
         s: Strings, store: Store, metrics: MetricsLog, out: java.io.OutputStream, device: DeviceSnapshot, period: EnergyPeriod, anchor: Long, format: Format,
-        range: Pair<Long, Long>? = null,
+        range: Pair<Long, Long>? = null, meter: String = device.id, channel: Int? = null,
     ) {
             val now = System.currentTimeMillis()
             val tariff = store.tariffFor(device.id)
-            val summary = if (range != null) metrics.summaryRange(device.id, range.first, range.second, now, tariff)
-                else metrics.summary(device.id, period, anchor, now, tariff)
+            val summary = if (range != null) metrics.summaryRange(meter, range.first, range.second, now, tariff)
+                else metrics.summary(meter, period, anchor, now, tariff)
             val until = minOf(summary.end, now)
-            val usages = device.switches.keys.sorted().map { ch ->
+            val usages = device.switches.keys.sorted().filter { channel == null || it == channel }.map { ch ->
                 val label = if (device.isMultiChannel) device.channelNames[ch] ?: s.format("channel_n", ch + 1) else device.name
                 label to metrics.usage(device.id, ch, summary.start, until)
             }
             val previous = if (range != null) null
-                else runCatching { metrics.summary(device.id, period, EnergyReport.shift(period, anchor, -1), now, tariff) }.getOrNull()
+                else runCatching { metrics.summary(meter, period, EnergyReport.shift(period, anchor, -1), now, tariff) }.getOrNull()
                     ?.takeIf { it.coveredMs > 0 }
-            val standby = runCatching { metrics.standby(device.id, now) }.getOrNull()
+            val standby = runCatching { metrics.standby(meter, now) }.getOrNull()
             val report = Report(device, summary, usages, tariff, now, previous, standby, custom = range != null)
             when (format) {
                 Format.CSV -> out.write(csv(s, report).toByteArray(Charsets.UTF_8))

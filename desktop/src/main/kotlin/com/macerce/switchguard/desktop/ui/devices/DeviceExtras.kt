@@ -130,8 +130,12 @@ fun EnergySection(device: DeviceSnapshot, metrics: MetricsLog, store: com.macerc
             delay(100_000)
         }
     }
-    val data by produceState<EnergyData?>(null, metricsVersion, device.id) {
-        value = withContext(Dispatchers.IO) { runCatching { loadEnergy(metrics, device.id, System.currentTimeMillis()) }.getOrNull() }
+    // SPM röle biriminde kanal kanal sayaç var (telefon 2.78, bkz. SpmHistory): "Tümü" ya da tek kanal seçilir.
+    val channelMeters = device.uiid == com.macerce.switchguard.core.SpmHistory.UIID
+    var meterChannel by remember(device.id) { mutableStateOf(-1) }
+    val meter = if (channelMeters && meterChannel >= 0) com.macerce.switchguard.core.SpmHistory.meterId(device.id, meterChannel) else device.id
+    val data by produceState<EnergyData?>(null, metricsVersion, meter) {
+        value = withContext(Dispatchers.IO) { runCatching { loadEnergy(metrics, meter, System.currentTimeMillis()) }.getOrNull() }
     }
 
     SectionTitle(str("section_energy"))
@@ -152,6 +156,17 @@ fun EnergySection(device: DeviceSnapshot, metrics: MetricsLog, store: com.macerc
             }
         }
         RowDivider(inset = 0.dp)
+        if (channelMeters) {
+            FlowRow(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = meterChannel < 0, onClick = { meterChannel = -1 }, label = { Text(str("filter_all")) })
+                for (ch in 0 until com.macerce.switchguard.core.SpmHistory.CHANNELS) {
+                    FilterChip(
+                        selected = meterChannel == ch, onClick = { meterChannel = ch },
+                        label = { Text(device.channelNames[ch] ?: str("channel_n", ch + 1)) },
+                    )
+                }
+            }
+        }
         val d = data
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Metric(str("energy_today"), d?.let { DailySummary.formatKwh(it.days.last().second, locale) } ?: "–")
@@ -166,7 +181,7 @@ fun EnergySection(device: DeviceSnapshot, metrics: MetricsLog, store: com.macerc
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp),
             )
-            else -> EnergyHistory(device, metrics, store) { ui.message(it) }
+            else -> EnergyHistory(device, metrics, store, meter, meterChannel.takeIf { channelMeters && it >= 0 }) { ui.message(it) }
         }
     }
     Text(

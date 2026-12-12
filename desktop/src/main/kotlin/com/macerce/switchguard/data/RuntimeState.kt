@@ -112,6 +112,16 @@ class RuntimeState(private val file: Path) {
         set(v) = set("summarySentFor", v)
 
     /** Tuya güç yakın izlemesinin bu ayki istek sayacı ("yyyyMM:sayı"; bkz. TuyaPowerWatch). */
+    /** eWeLink sayaç okumaları (bkz. EwelinkCounter.toJson; telefon 2.77). */
+    var ewelinkCounterMarks: String?
+        get() = str("ewelinkCounterMarks")
+        set(v) = set("ewelinkCounterMarks", v)
+
+    /** SPM günlük geçmiş eşitlemesi: sayaç kimliği → {sync, days} (bkz. SpmHistory; telefon 2.78). */
+    var spmHistory: String?
+        get() = str("spmHistory")
+        set(v) = set("spmHistory", v)
+
     var tuyaPowerBudget: String?
         get() = str("tuyaPowerBudget")
         set(v) = set("tuyaPowerBudget", v)

@@ -16,6 +16,8 @@ interface EwelinkApi {
     fun loadFamilyApiKey()
     fun setSwitch(d: DeviceSnapshot, channel: Int, on: Boolean)
     fun requestLiveEnergy(d: DeviceSnapshot, seconds: Int)
+    /** Tek cihazın ham parametreleri (enerji sayacı okuması için, telefon 2.77). */
+    fun getDeviceParams(deviceId: String): org.json.JSONObject = org.json.JSONObject()
 }
 
 /** [EwelinkSocket]'in motorun kullandığı kısmı. */
@@ -25,6 +27,8 @@ interface EwelinkLive {
     fun close()
     fun sendPingIfDue(now: Long)
     fun isStale(now: Long): Boolean
+    /** Cihaza WebSocket'ten parametre (telefon 2.76/2.78: canlı güç, SPM geçmişi). Döner: gönderildi mi. */
+    fun sendUpdate(apikey: String, deviceId: String, params: org.json.JSONObject): Boolean = false
 }
 
 /** [TuyaClient]'ın motorun kullandığı kısmı. */
@@ -99,15 +103,19 @@ class Sources(
                     override fun loadFamilyApiKey() = ewelink.loadFamilyApiKey()
                     override fun setSwitch(d: DeviceSnapshot, channel: Int, on: Boolean) = ewelink.setSwitch(d, channel, on)
                     override fun requestLiveEnergy(d: DeviceSnapshot, seconds: Int) = ewelink.requestLiveEnergy(d, seconds)
+                    override fun getDeviceParams(deviceId: String) = ewelink.getDeviceParams(deviceId)
                 },
                 ewelinkLive = { listener ->
                     val socket = EwelinkSocket(store, listener)
+                    // Canlı güç isteği WebSocket'ten gider (EwelinkClient.requestLiveEnergyOverSocket).
+                    EwelinkClient.socket = socket
                     object : EwelinkLive {
                         override val ready get() = socket.ready
                         override fun connect() = socket.connect()
                         override fun close() = socket.close()
                         override fun sendPingIfDue(now: Long) = socket.sendPingIfDue(now)
                         override fun isStale(now: Long) = socket.isStale(now)
+                        override fun sendUpdate(apikey: String, deviceId: String, params: org.json.JSONObject) = socket.sendUpdate(apikey, deviceId, params)
                     }
                 },
                 tuya = object : TuyaApi {

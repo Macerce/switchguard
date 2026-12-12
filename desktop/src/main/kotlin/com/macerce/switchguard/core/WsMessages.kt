@@ -14,6 +14,8 @@ sealed class WsEvent {
         /** Mesajdaki enerji değerleri; ölçek cihazın uiid'sine bağlı olduğundan [WsMessages.apply] içinde okunur. */
         val params: JSONObject? = null,
     ) : WsEvent()
+    /** Cihazın sorguya yanıtı (`config` alanı; ör. SPM `kwhHistories_0N`). */
+    data class Config(val deviceId: String, val config: JSONObject) : WsEvent()
     object Other : WsEvent()
 }
 
@@ -35,6 +37,9 @@ object WsMessages {
                 switches = DeviceParser.parseSwitches(params),
                 params = params,
             )
+        }
+        if (action.isEmpty() && json.optInt("error", -1) == 0 && json.optString("deviceid").isNotEmpty()) {
+            json.optJSONObject("config")?.let { return WsEvent.Config(json.optString("deviceid"), it) }
         }
         // Handshake yanıtı: action yok, error + config var.
         if (action.isEmpty() && json.has("error") && !json.has("deviceid")) {

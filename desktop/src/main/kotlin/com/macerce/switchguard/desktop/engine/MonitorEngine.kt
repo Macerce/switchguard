@@ -662,6 +662,7 @@ class MonitorEngine(
 
         if (authFailed || !store.isLoggedIn) return
         keepChannelPowerLive(wall)
+        ewelinkCounterTick(wall)
         socket.sendPingIfDue(wall)
         if (socket.isStale(wall)) {
             socket.close()
@@ -717,10 +718,12 @@ class MonitorEngine(
             wsIssue = ""
             // Bağlantı yokken kaçan değişiklikleri yakala.
             sync()
+            requestSpmHistory()
         }
 
         override fun onEvent(event: WsEvent) = scheduler.post {
             if (event is WsEvent.Update) applyUpdate(event)
+            if (event is WsEvent.Config) applySpmHistory(event)
         }
 
         override fun onClosed(reason: String, fatal: Boolean) = scheduler.post {
@@ -921,6 +924,7 @@ class MonitorEngine(
 
     /** Bir bulutun cihazlarını yenileriyle değiştirip farkları işler; diğer bulutun cihazlarına dokunmaz. */
     private fun replaceCloud(cloud: Cloud, devices: List<DeviceSnapshot>) {
+        if (cloud == Cloud.EWELINK) scheduler.post { requestSpmHistory() }
         // Yoklamayla gelen eWeLink listesi: yerel ağın yetkili olduğu cihazlarda anahtarlar yerel ağdan kalır.
         val merged = if (cloud != Cloud.EWELINK || !store.lanControl) devices else devices.map { d ->
             RouteMerge.apply(d, EwelinkLan.entry(d.id)?.switches, store.routeOf(d.id), socket.ready)
@@ -1003,6 +1007,7 @@ class MonitorEngine(
     /** eWeLink cihazının yerel duyurusundaki güç ölçümü (anahtar durumuna dokunmaz). */
     private fun applyLanParams(deviceId: String, params: org.json.JSONObject) {
         if (!running) return
+        ewelinkCounterMark(deviceId, params)
         val list = store.snapshots
         val before = list.firstOrNull { it.id == deviceId && it.cloud == Cloud.EWELINK } ?: return
         channelPowerSeenAt[deviceId] = clock.wall()
@@ -1023,6 +1028,7 @@ class MonitorEngine(
 
     /** [fromCloud] false: uygulamanın kendi komutunun yerel yansıması (yerel ağ yetkili olsa da uygulanır). */
     private fun applyUpdate(update: WsEvent.Update, fromCloud: Boolean = true) {
+        if (fromCloud) ewelinkCounterMark(update.deviceId, update.params)
         // Kanal gücü (SPM/DualR3: actPow_N) ya da tek kanallı güç ölçerde toplam güç geldi.
         if (update.params?.keys()?.asSequence()?.any { it.startsWith("actPow_") || it == "power" } == true) {
             channelPowerSeenAt[update.deviceId] = clock.wall()
@@ -1224,6 +1230,107 @@ class MonitorEngine(
      * Enerji ölçen Tuya cihazlarının sayaç bildirimlerini bulut cihaz günlüğünden alır (saatte bir; pencere açılınca
      * 5 dakikadan eskiyse hemen). Raporlar bunlarla hesaplanır; bilgisayarın o sırada açık olup olmadığı önemsizdir.
      */
+    // ------------------------------------------------ eWeLink cihaz sayaçları (telefon 2.77–2.78)
+
+    /** eWeLink güç ölçerlerin son sayaç okumaları (bkz. [com.macerce.switchguard.core.EwelinkCounter]); motor thread'inde. */
+    private val ewelinkMarks: MutableMap<String, com.macerce.switchguard.core.EwelinkCounter.Mark> by lazy {
+        com.macerce.switchguard.core.EwelinkCounter.fromJson(runtime.ewelinkCounterMarks).toMutableMap()
+    }
+    private var ewelinkCounterAt = 0L
+    private var ewelinkCounterBusy = false
+
+    /** Cihazın enerji sayacı okundu (bulut iletisi, yerel duyuru ya da saatlik sorgu): aradaki tüketim sayaç kaydı olur. */
+    private fun ewelinkCounterMark(deviceId: String, params: org.json.JSONObject?, time: Long = clock.wall()) {
+        val mark = com.macerce.switchguard.core.EwelinkCounter.mark(params, time) ?: return
+        val prev = ewelinkMarks[deviceId]
+        if (prev != null && time <= prev.time) return
+        if (prev != null && prev.raw == mark.raw && prev.month == mark.month && time - prev.time < EWELINK_COUNTER_MS) return
+        val readings = com.macerce.switchguard.core.EwelinkCounter.readings(prev, mark)
+        ewelinkMarks[deviceId] = mark
+        runtime.ewelinkCounterMarks = com.macerce.switchguard.core.EwelinkCounter.toJson(ewelinkMarks)
+        if (readings.isNotEmpty()) metrics.addCounter(deviceId, readings, time)
+    }
+
+    /** eWeLink güç ölçerlerin sayacı saatte bir buluttan okunur (pencere gizliyken canlı güç istenmez). */
+    private fun ewelinkCounterTick(wall: Long) {
+        if (ewelinkCounterBusy || authFailed || !store.isLoggedIn) return
+        if (ewelinkCounterAt != 0L && wall - ewelinkCounterAt < EWELINK_COUNTER_MS) return
+        val ids = store.snapshots.filter { it.cloud == Cloud.EWELINK && it.hasEnergy && it.online && it.parentId == null }.map { it.id }
+        ewelinkCounterAt = wall
+        requestSpmHistory()
+        if (ids.isEmpty()) return
+        ewelinkCounterBusy = true
+        EWELINK_IO.execute {
+            val read = ids.mapNotNull { id ->
+                runCatching { id to client.getDeviceParams(id) }.onFailure { Log.w(TAG, "eWeLink counter read failed for $id: ${it.message}") }.getOrNull()
+            }
+            scheduler.post {
+                ewelinkCounterBusy = false
+                val now = clock.wall()
+                for ((id, params) in read) ewelinkCounterMark(id, params, now)
+            }
+        }
+    }
+
+    /** SPM günlük geçmiş isteği: cihaz → kanal yanıtları (4'ü de gelince işlenir). */
+    private val spmRound = HashMap<String, Array<String?>>()
+    private var spmRequestedAt = 0L
+
+    /** SPM-4Relay'lerden 180 günlük günlük enerji geçmişini ister (bkz. [com.macerce.switchguard.core.SpmHistory]). */
+    private fun requestSpmHistory() {
+        val now = clock.wall()
+        if (!socket.ready || now - spmRequestedAt < 10 * 60_000L) return
+        // SPM-Main'e 32 röle birimi (128 kanal) bağlanabilir; apikey'ler cihaz listesiyle gelir.
+        val units = store.snapshots.filter {
+            it.cloud == Cloud.EWELINK && it.uiid == com.macerce.switchguard.core.SpmHistory.UIID && it.online &&
+                com.macerce.switchguard.api.EwelinkClient.deviceApiKeys.containsKey(it.id)
+        }
+        if (units.isEmpty()) return
+        spmRequestedAt = now
+        // Ana birim art arda gelen istekleri kaçırıyor: kanallar 1,5 sn, birimler 8 sn arayla; yanıtsız kanal 30 sn sonra yeniden.
+        units.forEachIndexed { i, d ->
+            spmRound[d.id] = arrayOfNulls(com.macerce.switchguard.core.SpmHistory.CHANNELS)
+            val base = i * 8_000L
+            for (ch in 0 until com.macerce.switchguard.core.SpmHistory.CHANNELS) {
+                scheduler.postDelayed(base + ch * 1_500L) { sendSpmRequest(d.id, ch) }
+                scheduler.postDelayed(base + 30_000L + ch * 1_500L) { if (spmRound[d.id]?.get(ch) == null) sendSpmRequest(d.id, ch) }
+            }
+        }
+    }
+
+    private fun sendSpmRequest(deviceId: String, channel: Int) {
+        if (!socket.ready || spmRound[deviceId] == null) return
+        val apikey = com.macerce.switchguard.api.EwelinkClient.deviceApiKeys[deviceId] ?: return
+        socket.sendUpdate(apikey, deviceId, org.json.JSONObject().put("getKwh_0$channel", 2))
+    }
+
+    private fun applySpmHistory(event: WsEvent.Config) {
+        val round = spmRound[event.deviceId] ?: return
+        var got = false
+        for (ch in round.indices) event.config.optString("kwhHistories_0$ch").takeIf { it.isNotEmpty() }?.let { round[ch] = it; got = true }
+        if (!got || round.any { it == null }) return
+        spmRound.remove(event.deviceId)
+        val channels = round.map { com.macerce.switchguard.core.SpmHistory.parse(it) ?: return }
+        val now = clock.wall()
+        val all = org.json.JSONObject(runtime.spmHistory ?: "{}")
+        // Toplam cihaz kimliğine, her kanal kendi sayaç kimliğine ("id#kanal") yazılır.
+        val meters = listOf(event.deviceId to com.macerce.switchguard.core.SpmHistory.sum(channels)) +
+            channels.mapIndexed { ch, days -> com.macerce.switchguard.core.SpmHistory.meterId(event.deviceId, ch) to days }
+        for ((meter, days) in meters) {
+            val mine = all.optJSONObject(meter)
+            val recorded = HashMap<Long, Double>()
+            mine?.optJSONObject("days")?.let { o -> for (k in o.keys()) k.toLongOrNull()?.let { recorded[it] = o.optDouble(k) } }
+            val lastSync = mine?.optLong("sync")?.takeIf { it > 0 }
+            val result = com.macerce.switchguard.core.SpmHistory.readings(days, now, recorded, lastSync)
+            metrics.addCounter(meter, result.readings, now)
+            val daysJson = org.json.JSONObject()
+            for ((k, v) in result.recorded) if (v > 0) daysJson.put(k.toString(), v)
+            all.put(meter, org.json.JSONObject().put("sync", now).put("days", daysJson))
+            if (meter == event.deviceId) Log.w(TAG, "SPM history $meter: today=${days[0]} kWh, ${result.readings.size} rows")
+        }
+        runtime.spmHistory = all.toString()
+    }
+
     private fun tuyaCounterTick(now: Long, soon: Boolean = false, force: Boolean = false) {
         if (tuyaBlocked || tuyaCounterBusy || !store.hasTuya) return
         val every = when {
@@ -1490,11 +1597,13 @@ class MonitorEngine(
         powerStaleWarned.retainAll(ids)
         for (d in watched) {
             val requested = liveEnergyRequestedAt[d.id]
-            if (requested == null || wall - requested >= LIVE_ENERGY_REFRESH_MS) {
+            // WebSocket hazırken eWeLink uygulaması gibi 60 sn'lik istek 50 sn'de bir (istek sınırına sayılmaz); değilse REST.
+            val refresh = if (socket.ready) LIVE_ENERGY_WS_REFRESH_MS else LIVE_ENERGY_REFRESH_MS
+            if (requested == null || wall - requested >= refresh) {
                 if (requested == null) channelPowerSeenAt[d.id] = wall
                 liveEnergyRequestedAt[d.id] = wall
                 try {
-                    client.requestLiveEnergy(d, LIVE_ENERGY_SECONDS)
+                    client.requestLiveEnergy(d, if (socket.ready) LIVE_ENERGY_WS_SECONDS else LIVE_ENERGY_SECONDS)
                 } catch (e: Exception) {
                     Log.w(TAG, "uiActive failed for ${d.id}", e)
                 }
@@ -3094,6 +3203,10 @@ class MonitorEngine(
         private const val TAG = "SwitchGuard"
         private const val LIVE_ENERGY_REFRESH_MS = 90_000L
         private const val LIVE_ENERGY_SECONDS = 120
+        private const val LIVE_ENERGY_WS_REFRESH_MS = 50_000L
+        private const val LIVE_ENERGY_WS_SECONDS = 60
+        private const val EWELINK_COUNTER_MS = 60 * 60_000L
+        private val EWELINK_IO = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "ewelink-io").apply { isDaemon = true } }
         private const val POWER_STALE_MS = 5 * 60_000L
         private const val LOOP_MS = 15_000L
         private const val HEARTBEAT_MS = 60_000L
