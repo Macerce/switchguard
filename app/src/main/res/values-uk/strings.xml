@@ -471,6 +471,7 @@
     <string name="power_on_on">Увімк.</string>
     <string name="power_on_off">Вимк.</string>
     <string name="power_on_stay">Останній</string>
+    <string name="power_on_relay">Реле</string>
     <string name="timers_empty">Таймерів немає. Таймери працюють на самому пристрої, навіть коли телефон вимкнено.</string>
     <string name="timers_load_failed">Не вдалося завантажити таймери (%s).</string>
     <string name="timer_add">Додати таймер</string>

@@ -487,6 +487,7 @@
     <string name="power_on_on">Вкл.</string>
     <string name="power_on_off">Выкл.</string>
     <string name="power_on_stay">Последнее</string>
+    <string name="power_on_relay">Реле</string>
     <string name="timers_empty">Таймеров нет. Таймеры работают на самом устройстве, даже когда телефон выключен.</string>
     <string name="timers_load_failed">Не удалось загрузить таймеры (%s).</string>
     <string name="timer_add">Добавить таймер</string>

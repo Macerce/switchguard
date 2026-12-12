@@ -488,6 +488,7 @@
     <string name="power_on_on">On</string>
     <string name="power_on_off">Off</string>
     <string name="power_on_stay">Last state</string>
+    <string name="power_on_relay">Relay</string>
     <string name="timers_empty">No timers. Timers run on the device itself, even when your phone is off.</string>
     <string name="timers_load_failed">Could not load timers (%s).</string>
     <string name="timer_add">Add timer</string>

@@ -49,6 +49,35 @@ fun AlertAction.color(): Color = when (this) {
 @Composable
 fun AlertActionPicker(current: AlertAction, onChange: (AlertAction) -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
+    CapsulePicker(
+        options = AlertAction.entries, current = current, onChange = onChange, modifier = modifier,
+        label = { stringResource(it.title()) },
+        fill = { it.color() },
+        onFill = {
+            when (it) {
+                AlertAction.ALARM -> Brand.onAlarm
+                AlertAction.NOTIFY -> scheme.onPrimary
+                else -> scheme.onSurface
+            }
+        },
+    )
+}
+
+/**
+ * Kapsül içinde tek seçim (uyarı satırlarındaki görünüm). Seçili olan [fill] renginde dolar; verilmezse marka rengi.
+ */
+@Composable
+fun <T> CapsulePicker(
+    options: List<T>,
+    current: T,
+    onChange: (T) -> Unit,
+    label: @Composable (T) -> String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    fill: @Composable (T) -> Color = { MaterialTheme.colorScheme.primary },
+    onFill: @Composable (T) -> Color = { MaterialTheme.colorScheme.onPrimary },
+) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier
             .height(40.dp)
@@ -57,15 +86,10 @@ fun AlertActionPicker(current: AlertAction, onChange: (AlertAction) -> Unit, mod
             .padding(3.dp)
             .selectableGroup(),
     ) {
-        AlertAction.entries.forEach { a ->
+        options.forEach { a ->
             val selected = a == current
-            val bg by animateColorAsState(if (selected) a.color() else Color.Transparent, label = "alertChoice")
-            val fg = when {
-                !selected -> scheme.onSurfaceVariant
-                a == AlertAction.ALARM -> Brand.onAlarm
-                a == AlertAction.NOTIFY -> scheme.onPrimary
-                else -> scheme.onSurface
-            }
+            val bg by animateColorAsState(if (selected) fill(a) else Color.Transparent, label = "capsuleChoice")
+            val fg = if (selected) onFill(a) else scheme.onSurfaceVariant
             Box(
                 Modifier
                     .weight(1f)
@@ -73,12 +97,12 @@ fun AlertActionPicker(current: AlertAction, onChange: (AlertAction) -> Unit, mod
                     .tvFocusRing(CircleShape)
                     .clip(CircleShape)
                     .background(bg)
-                    .selectable(selected = selected, role = Role.RadioButton) { onChange(a) }
+                    .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) { onChange(a) }
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    stringResource(a.title()),
+                    label(a),
                     style = MaterialTheme.typography.labelLarge,
                     color = fg,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
@@ -104,9 +128,24 @@ fun AlertChoiceRow(
     below: (@Composable () -> Unit)? = null,
 ) {
     val longest = AlertAction.entries.maxOf { stringResource(it.title()).length }
+    CapsuleChoiceRow(icon, title, longest, below) { AlertActionPicker(current, onChange, it) }
+}
+
+/**
+ * Simge + başlık + kapsül seçim satırı (uyarı satırlarıyla aynı düzen). [longestLabel] en uzun seçenek adının
+ * harf sayısı: uzunsa ya da ekran darsa seçim başlığın altına tam genişlikte iner.
+ */
+@Composable
+fun CapsuleChoiceRow(
+    icon: ImageVector,
+    title: String,
+    longestLabel: Int,
+    below: (@Composable () -> Unit)? = null,
+    picker: @Composable (Modifier) -> Unit,
+) {
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-        val inline = maxWidth >= 330.dp && fontScale <= 1.15f && longest <= 9
+        val inline = maxWidth >= 330.dp && fontScale <= 1.15f && longestLabel <= 9
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
@@ -119,7 +158,7 @@ fun AlertChoiceRow(
                 )
                 if (inline) {
                     Spacer(Modifier.width(10.dp))
-                    AlertActionPicker(current, onChange, Modifier.width(216.dp))
+                    picker(Modifier.width(216.dp))
                 }
             }
             if (below != null) {
@@ -128,7 +167,7 @@ fun AlertChoiceRow(
             }
             if (!inline) {
                 Spacer(Modifier.height(10.dp))
-                AlertActionPicker(current, onChange, Modifier.fillMaxWidth())
+                picker(Modifier.fillMaxWidth())
             }
         }
     }

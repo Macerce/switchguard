@@ -1,13 +1,10 @@
 package com.macerce.switchguard.ui
 
 import android.widget.Toast
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,39 +61,32 @@ fun PowerOnSection(device: DeviceSnapshot) {
 
     SectionTitle(stringResource(R.string.section_power_on))
     SectionCard {
-        Column(Modifier.padding(vertical = 12.dp)) {
-            Text(
-                stringResource(R.string.power_on_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val multi = current.size > 1
-            current.forEach { (channel, value) ->
-                if (multi) {
-                    Text(
-                        channelName(device, channel),
-                        Modifier.padding(top = 12.dp, bottom = 4.dp),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                }
-                val options = listOf(PowerOn.ON, PowerOn.OFF, PowerOn.STAY)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = if (multi) 0.dp else 12.dp)) {
-                    options.forEachIndexed { i, o ->
-                        SegmentedButton(
-                            selected = value == o,
-                            onClick = { save(channel, o) },
-                            enabled = !busy,
-                            shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                        ) {
-                            Text(stringResource(when (o) {
-                                PowerOn.ON -> R.string.power_on_on
-                                PowerOn.OFF -> R.string.power_on_off
-                                PowerOn.STAY -> R.string.power_on_stay
-                            }))
-                        }
-                    }
-                }
+        val options = listOf(PowerOn.ON, PowerOn.OFF, PowerOn.STAY)
+        val labels = options.associateWith {
+            stringResource(when (it) {
+                PowerOn.ON -> R.string.power_on_on
+                PowerOn.OFF -> R.string.power_on_off
+                PowerOn.STAY -> R.string.power_on_stay
+            })
+        }
+        val longest = labels.values.maxOf { it.length }
+        val multi = current.size > 1
+        current.entries.forEachIndexed { i, (channel, value) ->
+            if (i > 0) RowDivider()
+            CapsuleChoiceRow(
+                Icons.Rounded.PowerSettingsNew,
+                if (multi) channelName(device, channel) else stringResource(R.string.power_on_relay),
+                longest,
+            ) { m ->
+                CapsulePicker(options, value, { save(channel, it) }, { labels.getValue(it) }, m, enabled = !busy)
             }
         }
+        RowDivider(inset = 0.dp)
+        Text(
+            stringResource(R.string.power_on_desc),
+            Modifier.padding(16.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

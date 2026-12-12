@@ -471,6 +471,7 @@
     <string name="power_on_on">Acceso</string>
     <string name="power_on_off">Spento</string>
     <string name="power_on_stay">Ultimo stato</string>
+    <string name="power_on_relay">Relè</string>
     <string name="timers_empty">Nessun timer. I timer vengono eseguiti sul dispositivo stesso, anche a telefono spento.</string>
     <string name="timers_load_failed">Impossibile caricare i timer (%s).</string>
     <string name="timer_add">Aggiungi timer</string>

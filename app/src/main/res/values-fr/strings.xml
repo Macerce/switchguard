@@ -486,6 +486,7 @@
     <string name="power_on_on">Allumé</string>
     <string name="power_on_off">Éteint</string>
     <string name="power_on_stay">Dernier état</string>
+    <string name="power_on_relay">Relais</string>
     <string name="timers_empty">Aucune minuterie. Les minuteries s\'exécutent sur l\'appareil lui-même, même téléphone éteint.</string>
     <string name="timers_load_failed">Impossible de charger les minuteries (%s).</string>
     <string name="timer_add">Ajouter une minuterie</string>

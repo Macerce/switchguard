@@ -487,6 +487,7 @@
     <string name="power_on_on">Aan</string>
     <string name="power_on_off">Uit</string>
     <string name="power_on_stay">Laatste stand</string>
+    <string name="power_on_relay">Relais</string>
     <string name="timers_empty">Geen timers. Timers draaien op het apparaat zelf, ook als je telefoon uit staat.</string>
     <string name="timers_load_failed">Timers konden niet worden geladen (%s).</string>
     <string name="timer_add">Timer toevoegen</string>

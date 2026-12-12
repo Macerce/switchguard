@@ -471,6 +471,7 @@
     <string name="power_on_on">Encendido</string>
     <string name="power_on_off">Apagado</string>
     <string name="power_on_stay">Último estado</string>
+    <string name="power_on_relay">Relé</string>
     <string name="timers_empty">No hay temporizadores. Los temporizadores se ejecutan en el propio dispositivo, incluso con el teléfono apagado.</string>
     <string name="timers_load_failed">No se pudieron cargar los temporizadores (%s).</string>
     <string name="timer_add">Añadir temporizador</string>

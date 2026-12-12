@@ -458,6 +458,7 @@
     <string name="power_on_on">Nyala</string>
     <string name="power_on_off">Mati</string>
     <string name="power_on_stay">Status terakhir</string>
+    <string name="power_on_relay">Relai</string>
     <string name="timers_empty">Tidak ada timer. Timer berjalan di perangkat itu sendiri, bahkan saat ponsel Anda mati.</string>
     <string name="timers_load_failed">Timer tidak dapat dimuat (%s).</string>
     <string name="timer_add">Tambah timer</string>

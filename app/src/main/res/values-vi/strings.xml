@@ -471,6 +471,7 @@
     <string name="power_on_on">Bật</string>
     <string name="power_on_off">Tắt</string>
     <string name="power_on_stay">Trạng thái cuối</string>
+    <string name="power_on_relay">Rơ-le</string>
     <string name="timers_empty">Chưa có hẹn giờ. Hẹn giờ chạy ngay trên thiết bị, kể cả khi điện thoại của bạn tắt.</string>
     <string name="timers_load_failed">Không thể tải hẹn giờ (%s).</string>
     <string name="timer_add">Thêm hẹn giờ</string>

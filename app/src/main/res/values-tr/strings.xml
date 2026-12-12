@@ -484,6 +484,7 @@
     <string name="power_on_on">Açık</string>
     <string name="power_on_off">Kapalı</string>
     <string name="power_on_stay">Son durum</string>
+    <string name="power_on_relay">Röle</string>
     <string name="timers_empty">Zamanlayıcı yok. Zamanlayıcılar cihazın kendisinde çalışır, telefon kapalıyken bile.</string>
     <string name="timers_load_failed">Zamanlayıcılar alınamadı (%s).</string>
     <string name="timer_add">Zamanlayıcı ekle</string>

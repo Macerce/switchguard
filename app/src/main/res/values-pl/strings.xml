@@ -487,6 +487,7 @@
     <string name="power_on_on">Wł.</string>
     <string name="power_on_off">Wył.</string>
     <string name="power_on_stay">Ostatni stan</string>
+    <string name="power_on_relay">Przekaźnik</string>
     <string name="timers_empty">Brak timerów. Timery działają w samym urządzeniu, nawet gdy telefon jest wyłączony.</string>
     <string name="timers_load_failed">Nie udało się wczytać timerów (%s).</string>
     <string name="timer_add">Dodaj timer</string>

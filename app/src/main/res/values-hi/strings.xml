@@ -458,6 +458,7 @@
     <string name="power_on_on">चालू</string>
     <string name="power_on_off">बंद</string>
     <string name="power_on_stay">पिछली स्थिति</string>
+    <string name="power_on_relay">रिले</string>
     <string name="timers_empty">कोई टाइमर नहीं। टाइमर डिवाइस पर ही चलते हैं, आपका फ़ोन बंद हो तब भी।</string>
     <string name="timers_load_failed">टाइमर लोड नहीं हो सके (%s)।</string>
     <string name="timer_add">टाइमर जोड़ें</string>

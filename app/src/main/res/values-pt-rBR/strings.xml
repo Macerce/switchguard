@@ -487,6 +487,7 @@
     <string name="power_on_on">Ligado</string>
     <string name="power_on_off">Desligado</string>
     <string name="power_on_stay">Último estado</string>
+    <string name="power_on_relay">Relé</string>
     <string name="timers_empty">Nenhum temporizador. Os temporizadores rodam no próprio dispositivo, mesmo com o celular desligado.</string>
     <string name="timers_load_failed">Não foi possível carregar os temporizadores (%s).</string>
     <string name="timer_add">Adicionar temporizador</string>

@@ -471,6 +471,7 @@
     <string name="power_on_on">เปิด</string>
     <string name="power_on_off">ปิด</string>
     <string name="power_on_stay">สถานะล่าสุด</string>
+    <string name="power_on_relay">รีเลย์</string>
     <string name="timers_empty">ไม่มีตัวตั้งเวลา ตัวตั้งเวลาทำงานบนตัวอุปกรณ์เอง แม้โทรศัพท์ของคุณจะปิดอยู่</string>
     <string name="timers_load_failed">โหลดตัวตั้งเวลาไม่ได้ (%s)</string>
     <string name="timer_add">เพิ่มตัวตั้งเวลา</string>

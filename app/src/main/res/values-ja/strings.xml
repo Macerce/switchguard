@@ -487,6 +487,7 @@
     <string name="power_on_on">オン</string>
     <string name="power_on_off">オフ</string>
     <string name="power_on_stay">前回の状態</string>
+    <string name="power_on_relay">リレー</string>
     <string name="timers_empty">タイマーはありません。タイマーはデバイス自体で動作するため、スマートフォンの電源が切れていても実行されます。</string>
     <string name="timers_load_failed">タイマーを読み込めませんでした（%s）。</string>
     <string name="timer_add">タイマーを追加</string>
