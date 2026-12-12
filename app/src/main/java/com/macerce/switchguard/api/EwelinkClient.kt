@@ -81,6 +81,7 @@ class EwelinkClient(private val store: Store) {
             if (keys.isNotEmpty() && keys != store.lanKeys) store.lanKeys = keys
             EwelinkLan.setKeys(keys.ifEmpty { store.lanKeys })
         }
+        runCatching { DeviceParser.deviceApiKeys(body).takeIf { it.isNotEmpty() }?.let { deviceApiKeys = it } }
         return DeviceParser.parseThingList(body).also { list ->
             EwelinkLan.setParents(list.mapNotNull { d -> d.parentId?.let { d.id to it } }.toMap())
         }
@@ -145,15 +146,37 @@ class EwelinkClient(private val store: Store) {
      * reddederse düz sayıyla tekrar denenir.
      */
     fun requestLiveEnergy(device: DeviceSnapshot, seconds: Int = 120) {
+        if (requestLiveEnergyOverSocket(device, seconds)) return
         val plain = JSONObject().put("uiActive", seconds)
-        if (device.uiid in PLAIN_UI_ACTIVE_UIIDS) return setParams(device.id, plain)
+        if (device.uiid in PLAIN_UI_ACTIVE_UIIDS || device.id in plainLearned) return setParams(device.id, plain)
         if (device.uiid in PER_OUTLET_UI_ACTIVE_UIIDS) return requestPerOutlet(device, seconds)
         try {
             setParams(device.id, JSONObject().put("uiActive", JSONObject().put("all", 1).put("time", seconds)))
+            objectLearned += device.id
         } catch (e: ApiException) {
             if (e.code != PARAMS_REJECTED) throw e
             setParams(device.id, plain)
+            plainLearned += device.id
         }
+    }
+
+    /**
+     * eWeLink uygulamasının yolu (12 Ara 2026, uygulama 5.30.0 incelendi: UiActiveManager `{"uiActive":60}` iletisini
+     * WebSocket'ten 50 sn'de bir yeniler; cihaz ölçümü kendisi, değiştikçe birkaç saniyede bir gönderir). REST istek
+     * sınırına sayılmaz. Biçimi bilinmeyen model ilk kez REST'le istenir (4002 yanıtından biçim öğrenilir), sonra WS.
+     * Döner: WebSocket'ten gönderildi mi.
+     */
+    fun requestLiveEnergyOverSocket(device: DeviceSnapshot, seconds: Int): Boolean {
+        val ws = socket ?: return false
+        if (!ws.ready || device.parentId != null) return false
+        val apikey = deviceApiKeys[device.id] ?: return false
+        val payloads = when {
+            device.uiid in PLAIN_UI_ACTIVE_UIIDS || device.id in plainLearned -> listOf(JSONObject().put("uiActive", seconds))
+            device.uiid in PER_OUTLET_UI_ACTIVE_UIIDS -> return false
+            device.id in objectLearned -> listOf(JSONObject().put("uiActive", JSONObject().put("all", 1).put("time", seconds)))
+            else -> return false
+        }
+        return payloads.all { ws.sendUpdate(apikey, device.id, it) }
     }
 
     /**
@@ -264,6 +287,13 @@ class EwelinkClient(private val store: Store) {
         private val PLAIN_UI_ACTIVE_UIIDS = setOf(32, 190)
         /** Canlı ölçümü kanal kanal isteyen modeller: SPM-4Relay (130). */
         private val PER_OUTLET_UI_ACTIVE_UIIDS = setOf(130)
+        /** Servisin eWeLink WebSocket'i (canlı güç isteği bunun üzerinden gider); servis yokken null. */
+        @Volatile var socket: EwelinkSocket? = null
+        /** Cihaz kimliği → cihazın apikey'i (WebSocket komutu için); cihaz listesi her alındığında yenilenir. */
+        @Volatile var deviceApiKeys: Map<String, String> = emptyMap()
+        /** REST yanıtından öğrenilen `uiActive` biçimi (süreç içinde): düz sayı / nesne kabul eden cihazlar. */
+        private val plainLearned = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        private val objectLearned = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
         /** Uygulama genelinde tek: farklı EwelinkClient örnekleri de aynı kilidi kullanır. */
         private val tokens = TokenRefresh()
         /** Bu thread'in son isteğinde kullanılan access token (bkz. withTokenRetry). */

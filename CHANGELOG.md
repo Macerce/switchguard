@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.76.0 — 2026-12-12
+**Improvement**
+- **Live eWeLink power the way the eWeLink app does it**: the live-power request now goes over the existing real-time connection instead of a separate cloud request, every 50 seconds for a 60-second window (like the eWeLink app), so it no longer counts against eWeLink's request limit. The device answers within a second and then reports each change itself. Models whose format is not yet known are asked once the old way first. On the same Wi-Fi, readings also keep coming straight from the device over the local network (POWR316: about every 2 seconds while the load changes).
+
 ## 2.75.0 — 2026-12-11
 **Fix**
 - **eWeLink power readings no longer freeze**: the eWeLink cloud sends live power (POWR3/POWR316, S40, SPM, DUALR3…) only when asked. Until now the app asked only for channel-power rules and while a device page was open, so "power above / below" rules, power conditions, the device list and home-screen widgets could keep an old value (tested on a POWR316: the server it powers went from 5 to 79 W, the list stayed at 6 W). Now power is requested for every rule that reads it, for devices shown in widgets (only while the phone screen is on, to stay within eWeLink request limits) and while the device list is on screen; widgets hide a reading that is more than 3 minutes old instead of showing a frozen one, and a widget no longer keeps an old wattage when the last change arrived within its 15-second refresh limit (it stayed at 69 W after the load ended). The "no power data" warning now covers all power rules.

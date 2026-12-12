@@ -282,6 +282,7 @@ class MonitorService : Service() {
         worker = HandlerThread("monitor").also { it.start() }
         handler = Handler(worker.looper)
         socket = EwelinkSocket(store, socketListener)
+        EwelinkClient.socket = socket
         tuya = TuyaClient(store)
         tuyaSocket = TuyaSocket(store, tuyaListener)
         instance = this
@@ -469,6 +470,7 @@ class MonitorService : Service() {
         com.macerce.switchguard.data.TraceLog.flush()
         Store.get(this).flushSnapshots()
         instance = null
+        if (EwelinkClient.socket === socket) EwelinkClient.socket = null
         running = false
         networkCallback?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
         powerReceiver?.let { runCatching { unregisterReceiver(it) } }
@@ -1445,12 +1447,14 @@ class MonitorService : Service() {
         powerStaleWarned.retainAll(ids)
         for (d in watched) {
             val requested = liveEnergyRequestedAt[d.id]
-            if (requested == null || wall - requested >= LIVE_ENERGY_REFRESH_MS) {
+            // WebSocket hazırken eWeLink uygulaması gibi 60 sn'lik istek 50 sn'de bir (istek sınırına sayılmaz); değilse REST.
+            val refresh = if (socket.ready) LIVE_ENERGY_WS_REFRESH_MS else LIVE_ENERGY_REFRESH_MS
+            if (requested == null || wall - requested >= refresh) {
                 if (requested == null) channelPowerSeenAt[d.id] = wall
                 liveEnergyRequestedAt[d.id] = wall
                 syncIo.execute {
                     try {
-                        client.requestLiveEnergy(d, LIVE_ENERGY_SECONDS)
+                        client.requestLiveEnergy(d, if (socket.ready) LIVE_ENERGY_WS_SECONDS else LIVE_ENERGY_SECONDS)
                     } catch (e: Exception) {
                         Log.w(TAG, "uiActive failed for ${d.id}", e)
                     }
@@ -3115,6 +3119,8 @@ class MonitorService : Service() {
         private const val TAG = "SwitchGuard"
         private const val LIVE_ENERGY_REFRESH_MS = 90_000L
         private const val LIVE_ENERGY_SECONDS = 120
+        private const val LIVE_ENERGY_WS_REFRESH_MS = 50_000L
+        private const val LIVE_ENERGY_WS_SECONDS = 60
         private const val POWER_STALE_MS = 5 * 60_000L
         private const val LOOP_MS = 15_000L
         private const val ALARM_TICK_MS = 60_000L

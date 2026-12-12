@@ -6,6 +6,13 @@ import org.junit.Test
 class DeviceParserTest {
 
     @Test
+    fun deviceApiKeysAreReadPerDevice() {
+        val body = """{"data":{"thingList":[{"itemData":{"deviceid":"p1","apikey":"owner-a"}},
+            {"itemData":{"deviceid":"p2","apikey":""}},{"itemType":3,"itemData":{"id":"g1"}}]}}"""
+        assertEquals(mapOf("p1" to "owner-a"), DeviceParser.deviceApiKeys(body))
+    }
+
+    @Test
     fun singleRelayWithFourSwitchEntriesHasOneChannel() {
         val body = """{"data":{"thingList":[{"itemData":{"deviceid":"r1","name":"Rogar","online":true,
             "extra":{"uiid":138},"params":{"switches":[{"switch":"on","outlet":0},{"switch":"off","outlet":1},
