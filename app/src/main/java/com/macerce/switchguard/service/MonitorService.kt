@@ -333,6 +333,7 @@ class MonitorService : Service() {
                 // Yenile / Buluttan al: eWeLink listesi, Tuya durumları ve prizlerin sayaç kayıtları.
                 if (running) handler.post {
                     sync()
+                    ewelinkCounterTick(System.currentTimeMillis(), force = true)
                     if (store.hasTuya) {
                         if (!tuyaSyncBusy) syncTuya()
                         tuyaCounterTick(SystemClock.elapsedRealtime(), force = true)
@@ -553,6 +554,7 @@ class MonitorService : Service() {
 
         if (authFailed || !store.isLoggedIn) return
         keepChannelPowerLive(wall)
+        ewelinkCounterTick(wall)
         socket.sendPingIfDue(wall)
         if (socket.isStale(wall)) {
             socket.close()
@@ -917,6 +919,7 @@ class MonitorService : Service() {
     /** eWeLink cihazının yerel duyurusundaki güç ölçümü (anahtar durumuna dokunmaz). */
     private fun applyLanParams(deviceId: String, params: org.json.JSONObject) {
         if (!running) return
+        ewelinkCounterMark(deviceId, params)
         val list = store.snapshots
         val before = list.firstOrNull { it.id == deviceId && it.cloud == Cloud.EWELINK } ?: return
         channelPowerSeenAt[deviceId] = System.currentTimeMillis()
@@ -935,6 +938,7 @@ class MonitorService : Service() {
 
     /** [fromCloud] false: uygulamanın kendi komutunun yerel yansıması (yerel ağ yetkili olsa da uygulanır). */
     private fun applyUpdate(update: WsEvent.Update, fromCloud: Boolean = true) {
+        if (fromCloud) ewelinkCounterMark(update.deviceId, update.params)
         // Kanal gücü (SPM/DualR3: actPow_N) ya da tek kanallı güç ölçerde toplam güç geldi.
         if (update.params?.keys()?.asSequence()?.any { it.startsWith("actPow_") || it == "power" } == true) {
             channelPowerSeenAt[update.deviceId] = System.currentTimeMillis()
@@ -1142,6 +1146,50 @@ class MonitorService : Service() {
                 }
             } finally {
                 handler.post { tuyaCounterBusy = false }
+            }
+        }
+    }
+
+    /** eWeLink güç ölçerlerin son sayaç okumaları (bkz. [com.macerce.switchguard.core.EwelinkCounter]); işçi thread'inde. */
+    private val ewelinkMarks: MutableMap<String, com.macerce.switchguard.core.EwelinkCounter.Mark> by lazy {
+        com.macerce.switchguard.core.EwelinkCounter.fromJson(runtime.ewelinkCounterMarks).toMutableMap()
+    }
+    private var ewelinkCounterAt = 0L
+    private var ewelinkCounterBusy = false
+
+    /** Cihazın enerji sayacı okundu (bulut iletisi, yerel duyuru ya da saatlik sorgu): aradaki tüketim sayaç kaydı olur. */
+    private fun ewelinkCounterMark(deviceId: String, params: org.json.JSONObject?, time: Long = System.currentTimeMillis()) {
+        val mark = com.macerce.switchguard.core.EwelinkCounter.mark(params, time) ?: return
+        val prev = ewelinkMarks[deviceId]
+        if (prev != null && time <= prev.time) return
+        if (prev != null && prev.raw == mark.raw && prev.month == mark.month && time - prev.time < EWELINK_COUNTER_MS) return
+        val readings = com.macerce.switchguard.core.EwelinkCounter.readings(prev, mark)
+        ewelinkMarks[deviceId] = mark
+        runtime.ewelinkCounterMarks = com.macerce.switchguard.core.EwelinkCounter.toJson(ewelinkMarks)
+        // İlk okumada da kayıt açılır (0 kWh yazılmaz): sayaç dönemi buradan başlar.
+        if (readings.isNotEmpty()) metrics.addCounter(deviceId, readings, time)
+    }
+
+    /**
+     * eWeLink güç ölçerlerin sayacı saatte bir buluttan okunur (uygulama arka plandayken canlı güç istenmez, ileti
+     * gelmeyebilir). Sorgu cihaz başına bir istek, günde 24.
+     */
+    private fun ewelinkCounterTick(wall: Long, force: Boolean = false) {
+        if (ewelinkCounterBusy || authFailed || !store.isLoggedIn) return
+        if (!force && ewelinkCounterAt != 0L && wall - ewelinkCounterAt < EWELINK_COUNTER_MS) return
+        if (force && wall - ewelinkCounterAt < 60_000L) return
+        val ids = store.snapshots.filter { it.cloud == Cloud.EWELINK && it.hasEnergy && it.online && it.parentId == null }.map { it.id }
+        ewelinkCounterAt = wall
+        if (ids.isEmpty()) return
+        ewelinkCounterBusy = true
+        syncIo.execute {
+            val read = ids.mapNotNull { id ->
+                runCatching { id to client.getDeviceParams(id) }.onFailure { Log.w(TAG, "eWeLink counter read failed for $id: ${it.message}") }.getOrNull()
+            }
+            handler.post {
+                ewelinkCounterBusy = false
+                val now = System.currentTimeMillis()
+                for ((id, params) in read) ewelinkCounterMark(id, params, now)
             }
         }
     }
@@ -3154,6 +3202,7 @@ class MonitorService : Service() {
         private const val TUYA_RESYNC_MS = 15 * 60_000L
         private const val TUYA_POLL_MS = 5 * 60_000L
         private const val TUYA_COUNTER_MS = 60 * 60_000L
+        private const val EWELINK_COUNTER_MS = 60 * 60_000L
         private const val TUYA_COUNTER_SOON_MS = 15 * 60_000L
         private const val TUYA_LOCAL_INFO_MS = 6 * 60 * 60_000L
         /** Anahtarı reddedilen cihazın anahtarı en erken bu kadar sonra buluttan yeniden istenir (kota). */

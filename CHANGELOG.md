@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.77.0 — 2026-12-12
+**Improvement**
+- **eWeLink energy reports from the device's own meter**: power meters such as the POWR316 count their energy themselves (monthly kWh counter, kept in the cloud). The app now reads this counter every hour (one request per device) and from every real-time and local-network message, and the daily / weekly / monthly / yearly reports use it. Until now the report multiplied wattage by time, and in the background (no live power request) the last reading could be held for a long time, so the report could be too high or too low. Earlier periods still use the wattage readings.
+
 ## 2.76.0 — 2026-12-12
 **Improvement**
 - **Live eWeLink power the way the eWeLink app does it**: the live-power request now goes over the existing real-time connection instead of a separate cloud request, every 50 seconds for a 60-second window (like the eWeLink app), so it no longer counts against eWeLink's request limit. The device answers within a second and then reports each change itself. Models whose format is not yet known are asked once the old way first. On the same Wi-Fi, readings also keep coming straight from the device over the local network (POWR316: about every 2 seconds while the load changes).

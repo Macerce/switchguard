@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.77.0 — 2026-12-12
+**İyileştirme**
+- **eWeLink enerji raporu cihazın kendi sayacından**: POWR316 gibi güç ölçerler harcadıkları enerjiyi kendileri sayıyor (aylık kWh sayacı, bulut kaydında duruyor). Uygulama bu sayacı artık saatte bir (cihaz başına tek istek) ve her anlık ya da yerel ağ iletisinde okuyor; günlük, haftalık, aylık ve yıllık rapor buna dayanıyor. Şimdiye kadar rapor watt × süre ile hesaplanıyordu ve arka planda (canlı güç istenmezken) son değer uzun süre geçerli sayılabiliyordu; rapor fazla ya da eksik çıkabiliyordu. Önceki dönemler yine watt ölçümlerinden hesaplanır.
+
 ## 2.76.0 — 2026-12-12
 **İyileştirme**
 - **eWeLink canlı güç, eWeLink uygulamasının yöntemiyle**: canlı güç isteği artık ayrı bir bulut isteğiyle değil, açık olan anlık bağlantı üzerinden gidiyor. eWeLink uygulaması gibi 50 saniyede bir, 60 saniyelik pencereyle gönderiliyor, böylece eWeLink istek sınırına sayılmıyor. Cihaz bir saniye içinde yanıt veriyor, sonra her değişimi kendisi bildiriyor. Biçimi henüz bilinmeyen modellere ilk istek eski yolla gidiyor. Aynı Wi-Fi'deyken ölçüm yerel ağdan doğrudan cihazdan da gelmeye devam ediyor (POWR316: yük değişirken yaklaşık 2 saniyede bir).

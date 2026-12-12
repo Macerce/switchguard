@@ -115,6 +115,11 @@ class RuntimeState private constructor(context: Context) {
         set(v) = put { putLong("chargerLost", v) }
     /** Kuralların beklemeli ek eylemleri (vakti gelince çalıştırılır; servis yeniden başlasa da kaybolmaz). */
     /** Tuya güç yakın izlemesinin bu ayki istek sayacı ("yyyyMM:sayı"; bkz. TuyaPowerWatch). */
+    /** eWeLink sayaç okumaları (bkz. EwelinkCounter.toJson). */
+    var ewelinkCounterMarks: String?
+        get() = prefs.getString("ewelinkCounterMarks", null)
+        set(v) = put { putString("ewelinkCounterMarks", v) }
+
     var tuyaPowerBudget: String?
         get() = prefs.getString("tuyaPowerBudget", null)
         set(v) = put { putString("tuyaPowerBudget", v) }
