@@ -419,7 +419,7 @@
     <string name="trigger_went_offline">menjadi offline</string>
     <string name="trigger_came_online">kembali online</string>
     <string name="trigger_power_above">daya melebihi</string>
-    <string name="power_data_stale">%1$s: tidak ada data daya kanal selama 5 menit. Alarm penurunan daya mungkin tidak berfungsi saat ini.</string>
+    <string name="power_data_stale">%1$s: tidak ada data daya selama 5 menit. Aturan berbasis daya mungkin tidak berfungsi saat ini.</string>
     <string name="trigger_channel_power_low">menyala tetapi dayanya turun di bawah:</string>
     <string name="automation_low_minutes">Selama minimal (menit, 0 = langsung)</string>
     <string name="automation_grace">Abaikan setelah kanal menyala (menit, untuk fase awal)</string>

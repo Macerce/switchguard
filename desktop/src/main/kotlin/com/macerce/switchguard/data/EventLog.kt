@@ -61,18 +61,31 @@ class EventLog(file: Path) : AutoCloseable {
     fun add(
         deviceId: String, deviceName: String, kind: String, text: String, action: String,
         args: EventArgs? = null, time: Long = System.currentTimeMillis(),
-    ) {
-        db.prepareStatement("INSERT INTO events(ts, device_id, device_name, kind, text, action, args) VALUES (?, ?, ?, ?, ?, ?, ?)").use {
+    ): Long {
+        val id = db.prepareStatement("INSERT INTO events(ts, device_id, device_name, kind, text, action, args) VALUES (?, ?, ?, ?, ?, ?, ?)", java.sql.Statement.RETURN_GENERATED_KEYS).use {
             it.setLong(1, time); it.setString(2, deviceId); it.setString(3, deviceName)
             it.setString(4, kind); it.setString(5, text); it.setString(6, action)
             val json = args?.toJson()
             if (json != null) it.setString(7, json) else it.setNull(7, Types.VARCHAR)
             it.executeUpdate()
+            it.generatedKeys.use { k -> if (k.next()) k.getLong(1) else -1L }
         }
         db.createStatement().use {
             it.executeUpdate("DELETE FROM events WHERE _id NOT IN (SELECT _id FROM events ORDER BY ts DESC LIMIT $MAX_ROWS)")
         }
         _version.value++
+        return id
+    }
+
+    /** Var olan kaydı yeniler (süren döngünün tek satırlık özeti). Kayıt silinmişse false. */
+    @Synchronized
+    fun update(id: Long, text: String, args: EventArgs, time: Long = System.currentTimeMillis()): Boolean {
+        val n = db.prepareStatement("UPDATE events SET ts = ?, text = ?, args = ? WHERE _id = ?").use {
+            it.setLong(1, time); it.setString(2, text); it.setString(3, args.toJson()); it.setLong(4, id)
+            it.executeUpdate()
+        }
+        if (n > 0) _version.value++
+        return n > 0
     }
 
     @Synchronized

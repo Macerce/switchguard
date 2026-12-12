@@ -46,7 +46,9 @@ import java.net.URI
 
 /** Telefondaki `Actions.CONTACT_EMAIL` / `PRIVACY_URL`. */
 internal const val CONTACT_EMAIL = "switchguardapp@gmail.com"
-internal const val PRIVACY_URL = "https://sites.google.com/view/switchguard-privacy"
+/** Gizlilik politikası sitede (telefon 2.73.2; Play kaydındaki adresle aynı). */
+internal fun privacyUrl(language: String): String =
+    "https://switchguard.macerce.workers.dev/" + if (language == "tr") "gizlilik/" else "privacy/"
 
 /** Tanıtım sitesi: Türkçe kökte, diğer diller /en/ altında. */
 internal fun websiteUrl(language: String): String =
@@ -124,7 +126,7 @@ fun AboutPage(graph: AppGraph, strings: Strings) {
             Modifier.clickable { Links.openFolder(graph.dataDir.resolve("logs")) },
         )
         RowDivider()
-        InfoRow(Icons.Rounded.PrivacyTip, str("privacy_policy"), null, Modifier.clickable { openLink("contact", PRIVACY_URL) }, openIcon)
+        InfoRow(Icons.Rounded.PrivacyTip, str("privacy_policy"), null, Modifier.clickable { openLink("contact", privacyUrl(strings.language)) }, openIcon)
     }
     note?.takeIf { it.first == "contact" }?.let { PageIntro(it.second, Modifier.padding(top = 8.dp)) }
 

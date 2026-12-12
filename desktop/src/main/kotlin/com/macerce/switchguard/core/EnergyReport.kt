@@ -93,7 +93,45 @@ object EnergyReport {
         tariff: Tariff? = null,
     ): EnergySummary {
         val (start, end) = range(period, anchor, zone)
-        val buckets = slices(period, anchor, zone).map { (from, to) ->
+        return build(period, start, end, slices(period, anchor, zone), samples, now, zone, maxGapMs, tariff)
+    }
+
+    /** Özel aralığın dilim türü: tek gün saat saat ([EnergyPeriod.DAY]), daha uzunu gün gün ([EnergyPeriod.MONTH]). */
+    fun customPeriod(from: Long, to: Long, zone: TimeZone = TimeZone.getDefault()): EnergyPeriod =
+        if (customSlices(EnergyPeriod.MONTH, from, to, zone).size <= 1) EnergyPeriod.DAY else EnergyPeriod.MONTH
+
+    /** [from, to) özel aralığının saat ya da gün dilimleri. */
+    fun customSlices(period: EnergyPeriod, from: Long, to: Long, zone: TimeZone = TimeZone.getDefault()): List<Pair<Long, Long>> {
+        val step = if (period == EnergyPeriod.DAY) Calendar.HOUR_OF_DAY else Calendar.DAY_OF_MONTH
+        val c = Calendar.getInstance(zone).apply { timeInMillis = from }
+        return buildList {
+            while (c.timeInMillis < to) {
+                val start = c.timeInMillis
+                c.add(step, 1)
+                add(start to minOf(c.timeInMillis, to))
+            }
+        }
+    }
+
+    /** Özel aralığın raporu (dışa aktarma): gün başından gün başına [from, to). */
+    fun summarizeRange(
+        from: Long,
+        to: Long,
+        samples: List<PowerSample>,
+        now: Long,
+        zone: TimeZone = TimeZone.getDefault(),
+        maxGapMs: Long = EnergyMath.MAX_GAP_MS,
+        tariff: Tariff? = null,
+    ): EnergySummary {
+        val period = customPeriod(from, to, zone)
+        return build(period, from, to, customSlices(period, from, to, zone), samples, now, zone, maxGapMs, tariff)
+    }
+
+    private fun build(
+        period: EnergyPeriod, start: Long, end: Long, slices: List<Pair<Long, Long>>, samples: List<PowerSample>,
+        now: Long, zone: TimeZone, maxGapMs: Long, tariff: Tariff?,
+    ): EnergySummary {
+        val buckets = slices.map { (from, to) ->
             val until = minOf(to, now)
             bucket(samples, from, until, to, maxGapMs).copy(cost = tariff?.cost(samples, from, until, zone, maxGapMs) ?: 0.0)
         }

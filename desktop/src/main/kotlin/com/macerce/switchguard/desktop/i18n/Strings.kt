@@ -144,11 +144,13 @@ class Strings internal constructor(
         cycle = { name, kind ->
             format(when (kind) {
                 "STARTED" -> "event_cycle_started"
+                "RUNNING" -> "event_cycle_running"
                 "FINISHED" -> "event_cycle_finished"
                 "OVERRIDDEN" -> "event_cycle_overridden"
                 else -> "event_cycle_stopped"
             }, name)
         },
+        cycleSpan = { from, to, n -> timeRange(from, to) + " · " + plural("event_cycle_switches", n, n) },
         scene = { name, ok, failed, by ->
             val base = plural("event_scene", ok, name, ok)
             val fail = if (failed > 0) plural("event_scene_failed", failed, failed) else ""
@@ -187,7 +189,7 @@ class Strings internal constructor(
          * Telefonun metinleri + masaüstüne özgüler. Masaüstü metinleri ekran grubuna göre ayrı dosyalarda (birlikte
          * çalışılırken aynı dosyaya yazılıp çakışmasın); hiçbiri telefon anahtarını gölgeleyemez (StringsTest).
          */
-        internal val FILES = listOf("strings.xml", "desktop.xml", "desktop-devices.xml", "desktop-settings.xml", "desktop-alerts.xml", "desktop-v06.xml", "desktop-chat.xml", "phone-v262.xml", "phone-v266.xml", "phone-v268.xml")
+        internal val FILES = listOf("strings.xml", "desktop.xml", "desktop-devices.xml", "desktop-settings.xml", "desktop-alerts.xml", "desktop-v06.xml", "desktop-chat.xml", "phone-v262.xml", "phone-v266.xml", "phone-v268.xml", "phone-v275.xml")
 
         /** Seçilebilen diller (telefondaki `AppLanguage.options`; "" = sistem dili ayrıca). */
         val LANGUAGES = listOf(

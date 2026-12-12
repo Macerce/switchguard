@@ -188,4 +188,20 @@ class ChatCommandTest {
         assertEquals(ChatCommand.Intent.Switch(true, listOf("kapiyi")), ChatCommand.parse("Kapıyı aç"))
         assertEquals(ChatCommand.Intent.Temperature, ChatCommand.parse("Kaç derece?"))
     }
+
+    @Test
+    fun bulkCommandWithExclusion() {
+        val step = ChatCommand.parse("salon hariç tüm ışıkları kapat") as ChatCommand.Intent.Switch
+        assertEquals(false, step.on)
+        assertEquals(ChatCommand.Target.Many(listOf(mutfak)), ChatCommand.resolve(step.targets.single(), devices))
+        assertEquals(ChatCommand.Target.Many(listOf(mutfak)), ChatCommand.resolve("tüm ışıkları salon hariç", devices))
+        assertEquals(ChatCommand.Target.Many(listOf(mutfak)), ChatCommand.resolve("salonun dışındaki tüm ışıkları", devices))
+        val living = salon.copy(name = "Living Light")
+        val kitchen = mutfak.copy(name = "Kitchen Light")
+        assertEquals(ChatCommand.Target.Many(listOf(living)), ChatCommand.resolve("all lights except kitchen", listOf(living, kitchen, pompa)))
+        // Hepsini kapsayan hedefle hariç tutma yok (o onaylı "hepsini kapat"); eşleşme yoksa ya da hiçbir şey çıkmıyorsa bulunamadı.
+        assertEquals(ChatCommand.Target.NotFound, ChatCommand.resolve("salon hariç her şeyi", devices))
+        assertEquals(ChatCommand.Target.NotFound, ChatCommand.resolve("salon hariç ışıkları", devices))
+        assertEquals(ChatCommand.Target.NotFound, ChatCommand.resolve("bahçe hariç tüm ışıkları", devices))
+    }
 }

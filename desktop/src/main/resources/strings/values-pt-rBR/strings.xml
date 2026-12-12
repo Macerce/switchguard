@@ -419,7 +419,7 @@
     <string name="trigger_went_offline">ficar offline</string>
     <string name="trigger_came_online">voltar a ficar online</string>
     <string name="trigger_power_above">a potência passar de</string>
-    <string name="power_data_stale">%1$s: sem dados de potência do canal há 5 minutos. O alarme de queda de potência pode não funcionar agora.</string>
+    <string name="power_data_stale">%1$s: sem dados de potência há 5 minutos. As regras baseadas em potência podem não funcionar agora.</string>
     <string name="trigger_channel_power_low">está ligado, mas a potência cai abaixo de:</string>
     <string name="automation_low_minutes">Por pelo menos (minutos, 0 = imediatamente)</string>
     <string name="automation_grace">Ignorar após o canal ligar (minutos, para a partida)</string>

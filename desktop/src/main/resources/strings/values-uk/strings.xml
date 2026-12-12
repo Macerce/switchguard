@@ -419,7 +419,7 @@
     <string name="trigger_went_offline">переходить в офлайн</string>
     <string name="trigger_came_online">знову стає онлайн</string>
     <string name="trigger_power_above">потужність перевищує</string>
-    <string name="power_data_stale">%1$s: немає даних про потужність каналів уже 5 хвилин. Тривога про спад потужності зараз може не спрацювати.</string>
+    <string name="power_data_stale">%1$s: немає даних про потужність уже 5 хвилин. Правила за потужністю зараз можуть не працювати.</string>
     <string name="trigger_channel_power_low">ввімкнений, але його потужність падає нижче:</string>
     <string name="automation_low_minutes">Щонайменше протягом (хвилин, 0 = одразу)</string>
     <string name="automation_grace">Ігнорувати після ввімкнення каналу (хвилин, на запуск)</string>

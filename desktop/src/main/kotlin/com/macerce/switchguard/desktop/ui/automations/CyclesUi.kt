@@ -292,7 +292,7 @@ private fun DurationField(label: String, seconds: Int, strings: Strings, tag: St
 
 private fun targetLabel(t: CycleTarget, devices: List<DeviceSnapshot>, strings: Strings): String {
     val d = devices.firstOrNull { it.id == t.deviceId } ?: return t.deviceId
-    return if (d.isMultiChannel) strings.format("label_channel", d.name, t.channel + 1) else d.name
+    return if (d.isMultiChannel) (d.channelNames[t.channel]?.let { "${d.name} · $it" } ?: strings.format("label_channel", d.name, t.channel + 1)) else d.name
 }
 
 /**
@@ -320,6 +320,7 @@ fun CycleEditor(
     var days by remember { mutableIntStateOf(initial?.days ?: ActiveWindow.ALL_DAYS) }
     var end by remember { mutableStateOf(initial?.end ?: CycleEnd.OFF) }
     var jitter by remember { mutableIntStateOf(initial?.jitterPct ?: 0) }
+    var delaySec by remember { mutableIntStateOf(initial?.delaySeconds ?: 0) }
     var presence by remember { mutableStateOf(initial?.presence) }
     var stopOnManual by remember { mutableStateOf(initial?.stopOnManual ?: false) }
     var enabled by remember { mutableStateOf(initial?.enabled ?: true) }
@@ -349,6 +350,7 @@ fun CycleEditor(
         days = days,
         end = builtEnd,
         jitterPct = jitter,
+        delaySeconds = delaySec,
         presence = if (start == CycleStart.MANUAL) null else presence,
         stopOnManual = stopOnManual,
         preset = preset,
@@ -514,6 +516,12 @@ fun CycleEditor(
                     }) { jitter = it }
                     Text(strings["cycle_jitter_desc"], style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, start = 4.dp))
+                    // Geçiş gecikmesi (telefon 2.71): açılan röle önce, kapananlar bu süre sonra.
+                    Stepper(strings["cycle_delay"], delaySec, CYCLE_DELAY_STEPS, strings, "delay", format = {
+                        if (it == 0) strings["cycle_jitter_off"] else strings.format("cycle_delay_value", it)
+                    }) { delaySec = it }
+                    Text(strings["cycle_delay_desc"], style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, start = 4.dp))
                     if (start != CycleStart.MANUAL) {
                         FieldLabel(strings["cycle_presence"])
                         OptionGrid(
@@ -629,3 +637,4 @@ private fun CustomSteps(steps: MutableList<CycleStep>, targets: List<CycleTarget
 
 private val REPEAT_STEPS = listOf(1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 24, 30, 40, 50, 60, 75, 100)
 private val JITTER_STEPS = listOf(0, 10, 20, 30, 40, 50)
+private val CYCLE_DELAY_STEPS = (0..10).toList() + listOf(15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 1800, 3600)

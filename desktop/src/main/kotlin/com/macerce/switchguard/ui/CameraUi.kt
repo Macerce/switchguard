@@ -260,8 +260,11 @@ fun CameraTile(c: CameraConfig, live: Boolean, modifier: Modifier = Modifier, on
     val showLive = live || !hasSnap
     if (showLive) LaunchedEffect(c, live) { url = resolve(c, pass, StreamQuality.SUB).url }
     else LaunchedEffect(c) {
+        // Pencere simge durumundayken/gizliyken kare çekilmez (telefonda arka planda durur).
         while (true) {
-            CameraNet.snapshot(c, pass, CameraNet.useRemote(c)).onSuccess { bmp = it; failed = false }.onFailure { failed = bmp == null }
+            if (com.macerce.switchguard.desktop.engine.MonitorEngine.appInFront || bmp == null) {
+                CameraNet.snapshot(c, pass, CameraNet.useRemote(c), maxPx = 640).onSuccess { bmp = it; failed = false }.onFailure { failed = bmp == null }
+            }
             delay(10_000)
         }
     }
@@ -429,7 +432,7 @@ fun CameraEditDialog(existing: CameraConfig?, onDismiss: () -> Unit) {
         if (c.brand != CameraBrand.CUSTOM && !kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CameraNet.reachable(c.host, c.rtspPort, 3000) }) {
             return Result.failure(IllegalStateException("RTSP ${c.host}:${c.rtspPort}"))
         }
-        if (CameraUrls.snapshot(c, pass) != null) CameraNet.snapshot(c, pass, false).onFailure { return Result.failure(it) }
+        if (CameraUrls.snapshot(c, pass) != null) CameraNet.snapshot(c, pass, false, maxPx = 320).onFailure { return Result.failure(it) }
         return Result.success(c.copy(name = c.name.ifBlank { c.host }))
     }
 

@@ -651,6 +651,19 @@ class Store internal constructor(
         get() = runCatching { org.json.JSONArray(str("confirmOff", "[]")).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } }.getOrDefault(emptySet())
         set(v) = edit { put("confirmOff", org.json.JSONArray(v.toList()).toString()) }
 
+    /**
+     * QR komutlarını imzalayan bu kurulumun anahtarı (32 bayt, base64); ilk istenince üretilir. Yedeğe girer: yeni
+     * telefona geri yüklenince duvardaki eski kodlar yine sormadan çalışır.
+     */
+    val qrKey: ByteArray
+        @Synchronized get() {
+            val saved = str("qrKey")
+            if (saved.isNotEmpty()) runCatching { return java.util.Base64.getDecoder().decode(saved) }
+            val fresh = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+            edit { put("qrKey", java.util.Base64.getEncoder().encodeToString(fresh)) }
+            return fresh
+        }
+
     /** [deviceId] (cihaz, grup ya da alan) [on] yapılırken önce sorulmalı mı. */
     fun needsConfirm(deviceId: String, on: Boolean): Boolean {
         val ids = confirmOff
@@ -777,11 +790,43 @@ class Store internal constructor(
      * diske en çok [SNAPSHOT_WRITE_MS]'de bir yazılır (güç ölçen cihazlar birkaç saniyede bir değer yollar: ayar dosyası
      * her seferinde baştan yazılmasın). Aç/kapa, çevrimiçi, ad, cihaz listesi ve ikili sensör değişince hemen yazılır.
      */
+    /**
+     * Kullanıcının bu uygulamada verdiği kanal adları: cihaz → (kanal → ad). eWeLink'in etiket yazma ucu bu App ID'ye
+     * kapalı (407), bu yüzden adlar burada tutulur ve eWeLink'teki adın (`ck_channel_name`) önüne geçer.
+     */
+    var channelNames: Map<String, Map<Int, String>>
+        get() = runCatching {
+            val o = JSONObject(str("channelNames", "{}"))
+            o.keys().asSequence().associateWith { id ->
+                val m = o.getJSONObject(id)
+                m.keys().asSequence().mapNotNull { k -> k.toIntOrNull()?.let { it to m.getString(k) } }.toMap()
+            }
+        }.getOrDefault(emptyMap())
+        set(v) = edit {
+            val o = JSONObject()
+            v.filterValues { it.isNotEmpty() }.forEach { (id, m) -> o.put(id, JSONObject().apply { m.forEach { (k, n) -> put(k.toString(), n) } }) }
+            put("channelNames", o.toString())
+        }
+
+    /** Kanal adlarını yazar (boş ad silinir) ve ekrandaki cihaza hemen uygular. */
+    fun setChannelNames(deviceId: String, names: Map<Int, String>) {
+        val clean = names.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }.toSortedMap()
+        channelNames = channelNames - deviceId + (if (clean.isEmpty()) emptyMap() else mapOf(deviceId to clean))
+        snapshots = snapshots.map { if (it.id == deviceId) it.copy(channelNames = clean) else it }
+    }
+
+    private fun withChannelNames(list: List<DeviceSnapshot>): List<DeviceSnapshot> {
+        val local = channelNames
+        if (local.isEmpty()) return list
+        return list.map { d -> local[d.id]?.let { if (d.channelNames == it) d else d.copy(channelNames = it) } ?: d }
+    }
+
     var snapshots: List<DeviceSnapshot>
         get() = liveSnapshots ?: (strOrNull("snapshots")?.let {
             runCatching { DeviceParser.snapshotsFromJson(it) }.getOrNull()
         } ?: emptyList()).also { liveSnapshots = it }
-        set(v) = synchronized(lock) {
+        set(value) = synchronized(lock) {
+            val v = withChannelNames(value)
             val old = liveSnapshots
             liveSnapshots = v
             root.put("snapshots", DeviceParser.snapshotsToJson(v))

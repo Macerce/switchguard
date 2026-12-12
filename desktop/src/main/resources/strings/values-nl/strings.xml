@@ -419,7 +419,7 @@
     <string name="trigger_went_offline">offline gaat</string>
     <string name="trigger_came_online">weer online komt</string>
     <string name="trigger_power_above">vermogen boven</string>
-    <string name="power_data_stale">%1$s: al 5 minuten geen vermogensgegevens per kanaal. Het alarm bij vermogensdaling werkt nu mogelijk niet.</string>
+    <string name="power_data_stale">%1$s: al 5 minuten geen vermogensgegevens. Regels op basis van vermogen werken nu mogelijk niet.</string>
     <string name="trigger_channel_power_low">aan staat maar het vermogen daalt onder:</string>
     <string name="automation_low_minutes">Gedurende minimaal (minuten, 0 = direct)</string>
     <string name="automation_grace">Negeren nadat het kanaal aangaat (minuten, voor het opstarten)</string>

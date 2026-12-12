@@ -21,6 +21,12 @@ object EnergyFormat {
         EnergyPeriod.YEAR -> pattern(locale, "yyyy", start)
     }
 
+    /** Özel aralık: "1 Ara 2026 – 11 Ara 2026" ([end] hariç, son gün gösterilir). */
+    fun rangeLabel(start: Long, end: Long, locale: Locale): String {
+        val f = DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
+        return f.format(Date(start)) + " – " + f.format(Date(end - 1))
+    }
+
     fun sliceLabel(period: EnergyPeriod, b: EnergyBucket, locale: Locale): String = when (period) {
         EnergyPeriod.DAY -> pattern(locale, "HH:mm", b.start) + "–" + pattern(locale, "HH:mm", b.end)
         EnergyPeriod.MONTH -> pattern(locale, "EEEdMMM", b.start)

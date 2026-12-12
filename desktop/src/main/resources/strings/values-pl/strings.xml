@@ -419,7 +419,7 @@
     <string name="trigger_went_offline">przejdzie w tryb offline</string>
     <string name="trigger_came_online">wróci online</string>
     <string name="trigger_power_above">moc przekroczy</string>
-    <string name="power_data_stale">%1$s: brak danych o mocy kanału od 5 minut. Alarm spadku mocy może teraz nie działać.</string>
+    <string name="power_data_stale">%1$s: brak danych o mocy od 5 minut. Reguły oparte na mocy mogą teraz nie działać.</string>
     <string name="trigger_channel_power_low">jest włączony, ale jego moc spadnie poniżej:</string>
     <string name="automation_low_minutes">Przez co najmniej (minuty, 0 = natychmiast)</string>
     <string name="automation_grace">Ignoruj po włączeniu kanału (minuty, na rozruch)</string>

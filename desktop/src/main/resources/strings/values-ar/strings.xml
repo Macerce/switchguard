@@ -419,7 +419,7 @@
     <string name="trigger_went_offline">ينقطع اتصاله</string>
     <string name="trigger_came_online">يعود اتصاله</string>
     <string name="trigger_power_above">تتجاوز الطاقة</string>
-    <string name="power_data_stale">%1$s: لا توجد بيانات طاقة للقناة منذ 5 دقائق. قد لا يعمل إنذار انخفاض الطاقة حاليًا.</string>
+    <string name="power_data_stale">%1$s: لا توجد بيانات طاقة منذ 5 دقائق. قد لا تعمل القواعد المعتمدة على الطاقة الآن.</string>
     <string name="trigger_channel_power_low">قيد التشغيل لكن طاقتها تنخفض عن:</string>
     <string name="automation_low_minutes">لمدة لا تقل عن (دقائق، 0 = فورًا)</string>
     <string name="automation_grace">التجاهل بعد تشغيل القناة (دقائق، لفترة بدء التشغيل)</string>

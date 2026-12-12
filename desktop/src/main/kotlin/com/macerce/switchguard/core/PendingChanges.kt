@@ -11,7 +11,7 @@ object PendingChanges {
     /** [at] anında [channel] kanalı [on] olacak; [source] = kuralın ya da döngünün adı. */
     data class Change(val at: Long, val channel: Int, val on: Boolean, val source: String)
 
-    /** Cihaz kimliği → en yakın değişiklik. */
+    /** Cihaz kimliği → cihazın kanallarından en yakın değişiklik. */
     fun compute(
         automations: List<Automation>,
         engineState: String?,
@@ -21,8 +21,25 @@ object PendingChanges {
         groups: List<DeviceGroup>,
         devices: Map<String, DeviceSnapshot>,
         now: Long,
-    ): Map<String, Change> {
-        val best = mutableMapOf<String, Change>()
+    ): Map<String, Change> =
+        computeChannels(automations, engineState, scriptRuns, cycles, cycleRuns, groups, devices, now).values
+            .groupBy { it.deviceId }.mapValues { (_, l) -> l.minBy { it.change.at }.change }
+
+    /** Bir kanalın en yakın değişikliği. */
+    data class ChannelChange(val deviceId: String, val change: Change)
+
+    /** Kanal anahtarı ("cihaz/kanal", [CycleTarget.key]) → o kanalın en yakın değişikliği. */
+    fun computeChannels(
+        automations: List<Automation>,
+        engineState: String?,
+        scriptRuns: List<ScriptRunner.Run>,
+        cycles: List<Cycle>,
+        cycleRuns: Map<String, CycleRun>,
+        groups: List<DeviceGroup>,
+        devices: Map<String, DeviceSnapshot>,
+        now: Long,
+    ): Map<String, ChannelChange> {
+        val best = mutableMapOf<String, ChannelChange>()
         val byId = automations.associateBy { it.id }
         val groupById = groups.associateBy { it.deviceId }
 
@@ -37,8 +54,9 @@ object PendingChanges {
             val current = d.switches[channel] ?: return
             val target = on ?: !current
             if (target == current) return
-            val old = best[deviceId]
-            if (old == null || at < old.at) best[deviceId] = Change(at, channel, target, source)
+            val key = "$deviceId/$channel"
+            val old = best[key]
+            if (old == null || at < old.change.at) best[key] = ChannelChange(deviceId, Change(at, channel, target, source))
         }
 
         /** Akış adımına kadarki cihaz eylemleri [at] anında uygulanır. */
@@ -95,15 +113,14 @@ object PendingChanges {
                 offerSteps(a.allActions, at, a.name)
             }
         }
-        // Süren döngülerin sonraki adımı ya da bitişi.
+        // Süren döngüler: adımlar ileriye doğru yürütülür; her hedef kanal için onu ilk değiştirecek adım
+        // (ya da bitiş). Sırayla yanan döngüde 3. röle, kendi sırası gelene kadarki süreyi gösterir.
         val cycleById = cycles.associateBy { it.id }
         for ((id, run) in cycleRuns) {
             val c = cycleById[id] ?: continue
             if (c.steps.isEmpty()) continue
-            val windowEnd = run.windowEnd.takeIf { it > 0 && it < run.stepEndsAt }
-            val last = c.repeat > 0 && run.round >= c.repeat - 1 && run.step >= c.steps.size - 1
-            val at = windowEnd ?: run.stepEndsAt
-            if (last || windowEnd != null) {
+            val windowEnd = run.windowEnd.takeIf { it > 0 }
+            fun finish(at: Long) {
                 for (t in c.targets) {
                     val on = when (c.end) {
                         CycleEnd.OFF -> false
@@ -113,9 +130,34 @@ object PendingChanges {
                     }
                     offer(t.deviceId, t.channel, on, at, c.name)
                 }
-            } else {
-                val states = c.steps[(run.step + 1) % c.steps.size].states
-                for (t in c.targets) states[t.key]?.let { offer(t.deviceId, t.channel, it, at, c.name) }
+            }
+            // Bu geçişten ertelenmiş kapatmalar.
+            if (run.lagAt > 0) for (t in c.targets) run.lag[t.key]?.let { offer(t.deviceId, t.channel, it, run.lagAt, c.name) }
+            var step = run.step
+            var round = run.round
+            var at = run.stepEndsAt
+            var walked = 0
+            while (true) {
+                if (windowEnd != null && windowEnd <= at) { finish(windowEnd); break }
+                step++
+                if (step >= c.steps.size) {
+                    step = 0
+                    round++
+                    if (c.repeat in 1..round) { finish(at); break }
+                }
+                // Bir tur boyunca her adımın komutu görüldü; sonrası yalnız bitişi değiştirebilir.
+                if (walked < c.steps.size) {
+                    val states = c.steps[step].states
+                    // Geçiş gecikmesi: açılan varsa kapananlar gecikmeyle (adım süresini aşmadan) gider.
+                    val lag = if (c.delaySeconds > 0 && states.values.any { it } && states.values.any { !it })
+                        minOf(c.delaySeconds, c.steps[step].seconds) * 1000L else 0L
+                    for (t in c.targets) states[t.key]?.let { offer(t.deviceId, t.channel, it, if (it) at else at + lag, c.name) }
+                } else if (c.repeat == 0) {
+                    windowEnd?.let { finish(it) }
+                    break
+                }
+                if (++walked > 100_000) break
+                at += c.steps[step].seconds * 1000L
             }
         }
         return best

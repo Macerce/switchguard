@@ -39,16 +39,27 @@ data class DeviceSnapshot(
     val levelKey: String? = null,
     /** 3D yazıcı durumu (yalnız yazıcılarda; kalıcı kaydedilmez). */
     val printer: PrinterInfo? = null,
+    /** Alt cihazın ana birimi (SPM-4Relay → SPM-Main deviceid); bağımsız cihazda null. */
+    val parentId: String? = null,
+    /** Kanal numarası → kullanıcının verdiği ad (eWeLink `ck_channel_name`, eWeLink uygulamasıyla ortak). */
+    val channelNames: Map<Int, String> = emptyMap(),
+    /**
+     * Ana ekranda kendi kartı olan tek kanal ("Kanalları ayrı kart olarak göster"): kopya yalnız o kanalı taşır,
+     * komut yine gerçek cihaza o kanal numarasıyla gider. Kaydedilmez; yalnız ekranda üretilir ([channelView]).
+     */
+    val viewChannel: Int? = null,
 ) {
     val dimmable: Boolean get() = brightness != null
 
     val isMultiChannel: Boolean get() = switches.size > 1
     val hasSensors: Boolean get() = sensors.isNotEmpty()
-    /** Yalnızca sensör ya da ölçer: açılıp kapatılacak rölesi yok (kapı, hareket, sıcaklık sensörü, Shelly EM). */
-    val sensorOnly: Boolean get() = switches.isEmpty() && (sensors.isNotEmpty() || power != null)
+    /** Alt cihazları yöneten ana birim (SPM-Main, Zigbee köprüsü): kendi rölesi yok, yalnız çevrimiçi durumu izlenir. */
+    val isHub: Boolean get() = uiid in HUB_UIIDS
+    /** Yalnızca sensör, ölçer ya da ana birim: açılıp kapatılacak rölesi yok (kapı, hareket, sıcaklık sensörü, Shelly EM, SPM-Main). */
+    val sensorOnly: Boolean get() = switches.isEmpty() && (sensors.isNotEmpty() || power != null || isHub)
     fun sensorActive(kind: SensorKind): Boolean? = sensors[kind]?.let { it >= 0.5 }
     /** Komutlar `switches` dizisiyle gider (tek kanallı olsa da diziyle çalışan modeller dahil). */
-    val usesSwitchArray: Boolean get() = isMultiChannel || uiid in CHANNEL_LIMITS || uiid in SWITCH_ARRAY_UIIDS
+    val usesSwitchArray: Boolean get() = isMultiChannel || viewChannel != null || uiid in CHANNEL_LIMITS || uiid in SWITCH_ARRAY_UIIDS
     val hasEnergy: Boolean get() = power != null
     /**
      * Kanalın gücü ölçülebiliyor mu: kanal başına ölçen cihazlar (veri geldiyse ya da SPM/DualR3 gibi
@@ -57,11 +68,28 @@ data class DeviceSnapshot(
     val hasChannelPower: Boolean
         get() = channelPower.isNotEmpty() || uiid in CHANNEL_METERING_UIIDS || (!isMultiChannel && hasEnergy)
 
+    /** Çok kanallı cihazın tek kanalı kendi kartı için: ad [label], durum, güç yalnız o kanalınki. */
+    fun channelView(channel: Int, label: String): DeviceSnapshot = copy(
+        name = label,
+        switches = mapOf(channel to (switches[channel] ?: false)),
+        power = channelPower[channel],
+        voltage = null,
+        current = null,
+        channelPower = channelPower[channel]?.let { mapOf(channel to it) }.orEmpty(),
+        viewChannel = channel,
+    )
+
     /** Kanalın anlık gücü (W): kanal başına ölçen cihazda o kanalınki, tek kanallı güç ölçerde cihazın toplamı. */
     fun channelPowerOf(channel: Int): Double? =
         channelPower[channel] ?: if (!isMultiChannel && channel == 0) power else null
 
     companion object {
+        /**
+         * Rölesiz ana birimler: SPM-Main (128; SPM-4Relay alt cihazlarını RS-485 ile yönetir), Zigbee Bridge (66),
+         * ZBBridge-P (168). Bulutta ayrı cihaz olarak gelir ama açılıp kapatılmaz (eWeLink'te de düğmesi yok).
+         */
+        val HUB_UIIDS = setOf(66, 128, 168)
+
         /** DualR3 (126), SPM-4Relay (130). */
         val CHANNEL_METERING_UIIDS = setOf(126, 130)
 

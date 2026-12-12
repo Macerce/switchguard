@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.Hub
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Summarize
@@ -83,6 +84,7 @@ enum class SettingsPage(val title: String) {
     WINDOWS("desktop_settings_windows"),
     BACKUP("settings_backup"),
     APPEARANCE("desktop_settings_appearance"),
+    QR("qr_title"),
     ABOUT("settings_about"),
 }
 
@@ -206,6 +208,9 @@ private fun SettingsHome(graph: AppGraph, strings: Strings, onOpen: (SettingsPag
             MenuRow(Icons.Rounded.Backup, Hue.PURPLE, str("settings_backup"), onClick = { onOpen(SettingsPage.BACKUP) }, summary = str("desktop_settings_backup_desc"))
             RowDivider(68.dp)
             MenuRow(Icons.Rounded.Language, Hue.SLATE, str("desktop_settings_appearance"), onClick = { onOpen(SettingsPage.APPEARANCE) }, summary = s.appearance)
+            RowDivider(68.dp)
+            // Telefon 2.73: bir işi QR koda çevir (masaüstünde üretilir ve kaydedilir; telefonla okutulur).
+            MenuRow(androidx.compose.material.icons.Icons.Rounded.QrCode2, Hue.TEAL, str("qr_title"), onClick = { onOpen(SettingsPage.QR) }, summary = str("qr_row_desc"))
         }
 
         SectionTitle(str("settings_group_support"))
@@ -282,6 +287,7 @@ private fun SettingsSubPage(graph: AppGraph, strings: Strings, page: SettingsPag
             SettingsPage.WINDOWS -> WindowsPage(graph, strings)
             SettingsPage.BACKUP -> BackupPage(graph, strings)
             SettingsPage.APPEARANCE -> AppearancePage(graph.store, strings, onOpenStandby = { graph.appState.openStandby() }, screenSaver = graph.screenSaver)
+            SettingsPage.QR -> com.macerce.switchguard.ui.QrCommandsPage()
             SettingsPage.ABOUT -> AboutPage(graph, strings)
         }
     }

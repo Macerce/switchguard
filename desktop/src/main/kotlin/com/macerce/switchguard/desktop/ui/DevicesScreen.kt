@@ -134,12 +134,16 @@ fun DevicesScreen(
     LaunchedEffect(Unit) { while (true) { delay(5_000); pendingTick++ } }
     val pending = remember(version, pendingTick) {
         runCatching {
-            com.macerce.switchguard.core.PendingChanges.compute(
+            com.macerce.switchguard.core.PendingChanges.computeChannels(
                 store.engineAutomations(devices), graph.runtime.automationState, graph.runtime.scriptRuns, store.cycles, store.cycleRuns, store.groups,
                 devices.associateBy { it.id }, System.currentTimeMillis(),
             )
         }.getOrDefault(emptyMap())
     }
+    // Ayrı kanal kartı yalnız kendi kanalının süresini gösterir; cihaz kartı kanallarından en yakınını.
+    fun pendingFor(d: DeviceSnapshot): com.macerce.switchguard.core.PendingChanges.Change? =
+        if (d.viewChannel != null) pending["${d.id}/${d.viewChannel}"]?.change
+        else pending.values.filter { it.deviceId == d.id }.minByOrNull { it.change.at }?.change
     // Alan sayfası (Home Assistant'taki gibi): alan kartına tıklayınca yalnız o alanın cihazları gösterilir.
     var openAreaId by remember { mutableStateOf<String?>(null) }
     val openArea = layout.categories.firstOrNull { it.id == openAreaId }
@@ -468,13 +472,21 @@ fun DevicesScreen(
                                 }
                             }
                             if (!collapsed) {
+                                // "Kanalları ayrı kart olarak göster": her kanal kendi kartı (düzenlemede cihaz tek kart kalır).
+                                // Düzenleme dışında yarım kartlar çiftlenir: geniş kartın önünde tek kalan yarım kartın yanı boş kalmaz.
+                                val expanded = if (editMode) section.devices else section.devices.flatMap { d ->
+                                    if (d.id in layout.split && d.isMultiChannel) d.switches.keys.sorted().map { ch ->
+                                        d.channelView(ch, d.channelNames[ch] ?: "${d.name} · " + strings.format("channel_n", ch + 1))
+                                    } else listOf(d)
+                                }
+                                val packed = if (editMode) expanded else com.macerce.switchguard.core.DeviceLayout.packHalves(expanded) { layout.isLarge(it) }
                                 itemsIndexed(
-                                    section.devices,
-                                    key = { _, d -> d.id },
+                                    packed,
+                                    key = { _, d -> d.viewChannel?.let { "${d.id}#ch$it" } ?: d.id },
                                     // Düzenlemede her kart tam satır: düzen araçları sığsın.
                                     span = { _, d -> if (editMode || layout.isLarge(d)) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
                                 ) { i, device ->
-                                    ReorderableItem(reorder, key = device.id) { isDragging ->
+                                    ReorderableItem(reorder, key = device.viewChannel?.let { "${device.id}#ch$it" } ?: device.id) { isDragging ->
                                         // Kalkan kart: hafif büyür ve gölgelenir; yalnızca çizim katmanı değişir.
                                         val lift by animateFloatAsState(if (isDragging) 1f else 0f)
                                         val drag = Modifier.draggableHandle(
@@ -496,7 +508,7 @@ fun DevicesScreen(
                                             },
                                             groupCounts = groupCounts[device.id],
                                             groupWatts = groupWatts[device.id],
-                                            pending = pending[device.id],
+                                            pending = pendingFor(device),
                                             editBar = if (editMode) {
                                                 {
                                                     LayoutEditBar(

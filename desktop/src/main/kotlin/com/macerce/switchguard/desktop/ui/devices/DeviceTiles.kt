@@ -129,7 +129,7 @@ private fun PendingBadge(device: DeviceSnapshot, change: com.macerce.switchguard
     if (left <= 0) return
     val time = com.macerce.switchguard.core.DurationText.format(left + 999, strings.durations())
     val text = buildString {
-        if (device.isMultiChannel) append(strings.format("channel_n", change.channel + 1)).append(" · ")
+        if (device.isMultiChannel) append(device.channelNames[change.channel] ?: strings.format("channel_n", change.channel + 1)).append(" · ")
         append(strings.format(if (change.on) "pending_on_in" else "pending_off_in", time))
     }
     val color = when {
@@ -178,8 +178,13 @@ private fun TileStatus(
         }
         val onCount = device.switches.values.count { it }
         val sensorText = com.macerce.switchguard.desktop.ui.automations.sensorSummary(device, LocalStrings.current)
+        // Ana birim (SPM-Main): rölesi yok, bağlı alt röle sayısı yazılır (telefon 2.69).
+        val subCount = if (device.isHub) androidx.compose.runtime.remember(device.id, device.online) {
+            com.macerce.switchguard.ui.PhoneShim.graph.store.snapshots.count { it.parentId == device.id }
+        } else 0
         val state = when {
             !device.online -> str("label_offline_title")
+            device.isHub -> str("hub_subs_short", subCount)
             groupCounts != null -> str("channels_on_short", groupCounts.first, groupCounts.second)
             device.sensorOnly -> sensorText
             device.isMultiChannel -> str("channels_on_short", onCount, device.switches.size)
@@ -323,7 +328,7 @@ private fun ChannelButton(device: DeviceSnapshot, channel: Int, on: Boolean, mod
         shown -> scheme.onPrimary
         else -> scheme.onSurfaceVariant
     }
-    val label = str("channel_n", channel + 1)
+    val label = device.channelNames[channel] ?: str("channel_n", channel + 1)
     val state = str(if (shown) "state_on_title" else "state_off_title")
     Box(
         modifier
@@ -340,6 +345,11 @@ private fun ChannelButton(device: DeviceSnapshot, channel: Int, on: Boolean, mod
                 Icon(Icons.Rounded.PowerSettingsNew, null, tint = fg, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text("${channel + 1}", style = MaterialTheme.typography.titleMedium, color = fg)
+            }
+            // Adlı kanal (telefon 2.69: "Havuz motoru 1").
+            device.channelNames[channel]?.let {
+                Text(it, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 6.dp))
             }
             val w = device.channelPower[channel]
             if (w != null && enabled) {

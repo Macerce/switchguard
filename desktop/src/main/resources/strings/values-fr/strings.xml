@@ -419,7 +419,7 @@
     <string name="trigger_went_offline">passe hors ligne</string>
     <string name="trigger_came_online">revient en ligne</string>
     <string name="trigger_power_above">la puissance dépasse</string>
-    <string name="power_data_stale">%1$s : aucune donnée de puissance de voie depuis 5 minutes. L\'alarme de chute de puissance peut ne pas fonctionner pour le moment.</string>
+    <string name="power_data_stale">%1$s : aucune donnée de puissance depuis 5 minutes. Les règles basées sur la puissance peuvent ne pas fonctionner pour le moment.</string>
     <string name="trigger_channel_power_low">est allumée mais sa puissance tombe sous :</string>
     <string name="automation_low_minutes">Pendant au moins (minutes, 0 = immédiat)</string>
     <string name="automation_grace">Ignorer après l\'allumage de la voie (minutes, pour le démarrage)</string>

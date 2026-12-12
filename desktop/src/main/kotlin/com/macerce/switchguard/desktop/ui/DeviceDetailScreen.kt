@@ -129,6 +129,20 @@ fun DeviceDetailScreen(graph: AppGraph, deviceId: String, onBack: () -> Unit, ac
                             com.macerce.switchguard.ui.ReachCard(device)
                             if (printer != null) com.macerce.switchguard.ui.PrintHistorySection(device.id)
                             com.macerce.switchguard.ui.DeviceAreaRow(device.id)
+                            // Kanal adları, ayrı kanal kartları ve ana birim bağı (SPM-Main ↔ SPM-4Relay; telefon 2.69–2.70).
+                            val hubLink = device.isHub || device.parentId != null
+                            val namable = device.cloud != Cloud.DEMO && device.switches.size >= 2
+                            if (hubLink || namable) {
+                                com.macerce.switchguard.ui.SectionCard(Modifier.padding(top = 12.dp)) {
+                                    com.macerce.switchguard.ui.ChannelNamesRow(device)
+                                    if (namable) {
+                                        com.macerce.switchguard.ui.RowDivider(56.dp)
+                                        com.macerce.switchguard.ui.SplitChannelsRow(device)
+                                    }
+                                    if (hubLink && namable) com.macerce.switchguard.ui.RowDivider(56.dp)
+                                    com.macerce.switchguard.ui.HubLinkRow(device)
+                                }
+                            }
                             com.macerce.switchguard.desktop.ui.devices.ConnectionCard(device, graph.eventLog)
                             // Yerel ağ: eWeLink cihazının kontrol yolu (Otomatik / Yalnız yerel ağ / Yalnız bulut) ve yerel ağdan eklenen cihaz.
                             com.macerce.switchguard.ui.RouteCard(device)

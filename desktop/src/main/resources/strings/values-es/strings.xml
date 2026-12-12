@@ -419,7 +419,7 @@
     <string name="trigger_went_offline">se desconecta</string>
     <string name="trigger_came_online">vuelve a conectarse</string>
     <string name="trigger_power_above">la potencia supera</string>
-    <string name="power_data_stale">%1$s: sin datos de potencia del canal durante 5 minutos. Es posible que la alarma por caída de potencia no funcione ahora.</string>
+    <string name="power_data_stale">%1$s: sin datos de potencia durante 5 minutos. Es posible que las reglas basadas en potencia no funcionen ahora.</string>
     <string name="trigger_channel_power_low">está encendido pero su potencia cae por debajo de:</string>
     <string name="automation_low_minutes">Durante al menos (minutos, 0 = de inmediato)</string>
     <string name="automation_grace">Ignorar tras encenderse el canal (minutos, por el arranque)</string>

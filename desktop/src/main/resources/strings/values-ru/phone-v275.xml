@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.69–2.75: SPM, kanal adları, döngü gecikmesi, QR komutları, canlı güç, tarih aralığı raporu -->
+<resources>
+    <string name="channel_names">Channel names</string>
+    <string name="channel_names_desc">Name each channel (e.g. Pool pump 1, Pool light)</string>
+    <string name="channel_names_hint">Names appear on buttons, rules, alerts and widgets, and are included in backups. Leave empty to use the channel number (or the name given in the eWeLink app).</string>
+    <string name="channel_names_saved">Channel names saved</string>
+    <string name="cycle_delay">Задержка (delay)</string>
+    <string name="cycle_delay_desc">При переходе сначала включается новое реле, а выключаемые отключаются через столько секунд (напр. насос 2 запускается, насос 1 останавливается через 5 с). Нет: сначала выключение, затем включение; два реле не включены одновременно. Нажмите на значение, чтобы ввести больше.</string>
+    <string name="cycle_delay_value">%d с</string>
+    <string name="energy_report_range">Выбрать период…</string>
+    <string name="energy_report_range_change">Изменить период…</string>
+    <string name="energy_report_range_clear">Вместо этого %1$s</string>
+    <string name="event_cycle_running">Цикл «%s» идёт</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d переключение</item>
+        <item quantity="few">%d переключения</item>
+        <item quantity="many">%d переключений</item>
+        <item quantity="other">%d переключения</item>
+    </plurals>
+    <string name="hub_no_subs">No relay unit is connected yet</string>
+    <string name="hub_parent">Main unit</string>
+    <string name="hub_subs">Sub-devices: %d</string>
+    <string name="hub_subs_short">%d sub-devices</string>
+    <string name="qr_action">Action</string>
+    <string name="qr_channel">Channel</string>
+    <string name="qr_channel_n">Channel %1$d</string>
+    <string name="qr_confirm_title">Run QR command?</string>
+    <string name="qr_create">Create a code</string>
+    <string name="qr_done">%1$s: %2$s ✓</string>
+    <string name="qr_failed">%1$s: failed (%2$s)</string>
+    <string name="qr_foreign">This code was not made on this phone. Run it only if you trust where it came from.</string>
+    <string name="qr_kind_access">Door / shutter</string>
+    <string name="qr_kind_cycle">Cycle</string>
+    <string name="qr_kind_device">Device</string>
+    <string name="qr_kind_presence">Home / Away</string>
+    <string name="qr_kind_rule">Automation</string>
+    <string name="qr_kind_scene">Scene</string>
+    <string name="qr_no_account">Sign in to SwitchGuard first.</string>
+    <string name="qr_none_of_kind">Nothing of this kind yet.</string>
+    <string name="qr_not_found">\"%1$s\" was not found on this phone.</string>
+    <string name="qr_not_ours">This is not a SwitchGuard QR command.</string>
+    <string name="qr_offline">%1$s is offline.</string>
+    <string name="qr_op_away">I’m away</string>
+    <string name="qr_op_close">Close</string>
+    <string name="qr_op_disable">Disable</string>
+    <string name="qr_op_enable">Enable</string>
+    <string name="qr_op_enable_toggle">Enable / disable</string>
+    <string name="qr_op_home">I’m home</string>
+    <string name="qr_op_level">Brightness %1$d%%</string>
+    <string name="qr_op_off">Turn off</string>
+    <string name="qr_op_on">Turn on</string>
+    <string name="qr_op_open">Open</string>
+    <string name="qr_op_position">Position %1$d%%</string>
+    <string name="qr_op_presence_toggle">Switch Home/Away</string>
+    <string name="qr_op_run">Run now</string>
+    <string name="qr_op_scene">Run scene</string>
+    <string name="qr_op_start">Start</string>
+    <string name="qr_op_start_stop">Start / stop</string>
+    <string name="qr_op_stop">Stop</string>
+    <string name="qr_op_toggle">Toggle</string>
+    <string name="qr_op_trigger">Trigger</string>
+    <string name="qr_op_unlock">Unlock</string>
+    <string name="qr_page_intro">Make a QR code for one task (turn a device on/off, dim, run a scene or rule, start a cycle, open a door, set Home/Away) and stick it where you need it. Scan it with the phone camera or the button below. Codes made on this phone run straight away; codes from elsewhere ask first.</string>
+    <string name="qr_result">QR code</string>
+    <string name="qr_result_hint">Share to print or save it. The same choice always gives the same code.</string>
+    <string name="qr_row_desc">Turn a task into a QR code: scan it to run</string>
+    <string name="qr_rule_disabled">Automation disabled: %1$s</string>
+    <string name="qr_rule_enabled">Automation enabled: %1$s</string>
+    <string name="qr_run">Run</string>
+    <string name="qr_scan">Scan a QR command</string>
+    <string name="qr_scan_unavailable">QR scanner is not available on this device. Use the camera app instead.</string>
+    <string name="qr_source">QR code</string>
+    <string name="qr_title">QR commands</string>
+    <string name="qr_what">What should it control?</string>
+    <string name="split_channels">Show channels as separate cards</string>
+    <string name="split_channels_desc">Each channel gets its own card and power button on the home screen</string>
+    <string name="tested_spm">✓ Main unit shown as a hub, with its connected relay units (up to 32)
+✓ On/off of each of the 4 channels, with confirmation before switching off
+✓ Live voltage and power for every channel
+✓ Channel names (pool pumps and pool light)
+• Being tested: scheduled pool pump and light operation</string>
+</resources>

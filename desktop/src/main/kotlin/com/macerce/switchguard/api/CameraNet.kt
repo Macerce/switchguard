@@ -127,7 +127,7 @@ object CameraNet {
     }
 
     /** Anlık görüntü (JPEG); adres yoksa ya da alınamazsa hata. */
-    suspend fun snapshot(c: CameraConfig, pass: String, remote: Boolean): Result<ImageBitmap> = withContext(Dispatchers.IO) {
+    suspend fun snapshot(c: CameraConfig, pass: String, remote: Boolean, maxPx: Int = 1920): Result<ImageBitmap> = withContext(Dispatchers.IO) {
         runCatching {
             val url = CameraUrls.snapshot(c, pass, remote) ?: throw IllegalStateException("no snapshot url")
             // Adrese gömülü kimlik OkHttp'de çalışmaz: ayıklayıp doğrulayıcıya ver.
@@ -135,9 +135,31 @@ object CameraNet {
             client(c.user, pass).newCall(Request.Builder().url(clean).build()).execute().use { r ->
                 if (!r.isSuccessful) throw IllegalStateException("HTTP ${r.code}")
                 val bytes = r.body?.bytes() ?: throw IllegalStateException("empty")
-                runCatching { org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap() }.getOrNull() ?: throw IllegalStateException("not an image")
+                decodeScaled(bytes, maxPx) ?: throw IllegalStateException("not an image")
             }
         }
+    }
+
+    /**
+     * Kareyi çözer; uzun kenarı [maxPx]'i geçiyorsa küçültür (telefon 2.74: 4K kamera tam boyutta ~33 MB tutar,
+     * küçük resimler en çok 640 px yeter).
+     */
+    internal fun decodeScaled(bytes: ByteArray, maxPx: Int): ImageBitmap? = runCatching {
+        val img = org.jetbrains.skia.Image.makeFromEncoded(bytes)
+        val s = sampleSize(img.width, img.height, maxPx)
+        if (s == 1) return@runCatching img.toComposeImageBitmap()
+        val w = img.width / s; val h = img.height / s
+        val surface = org.jetbrains.skia.Surface.makeRasterN32Premul(w, h)
+        surface.canvas.drawImageRect(img, org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()))
+        surface.makeImageSnapshot().toComposeImageBitmap().also { img.close(); surface.close() }
+    }.getOrNull()
+
+    internal fun sampleSize(w: Int, h: Int, maxPx: Int): Int {
+        var s = 1
+        val long = maxOf(w, h)
+        if (long <= 0 || maxPx <= 0) return 1
+        while (long / (s * 2) >= maxPx) s *= 2
+        return s
     }
 
     /** Yerel adrese kısa sürede bağlanılamıyorsa ve dış adres tanımlıysa uzaktan izlenir. Sonuç 60 sn önbellekte. */

@@ -160,6 +160,7 @@ import com.macerce.switchguard.core.DeviceSnapshot
 @Composable
 fun StandbyWindow(graph: AppGraph) {
     val open by graph.appState.standbyOpen.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(open) { com.macerce.switchguard.desktop.engine.MonitorEngine.standbyShown = open }
     if (!open) return
     val saver by graph.appState.standbySaver.collectAsState()
     val strings = graph.strings()

@@ -417,7 +417,7 @@
     <string name="trigger_came_online">tekrar çevrimiçi olunca</string>
     <string name="trigger_power_above">güç şunu aşınca:</string>
     <string name="trigger_power_below">güç şunun altına inince:</string>
-    <string name="power_data_stale">%1$s: kanal gücü verisi 5 dakikadır alınamıyor. Güç düşmesi alarmı şu an çalışmayabilir.</string>
+    <string name="power_data_stale">%1$s: güç verisi 5 dakikadır alınamıyor. Güce bağlı kurallar şu an çalışmayabilir.</string>
     <string name="trigger_channel_power_low">açıkken gücü şunun altına düşerse:</string>
     <string name="automation_low_minutes">Bu kadar süre altında kalırsa (dakika, 0 = hemen)</string>
     <string name="automation_grace">Kanal açıldıktan sonra bekle (dakika, kalkış için)</string>

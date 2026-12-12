@@ -858,7 +858,12 @@ class MonitorEngine(
     private fun controlSwitch(device: DeviceSnapshot, channel: Int, on: Boolean) {
         when (device.cloud) {
             Cloud.TUYA -> tuya.setSwitch(device, channel, on)
-            Cloud.EWELINK -> client.setSwitch(device, channel, on)
+            Cloud.EWELINK -> {
+                client.setSwitch(device, channel, on)
+                // Alt cihazın (SPM-4Relay) durum değişikliği bulutun anlık mesajıyla gelmiyor: gönderilen (ve
+                // doğrulanan) durum hemen karta işlenir.
+                if (device.parentId != null) scheduler.post { applyUpdate(WsEvent.Update(device.id, null, mapOf(channel to on)), fromCloud = false) }
+            }
             Cloud.DEMO -> scheduler.post { demoUpdate(device.id) { it.copy(switches = it.switches + (channel to on)) } }
             Cloud.LAN -> if (!LocalLan.trySwitch(device, store.localDevices.firstOrNull { it.id == device.id }, channel, on)) {
                 throw IOException(strings()["lan_unreachable"])
@@ -1001,6 +1006,7 @@ class MonitorEngine(
         val list = store.snapshots
         val before = list.firstOrNull { it.id == deviceId && it.cloud == Cloud.EWELINK } ?: return
         channelPowerSeenAt[deviceId] = clock.wall()
+        com.macerce.switchguard.core.LivePower.seen(deviceId)
         val after = WsMessages.apply(before, WsEvent.Update(deviceId, online = null, switches = emptyMap(), params = params))
         if (after != before) process(list.map { if (it.id == after.id) after else it })
     }
@@ -1020,6 +1026,7 @@ class MonitorEngine(
         // Kanal gücü (SPM/DualR3: actPow_N) ya da tek kanallı güç ölçerde toplam güç geldi.
         if (update.params?.keys()?.asSequence()?.any { it.startsWith("actPow_") || it == "power" } == true) {
             channelPowerSeenAt[update.deviceId] = clock.wall()
+            com.macerce.switchguard.core.LivePower.seen(update.deviceId)
             powerStaleWarned.remove(update.deviceId)
         }
         val list = store.snapshots
@@ -1469,14 +1476,15 @@ class MonitorEngine(
      */
     private fun keepChannelPowerLive(wall: Long) {
         val byId = store.snapshots.associateBy { it.id }
-        val watched = store.automations
-            .filter { it.enabled && it.trigger.kind.usesChannelPower }
-            // Tuya prizleri gücü kendiliğinden bildirir; istek yalnızca eWeLink (SPM/DualR3) için.
-            .filter { byId[it.trigger.deviceId]?.cloud == Cloud.EWELINK }
-            .filter { byId[it.trigger.deviceId]?.switches?.get(it.trigger.channel) == true }
-            .mapNotNull { byId[it.trigger.deviceId] }
-            .distinctBy { it.id }
+        // Tuya prizleri gücü kendiliğinden bildirir; istek yalnızca eWeLink için (bkz. [LivePower], telefon 2.75).
+        val rules = store.engineAutomations()
+        // Pencere öndeyken cihaz listesi / bekleme ekranı görünür: açık güç ölçerlerin gücü de canlı istenir
+        // (telefonda ana ekran ve widget'lar). Pencere gizliyken yalnız gücü okuyan kurallar için.
+        val shown = if (!appInFront && !standbyShown) emptySet() else byId.values.filter { it.hasEnergy }.map { it.id }.toSet()
+        val watched = com.macerce.switchguard.core.LivePower.watched(rules, byId, shown)
         val ids = watched.map { it.id }.toSet()
+        // "Veri gelmiyor" uyarısı yalnız gücü okuyan kural varsa.
+        val ruleIds = if (shown.isEmpty()) ids else com.macerce.switchguard.core.LivePower.watched(rules, byId).map { it.id }.toSet()
         // Kanal kapanınca sıfırlanır; tekrar açılınca veri beklemesi baştan başlar.
         liveEnergyRequestedAt.keys.retainAll(ids)
         powerStaleWarned.retainAll(ids)
@@ -1492,7 +1500,7 @@ class MonitorEngine(
                 }
             }
             val seen = channelPowerSeenAt[d.id] ?: wall
-            if (wall - seen >= POWER_STALE_MS && powerStaleWarned.add(d.id)) {
+            if (d.id in ruleIds && wall - seen >= POWER_STALE_MS && powerStaleWarned.add(d.id)) {
                 val text = EventArgs.PowerStale.render(d.name, eventStrings)
                 Log.w(TAG, "no channel power from ${d.id} for ${(wall - seen) / 1000}s")
                 host.notify(text, null)
@@ -1907,7 +1915,10 @@ class MonitorEngine(
         }
         if (change is Change.Switch) cycleManualCheck(change)
         if (LiveState.expected.consume(change, wall)) {
-            record(change.deviceId, change.name, EventKind.USER, change.describe(labels), "", change.toArgs())
+            // Döngünün yaptığı aç/kapa ayrı satır olmaz; döngünün tek satırlık özetine sayılır.
+            if (!(change is Change.Switch && cycleCaused(change, wall))) {
+                record(change.deviceId, change.name, EventKind.USER, change.describe(labels), "", change.toArgs())
+            }
             return
         }
         val action = store.rulesFor(change.deviceId).actionFor(change.eventType)
@@ -2751,6 +2762,44 @@ class MonitorEngine(
         if (result.runs != runs) applyCycles(result, runs, null)
     }
 
+    /** Süren döngünün geçmişteki tek satırı: kayıt kimliği, başlama anı, gönderilen aç/kapa sayısı. */
+    private data class CycleLogRow(val rowId: Long, val from: Long, val switches: Int)
+    private val cycleLogRows = mutableMapOf<String, CycleLogRow>()
+    /** Döngünün gönderdiği komutlar ("cihaz/kanal" → durum, son geçerlilik): gelen değişiklik geçmişe ayrıca yazılmaz. */
+    private val cycleSent = mutableMapOf<String, Pair<Boolean, Long>>()
+
+    private fun cycleCaused(change: Change.Switch, now: Long): Boolean {
+        val key = "${change.deviceId}/${change.channel}"
+        val sent = cycleSent[key] ?: return false
+        if (sent.second < now) { cycleSent.remove(key); return false }
+        return sent.first == change.to
+    }
+
+    /** Döngünün geçmiş satırını yazar ya da yeniler: başlayınca bir satır, sürerken ve bitince aynı satır güncellenir. */
+    private fun logCycle(cycle: com.macerce.switchguard.core.Cycle, kind: String, by: String?, sent: Int, now: Long) {
+        val row = cycleLogRows[cycle.id]
+        val id = CYCLE_LOG_PREFIX + cycle.id
+        if (kind == CycleEventKind.STARTED.name || row == null) {
+            if (kind != CycleEventKind.STARTED.name && row == null && sent == 0) {
+                // Satırı bilinmeyen (uygulama yeniden başladı) döngünün bitişi: eskisi gibi tek kayıt.
+                val args = EventArgs.CycleState(cycle.name, kind, by)
+                record(id, cycle.name, EventKind.AUTOMATION, args.render(cycle.name, eventStrings), "", args)
+                return
+            }
+            val args = EventArgs.CycleState(cycle.name, if (kind == CycleEventKind.STARTED.name) "RUNNING" else kind, by, now, now, sent)
+            val rowId = runCatching { log.add(id, cycle.name, EventKind.AUTOMATION, args.render(cycle.name, eventStrings), "", args, now) }
+                .onFailure { Log.w(TAG, "event history write failed (cycle); continuing", it) }.getOrDefault(-1L)
+            if ((kind == CycleEventKind.STARTED.name || kind == "RUNNING") && rowId > 0) cycleLogRows[cycle.id] = CycleLogRow(rowId, now, sent)
+            return
+        }
+        val next = row.copy(switches = row.switches + sent)
+        val running = kind == "RUNNING"
+        val args = EventArgs.CycleState(cycle.name, kind, by, next.from, now, next.switches)
+        val ok = runCatching { log.update(row.rowId, args.render(cycle.name, eventStrings), args, now) }.getOrDefault(false)
+        if (running && ok) cycleLogRows[cycle.id] = next else cycleLogRows.remove(cycle.id)
+        if (!ok && running) logCycle(cycle, "RUNNING", by, next.switches, now)
+    }
+
     private fun applyCycles(r: CycleResult, before: Map<String, CycleRun>, by: String?) {
         if (r.runs != before) store.cycleRuns = r.runs
         if (r.done != store.cycleDone) store.cycleDone = r.done
@@ -2758,10 +2807,16 @@ class MonitorEngine(
         for (e in r.events) {
             if (e.kind != CycleEventKind.STARTED && e.cycle.id.startsWith(ChatRunner.ONCE_PREFIX)) store.deleteCycle(e.cycle.id)
         }
-        for (e in r.events) {
-            val args = EventArgs.CycleState(e.cycle.name, e.kind.name, by)
-            record(CYCLE_LOG_PREFIX + e.cycle.id, e.cycle.name, EventKind.AUTOMATION, args.render(e.cycle.name, eventStrings), "", args)
+        val now = clock.wall()
+        val sentBy = r.commands.groupingBy { it.cycle.id }.eachCount()
+        val ended = r.events.filter { it.kind != CycleEventKind.STARTED }.map { it.cycle.id }.toSet()
+        for (e in r.events) if (e.kind == CycleEventKind.STARTED) logCycle(e.cycle, e.kind.name, by, sentBy[e.cycle.id] ?: 0, now)
+        // Süren döngülerin satırı her geçişte güncellenir (aç/kapa sayısı, son saat).
+        for (c in r.commands.map { it.cycle }.distinctBy { it.id }) {
+            if (c.id in ended || r.events.any { it.cycle.id == c.id && it.kind == CycleEventKind.STARTED }) continue
+            logCycle(c, "RUNNING", null, sentBy[c.id] ?: 0, now)
         }
+        for (e in r.events) if (e.kind != CycleEventKind.STARTED) logCycle(e.cycle, e.kind.name, by, sentBy[e.cycle.id] ?: 0, now)
         // "Döngü başlayınca / bitince" kuralları: bu işlem bitince (iç içe döngü başlatma durumu bozmasın).
         if (r.events.isNotEmpty()) scheduler.post {
             val wall = clock.wall()
@@ -2771,14 +2826,17 @@ class MonitorEngine(
             }
         }
         val byId = store.snapshots.associateBy { it.id }
+        val until = now + CYCLE_SENT_MS
         for (cmd in r.commands) {
             if (DeviceGroup.isGroup(cmd.target.deviceId)) {
                 val group = store.groups.firstOrNull { it.deviceId == cmd.target.deviceId } ?: continue
                 for ((device, channel) in group.targets(byId, cmd.on)) {
+                    cycleSent["${device.id}/$channel"] = cmd.on to until
                     sendAutomationSwitch(cmd.cycle.name, device, channel, cmd.on, attempt = 1, logSuccess = false)
                 }
             } else {
                 val device = byId[cmd.target.deviceId] ?: continue
+                cycleSent["${device.id}/${cmd.target.channel}"] = cmd.on to until
                 sendAutomationSwitch(cmd.cycle.name, device, cmd.target.channel, cmd.on, attempt = 1, logSuccess = false)
             }
         }
@@ -3025,6 +3083,8 @@ class MonitorEngine(
     companion object {
         /** Geçmişte döngü kayıtlarının cihaz kimliği öneki (telefondaki MonitorService.CYCLE_LOG_PREFIX). */
         const val CYCLE_LOG_PREFIX = "cycle:"
+        /** Döngü komutunun cihazdan dönen değişikliği bu süre içinde gelirse geçmişe ayrıca yazılmaz. */
+        const val CYCLE_SENT_MS = 2 * 60_000L
         /** Demo simülasyonu: [demo]'nun `op` değerleri (telefondakilerle aynı). */
         const val DEMO_TOGGLE = "toggle"
         const val DEMO_ONLINE = "online"
@@ -3086,6 +3146,8 @@ class MonitorEngine(
 
         /** Ana pencere görünür ve simge durumunda değil (telefondaki AlarmActivity.appInFront karşılığı). */
         @Volatile var appInFront = false
+        /** Bekleme ekranı açık (anlık güç ve cihaz widget'ları görünür; eWeLink gücü canlı istenir). */
+        @Volatile var standbyShown = false
         private const val TUYA_BLOCKED_MS = 30 * 60_000L
         private const val TUYA_CONNECT_TIMEOUT_MS = 60_000L
         /** Masaüstü: iki tick arasında duvar saati bundan fazla ilerlediyse bilgisayar uyumuştur. */

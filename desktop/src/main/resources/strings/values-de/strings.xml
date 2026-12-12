@@ -419,7 +419,7 @@
     <string name="trigger_went_offline">offline geht</string>
     <string name="trigger_came_online">wieder online kommt</string>
     <string name="trigger_power_above">die Leistung steigt über</string>
-    <string name="power_data_stale">%1$s: seit 5 Minuten keine Kanal-Leistungsdaten. Der Alarm bei Leistungsabfall funktioniert möglicherweise gerade nicht.</string>
+    <string name="power_data_stale">%1$s: seit 5 Minuten keine Leistungsdaten. Leistungsbasierte Regeln funktionieren möglicherweise gerade nicht.</string>
     <string name="trigger_channel_power_low">an ist, aber seine Leistung fällt unter:</string>
     <string name="automation_low_minutes">Mindestens (Minuten, 0 = sofort)</string>
     <string name="automation_grace">Nach dem Einschalten des Kanals ignorieren (Minuten, für den Anlauf)</string>

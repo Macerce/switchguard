@@ -44,6 +44,10 @@ object Actions {
             }
         }
 
+    /** Kanal adlarını kaydeder ve ekrandaki cihaza hemen uygular (telefon 2.69). */
+    suspend fun setChannelNames(context: Any?, device: DeviceSnapshot, names: Map<Int, String>): Result<Unit> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { PhoneShim.graph.store.setChannelNames(device.id, names) } }
+
     /** Parlaklık (dimmer; telefon Actions.setLevel). Kapalıysa ayrıca açılır. */
     suspend fun setLevel(context: Any?, device: DeviceSnapshot, pct: Int): Result<Unit> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {

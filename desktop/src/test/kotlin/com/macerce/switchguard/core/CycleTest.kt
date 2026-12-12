@@ -178,4 +178,47 @@ class CycleTest {
         assertEquals(AutomationTab.AUTOMATIONS, AutomationTab.tabOf(onEnd))
         assertEquals(listOf(onEnd), Automation.listFromJson(Automation.listToJson(listOf(onEnd))))
     }
+
+    private val c3 = CycleTarget("spm", 2)
+
+    @Test fun wrapTurnsLastOffBeforeFirstOn() {
+        val t = listOf(a, b, c3)
+        val (steps, repeat, end) = CycleEngine.Presets.chase(t, 60, 0)
+        val c = cycle(steps, repeat, end, targets = t)
+        val s = CycleEngine.start(c, emptyMap(), emptyMap(), emptyMap(), 0)
+        val r2 = CycleEngine.tick(listOf(c), s.runs, s.done, emptyMap(), 60_000, away = false, zone = zone)
+        val r3 = CycleEngine.tick(listOf(c), r2.runs, r2.done, emptyMap(), 120_000, away = false, zone = zone)
+        val wrap = CycleEngine.tick(listOf(c), r3.runs, r3.done, emptyMap(), 180_000, away = false, zone = zone)
+        // 3 → 1 geçişi: önce kapatmalar, sonra 1. röle.
+        assertEquals(a.key to true, cmds(wrap).last())
+        assertTrue(cmds(wrap).dropLast(1).all { !it.second })
+    }
+
+    @Test fun delayTurnsNextOnFirstAndPreviousOffLater() {
+        val t = listOf(a, b)
+        val (steps, repeat, end) = CycleEngine.Presets.chase(t, 60, 0)
+        val c = cycle(steps, repeat, end, targets = t).copy(delaySeconds = 5)
+        val s = CycleEngine.start(c, emptyMap(), emptyMap(), emptyMap(), 0)
+        val sw = CycleEngine.tick(listOf(c), s.runs, s.done, emptyMap(), 60_000, away = false, zone = zone)
+        assertEquals(listOf(b.key to true), cmds(sw))
+        assertEquals(65_000L, CycleEngine.nextDueAt(listOf(c), sw.runs, 60_000, zone))
+        val early = CycleEngine.tick(listOf(c), sw.runs, sw.done, emptyMap(), 64_000, away = false, zone = zone)
+        assertTrue(early.commands.isEmpty())
+        val off = CycleEngine.tick(listOf(c), early.runs, early.done, emptyMap(), 65_000, away = false, zone = zone)
+        assertEquals(listOf(a.key to false), cmds(off))
+        assertEquals(120_000L, off.runs.getValue("c").stepEndsAt)
+        // Kayıt geri okunabilir.
+        assertEquals(5, Cycle.fromJson(Cycle.toJson(c)).delaySeconds)
+        assertEquals(sw.runs, CycleRun.mapFromJson(CycleRun.mapToJson(sw.runs)))
+    }
+
+    @Test fun stopFlushesDelayedOffs() {
+        val t = listOf(a, b)
+        val (steps, repeat, end) = CycleEngine.Presets.chase(t, 60, 0)
+        val c = cycle(steps, repeat, CycleEnd.KEEP, targets = t).copy(delaySeconds = 5)
+        val s = CycleEngine.start(c, emptyMap(), emptyMap(), emptyMap(), 0)
+        val sw = CycleEngine.tick(listOf(c), s.runs, s.done, emptyMap(), 60_000, away = false, zone = zone)
+        val stop = CycleEngine.stop(c, sw.runs, sw.done)
+        assertEquals(listOf(a.key to false), cmds(stop))
+    }
 }

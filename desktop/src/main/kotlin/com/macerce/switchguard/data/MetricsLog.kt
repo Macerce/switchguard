@@ -209,10 +209,20 @@ class MetricsLog(file: Path) : AutoCloseable {
         deviceId: String, period: EnergyPeriod, anchor: Long, now: Long = System.currentTimeMillis(), tariff: Tariff? = null,
     ): EnergySummary {
         val (from, to) = EnergyReport.range(period, anchor)
+        return mergedSummary(deviceId, from, to, now, tariff) { samples, t -> EnergyReport.summarize(period, anchor, samples, now, tariff = t) }
+    }
+
+    /** Özel aralığın raporu (dışa aktarma), [summary] ile aynı sayaç/ölçüm birleştirmesiyle. */
+    fun summaryRange(deviceId: String, from: Long, to: Long, now: Long = System.currentTimeMillis(), tariff: Tariff? = null): EnergySummary =
+        mergedSummary(deviceId, from, to, now, tariff) { samples, t -> EnergyReport.summarizeRange(from, to, samples, now, tariff = t) }
+
+    private fun mergedSummary(
+        deviceId: String, from: Long, to: Long, now: Long, tariff: Tariff?, make: (List<PowerSample>, Tariff?) -> EnergySummary,
+    ): EnergySummary {
         val era = counterEra(deviceId)
-        val energy = EnergyReport.summarize(period, anchor, energySamples(deviceId, from, minOf(to, now), era), now, tariff = tariff)
+        val energy = make(energySamples(deviceId, from, minOf(to, now), era), tariff)
         if (era == null) return energy
-        val measured = EnergyReport.summarize(period, anchor, powerSamples(deviceId, from, minOf(to, now)), now)
+        val measured = make(powerSamples(deviceId, from, minOf(to, now)), null)
         return energy.copy(buckets = energy.buckets.mapIndexed { i, b ->
             if (b.end <= era) return@mapIndexed b
             val peak = measured.buckets[i]

@@ -117,12 +117,17 @@ fun EnergyHistory(device: DeviceSnapshot, metrics: MetricsLog, store: Store, mes
         value = withContext(Dispatchers.IO) { runCatching { metrics.summary(device.id, period, start, tariff = tariff) }.getOrNull() }
     }
 
+    // Dışa aktarma için seçilen özel aralık [başlangıç, bitiş); null = ekrandaki gün/ay/yıl (telefon 2.75).
+    var customRange by remember { mutableStateOf<Pair<Long, Long>?>(null) }
+    var pickRange by remember { mutableStateOf(false) }
+
     fun export(format: EnergyExport.Format) {
-        val target = chooseSaveTarget(EnergyExport.fileName(strings, device, period, start, format), strings["energy_report_title"], format.ext) ?: return
+        val range = customRange
+        val target = chooseSaveTarget(EnergyExport.fileName(strings, device, period, start, format, range), strings["energy_report_title"], format.ext) ?: return
         scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
-                    Files.newOutputStream(target).use { EnergyExport.write(strings, store, metrics, it, device, period, start, format) }
+                    Files.newOutputStream(target).use { EnergyExport.write(strings, store, metrics, it, device, period, start, format, range) }
                 }.onFailure { Log.w("EnergyHistory", "export failed", it) }.isSuccess
             }
             message(strings[if (ok) "energy_report_done" else "energy_report_failed"])
@@ -197,6 +202,12 @@ fun EnergyHistory(device: DeviceSnapshot, metrics: MetricsLog, store: Store, mes
                 Icon(Icons.Rounded.TableChart, null, Modifier.size(18.dp))
                 Text(str("energy_report_csv"), Modifier.padding(start = 8.dp))
             }
+            TextButton(onClick = { pickRange = true }, modifier = Modifier.testTag("energy-range")) {
+                Text(customRange?.let { EnergyFormat.rangeLabel(it.first, it.second, locale) } ?: str("energy_report_range"))
+            }
+            if (customRange != null) TextButton(onClick = { customRange = null }, modifier = Modifier.testTag("energy-range-clear")) {
+                Text(strings.format("energy_report_range_clear", EnergyFormat.periodLabel(period, start, locale)))
+            }
             TextButton(onClick = { editPrice = true }, modifier = Modifier.testTag("energy-price")) {
                 Text(str("energy_set_price") + when {
                     tariff is Tariff.ThreeZone && tariff.hasPrice -> ": " + str("tariff_three_short")
@@ -207,6 +218,14 @@ fun EnergyHistory(device: DeviceSnapshot, metrics: MetricsLog, store: Store, mes
         }
     }
 
+    if (pickRange) {
+        EnergyRangeDialog(
+            initial = customRange ?: (start to minOf(end, now)),
+            first = first,
+            onDismiss = { pickRange = false },
+            onPicked = { customRange = it; pickRange = false },
+        )
+    }
     if (editPrice) {
         PriceDialog(device, store, strings, onDismiss = { editPrice = false }) { price = store.priceFor(device.id) }
     }
@@ -419,5 +438,39 @@ fun StandbyCard(device: DeviceSnapshot, metrics: MetricsLog, store: Store) {
             }
             Text(str("standby_explain"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+
+/**
+ * Dışa aktarma için tarih aralığı: başlangıç ve bitiş günü (ikisi de dahil). Seçici UTC gece yarısı verir; yerel
+ * günün başına çevrilir, bitiş ertesi günün başı olur. Gelecek günler ve ilk ölçümden önceki günler seçilemez.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun EnergyRangeDialog(initial: Pair<Long, Long>, first: Long?, onDismiss: () -> Unit, onPicked: (Pair<Long, Long>) -> Unit) {
+    val today = com.macerce.switchguard.core.EnergyRange.toPickerDay(System.currentTimeMillis())
+    val earliest = first?.let { com.macerce.switchguard.core.EnergyRange.toPickerDay(it) }
+    val state = androidx.compose.material3.rememberDateRangePickerState(
+        initialSelectedStartDateMillis = com.macerce.switchguard.core.EnergyRange.toPickerDay(initial.first),
+        initialSelectedEndDateMillis = com.macerce.switchguard.core.EnergyRange.toPickerDay(initial.second - 1),
+        selectableDates = object : androidx.compose.material3.SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today && (earliest == null || utcTimeMillis >= earliest)
+        },
+    )
+    androidx.compose.material3.DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            val a = state.selectedStartDateMillis
+            val b = state.selectedEndDateMillis
+            TextButton(enabled = a != null && b != null, onClick = { onPicked(com.macerce.switchguard.core.EnergyRange.fromPicker(a!!, b!!)) }, modifier = Modifier.testTag("energy-range-ok")) {
+                Text(str("desktop_ok"))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str("action_cancel")) } },
+    ) {
+        androidx.compose.material3.DateRangePicker(state, Modifier.weight(1f), title = {
+            Text(str("energy_report_range"), Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp))
+        })
     }
 }

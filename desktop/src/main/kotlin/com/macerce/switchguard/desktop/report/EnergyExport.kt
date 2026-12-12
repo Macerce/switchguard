@@ -37,8 +37,9 @@ object EnergyExport {
     enum class Format(val mime: String, val ext: String) { PDF("application/pdf", "pdf"), CSV("text/csv", "csv") }
 
     /** "switchguard-enerji-salon-2026-10.pdf" gibi önerilen ad. */
-    fun fileName(s: Strings, device: DeviceSnapshot, period: EnergyPeriod, start: Long, format: Format): String {
-        val stamp = SimpleDateFormat(
+    fun fileName(s: Strings, device: DeviceSnapshot, period: EnergyPeriod, start: Long, format: Format, range: Pair<Long, Long>? = null): String {
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+        val stamp = if (range != null) day.format(Date(range.first)) + "_" + day.format(Date(range.second - 1)) else SimpleDateFormat(
             when (period) { EnergyPeriod.DAY -> "yyyy-MM-dd"; EnergyPeriod.MONTH -> "yyyy-MM"; EnergyPeriod.YEAR -> "yyyy" },
             Locale.ROOT,
         ).format(Date(start))
@@ -57,26 +58,36 @@ object EnergyExport {
         /** Önceki dönem (karşılaştırma için) ve bekleme tüketimi; yoksa null. */
         val previous: EnergySummary? = null,
         val standby: com.macerce.switchguard.core.Standby.Result? = null,
+        /** Kullanıcının seçtiği özel tarih aralığı (gün/ay/yıl yerine). */
+        val custom: Boolean = false,
     ) {
+        fun label(locale: Locale): String =
+            if (custom) EnergyFormat.rangeLabel(summary.start, summary.end, locale) else EnergyFormat.periodLabel(period, summary.start, locale)
         val withCost get() = tariff.hasPrice
         val period get() = summary.period
         val elapsed get() = (minOf(summary.end, now) - summary.start).coerceAtLeast(0)
     }
 
     /** Raporu [out]'a yazar (engelleyici; arayüz arka planda çağırır). */
-    fun write(s: Strings, store: Store, metrics: MetricsLog, out: java.io.OutputStream, device: DeviceSnapshot, period: EnergyPeriod, anchor: Long, format: Format) {
+    /** [range] doluysa gün/ay/yıl yerine o özel aralık [başlangıç, bitiş) raporlanır (önceki dönemle karşılaştırma yok). */
+    fun write(
+        s: Strings, store: Store, metrics: MetricsLog, out: java.io.OutputStream, device: DeviceSnapshot, period: EnergyPeriod, anchor: Long, format: Format,
+        range: Pair<Long, Long>? = null,
+    ) {
             val now = System.currentTimeMillis()
             val tariff = store.tariffFor(device.id)
-            val summary = metrics.summary(device.id, period, anchor, now, tariff)
+            val summary = if (range != null) metrics.summaryRange(device.id, range.first, range.second, now, tariff)
+                else metrics.summary(device.id, period, anchor, now, tariff)
             val until = minOf(summary.end, now)
             val usages = device.switches.keys.sorted().map { ch ->
-                val label = if (device.isMultiChannel) s.format("channel_n", ch + 1) else device.name
+                val label = if (device.isMultiChannel) device.channelNames[ch] ?: s.format("channel_n", ch + 1) else device.name
                 label to metrics.usage(device.id, ch, summary.start, until)
             }
-            val previous = runCatching { metrics.summary(device.id, period, EnergyReport.shift(period, anchor, -1), now, tariff) }.getOrNull()
-                ?.takeIf { it.coveredMs > 0 }
+            val previous = if (range != null) null
+                else runCatching { metrics.summary(device.id, period, EnergyReport.shift(period, anchor, -1), now, tariff) }.getOrNull()
+                    ?.takeIf { it.coveredMs > 0 }
             val standby = runCatching { metrics.standby(device.id, now) }.getOrNull()
-            val report = Report(device, summary, usages, tariff, now, previous, standby)
+            val report = Report(device, summary, usages, tariff, now, previous, standby, custom = range != null)
             when (format) {
                 Format.CSV -> out.write(csv(s, report).toByteArray(Charsets.UTF_8))
                 Format.PDF -> pdf(s, report).apply { writeTo(out); close() }
@@ -144,7 +155,7 @@ object EnergyExport {
         val rows = mutableListOf<List<String>>()
         rows += listOf(s["energy_report_title"])
         rows += listOf(s["energy_report_device"], r.device.name)
-        rows += listOf(s["energy_report_period"], EnergyFormat.periodLabel(r.period, r.summary.start, locale))
+        rows += listOf(s["energy_report_period"], r.label(locale))
         rows += listOf(s["energy_report_created"], created)
         if (r.withCost) rows += listOf(s["energy_report_price"], EnergyFormat.tariffText(s, r.tariff, locale))
         rows += emptyList<String>()
@@ -190,7 +201,7 @@ object EnergyExport {
         val sm = r.summary
         val durations = s.durations()
         val created = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(r.now))
-        val periodText = EnergyFormat.periodLabel(r.period, sm.start, locale)
+        val periodText = r.label(locale)
         val prevLabel = s.str(when (r.period) {
             EnergyPeriod.DAY -> "report_vs_yesterday"
             EnergyPeriod.MONTH -> "report_vs_last_month"
@@ -234,7 +245,7 @@ object EnergyExport {
         }
         if (pct < 90) findings += Finding(Severity.WARN, s.format("ins_coverage", pct), s["act_battery"])
         // İçinde bulunulan ay: bu hızla ay sonu tahmini.
-        if (r.period == EnergyPeriod.MONTH && r.now < sm.end && sm.coveredMs > 3 * 86_400_000L) {
+        if (!r.custom && r.period == EnergyPeriod.MONTH && r.now < sm.end && sm.coveredMs > 3 * 86_400_000L) {
             val factor = (sm.end - sm.start).toDouble() / sm.coveredMs
             val kwh = sm.kwh * factor
             findings += Finding(Severity.INFO, s.format("ins_projection", s.formatKwh(kwh)) +

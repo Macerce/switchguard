@@ -43,7 +43,10 @@ data class DeviceLayout(
      * düzenlemede görünür; gizli alanın sayfası düzenlemeden açılır.
      */
     val hidden: Set<String> = emptySet(),
+    /** Kanalları ana ekranda ayrı kartlar olarak gösterilen çok kanallı cihazlar (ör. SPM-4Relay havuz motorları). */
+    val split: Set<String> = emptySet(),
 ) {
+    fun toggleSplit(id: String) = copy(split = if (id in split) split - id else split + id)
     fun toggleAreaLarge(id: String) = copy(areaLarge = if (id in areaLarge) areaLarge - id else areaLarge + id)
     fun toggleHidden(id: String) = copy(hidden = if (id in hidden) hidden - id else hidden + id)
     fun setAreaIcon(id: String, icon: AreaIcon?) = copy(categories = categories.map { if (it.id == id) it.copy(icon = icon?.name) else it })
@@ -60,10 +63,11 @@ data class DeviceLayout(
      * Kart tam satır mı: kullanıcı seçtiyse o; seçmediyse çok kanallılar büyük (kanal düğmeleri sığsın),
      * tek kanallılar yarım satır (ızgarada yan yana iki kutucuk).
      */
-    fun isLarge(device: DeviceSnapshot): Boolean = when (device.id) {
+    fun isLarge(device: DeviceSnapshot): Boolean = if (device.viewChannel != null) false else when (device.id) {
         in large -> true
         in compact -> false
-        else -> device.isMultiChannel
+        // Ana birim (SPM-Main) ince tam satır şerit: kontrolü yok, yarım kart olarak yanında boşluk bırakırdı.
+        else -> device.isMultiChannel || device.isHub
     }
 
     /** Kartı büyüt/küçült; varsayılan boyuta dönülürse açık seçim saklanmaz. */
@@ -168,9 +172,32 @@ data class DeviceLayout(
         .put("allExcluded", JSONArray(allExcluded.toList()))
         .put("areaLarge", JSONArray(areaLarge.toList()))
         .put("hidden", JSONArray(hidden.toList()))
+        .put("split", JSONArray(split.toList()))
         .toString()
 
     companion object {
+        /**
+         * Kartları iki sütunlu ızgarada boşluksuz dizer: satırda tek yarım kart açıkken gelen geniş kart, satır bir
+         * sonraki yarım kartla dolana kadar ertelenir. Yarım kartların ve geniş kartların kendi aralarındaki sırası
+         * korunur; eşi çıkmayan son yarım kart yine tek kalır.
+         */
+        fun <T> packHalves(items: List<T>, isLarge: (T) -> Boolean): List<T> {
+            val out = ArrayList<T>(items.size)
+            val deferred = ArrayList<T>()
+            var open = false
+            for (item in items) {
+                if (isLarge(item)) {
+                    if (open) deferred += item else out += item
+                } else {
+                    out += item
+                    open = !open
+                    if (!open && deferred.isNotEmpty()) { out += deferred; deferred.clear() }
+                }
+            }
+            out += deferred
+            return out
+        }
+
         fun fromJson(json: String?): DeviceLayout {
             if (json.isNullOrEmpty()) return DeviceLayout()
             return runCatching {
@@ -183,7 +210,7 @@ data class DeviceLayout(
                 DeviceLayout(
                     strings("order"), strings("priority").toSet(), strings("compact").toSet(), cats, of,
                     strings("collapsed").toSet(), strings("large").toSet(), strings("allExcluded").toSet(),
-                    strings("areaLarge").toSet(), strings("hidden").toSet(),
+                    strings("areaLarge").toSet(), strings("hidden").toSet(), strings("split").toSet(),
                 )
             }.getOrDefault(DeviceLayout())
         }

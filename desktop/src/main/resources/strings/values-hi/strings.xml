@@ -419,7 +419,7 @@
     <string name="trigger_went_offline">ऑफ़लाइन हो जाता है</string>
     <string name="trigger_came_online">फिर से ऑनलाइन आता है</string>
     <string name="trigger_power_above">पावर इससे ऊपर जाती है</string>
-    <string name="power_data_stale">%1$s: 5 मिनट से चैनल पावर का डेटा नहीं आया। पावर गिरने वाला अलार्म अभी शायद काम न करे।</string>
+    <string name="power_data_stale">%1$s: 5 मिनट से पावर डेटा नहीं मिला। पावर पर आधारित नियम अभी काम नहीं कर सकते।</string>
     <string name="trigger_channel_power_low">चालू है लेकिन उसकी पावर इससे नीचे गिरती है:</string>
     <string name="automation_low_minutes">कम से कम इतनी देर (मिनट, 0 = तुरंत)</string>
     <string name="automation_grace">चैनल चालू होने के बाद अनदेखा करें (मिनट, शुरू होने के लिए)</string>

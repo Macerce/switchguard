@@ -81,7 +81,9 @@ class EwelinkClient(private val store: Store) {
             if (keys.isNotEmpty() && keys != store.lanKeys) store.lanKeys = keys
             EwelinkLan.setKeys(keys.ifEmpty { store.lanKeys })
         }
-        return DeviceParser.parseThingList(body)
+        return DeviceParser.parseThingList(body).also { list ->
+            EwelinkLan.setParents(list.mapNotNull { d -> d.parentId?.let { d.id to it } }.toMap())
+        }
     }
 
     /** Cihazı açar/kapatır. Çok kanallı cihazlarda [channel] 0'dan başlar. */
@@ -95,6 +97,7 @@ class EwelinkClient(private val store: Store) {
         }
         val value = if (on) "on" else "off"
         val array = JSONObject().put("switches", JSONArray().put(JSONObject().put("switch", value).put("outlet", channel)))
+        if (device.parentId != null) return setSubDeviceSwitch(device, channel, on, array)
         if (device.usesSwitchArray) return setParams(device.id, array)
         try {
             setParams(device.id, JSONObject().put("switch", value))
@@ -102,6 +105,21 @@ class EwelinkClient(private val store: Store) {
             // Bilinmeyen tek röleli bir model düz `switch`i reddetti (4002): diziyle tekrar denenir.
             if (e.code != PARAMS_REJECTED) throw e
             setParams(device.id, array)
+        }
+    }
+
+    /**
+     * Alt cihaz (SPM-4Relay): bulut komutu ana birime iletir, röle çalışır ama onay beklerken çoğu zaman 4002
+     * ("控制失败") döner (5 Ara 2026, SPM fw 1.3.0). 4002'de cihazın durumu okunur: kanal istenen durumdaysa
+     * komut başarılı sayılır (yoksa yeniden denensin diye hata kalır).
+     */
+    private fun setSubDeviceSwitch(device: DeviceSnapshot, channel: Int, on: Boolean, array: JSONObject) {
+        try {
+            setParams(device.id, array)
+        } catch (e: ApiException) {
+            if (e.code != PARAMS_REJECTED) throw e
+            val now = runCatching { DeviceParser.parseSwitches(getDeviceParams(device.id))[channel] }.getOrNull()
+            if (now != on) throw e
         }
     }
 
@@ -129,12 +147,32 @@ class EwelinkClient(private val store: Store) {
     fun requestLiveEnergy(device: DeviceSnapshot, seconds: Int = 120) {
         val plain = JSONObject().put("uiActive", seconds)
         if (device.uiid in PLAIN_UI_ACTIVE_UIIDS) return setParams(device.id, plain)
+        if (device.uiid in PER_OUTLET_UI_ACTIVE_UIIDS) return requestPerOutlet(device, seconds)
         try {
             setParams(device.id, JSONObject().put("uiActive", JSONObject().put("all", 1).put("time", seconds)))
         } catch (e: ApiException) {
             if (e.code != PARAMS_REJECTED) throw e
             setParams(device.id, plain)
         }
+    }
+
+    /**
+     * SPM-4Relay "all" isteğine yalnız 1. kanalın ölçümüyle yanıt verir (actPow_00; 4 Ara 2026, fw 1.3.0); eWeLink de
+     * kanalları ayrı ayrı ister. Açık kanallar (hiçbiri açık değilse hepsi) tek tek istenir.
+     */
+    private fun requestPerOutlet(device: DeviceSnapshot, seconds: Int) {
+        val channels = device.switches.filterValues { it }.keys.ifEmpty { device.switches.keys.ifEmpty { setOf(0, 1, 2, 3) } }
+        var failure: Exception? = null
+        var sent = 0
+        for (outlet in channels.sorted()) {
+            try {
+                setParams(device.id, JSONObject().put("uiActive", JSONObject().put("outlet", outlet).put("time", seconds)))
+                sent++
+            } catch (e: ApiException) {
+                failure = e
+            }
+        }
+        if (sent == 0) failure?.let { throw it }
     }
 
     /** WebSocket sunucusunun adresini döndürür: wss://domain:port/api/ws */
@@ -224,6 +262,8 @@ class EwelinkClient(private val store: Store) {
         private const val PARAMS_REJECTED = 4002
         /** `uiActive` değerini düz saniye olarak bekleyen modeller (POW R2, POWR316/POWR320D). */
         private val PLAIN_UI_ACTIVE_UIIDS = setOf(32, 190)
+        /** Canlı ölçümü kanal kanal isteyen modeller: SPM-4Relay (130). */
+        private val PER_OUTLET_UI_ACTIVE_UIIDS = setOf(130)
         /** Uygulama genelinde tek: farklı EwelinkClient örnekleri de aynı kilidi kullanır. */
         private val tokens = TokenRefresh()
         /** Bu thread'in son isteğinde kullanılan access token (bkz. withTokenRetry). */

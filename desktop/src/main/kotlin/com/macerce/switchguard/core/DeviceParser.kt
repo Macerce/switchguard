@@ -22,7 +22,7 @@ object DeviceParser {
                 name = item.optString("name", id),
                 online = item.optBoolean("online", false),
                 // Wi-Fi kapı sensörü kapı durumunu `switch` alanında gönderir: röle sayılmaz.
-                switches = if (uiid in Sensors.WIFI_DOOR_UIIDS) emptyMap() else DeviceSnapshot.limitChannels(uiid, parseSwitches(params)),
+                switches = if (uiid in Sensors.WIFI_DOOR_UIIDS || uiid in DeviceSnapshot.HUB_UIIDS) emptyMap() else DeviceSnapshot.limitChannels(uiid, parseSwitches(params)),
                 uiid = uiid,
                 power = energy?.power,
                 voltage = energy?.voltage,
@@ -32,6 +32,8 @@ object DeviceParser {
                 sensors = Sensors.parse(uiid, params),
                 brightness = level?.second,
                 levelKey = level?.first,
+                parentId = params?.optString("parentid")?.takeIf { it.isNotEmpty() },
+                channelNames = channelNames(item.optJSONObject("tags")),
             )
         }
         return result
@@ -116,6 +118,10 @@ object DeviceParser {
             if (d.cloud != Cloud.EWELINK) o.put("cloud", d.cloud.name)
             d.brightness?.let { o.put("brightness", it) }
             d.levelKey?.let { o.put("levelKey", it) }
+            d.parentId?.let { o.put("parentId", it) }
+            if (d.channelNames.isNotEmpty()) {
+                o.put("channelNames", JSONObject().apply { d.channelNames.forEach { (k, v) -> put(k.toString(), v) } })
+            }
             if (d.switchCodes.isNotEmpty()) {
                 o.put("switchCodes", JSONObject().apply { d.switchCodes.forEach { (k, v) -> put(k.toString(), v) } })
             }
@@ -155,9 +161,22 @@ object DeviceParser {
                 }.orEmpty(),
                 brightness = if (o.has("brightness")) o.optInt("brightness") else null,
                 levelKey = o.optString("levelKey").ifEmpty { null },
+                parentId = o.optString("parentId").ifEmpty { null },
+                channelNames = channelNames(JSONObject().put(CHANNEL_NAME_TAG, o.optJSONObject("channelNames") ?: JSONObject())),
             )
         }
     }
+
+    /** eWeLink kanal adları: `tags.ck_channel_name` = {"0": "Havuz motoru 1", ...} (eWeLink uygulamasıyla ortak). */
+    fun channelNames(tags: JSONObject?): Map<Int, String> {
+        val o = tags?.optJSONObject(CHANNEL_NAME_TAG) ?: return emptyMap()
+        return o.keys().asSequence().mapNotNull { k ->
+            val n = k.toIntOrNull() ?: return@mapNotNull null
+            o.optString(k).trim().takeIf { it.isNotEmpty() }?.let { n to it }
+        }.toMap().toSortedMap()
+    }
+
+    const val CHANNEL_NAME_TAG = "ck_channel_name"
 
     private fun JSONObject.optDoubleOrNull(key: String): Double? = if (has(key)) optDouble(key) else null
 }

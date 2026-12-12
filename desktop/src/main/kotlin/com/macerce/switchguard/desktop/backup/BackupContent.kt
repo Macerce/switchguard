@@ -59,6 +59,8 @@ object BackupContent {
         // telefon 2.64–2.66: mekânlar, kameralar (parolalar şifreli yedekte), kilit/garaj/panjur, kendiliğinden kurulan
         // can güvenliği uyarıları (panjur konum tahmini girmez)
         "sites", "cameras", "cameraPass", "access", "safetyAlertsSeen",
+        // telefon 2.69–2.73: kanal adları, QR komutlarının imza anahtarı
+        "channelNames", "qrKey",
     )
 
     val CLEARED: Set<String> = setOf(

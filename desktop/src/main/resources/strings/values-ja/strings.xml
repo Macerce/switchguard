@@ -419,7 +419,7 @@
     <string name="trigger_went_offline">がオフラインになったとき</string>
     <string name="trigger_came_online">がオンラインに復帰したとき</string>
     <string name="trigger_power_above">の電力が次の値を超えたとき</string>
-    <string name="power_data_stale">%1$s: 5分間チャンネルの電力データがありません。電力低下アラームが現在機能しない可能性があります。</string>
+    <string name="power_data_stale">%1$s: 5分間電力データがありません。電力に基づくルールは現在動作しない可能性があります。</string>
     <string name="trigger_channel_power_low">がオンで、電力が次の値を下回ったとき:</string>
     <string name="automation_low_minutes">最低継続時間（分、0 = すぐ）</string>
     <string name="automation_grace">チャンネルがオンになってから無視する時間（分、起動時用）</string>

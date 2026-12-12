@@ -419,7 +419,7 @@
     <string name="trigger_went_offline">离线</string>
     <string name="trigger_came_online">恢复在线</string>
     <string name="trigger_power_above">功率高于</string>
-    <string name="power_data_stale">%1$s：已 5 分钟没有通道功率数据。功率下降警报目前可能无法工作。</string>
+    <string name="power_data_stale">%1$s：5 分钟内没有功率数据。基于功率的规则现在可能无法工作。</string>
     <string name="trigger_channel_power_low">已开启但其功率低于：</string>
     <string name="automation_low_minutes">至少持续（分钟，0 = 立即）</string>
     <string name="automation_grace">通道开启后忽略（分钟，用于启动阶段）</string>

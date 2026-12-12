@@ -1,6 +1,7 @@
 package com.macerce.switchguard.desktop.ui
 
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -268,6 +269,7 @@ fun DeviceKind.icon(): ImageVector = when (this) {
     DeviceKind.CATEGORY -> Icons.AutoMirrored.Rounded.Label
     DeviceKind.SENSOR -> Icons.Rounded.Thermostat
     DeviceKind.PRINTER -> Icons.Rounded.Print
+    DeviceKind.HUB -> Icons.Rounded.Router
 }
 
 /**

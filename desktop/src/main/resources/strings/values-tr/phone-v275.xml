@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefon 2.69–2.75: SPM, kanal adları, döngü gecikmesi, QR komutları, canlı güç, tarih aralığı raporu -->
+<resources>
+    <string name="channel_names">Kanal adları</string>
+    <string name="channel_names_desc">Her kanala ad verin (ör. Havuz motoru 1, Havuz aydınlatma)</string>
+    <string name="channel_names_hint">Adlar düğmelerde, kurallarda, uyarılarda ve widget\'larda görünür, yedeğe girer. Boş bırakılan kanal numarasıyla (ya da eWeLink uygulamasındaki adıyla) gösterilir.</string>
+    <string name="channel_names_saved">Kanal adları kaydedildi</string>
+    <string name="cycle_delay">Gecikme (delay)</string>
+    <string name="cycle_delay_desc">Döngü geçişinde önce yeni röle açılır, kapanacaklar bu kadar saniye sonra kapanır (ör. 2. motor açılır, 5 sn sonra 1. motor kapanır). Yok: önce kapanır, sonra açılır; iki röle aynı anda açık kalmaz. Daha uzun süre için değere dokunup yazın.</string>
+    <string name="cycle_delay_value">%d sn</string>
+    <string name="energy_report_range">Tarih aralığı seç…</string>
+    <string name="energy_report_range_change">Tarih aralığını değiştir…</string>
+    <string name="energy_report_range_clear">Bunun yerine %1$s</string>
+    <string name="event_cycle_running">Döngü “%s” sürüyor</string>
+    <plurals name="event_cycle_switches">
+        <item quantity="one">%d aç/kapa</item>
+        <item quantity="other">%d aç/kapa</item>
+    </plurals>
+    <string name="hub_no_subs">Henüz bağlı röle birimi yok</string>
+    <string name="hub_parent">Ana birim</string>
+    <string name="hub_subs">Alt cihazlar: %d</string>
+    <string name="hub_subs_short">%d alt cihaz</string>
+    <string name="qr_action">İşlem</string>
+    <string name="qr_channel">Kanal</string>
+    <string name="qr_channel_n">Kanal %1$d</string>
+    <string name="qr_confirm_title">QR komutu çalıştırılsın mı?</string>
+    <string name="qr_create">Kod oluştur</string>
+    <string name="qr_done">%1$s: %2$s ✓</string>
+    <string name="qr_failed">%1$s: olmadı (%2$s)</string>
+    <string name="qr_foreign">Bu kod bu telefonda oluşturulmadı. Yalnız nereden geldiğine güveniyorsanız çalıştırın.</string>
+    <string name="qr_kind_access">Kapı / panjur</string>
+    <string name="qr_kind_cycle">Döngü</string>
+    <string name="qr_kind_device">Cihaz</string>
+    <string name="qr_kind_presence">Evde / Dışarıda</string>
+    <string name="qr_kind_rule">Otomasyon</string>
+    <string name="qr_kind_scene">Sahne</string>
+    <string name="qr_no_account">Önce SwitchGuard’a giriş yapın.</string>
+    <string name="qr_none_of_kind">Bu türde henüz bir şey yok.</string>
+    <string name="qr_not_found">\"%1$s\" bu telefonda bulunamadı.</string>
+    <string name="qr_not_ours">Bu bir SwitchGuard QR komutu değil.</string>
+    <string name="qr_offline">%1$s çevrimdışı.</string>
+    <string name="qr_op_away">Dışarıdayım</string>
+    <string name="qr_op_close">Kapat</string>
+    <string name="qr_op_disable">Devre dışı bırak</string>
+    <string name="qr_op_enable">Etkinleştir</string>
+    <string name="qr_op_enable_toggle">Etkinleştir / kapat</string>
+    <string name="qr_op_home">Evdeyim</string>
+    <string name="qr_op_level">Parlaklık %%%1$d</string>
+    <string name="qr_op_off">Kapat</string>
+    <string name="qr_op_on">Aç</string>
+    <string name="qr_op_open">Aç</string>
+    <string name="qr_op_position">Konum %%%1$d</string>
+    <string name="qr_op_presence_toggle">Evde/Dışarıda değiştir</string>
+    <string name="qr_op_run">Şimdi çalıştır</string>
+    <string name="qr_op_scene">Sahneyi çalıştır</string>
+    <string name="qr_op_start">Başlat</string>
+    <string name="qr_op_start_stop">Başlat / durdur</string>
+    <string name="qr_op_stop">Durdur</string>
+    <string name="qr_op_toggle">Aç/kapat (tersine)</string>
+    <string name="qr_op_trigger">Tetikle</string>
+    <string name="qr_op_unlock">Kilidi aç</string>
+    <string name="qr_page_intro">Tek bir iş için QR kod oluştur (cihazı aç/kapat, parlaklık, sahne ya da otomasyon çalıştır, döngü başlat, kapı aç, Evdeyim/Dışarıdayım) ve gereken yere yapıştır. Telefonun kamerasıyla ya da aşağıdaki düğmeyle okut. Bu telefonda oluşturulan kodlar hemen çalışır; başka yerden gelenler önce sorar.</string>
+    <string name="qr_result">QR kod</string>
+    <string name="qr_result_hint">Yazdırmak ya da kaydetmek için paylaş. Aynı seçim her zaman aynı kodu verir.</string>
+    <string name="qr_row_desc">Bir işi QR koda çevir: okutunca çalışsın</string>
+    <string name="qr_rule_disabled">Otomasyon devre dışı: %1$s</string>
+    <string name="qr_rule_enabled">Otomasyon etkinleştirildi: %1$s</string>
+    <string name="qr_run">Çalıştır</string>
+    <string name="qr_scan">QR komutu okut</string>
+    <string name="qr_scan_unavailable">Bu cihazda QR tarayıcı yok. Kamera uygulamasıyla okutun.</string>
+    <string name="qr_source">QR kod</string>
+    <string name="qr_title">QR komutları</string>
+    <string name="qr_what">Neyi kontrol etsin?</string>
+    <string name="split_channels">Kanalları ayrı kart olarak göster</string>
+    <string name="split_channels_desc">Ana ekranda her kanal kendi kartı ve güç düğmesiyle görünür</string>
+    <string name="tested_spm">✓ Ana birim olarak görünür, bağlı röle birimleri listelenir (en çok 32)
+✓ 4 kanalın her birini aç/kapa, kapatmadan önce onay
+✓ Her kanal için anlık gerilim ve güç
+✓ Kanal adları (havuz motorları ve havuz aydınlatması)
+• Testi sürüyor: havuz motorları ve aydınlatmanın zamanlı çalıştırılması</string>
+</resources>

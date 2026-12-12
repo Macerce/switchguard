@@ -19,6 +19,10 @@ class DeviceKindTest {
         assertEquals(DeviceKind.AIR, DeviceKinds.of(d("Lobi klimaları")))
         assertEquals(DeviceKind.HEAT, DeviceKinds.of(d("KOMBİ")))
         assertEquals(DeviceKind.DOOR, DeviceKinds.of(d("Garage door")))
+        // Asıl isim sonda: havuz ışığı ışık, havuz motoru su.
+        assertEquals(DeviceKind.LIGHT, DeviceKinds.of(d("Havuz aydınlatma")))
+        assertEquals(DeviceKind.WATER, DeviceKinds.of(d("Havuz motoru 1")))
+        assertEquals(DeviceKind.LIGHT, DeviceKinds.of(d("Pool light")))
     }
 
     @Test fun `kisa kelime yalniz tam eslesir`() {

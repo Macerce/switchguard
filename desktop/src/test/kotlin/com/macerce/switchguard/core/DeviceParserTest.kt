@@ -92,4 +92,28 @@ class DeviceParserTest {
         val devices = DeviceParser.parseThingList(json)
         assertEquals(devices, DeviceParser.snapshotsFromJson(DeviceParser.snapshotsToJson(devices)))
     }
+
+    /** Gerçek SPM-Main + SPM-4Relay verisi (4 Ara 2026, fw 1.3.0); ad etiketleri eWeLink `ck_channel_name`. */
+    @Test
+    fun spmMainIsHubAndRelayKeepsParentAndChannelNames() {
+        val body = """{"data":{"thingList":[
+            {"itemData":{"deviceid":"10023aa418","name":"4 Röle Kontrolcü","online":true,"extra":{"uiid":128},
+              "params":{"fwVersion":"1.3.0","subDevices":[{"subDevId":"58","deviceid":"ab4000078f","uiid":"130","index":0}]}}},
+            {"itemData":{"deviceid":"ab4000078f","name":"4 Röle","online":true,"extra":{"uiid":130},
+              "tags":{"ck_channel_name":{"0":"Havuz motoru 1","3":"Havuz ışığı","x":"yok"," 1":""}},
+              "params":{"subDevId":"58","parentid":"10023aa418","actPow_00":0,"voltage_00":0,
+                "switches":[{"switch":"off","outlet":0},{"switch":"off","outlet":1},{"switch":"off","outlet":2},{"switch":"off","outlet":3}]}}}
+        ]}}"""
+        val (hub, relay) = DeviceParser.parseThingList(body)
+        assertEquals(true, hub.isHub)
+        assertEquals(true, hub.sensorOnly)
+        assertEquals(emptyMap<Int, Boolean>(), hub.switches)
+        assertEquals(DeviceKind.HUB, DeviceKinds.of(hub))
+        assertEquals(false, relay.isHub)
+        assertEquals(4, relay.switches.size)
+        assertEquals("10023aa418", relay.parentId)
+        assertEquals(mapOf(0 to "Havuz motoru 1", 3 to "Havuz ışığı"), relay.channelNames)
+        val back = DeviceParser.snapshotsFromJson(DeviceParser.snapshotsToJson(listOf(hub, relay)))
+        assertEquals(listOf(hub, relay), back)
+    }
 }

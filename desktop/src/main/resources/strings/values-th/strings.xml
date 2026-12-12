@@ -419,7 +419,7 @@
     <string name="trigger_went_offline">ออฟไลน์</string>
     <string name="trigger_came_online">กลับมาออนไลน์</string>
     <string name="trigger_power_above">กำลังไฟเกิน</string>
-    <string name="power_data_stale">%1$s: ไม่มีข้อมูลกำลังไฟของช่องมา 5 นาที สัญญาณเตือนเมื่อกำลังไฟตกอาจใช้งานไม่ได้ในตอนนี้</string>
+    <string name="power_data_stale">%1$s: ไม่มีข้อมูลกำลังไฟมา 5 นาที กฎที่อิงกำลังไฟอาจไม่ทำงานในขณะนี้</string>
     <string name="trigger_channel_power_low">เปิดอยู่แต่กำลังไฟตกต่ำกว่า:</string>
     <string name="automation_low_minutes">อย่างน้อย (นาที, 0 = ทันที)</string>
     <string name="automation_grace">ข้ามหลังช่องเปิด (นาที, สำหรับช่วงเริ่มทำงาน)</string>

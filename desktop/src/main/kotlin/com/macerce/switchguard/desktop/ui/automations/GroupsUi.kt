@@ -167,7 +167,7 @@ fun GroupEditor(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                if (d.isMultiChannel) strings.format("label_channel", d.name, ch + 1) else d.name,
+                                if (d.isMultiChannel) (d.channelNames[ch]?.let { "${d.name} · $it" } ?: strings.format("label_channel", d.name, ch + 1)) else d.name,
                                 style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )

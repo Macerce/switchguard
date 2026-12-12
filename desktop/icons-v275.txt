@@ -1,0 +1,2 @@
+# Masaüstü 0.25 (telefon 2.69–2.75): test edilen cihazlar (SPM).
+rounded/Pool

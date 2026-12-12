@@ -73,7 +73,7 @@ object Reports {
         for (d in store.snapshots) {
             for (ch in d.switches.keys.sorted()) {
                 val u = metrics.usage(d.id, ch, from, now)
-                val name = if (d.isMultiChannel) s.format("label_channel", d.name, ch + 1) else d.name
+                val name = if (d.isMultiChannel) (d.channelNames[ch]?.let { "${d.name} · $it" } ?: s.format("label_channel", d.name, ch + 1)) else d.name
                 val kwh = if (d.hasEnergy && ch == d.switches.keys.minOrNull()) metrics.kwh(d.id, from, now) else null
                 if (kwh != null) {
                     totalKwh += kwh
