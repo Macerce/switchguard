@@ -482,6 +482,11 @@
 
     <!-- Zamanlayıcılar -->
     <string name="section_timers">المؤقتات (على الجهاز)</string>
+    <string name="section_power_on">عند عودة الكهرباء</string>
+    <string name="power_on_desc">حالة المرحّل عند عودة الكهرباء بعد انقطاعها. إعداد في الجهاز نفسه ويعمل حتى عند إيقاف الهاتف.</string>
+    <string name="power_on_on">تشغيل</string>
+    <string name="power_on_off">إيقاف</string>
+    <string name="power_on_stay">آخر حالة</string>
     <string name="timers_empty">لا توجد مؤقتات. تعمل المؤقتات على الجهاز نفسه حتى والهاتف مطفأ.</string>
     <string name="timers_load_failed">تعذّر تحميل المؤقتات (%s).</string>
     <string name="timer_add">إضافة مؤقت</string>

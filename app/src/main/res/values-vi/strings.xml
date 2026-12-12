@@ -466,6 +466,11 @@
     <string name="energy_report_coverage_of">%1$s trên %2$s (%3$d%%)</string>
 
     <string name="section_timers">Hẹn giờ (trên thiết bị)</string>
+    <string name="section_power_on">Khi có điện lại</string>
+    <string name="power_on_desc">Trạng thái rơ-le khi có điện lại sau khi mất điện. Đây là cài đặt của chính thiết bị, vẫn hoạt động khi điện thoại tắt.</string>
+    <string name="power_on_on">Bật</string>
+    <string name="power_on_off">Tắt</string>
+    <string name="power_on_stay">Trạng thái cuối</string>
     <string name="timers_empty">Chưa có hẹn giờ. Hẹn giờ chạy ngay trên thiết bị, kể cả khi điện thoại của bạn tắt.</string>
     <string name="timers_load_failed">Không thể tải hẹn giờ (%s).</string>
     <string name="timer_add">Thêm hẹn giờ</string>

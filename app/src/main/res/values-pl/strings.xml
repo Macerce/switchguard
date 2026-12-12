@@ -482,6 +482,11 @@
 
     <!-- Zamanlayıcılar -->
     <string name="section_timers">Timery (w urządzeniu)</string>
+    <string name="section_power_on">Po powrocie zasilania</string>
+    <string name="power_on_desc">Co robi przekaźnik, gdy zasilanie wraca po awarii. To ustawienie samego urządzenia, działa też przy wyłączonym telefonie.</string>
+    <string name="power_on_on">Wł.</string>
+    <string name="power_on_off">Wył.</string>
+    <string name="power_on_stay">Ostatni stan</string>
     <string name="timers_empty">Brak timerów. Timery działają w samym urządzeniu, nawet gdy telefon jest wyłączony.</string>
     <string name="timers_load_failed">Nie udało się wczytać timerów (%s).</string>
     <string name="timer_add">Dodaj timer</string>

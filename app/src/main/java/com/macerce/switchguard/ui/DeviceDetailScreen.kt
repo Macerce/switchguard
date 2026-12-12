@@ -145,6 +145,7 @@ fun DeviceDetailScreen(deviceId: String, onBack: () -> Unit, sheet: Boolean = fa
             // Zamanlayıcılar eWeLink cihazlarının kendi özelliği.
             var timersKey by remember { mutableIntStateOf(0) }
             if (device.cloud == Cloud.EWELINK) TimersSection(device, timersKey)
+            if (!com.macerce.switchguard.core.DeviceGroup.isGroup(device.id)) PowerOnSection(device)
             // Cihazı neyin açıp kapattığı: cihazdaki zamanlayıcılar + bu telefondaki kurallar, sahneler, döngüler.
             if (!com.macerce.switchguard.core.DeviceGroup.isGroup(device.id)) {
                 Box(Modifier.padding(top = 8.dp)) { DeviceUsageRow(device, onClosed = { timersKey++ }) }

@@ -482,6 +482,11 @@
 
     <!-- Zamanlayıcılar -->
     <string name="section_timers">タイマー（デバイス上）</string>
+    <string name="section_power_on">停電復旧時</string>
+    <string name="power_on_desc">停電後に電源が戻ったときのリレーの状態。デバイス本体の設定で、スマホの電源が切れていても有効です。</string>
+    <string name="power_on_on">オン</string>
+    <string name="power_on_off">オフ</string>
+    <string name="power_on_stay">前回の状態</string>
     <string name="timers_empty">タイマーはありません。タイマーはデバイス自体で動作するため、スマートフォンの電源が切れていても実行されます。</string>
     <string name="timers_load_failed">タイマーを読み込めませんでした（%s）。</string>
     <string name="timer_add">タイマーを追加</string>

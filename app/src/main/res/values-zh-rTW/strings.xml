@@ -482,6 +482,11 @@
 
     <!-- Zamanlayıcılar -->
     <string name="section_timers">計時器（在裝置上）</string>
+    <string name="section_power_on">復電狀態</string>
+    <string name="power_on_desc">停電後恢復供電時繼電器的狀態。這是裝置本身的設定，手機關機時也有效。</string>
+    <string name="power_on_on">開</string>
+    <string name="power_on_off">關</string>
+    <string name="power_on_stay">斷電前狀態</string>
     <string name="timers_empty">沒有計時器。計時器在裝置本身執行，即使手機關機也能運作。</string>
     <string name="timers_load_failed">無法載入計時器（%s）。</string>
     <string name="timer_add">新增計時器</string>

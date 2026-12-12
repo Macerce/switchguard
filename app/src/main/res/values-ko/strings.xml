@@ -482,6 +482,11 @@
 
     <!-- Zamanlayıcılar -->
     <string name="section_timers">타이머 (기기에서 실행)</string>
+    <string name="section_power_on">정전 복구 시</string>
+    <string name="power_on_desc">정전 후 전원이 돌아올 때 릴레이 상태. 기기 자체 설정이라 휴대폰이 꺼져 있어도 적용됩니다.</string>
+    <string name="power_on_on">켜짐</string>
+    <string name="power_on_off">꺼짐</string>
+    <string name="power_on_stay">마지막 상태</string>
     <string name="timers_empty">타이머가 없습니다. 타이머는 휴대폰이 꺼져 있어도 기기 자체에서 실행됩니다.</string>
     <string name="timers_load_failed">타이머를 불러오지 못했습니다 (%s).</string>
     <string name="timer_add">타이머 추가</string>

@@ -466,6 +466,11 @@
     <string name="energy_report_coverage_of">%1$s de %2$s (%3$d%%)</string>
 
     <string name="section_timers">Temporizadores (en el dispositivo)</string>
+    <string name="section_power_on">Al volver la luz</string>
+    <string name="power_on_desc">Qué hace el relé cuando vuelve la corriente tras un corte. Es un ajuste del propio dispositivo y funciona aunque el teléfono esté apagado.</string>
+    <string name="power_on_on">Encendido</string>
+    <string name="power_on_off">Apagado</string>
+    <string name="power_on_stay">Último estado</string>
     <string name="timers_empty">No hay temporizadores. Los temporizadores se ejecutan en el propio dispositivo, incluso con el teléfono apagado.</string>
     <string name="timers_load_failed">No se pudieron cargar los temporizadores (%s).</string>
     <string name="timer_add">Añadir temporizador</string>

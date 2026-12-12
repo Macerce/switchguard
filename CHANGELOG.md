@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.79.0 — 2026-12-13
+**New**
+- **Power-on state**: on the device page, choose what each relay does when power comes back after an outage — **On**, **Off** or **Last state**. This is the device's own setting (it works even when the phone is off). Shown for eWeLink devices that report it (single-channel `startup`, multi-channel per channel) and for Tuya devices with `relay_status`.
+
 ## 2.78.0 — 2026-12-12
 **New**
 - **SPM energy from the relay units' own memory, per channel and in total**: each SPM-4Relay keeps the daily energy of each of its 4 channels for the last 180 days. The app now asks for it every hour the way the eWeLink app does (over the real-time connection), fills in the past 180 days on the first run and builds the daily / weekly / monthly / yearly reports from it, so they no longer depend on live wattage while the app is in the background. On the device page, "All" or a single channel can be picked; the PDF/CSV report follows the choice. Works for up to 32 relay units (128 channels) on one SPM-Main; requests are spaced out and unanswered channels are asked again.

@@ -482,6 +482,11 @@
 
     <!-- Zamanlayıcılar -->
     <string name="section_timers">Таймеры (на устройстве)</string>
+    <string name="section_power_on">После отключения питания</string>
+    <string name="power_on_desc">Состояние реле при возврате питания после отключения. Настройка самого устройства, работает и при выключенном телефоне.</string>
+    <string name="power_on_on">Вкл.</string>
+    <string name="power_on_off">Выкл.</string>
+    <string name="power_on_stay">Последнее</string>
     <string name="timers_empty">Таймеров нет. Таймеры работают на самом устройстве, даже когда телефон выключен.</string>
     <string name="timers_load_failed">Не удалось загрузить таймеры (%s).</string>
     <string name="timer_add">Добавить таймер</string>

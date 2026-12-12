@@ -466,6 +466,11 @@
     <string name="energy_report_coverage_of">%1$s จาก %2$s (%3$d%%)</string>
 
     <string name="section_timers">ตัวตั้งเวลา (บนอุปกรณ์)</string>
+    <string name="section_power_on">เมื่อไฟกลับมา</string>
+    <string name="power_on_desc">สถานะของรีเลย์เมื่อไฟกลับมาหลังไฟดับ เป็นการตั้งค่าในตัวอุปกรณ์ ใช้ได้แม้โทรศัพท์ปิดอยู่</string>
+    <string name="power_on_on">เปิด</string>
+    <string name="power_on_off">ปิด</string>
+    <string name="power_on_stay">สถานะล่าสุด</string>
     <string name="timers_empty">ไม่มีตัวตั้งเวลา ตัวตั้งเวลาทำงานบนตัวอุปกรณ์เอง แม้โทรศัพท์ของคุณจะปิดอยู่</string>
     <string name="timers_load_failed">โหลดตัวตั้งเวลาไม่ได้ (%s)</string>
     <string name="timer_add">เพิ่มตัวตั้งเวลา</string>

@@ -466,6 +466,11 @@
     <string name="energy_report_coverage_of">%1$s di %2$s (%3$d%%)</string>
 
     <string name="section_timers">Timer (sul dispositivo)</string>
+    <string name="section_power_on">Al ritorno della corrente</string>
+    <string name="power_on_desc">Cosa fa il relè quando torna la corrente dopo un\'interruzione. È un\'impostazione del dispositivo e vale anche a telefono spento.</string>
+    <string name="power_on_on">Acceso</string>
+    <string name="power_on_off">Spento</string>
+    <string name="power_on_stay">Ultimo stato</string>
     <string name="timers_empty">Nessun timer. I timer vengono eseguiti sul dispositivo stesso, anche a telefono spento.</string>
     <string name="timers_load_failed">Impossibile caricare i timer (%s).</string>
     <string name="timer_add">Aggiungi timer</string>

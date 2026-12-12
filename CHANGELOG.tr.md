@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.79.0 — 2026-12-13
+**Yeni**
+- **Elektrik gelince**: cihaz sayfasından, elektrik kesilip geri geldiğinde her rölenin ne yapacağını seçebilirsiniz: **Açık**, **Kapalı** ya da **Son durum**. Bu, cihazın kendi ayarıdır; telefon kapalıyken de geçerlidir. Bu ayarı bildiren eWeLink cihazlarında (çok kanallılarda kanal kanal) ve `relay_status` kullanan Tuya cihazlarında görünür.
+
 ## 2.78.0 — 2026-12-12
 **Yeni**
 - **SPM enerjisi röle birimlerinin kendi kaydından, kanal kanal ve toplam**: her SPM-4Relay, 4 kanalının son 180 günlük günlük enerjisini kendisi tutuyor. Uygulama bu kaydı artık eWeLink uygulaması gibi anlık bağlantı üzerinden saatte bir istiyor. İlk çalışmada son 180 günü dolduruyor; günlük, haftalık, aylık ve yıllık raporları bu kayıttan hesaplıyor. Böylece raporlar uygulama arka plandayken canlı watt değerine bağlı kalmıyor. Cihaz sayfasında "Tümü" ya da tek bir kanal seçilebiliyor; PDF/CSV raporu da seçime göre çıkıyor. Tek SPM-Main'e bağlı 32 röle birimine (128 kanal) kadar çalışıyor: istekler zamana yayılıyor, yanıt gelmeyen kanallar yeniden isteniyor.

@@ -481,6 +481,11 @@
 
     <!-- Zamanlayıcılar -->
     <string name="section_timers">Minuteries (sur l\'appareil)</string>
+    <string name="section_power_on">Au retour du courant</string>
+    <string name="power_on_desc">État du relais au retour du courant après une coupure. Réglage de l\'appareil lui-même, valable même téléphone éteint.</string>
+    <string name="power_on_on">Allumé</string>
+    <string name="power_on_off">Éteint</string>
+    <string name="power_on_stay">Dernier état</string>
     <string name="timers_empty">Aucune minuterie. Les minuteries s\'exécutent sur l\'appareil lui-même, même téléphone éteint.</string>
     <string name="timers_load_failed">Impossible de charger les minuteries (%s).</string>
     <string name="timer_add">Ajouter une minuterie</string>

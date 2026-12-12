@@ -205,6 +205,53 @@ object Actions {
         }
     }
 
+    /** Cihazın "elektrik gelince" ayarı (kanal → durum); cihaz bildirmiyorsa null. */
+    suspend fun loadPowerOn(context: Context, device: DeviceSnapshot): Result<Map<Int, com.macerce.switchguard.core.PowerOn>?> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val store = Store.get(context)
+                when (device.cloud) {
+                    Cloud.EWELINK -> com.macerce.switchguard.core.PowerOnSetting.parseEwelink(EwelinkClient(store).getDeviceParams(device.id))
+                    Cloud.TUYA -> TuyaClient(store).getStatus(listOf(device.id))[device.id]
+                        ?.get(com.macerce.switchguard.core.PowerOnSetting.TUYA_CODE)
+                        ?.let { com.macerce.switchguard.core.PowerOnSetting.fromTuya(it) }?.let { mapOf(0 to it) }
+                    else -> null
+                }
+            }
+        }
+
+    /**
+     * Ayarı cihaza yazar ve yeniden okur. eWeLink'te parametreler önce yeniden okunur (diğer kanallar korunur).
+     * Alt cihaz (SPM-4Relay) yazımı 4002 ile yanıtlasa da uygulamış olabilir: yeniden okunan değer tutuyorsa başarılı.
+     */
+    suspend fun savePowerOn(
+        context: Context, device: DeviceSnapshot, channel: Int, value: com.macerce.switchguard.core.PowerOn,
+    ): Result<Map<Int, com.macerce.switchguard.core.PowerOn>?> = withContext(Dispatchers.IO) {
+        runCatching {
+            val store = Store.get(context)
+            val setting = com.macerce.switchguard.core.PowerOnSetting
+            when (device.cloud) {
+                Cloud.EWELINK -> {
+                    val client = EwelinkClient(store)
+                    val patch = setting.ewelinkPatch(client.getDeviceParams(device.id), channel, value)
+                    try {
+                        client.setParams(device.id, patch)
+                    } catch (e: com.macerce.switchguard.api.ApiException) {
+                        if (setting.parseEwelink(client.getDeviceParams(device.id))?.get(channel) != value) throw e
+                    }
+                    setting.parseEwelink(client.getDeviceParams(device.id))
+                }
+                Cloud.TUYA -> {
+                    val client = TuyaClient(store)
+                    val current = client.getStatus(listOf(device.id))[device.id]?.get(setting.TUYA_CODE)
+                    client.setCode(device.id, setting.TUYA_CODE, setting.toTuya(value, current))
+                    mapOf(0 to value)
+                }
+                else -> null
+            }
+        }
+    }
+
     /** Cihazdaki eWeLink zamanlayıcıları (uygulamanın tanımadıkları da dahil, korunmak üzere). */
     suspend fun loadTimers(context: Context, deviceId: String): Result<List<TimerEntry>> = withContext(Dispatchers.IO) {
         runCatching {

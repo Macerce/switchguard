@@ -482,6 +482,11 @@
 
     <!-- Zamanlayıcılar -->
     <string name="section_timers">Temporizadores (no dispositivo)</string>
+    <string name="section_power_on">Ao voltar a energia</string>
+    <string name="power_on_desc">O que o relé faz quando a energia volta após uma queda. É uma configuração do próprio dispositivo e vale mesmo com o celular desligado.</string>
+    <string name="power_on_on">Ligado</string>
+    <string name="power_on_off">Desligado</string>
+    <string name="power_on_stay">Último estado</string>
     <string name="timers_empty">Nenhum temporizador. Os temporizadores rodam no próprio dispositivo, mesmo com o celular desligado.</string>
     <string name="timers_load_failed">Não foi possível carregar os temporizadores (%s).</string>
     <string name="timer_add">Adicionar temporizador</string>

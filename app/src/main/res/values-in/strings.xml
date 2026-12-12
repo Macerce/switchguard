@@ -453,6 +453,11 @@
     <string name="energy_report_page">Halaman %1$d / %2$d</string>
     <string name="energy_report_coverage_of">%1$s dari %2$s (%3$d%%)</string>
     <string name="section_timers">Timer (di perangkat)</string>
+    <string name="section_power_on">Saat listrik kembali</string>
+    <string name="power_on_desc">Kondisi relai saat listrik kembali setelah padam. Ini pengaturan perangkat itu sendiri dan tetap berlaku saat ponsel mati.</string>
+    <string name="power_on_on">Nyala</string>
+    <string name="power_on_off">Mati</string>
+    <string name="power_on_stay">Status terakhir</string>
     <string name="timers_empty">Tidak ada timer. Timer berjalan di perangkat itu sendiri, bahkan saat ponsel Anda mati.</string>
     <string name="timers_load_failed">Timer tidak dapat dimuat (%s).</string>
     <string name="timer_add">Tambah timer</string>

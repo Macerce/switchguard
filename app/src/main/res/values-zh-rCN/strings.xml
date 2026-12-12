@@ -466,6 +466,11 @@
     <string name="energy_report_coverage_of">%1$s / %2$s（%3$d%%）</string>
 
     <string name="section_timers">定时器（设备端）</string>
+    <string name="section_power_on">来电状态</string>
+    <string name="power_on_desc">停电后恢复供电时继电器的状态。这是设备自身的设置，手机关机时也有效。</string>
+    <string name="power_on_on">开</string>
+    <string name="power_on_off">关</string>
+    <string name="power_on_stay">断电前状态</string>
     <string name="timers_empty">没有定时器。定时器在设备本身运行，即使手机关机也能生效。</string>
     <string name="timers_load_failed">无法加载定时器（%s）。</string>
     <string name="timer_add">添加定时器</string>

@@ -453,6 +453,11 @@
     <string name="energy_report_page">पेज %1$d / %2$d</string>
     <string name="energy_report_coverage_of">%2$s में से %1$s (%3$d%%)</string>
     <string name="section_timers">टाइमर (डिवाइस पर)</string>
+    <string name="section_power_on">बिजली लौटने पर</string>
+    <string name="power_on_desc">बिजली कटने के बाद लौटने पर रिले किस स्थिति में शुरू हो। यह डिवाइस की अपनी सेटिंग है, फ़ोन बंद होने पर भी काम करती है।</string>
+    <string name="power_on_on">चालू</string>
+    <string name="power_on_off">बंद</string>
+    <string name="power_on_stay">पिछली स्थिति</string>
     <string name="timers_empty">कोई टाइमर नहीं। टाइमर डिवाइस पर ही चलते हैं, आपका फ़ोन बंद हो तब भी।</string>
     <string name="timers_load_failed">टाइमर लोड नहीं हो सके (%s)।</string>
     <string name="timer_add">टाइमर जोड़ें</string>

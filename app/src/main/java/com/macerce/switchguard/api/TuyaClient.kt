@@ -141,6 +141,12 @@ class TuyaClient(private val store: Store) {
         call("POST", "/v1.0/iot-03/devices/${device.id}/commands", body.toString())
     }
 
+    /** Tek bir standart koda değer yazar (ör. `relay_status`). */
+    fun setCode(deviceId: String, code: String, value: Any) {
+        val body = JSONObject().put("commands", JSONArray().put(JSONObject().put("code", code).put("value", value)))
+        call("POST", "/v1.0/iot-03/devices/$deviceId/commands", body.toString())
+    }
+
     /**
      * Yerel ağ bağlantısı için cihazın yerel anahtarı ve DP kimliği → kod eşlemesi (2 istek; çağıran önbelleğe alır).
      * Anahtar yoksa null.

@@ -481,6 +481,11 @@
 
     <!-- Zamanlayıcılar -->
     <string name="section_timers">Timer (auf dem Gerät)</string>
+    <string name="section_power_on">Nach Stromausfall</string>
+    <string name="power_on_desc">Was das Relais tut, wenn der Strom nach einem Ausfall zurückkommt. Einstellung im Gerät selbst, gilt auch bei ausgeschaltetem Telefon.</string>
+    <string name="power_on_on">Ein</string>
+    <string name="power_on_off">Aus</string>
+    <string name="power_on_stay">Letzter Zustand</string>
     <string name="timers_empty">Keine Timer. Timer laufen auf dem Gerät selbst, auch bei ausgeschaltetem Handy.</string>
     <string name="timers_load_failed">Timer konnten nicht geladen werden (%s).</string>
     <string name="timer_add">Timer hinzufügen</string>
