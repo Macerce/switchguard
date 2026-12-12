@@ -33,6 +33,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -124,14 +126,18 @@ fun EnergySection(device: DeviceSnapshot) {
         }
     }
 
+    // SPM röle biriminde kanal kanal sayaç var (bkz. SpmHistory): "Tümü" ya da tek kanal seçilir.
+    val channelMeters = device.uiid == com.macerce.switchguard.core.SpmHistory.UIID
+    var meterChannel by rememberSaveable(device.id) { mutableStateOf(-1) }
+    val meter = if (channelMeters && meterChannel >= 0) com.macerce.switchguard.core.SpmHistory.meterId(device.id, meterChannel) else device.id
     val now = System.currentTimeMillis()
     val today = DailySummary.startOfDay(now)
-    val todayKwh = remember(metricsVersion, today) { metrics.kwh(device.id, today, now) }
-    val month = remember(metricsVersion, today) {
+    val todayKwh = remember(metricsVersion, today, meter) { metrics.kwh(meter, today, now) }
+    val month = remember(metricsVersion, today, meter) {
         val from = Calendar.getInstance().apply { timeInMillis = today; set(Calendar.DAY_OF_MONTH, 1) }.timeInMillis
-        metrics.kwh(device.id, from, now)
+        metrics.kwh(meter, from, now)
     }
-    val hasData = remember(metricsVersion) { metrics.hasPowerData(device.id) }
+    val hasData = remember(metricsVersion, meter) { metrics.hasPowerData(meter) }
 
     SectionTitle(stringResource(R.string.section_energy))
     // Tanıtım videosundaki düzen: üstte büyük "Anlık güç" kartı, altında 2x2 değer kutucukları.
@@ -142,6 +148,14 @@ fun EnergySection(device: DeviceSnapshot) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile(stringResource(R.string.energy_voltage), device.voltage?.takeIf { live }?.let { String.format(Locale.getDefault(), "%.0f V", it) } ?: "–", Modifier.weight(1f))
             StatTile(stringResource(R.string.energy_current), device.current?.takeIf { live }?.let { String.format(Locale.getDefault(), "%.2f A", it) } ?: "–", Modifier.weight(1f))
+        }
+        if (channelMeters) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoicePill(stringResource(R.string.filter_all), meterChannel < 0, { meterChannel = -1 })
+                for (ch in 0 until com.macerce.switchguard.core.SpmHistory.CHANNELS) {
+                    ChoicePill(channelName(device, ch), meterChannel == ch, { meterChannel = ch })
+                }
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile(stringResource(R.string.energy_today), DailySummary.formatKwh(todayKwh), Modifier.weight(1f))
@@ -157,7 +171,7 @@ fun EnergySection(device: DeviceSnapshot) {
                 modifier = Modifier.padding(16.dp),
             )
         } else {
-            EnergyHistory(device, metricsVersion)
+            EnergyHistory(device, metricsVersion, meter, meterChannel.takeIf { channelMeters && it >= 0 })
         }
     }
     Text(
@@ -214,7 +228,7 @@ internal fun StatTile(label: String, value: String, modifier: Modifier = Modifie
  * değeri yazılır), toplam, maliyet ve en yüksek değerler; seçili dönem PDF ya da CSV rapor olarak kaydedilir.
  */
 @Composable
-private fun EnergyHistory(device: DeviceSnapshot, metricsVersion: Int) {
+private fun EnergyHistory(device: DeviceSnapshot, metricsVersion: Int, meter: String = device.id, channel: Int? = null) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val locale = resources.configuration.locales[0]
@@ -237,18 +251,22 @@ private fun EnergyHistory(device: DeviceSnapshot, metricsVersion: Int) {
     val now = System.currentTimeMillis()
     val (start, end) = EnergyReport.range(period, anchor)
     val isCurrent = now in start until end
-    val first = remember(metricsVersion) { metrics.firstPowerTime(device.id) }
+    val first = remember(metricsVersion, meter) { metrics.firstPowerTime(meter) }
     // Yalnızca içinde bulunulan dönem yeni ölçümle değişir; geçmiş dönemler bir kez hesaplanır.
-    val summary by produceState<EnergySummary?>(null, period, start, if (isCurrent) metricsVersion else -1, tariff) {
-        value = withContext(Dispatchers.IO) { metrics.summary(device.id, period, start, tariff = tariff) }
+    val summary by produceState<EnergySummary?>(null, period, start, if (isCurrent) metricsVersion else -1, tariff, meter) {
+        value = withContext(Dispatchers.IO) { metrics.summary(meter, period, start, tariff = tariff) }
     }
+
+    // Tek kanal raporunda başlık ve dosya adı kanal adını da taşır.
+    val channelTitle = channel?.let { channelName(device, it) }
+    val reportDevice = if (channelTitle == null) device else device.copy(name = "${device.name} · $channelTitle")
 
     @Composable
     fun saver(format: EnergyExport.Format) =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(format.mime)) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             scope.launch {
-                val ok = runCatching { EnergyExport.write(context, uri, device, period, start, format, customRange) }.isSuccess
+                val ok = runCatching { EnergyExport.write(context, uri, reportDevice, period, start, format, customRange, meter, channel) }.isSuccess
                 Toast.makeText(
                     context, resources.getString(if (ok) R.string.energy_report_done else R.string.energy_report_failed),
                     Toast.LENGTH_LONG,
@@ -367,11 +385,11 @@ private fun EnergyHistory(device: DeviceSnapshot, metricsVersion: Int) {
                     }
                     TextButton(onClick = {
                         chooseReport = false
-                        pdfSaver.launch(EnergyExport.fileName(context, device, period, start, EnergyExport.Format.PDF, range))
+                        pdfSaver.launch(EnergyExport.fileName(context, reportDevice, period, start, EnergyExport.Format.PDF, range))
                     }) { Text(stringResource(R.string.energy_report_pdf)) }
                     TextButton(onClick = {
                         chooseReport = false
-                        csvSaver.launch(EnergyExport.fileName(context, device, period, start, EnergyExport.Format.CSV, range))
+                        csvSaver.launch(EnergyExport.fileName(context, reportDevice, period, start, EnergyExport.Format.CSV, range))
                     }) { Text(stringResource(R.string.energy_report_csv)) }
                 }
             },

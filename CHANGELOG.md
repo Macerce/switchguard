@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.78.0 — 2026-12-12
+**New**
+- **SPM energy from the relay units' own memory, per channel and in total**: each SPM-4Relay keeps the daily energy of each of its 4 channels for the last 180 days. The app now asks for it every hour the way the eWeLink app does (over the real-time connection), fills in the past 180 days on the first run and builds the daily / weekly / monthly / yearly reports from it, so they no longer depend on live wattage while the app is in the background. On the device page, "All" or a single channel can be picked; the PDF/CSV report follows the choice. Works for up to 32 relay units (128 channels) on one SPM-Main; requests are spaced out and unanswered channels are asked again.
+
 ## 2.77.0 — 2026-12-12
 **Improvement**
 - **eWeLink energy reports from the device's own meter**: power meters such as the POWR316 count their energy themselves (monthly kWh counter, kept in the cloud). The app now reads this counter every hour (one request per device) and from every real-time and local-network message, and the daily / weekly / monthly / yearly reports use it. Until now the report multiplied wattage by time, and in the background (no live power request) the last reading could be held for a long time, so the report could be too high or too low. Earlier periods still use the wattage readings.

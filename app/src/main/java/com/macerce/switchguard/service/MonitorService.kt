@@ -616,6 +616,7 @@ class MonitorService : Service() {
 
     private val socketListener = object : EwelinkSocket.Listener {
         override fun onReady() = handler.post {
+            requestSpmHistory()
             reconnectAttempt = 0
             nextReconnectAt = 0
             wsIssue = ""
@@ -625,6 +626,7 @@ class MonitorService : Service() {
 
         override fun onEvent(event: WsEvent) = handler.post {
             if (event is WsEvent.Update) applyUpdate(event)
+            if (event is WsEvent.Config) applySpmHistory(event)
         }.let { }
 
         override fun onClosed(reason: String, fatal: Boolean) = handler.post {
@@ -929,6 +931,7 @@ class MonitorService : Service() {
     }
 
     private fun replaceCloud(cloud: Cloud, devices: List<DeviceSnapshot>) {
+        if (cloud == Cloud.EWELINK) handler.post { requestSpmHistory() }
         // Yoklamayla gelen eWeLink listesi: yerel ağın yetkili olduğu cihazlarda anahtarlar yerel ağdan kalır.
         val merged = if (cloud != Cloud.EWELINK || !store.lanControl) devices else devices.map { d ->
             RouteMerge.apply(d, EwelinkLan.entry(d.id)?.switches, store.routeOf(d.id), socket.ready)
@@ -1180,6 +1183,7 @@ class MonitorService : Service() {
         if (force && wall - ewelinkCounterAt < 60_000L) return
         val ids = store.snapshots.filter { it.cloud == Cloud.EWELINK && it.hasEnergy && it.online && it.parentId == null }.map { it.id }
         ewelinkCounterAt = wall
+        requestSpmHistory()
         if (ids.isEmpty()) return
         ewelinkCounterBusy = true
         syncIo.execute {
@@ -1192,6 +1196,67 @@ class MonitorService : Service() {
                 for ((id, params) in read) ewelinkCounterMark(id, params, now)
             }
         }
+    }
+
+    /** SPM günlük geçmiş isteği: cihaz → kanal yanıtları (4'ü de gelince işlenir); işçi thread'inde. */
+    private val spmRound = HashMap<String, Array<String?>>()
+
+    /** SPM-4Relay'lerden 180 günlük günlük enerji geçmişini ister (bkz. [com.macerce.switchguard.core.SpmHistory]). */
+    private var spmRequestedAt = 0L
+
+    private fun requestSpmHistory() {
+        val now = System.currentTimeMillis()
+        if (!socket.ready || now - spmRequestedAt < 10 * 60_000L) return
+        // SPM-Main'e 32 röle birimi (128 kanal) bağlanabilir: birimler 3 sn arayla istenir, ana birim boğulmasın.
+        // Apikey'ler cihaz listesiyle gelir; liste henüz alınmadıysa istek sonraki eşitlemeye kalır.
+        val units = store.snapshots.filter {
+            it.cloud == Cloud.EWELINK && it.uiid == SPM_RELAY_UIID && it.online && EwelinkClient.deviceApiKeys.containsKey(it.id)
+        }
+        if (units.isEmpty()) return
+        spmRequestedAt = now
+        // Ana birim art arda gelen istekleri kaçırıyor (12 Ara 2026: 4 istekten 2'sine yanıt): kanallar 1,5 sn arayla,
+        // birimler 8 sn arayla; 30 sn içinde yanıtlanmayan kanal bir kez daha istenir.
+        units.forEachIndexed { i, d ->
+            spmRound[d.id] = arrayOfNulls(com.macerce.switchguard.core.SpmHistory.CHANNELS)
+            val base = i * 8_000L
+            for (ch in 0 until com.macerce.switchguard.core.SpmHistory.CHANNELS) {
+                handler.postDelayed({ sendSpmRequest(d.id, ch) }, base + ch * 1_500L)
+                handler.postDelayed({ if (spmRound[d.id]?.get(ch) == null) sendSpmRequest(d.id, ch) }, base + 30_000L + ch * 1_500L)
+            }
+        }
+    }
+
+    private fun sendSpmRequest(deviceId: String, channel: Int) {
+        if (!socket.ready || spmRound[deviceId] == null) return
+        val apikey = EwelinkClient.deviceApiKeys[deviceId] ?: return
+        socket.sendUpdate(apikey, deviceId, org.json.JSONObject().put("getKwh_0$channel", 2))
+    }
+
+    private fun applySpmHistory(event: WsEvent.Config) {
+        val round = spmRound[event.deviceId] ?: return
+        var got = false
+        for (ch in round.indices) event.config.optString("kwhHistories_0$ch").takeIf { it.isNotEmpty() }?.let { round[ch] = it; got = true }
+        if (!got || round.any { it == null }) return
+        spmRound.remove(event.deviceId)
+        val channels = round.map { com.macerce.switchguard.core.SpmHistory.parse(it) ?: return }
+        val now = System.currentTimeMillis()
+        val all = org.json.JSONObject(runtime.spmHistory ?: "{}")
+        // Toplam cihaz kimliğine, her kanal kendi sayaç kimliğine ("id#kanal") yazılır: rapor ikisini de gösterebilir.
+        val meters = listOf(event.deviceId to com.macerce.switchguard.core.SpmHistory.sum(channels)) +
+            channels.mapIndexed { ch, days -> com.macerce.switchguard.core.SpmHistory.meterId(event.deviceId, ch) to days }
+        for ((meter, days) in meters) {
+            val mine = all.optJSONObject(meter)
+            val recorded = HashMap<Long, Double>()
+            mine?.optJSONObject("days")?.let { o -> for (k in o.keys()) k.toLongOrNull()?.let { recorded[it] = o.optDouble(k) } }
+            val lastSync = mine?.optLong("sync")?.takeIf { it > 0 }
+            val result = com.macerce.switchguard.core.SpmHistory.readings(days, now, recorded, lastSync)
+            metrics.addCounter(meter, result.readings, now)
+            val daysJson = org.json.JSONObject()
+            for ((k, v) in result.recorded) if (v > 0) daysJson.put(k.toString(), v)
+            all.put(meter, org.json.JSONObject().put("sync", now).put("days", daysJson))
+            if (meter == event.deviceId) Log.w(TAG, "SPM history $meter: today=${days[0]} kWh, ${result.readings.size} rows (${"%.2f".format(result.readings.sumOf { it.kwh })} kWh)")
+        }
+        runtime.spmHistory = all.toString()
     }
 
     /** Açık Tuya prizlerinin gücünü yakından izler; bkz. [TuyaPowerWatch]. */
@@ -3203,6 +3268,7 @@ class MonitorService : Service() {
         private const val TUYA_POLL_MS = 5 * 60_000L
         private const val TUYA_COUNTER_MS = 60 * 60_000L
         private const val EWELINK_COUNTER_MS = 60 * 60_000L
+        private const val SPM_RELAY_UIID = com.macerce.switchguard.core.SpmHistory.UIID
         private const val TUYA_COUNTER_SOON_MS = 15 * 60_000L
         private const val TUYA_LOCAL_INFO_MS = 6 * 60 * 60_000L
         /** Anahtarı reddedilen cihazın anahtarı en erken bu kadar sonra buluttan yeniden istenir (kota). */

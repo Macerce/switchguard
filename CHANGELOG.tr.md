@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.78.0 — 2026-12-12
+**Yeni**
+- **SPM enerjisi röle birimlerinin kendi kaydından, kanal kanal ve toplam**: her SPM-4Relay, 4 kanalının son 180 günlük günlük enerjisini kendisi tutuyor. Uygulama bu kaydı artık eWeLink uygulaması gibi anlık bağlantı üzerinden saatte bir istiyor. İlk çalışmada son 180 günü dolduruyor; günlük, haftalık, aylık ve yıllık raporları bu kayıttan hesaplıyor. Böylece raporlar uygulama arka plandayken canlı watt değerine bağlı kalmıyor. Cihaz sayfasında "Tümü" ya da tek bir kanal seçilebiliyor; PDF/CSV raporu da seçime göre çıkıyor. Tek SPM-Main'e bağlı 32 röle birimine (128 kanal) kadar çalışıyor: istekler zamana yayılıyor, yanıt gelmeyen kanallar yeniden isteniyor.
+
 ## 2.77.0 — 2026-12-12
 **İyileştirme**
 - **eWeLink enerji raporu cihazın kendi sayacından**: POWR316 gibi güç ölçerler harcadıkları enerjiyi kendileri sayıyor (aylık kWh sayacı, bulut kaydında duruyor). Uygulama bu sayacı artık saatte bir (cihaz başına tek istek) ve her anlık ya da yerel ağ iletisinde okuyor; günlük, haftalık, aylık ve yıllık rapor buna dayanıyor. Şimdiye kadar rapor watt × süre ile hesaplanıyordu ve arka planda (canlı güç istenmezken) son değer uzun süre geçerli sayılabiliyordu; rapor fazla ya da eksik çıkabiliyordu. Önceki dönemler yine watt ölçümlerinden hesaplanır.

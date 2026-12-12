@@ -120,6 +120,11 @@ class RuntimeState private constructor(context: Context) {
         get() = prefs.getString("ewelinkCounterMarks", null)
         set(v) = put { putString("ewelinkCounterMarks", v) }
 
+    /** SPM günlük geçmiş eşitlemesi: cihaz → {sync, days{gün başı: kWh}} (bkz. SpmHistory). */
+    var spmHistory: String?
+        get() = prefs.getString("spmHistory", null)
+        set(v) = put { putString("spmHistory", v) }
+
     var tuyaPowerBudget: String?
         get() = prefs.getString("tuyaPowerBudget", null)
         set(v) = put { putString("tuyaPowerBudget", v) }
