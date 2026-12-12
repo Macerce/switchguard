@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">停電復旧時</string>
+    <string name="power_on_desc">停電後に電源が戻ったときのリレーの状態。デバイス本体の設定で、パソコンの電源が切れていても有効です。</string>
+    <string name="power_on_on">オン</string>
+    <string name="power_on_off">オフ</string>
+    <string name="power_on_stay">前回の状態</string>
+    <string name="power_on_relay">リレー</string>
+</resources>

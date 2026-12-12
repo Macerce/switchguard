@@ -117,4 +117,20 @@ class DeviceDetailSnapshotTest {
             }
         }
     }
+
+    @Test
+    fun fourChannelRelayWithPowerOn() {
+        val relay = DeviceSnapshot(
+            "1000def", "4 Röle", online = true, switches = mapOf(0 to true, 1 to false, 2 to false, 3 to true), uiid = 4,
+            cloud = Cloud.EWELINK, channelNames = mapOf(0 to "Havuz motoru 1", 1 to "Havuz motoru 2", 2 to "Havuz motoru 3", 3 to "Havuz aydınlatma"),
+        )
+        graph.store.snapshots = graph.store.snapshots + relay
+        val params = JSONObject("""{"switches":[],"timers":[],"configure":[{"startup":"stay","outlet":0},{"startup":"off","outlet":1},{"startup":"stay","outlet":2},{"startup":"on","outlet":3}]}""")
+        val fake = object : DeviceActions.Ewelink {
+            override fun deviceParams(deviceId: String) = params
+            override fun setTimers(deviceId: String, timers: JSONArray) = Unit
+            override fun requestLiveEnergy(device: DeviceSnapshot) = Unit
+        }
+        render("detail-poweron", relay.id, DeviceActions(graph.store, ewelink = { fake }), height = 2000)
+    }
 }

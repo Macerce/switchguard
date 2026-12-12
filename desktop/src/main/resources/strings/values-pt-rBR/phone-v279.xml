@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">Ao voltar a energia</string>
+    <string name="power_on_desc">O que o relé faz quando a energia volta após uma queda. É uma configuração do próprio dispositivo e vale mesmo com o computador desligado.</string>
+    <string name="power_on_on">Ligado</string>
+    <string name="power_on_off">Desligado</string>
+    <string name="power_on_stay">Último estado</string>
+    <string name="power_on_relay">Relé</string>
+</resources>

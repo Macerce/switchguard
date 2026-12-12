@@ -2,6 +2,7 @@ package com.macerce.switchguard.desktop.ui.devices
 
 import com.macerce.switchguard.core.Cloud
 import com.macerce.switchguard.core.DeviceSnapshot
+import com.macerce.switchguard.core.PowerOn
 import com.macerce.switchguard.core.RepeatTimer
 import com.macerce.switchguard.data.MetricsLog
 import com.macerce.switchguard.data.Store
@@ -109,6 +110,38 @@ class DeviceHelpersTest {
         // Silme: yalnızca o kayıt gider.
         val afterDelete = actions.saveTimer(plug, "new", null).getOrThrow()
         assertEquals(1, afterDelete.size)
+    }
+
+    @Test
+    fun powerOnPerChannelKeepsTheOtherChannels() = runBlocking {
+        val stored = JSONObject("""{"switches":[],"configure":[{"startup":"off","outlet":0},{"startup":"on","outlet":1}]}""")
+        val fake = object : DeviceActions.Ewelink {
+            override fun deviceParams(deviceId: String) = JSONObject(stored.toString())
+            override fun setTimers(deviceId: String, timers: JSONArray) = Unit
+            override fun requestLiveEnergy(device: DeviceSnapshot) = Unit
+            override fun setParams(deviceId: String, params: JSONObject) {
+                for (k in params.keys()) stored.put(k, params.get(k))
+            }
+        }
+        val actions = DeviceActions(store(), ewelink = { fake })
+        val relay = DeviceSnapshot("4", "4 Röle", online = true, switches = mapOf(0 to true, 1 to false), cloud = Cloud.EWELINK)
+        assertEquals(mapOf(0 to PowerOn.OFF, 1 to PowerOn.ON), actions.loadPowerOn(relay).getOrThrow())
+        val saved = actions.savePowerOn(relay, 0, PowerOn.STAY).getOrThrow()
+        assertEquals(mapOf(0 to PowerOn.STAY, 1 to PowerOn.ON), saved)
+    }
+
+    @Test
+    fun powerOnForTuyaKeepsTheDeviceSpelling() = runBlocking {
+        var written: Any? = null
+        val tuya = object : DeviceActions.Tuya {
+            override fun status(deviceId: String) = mapOf<String, Any?>("relay_status" to "0")
+            override fun setCode(deviceId: String, code: String, value: Any) { written = value }
+        }
+        val actions = DeviceActions(store(), tuya = { tuya })
+        val plug = DeviceSnapshot("t", "Priz", online = true, switches = mapOf(0 to true), cloud = Cloud.TUYA)
+        assertEquals(mapOf(0 to PowerOn.OFF), actions.loadPowerOn(plug).getOrThrow())
+        actions.savePowerOn(plug, 0, PowerOn.STAY).getOrThrow()
+        assertEquals("2", written)
     }
 
     @Test

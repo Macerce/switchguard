@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">Au retour du courant</string>
+    <string name="power_on_desc">État du relais au retour du courant après une coupure. Réglage de l\'appareil lui-même, valable même ordinateur éteint.</string>
+    <string name="power_on_on">Allumé</string>
+    <string name="power_on_off">Éteint</string>
+    <string name="power_on_stay">Dernier état</string>
+    <string name="power_on_relay">Relais</string>
+</resources>

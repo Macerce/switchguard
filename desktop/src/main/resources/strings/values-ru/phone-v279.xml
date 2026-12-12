@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">После отключения питания</string>
+    <string name="power_on_desc">Состояние реле при возврате питания после отключения. Настройка самого устройства, работает и при выключенном компьютере.</string>
+    <string name="power_on_on">Вкл.</string>
+    <string name="power_on_off">Выкл.</string>
+    <string name="power_on_stay">Последнее</string>
+    <string name="power_on_relay">Реле</string>
+</resources>

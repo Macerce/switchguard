@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">Al volver la luz</string>
+    <string name="power_on_desc">Qué hace el relé cuando vuelve la corriente tras un corte. Es un ajuste del propio dispositivo y funciona aunque el ordenador esté apagado.</string>
+    <string name="power_on_on">Encendido</string>
+    <string name="power_on_off">Apagado</string>
+    <string name="power_on_stay">Último estado</string>
+    <string name="power_on_relay">Relé</string>
+</resources>

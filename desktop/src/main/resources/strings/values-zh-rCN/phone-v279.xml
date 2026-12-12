@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">来电状态</string>
+    <string name="power_on_desc">停电后恢复供电时继电器的状态。这是设备自身的设置，电脑关机时也有效。</string>
+    <string name="power_on_on">开</string>
+    <string name="power_on_off">关</string>
+    <string name="power_on_stay">断电前状态</string>
+    <string name="power_on_relay">继电器</string>
+</resources>

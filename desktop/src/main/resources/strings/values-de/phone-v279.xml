@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">Nach Stromausfall</string>
+    <string name="power_on_desc">Was das Relais tut, wenn der Strom nach einem Ausfall zurückkommt. Einstellung im Gerät selbst, gilt auch bei ausgeschaltetem Computer.</string>
+    <string name="power_on_on">Ein</string>
+    <string name="power_on_off">Aus</string>
+    <string name="power_on_stay">Letzter Zustand</string>
+    <string name="power_on_relay">Relais</string>
+</resources>

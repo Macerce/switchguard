@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">เมื่อไฟกลับมา</string>
+    <string name="power_on_desc">สถานะของรีเลย์เมื่อไฟกลับมาหลังไฟดับ เป็นการตั้งค่าในตัวอุปกรณ์ ใช้ได้แม้คอมพิวเตอร์ปิดอยู่</string>
+    <string name="power_on_on">เปิด</string>
+    <string name="power_on_off">ปิด</string>
+    <string name="power_on_stay">สถานะล่าสุด</string>
+    <string name="power_on_relay">รีเลย์</string>
+</resources>

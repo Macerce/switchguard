@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">Na stroomuitval</string>
+    <string name="power_on_desc">Wat het relais doet als de stroom terugkomt na een storing. Instelling in het apparaat zelf, werkt ook als de computer uit staat.</string>
+    <string name="power_on_on">Aan</string>
+    <string name="power_on_off">Uit</string>
+    <string name="power_on_stay">Laatste stand</string>
+    <string name="power_on_relay">Relais</string>
+</resources>

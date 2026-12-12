@@ -180,6 +180,9 @@ fun DeviceDetailScreen(graph: AppGraph, deviceId: String, onBack: () -> Unit, ac
 
                             // Zamanlayıcılar eWeLink cihazlarının kendi özelliği.
                             if (device.cloud == Cloud.EWELINK) TimersSection(device, actions)
+                            if (!com.macerce.switchguard.core.DeviceGroup.isGroup(device.id)) {
+                                com.macerce.switchguard.desktop.ui.devices.PowerOnSection(device, actions)
+                            }
                             // Cihazı neyin açıp kapattığı: cihazdaki zamanlayıcılar + bu bilgisayardaki kurallar, sahneler, döngüler.
                             if (!com.macerce.switchguard.core.DeviceGroup.isGroup(device.id)) {
                                 Box(Modifier.padding(top = 8.dp)) { com.macerce.switchguard.ui.DeviceUsageRow(device) }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">정전 복구 시</string>
+    <string name="power_on_desc">정전 후 전원이 돌아올 때 릴레이 상태. 기기 자체 설정이라 컴퓨터가 꺼져 있어도 적용됩니다.</string>
+    <string name="power_on_on">켜짐</string>
+    <string name="power_on_off">꺼짐</string>
+    <string name="power_on_stay">마지막 상태</string>
+    <string name="power_on_relay">릴레이</string>
+</resources>

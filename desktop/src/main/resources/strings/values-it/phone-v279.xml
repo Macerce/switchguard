@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">Al ritorno della corrente</string>
+    <string name="power_on_desc">Cosa fa il relè quando torna la corrente dopo un\'interruzione. È un\'impostazione del dispositivo e vale anche a computer spento.</string>
+    <string name="power_on_on">Acceso</string>
+    <string name="power_on_off">Spento</string>
+    <string name="power_on_stay">Ultimo stato</string>
+    <string name="power_on_relay">Relè</string>
+</resources>

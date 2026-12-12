@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">Power-on state</string>
+    <string name="power_on_desc">What the relay does when power comes back after an outage. This is the device\'s own setting and works even when the computer is off.</string>
+    <string name="power_on_on">On</string>
+    <string name="power_on_off">Off</string>
+    <string name="power_on_stay">Last state</string>
+    <string name="power_on_relay">Relay</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">عند عودة الكهرباء</string>
+    <string name="power_on_desc">حالة المرحّل عند عودة الكهرباء بعد انقطاعها. إعداد في الجهاز نفسه ويعمل حتى عند إيقاف الحاسوب.</string>
+    <string name="power_on_on">تشغيل</string>
+    <string name="power_on_off">إيقاف</string>
+    <string name="power_on_stay">آخر حالة</string>
+    <string name="power_on_relay">المرحّل</string>
+</resources>

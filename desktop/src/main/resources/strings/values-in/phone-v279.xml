@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">Saat listrik kembali</string>
+    <string name="power_on_desc">Kondisi relai saat listrik kembali setelah padam. Ini pengaturan perangkat itu sendiri dan tetap berlaku saat komputer mati.</string>
+    <string name="power_on_on">Nyala</string>
+    <string name="power_on_off">Mati</string>
+    <string name="power_on_stay">Status terakhir</string>
+    <string name="power_on_relay">Relai</string>
+</resources>

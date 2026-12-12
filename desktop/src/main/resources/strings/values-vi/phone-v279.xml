@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">Khi có điện lại</string>
+    <string name="power_on_desc">Trạng thái rơ-le khi có điện lại sau khi mất điện. Đây là cài đặt của chính thiết bị, vẫn hoạt động khi máy tính tắt.</string>
+    <string name="power_on_on">Bật</string>
+    <string name="power_on_off">Tắt</string>
+    <string name="power_on_stay">Trạng thái cuối</string>
+    <string name="power_on_relay">Rơ-le</string>
+</resources>

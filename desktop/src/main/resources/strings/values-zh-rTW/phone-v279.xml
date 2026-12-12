@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">復電狀態</string>
+    <string name="power_on_desc">停電後恢復供電時繼電器的狀態。這是裝置本身的設定，電腦關機時也有效。</string>
+    <string name="power_on_on">開</string>
+    <string name="power_on_off">關</string>
+    <string name="power_on_stay">斷電前狀態</string>
+    <string name="power_on_relay">繼電器</string>
+</resources>

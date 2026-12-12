@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Masaüstü 0.27 (telefon 2.79): elektrik gelince. -->
+<resources>
+    <string name="section_power_on">Elektrik gelince</string>
+    <string name="power_on_desc">Elektrik kesilip gelince röle hangi durumda başlasın. Cihazın kendi ayarıdır; bilgisayar kapalıyken de geçerlidir.</string>
+    <string name="power_on_on">Açık</string>
+    <string name="power_on_off">Kapalı</string>
+    <string name="power_on_stay">Son durum</string>
+    <string name="power_on_relay">Röle</string>
+</resources>

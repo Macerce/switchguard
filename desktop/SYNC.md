@@ -260,3 +260,11 @@ Masaüstüne uyarlanan:
 - MonitorEngine: canlı güç WS hazırken 50 sn / 60 sn; `ewelinkCounterTick` saatte bir `getDeviceParams` (EWELINK_IO thread'i) + her WS/yerel ileti `ewelinkCounterMark`; SPM geçmişi `requestSpmHistory` (WS hazır olunca, cihaz listesi gelince, saatte bir; kanallar 1,5 sn, birimler 8 sn arayla, yanıtsız kanal 30 sn sonra yeniden) → `applySpmHistory` toplam + `id#kanal` sayaçları.
 - Arayüz: cihaz sayfası enerji bölümünde SPM için Tümü / kanal FilterChip'leri (bugün/bu ay, geçmiş, PDF/CSV seçime göre; tek kanal raporunda ad "Cihaz · Kanal").
 Not: DeviceDetailSnapshotTest.ewelinkPlugWithTimers 0.25.0'da da başarısız (zamanlayıcı penceresi, bu değişiklikle ilgisiz); diğer 1048 test geçiyor.
+
+## 0.27.0 eşitlemesi (telefon 2.79.0–2.79.2, master `2f2e099`)
+Olduğu gibi kopyalanan: core/ PowerOn (yeni) + PowerOnSettingTest. Telefon farkı yama olarak: api/ TuyaClient (`setCode`).
+Masaüstüne uyarlanan:
+- DeviceActions: `Ewelink.setParams` (varsayılanlı, sahteler değişmedi), yeni `Tuya` arayüzü (`status`, `setCode`; varsayılan RealTuya), `loadPowerOn` / `savePowerOn` (eWeLink `startup` / `configure` kanal kanal, SPM 4002'de yeniden okuyup doğrular; Tuya `relay_status` yazımı korunur).
+- Arayüz: cihaz sayfasında zamanlayıcıların altında "Elektrik gelince" (devices/PowerOnUi.kt): uyarı kuralı satırlarıyla aynı düzen (simge + kanal adı, altında Açık / Kapalı / Son durum SegmentedButton), açıklama kartın altında ("bilgisayar kapalıyken"). Ayarı bildirmeyen cihazda gizli.
+- Metinler `phone-v279.xml` (20 dil; power_on_desc masaüstüne göre "bilgisayar"). Simge PowerSettingsNew zaten listede.
+Testler: DeviceHelpersTest (kanal kanal, Tuya yazımı), DeviceDetailSnapshotTest.fourChannelRelayWithPowerOn; toplam 1056 test geçiyor.
