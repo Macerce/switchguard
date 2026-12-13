@@ -872,18 +872,28 @@ private fun GuardCard(
                 }
                 Text(sub, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            // İzleme açıkken "Durdur" başlık satırının sağında küçük düğme (ayrı satır kaplamasın).
+            // İzleme açıkken etiketli "Durdur" (en az 48 dp); sonucu açıklayan pencereyi açar, doğrudan durdurmaz.
             if (monitoring) {
-                IconButton(onClick = { Actions.stopMonitoring(context) }, modifier = Modifier.size(36.dp).tvFocusRing()) {
-                    Icon(Icons.Rounded.Stop, stringResource(R.string.action_stop_monitoring), tint = content)
+                var askStop by remember { mutableStateOf(false) }
+                TextButton(
+                    onClick = { askStop = true },
+                    modifier = Modifier.heightIn(min = 48.dp).tvFocusRing(),
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = content),
+                ) {
+                    Icon(Icons.Rounded.Stop, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.action_stop_short), style = MaterialTheme.typography.labelLarge)
                 }
+                if (askStop) StopMonitoringDialog(onDismiss = { askStop = false })
             }
         }
+        OfflineNotice(devices, now, content, muted)
         if (devices.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             val on = devices.count { d -> d.online && d.switches.values.any { it } }
             val offline = devices.count { !it.online }
-            val power = devices.filter { it.online && it.hasEnergy }.sumOf { it.power ?: 0.0 }
+            // Ev toplamı: ana sayaç varsa sayaç, yoksa ölçen cihazlar (Ev enerjisi ile aynı hesap).
+            val power = com.macerce.switchguard.core.HomeEnergy.livePower(devices) ?: 0.0
             Row(Modifier.fillMaxWidth()) {
                 Stat(devices.size.toString(), stringResource(R.string.stat_devices), content, muted, Modifier.weight(1f))
                 Stat(on.toString(), stringResource(R.string.stat_on), content, muted, Modifier.weight(1f),
@@ -893,7 +903,8 @@ private fun GuardCard(
                     if (offline > 0 && !branded) StatusColors.offline else content, muted, Modifier.weight(1f),
                     selected = filter == DeviceFilter.OFFLINE,
                 ) { onFilter(DeviceFilter.OFFLINE) }
-                if (devices.any { it.hasEnergy }) Stat(formatWatts(power), stringResource(R.string.stat_power), content, muted, Modifier.weight(1.3f),
+                val fromMeter = com.macerce.switchguard.core.HomeEnergy.meterIds(devices).isNotEmpty()
+                if (devices.any { it.hasEnergy }) Stat(formatWatts(power), stringResource(if (fromMeter) R.string.stat_power_meter else R.string.stat_power), content, muted, Modifier.weight(1.3f),
                     selected = filter == DeviceFilter.POWER) { onFilter(DeviceFilter.POWER) }
             }
         }
@@ -903,6 +914,74 @@ private fun GuardCard(
                 Icon(Icons.Rounded.PlayArrow, null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.action_start_monitoring), style = MaterialTheme.typography.titleSmall)
+            }
+        }
+    }
+}
+
+/**
+ * İzlemeyi durdurma penceresi: durunca bu telefondaki kuralların ve alarm takibinin duracağını söyler. Etkin alarm
+ * varsa "Yalnız sesi sustur" ayrı seçenektir (izleme sürer); Vazgeç'te hiçbir şey değişmez.
+ */
+@Composable
+private fun StopMonitoringDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val alarm = remember { Store.get(context).pendingAlarm.isNotEmpty() }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.Stop, null) },
+        title = { Text(stringResource(R.string.stop_monitoring_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.stop_monitoring_body))
+                if (alarm) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.stop_monitoring_alarm), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onDismiss(); Actions.stopMonitoring(context) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_stop_monitoring))
+            }
+        },
+        dismissButton = {
+            Row {
+                if (alarm) TextButton(onClick = { onDismiss(); Actions.dismissAlarm(context) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.action_silence_only))
+                }
+                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
+    )
+}
+
+/**
+ * Koruma kartında çevrimdışı cihaz uyarısı: tek cihazsa adı ve ne zamandır bağlı olmadığı ("Son bağlantı 09.32 ·
+ * 9 dk önce"), birden fazlaysa sayısı. Zaman servisin kaydettiği kopma anıdır; bilinmiyorsa yalnız ad.
+ */
+@Composable
+private fun OfflineNotice(devices: List<DeviceSnapshot>, now: Long, content: Color, muted: Color) {
+    val context = LocalContext.current
+    val offline = devices.filter { !it.online && !DeviceGroup.isGroup(it.id) }
+    if (offline.isEmpty()) return
+    val since = remember(offline.map { it.id }) { com.macerce.switchguard.data.RuntimeState.get(context).offlineSince }
+    Spacer(Modifier.height(10.dp))
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.CloudOff, null, tint = content, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            val title = if (offline.size == 1) stringResource(R.string.offline_notice_one, offline[0].name)
+            else stringResource(R.string.offline_notice_many, offline.size)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = content, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val at = offline.mapNotNull { since[it.id] }.minOrNull()
+            if (at != null) {
+                val clock = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(at))
+                val ago = DateUtils.getRelativeTimeSpanString(at, maxOf(now, at), DateUtils.MINUTE_IN_MILLIS).toString()
+                Text(stringResource(R.string.offline_notice_since, clock, ago), style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

@@ -98,6 +98,7 @@ import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.WbCloudy
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -413,10 +414,9 @@ private fun StandbyBoard(onOpenApp: (() -> Unit)?, onClose: (() -> Unit)?, host:
             RuntimeState.get(context).templateRuns, lat, lon, System.currentTimeMillis(),
         ).take(10)
     }
-    val energyIds = remember(snapshots) { snapshots.filter { it.hasEnergy && !DeviceGroup.isGroup(it.id) }.map { it.id } }
-    val livePower = remember(snapshots) {
-        snapshots.filter { it.online && !DeviceGroup.isGroup(it.id) }.sumOf { it.power ?: 0.0 }
-    }
+    // Ev toplamı Ev enerjisi ekranıyla aynı kaynaktan: ana sayaç varsa yalnız sayaç (prizler iki kez sayılmaz).
+    val energyIds = remember(snapshots) { com.macerce.switchguard.core.HomeEnergy.totalIds(snapshots).toList() }
+    val livePower = remember(snapshots) { com.macerce.switchguard.core.HomeEnergy.livePower(snapshots) ?: 0.0 }
     val power by produceState<PowerView?>(null, energyIds, minute) {
         if (energyIds.isEmpty()) { value = null; return@produceState }
         value = withContext(Dispatchers.IO) {
@@ -1037,8 +1037,16 @@ private fun DeviceWidget(
 ) {
     val on = d.online && d.switches[ch] == true
     val kind = remember(d.name, d.isMultiChannel, d.hasEnergy, d.cloud, d.sensorOnly) { DeviceKinds.of(d) }
-    val name = if (d.isMultiChannel) "${d.name} · ${ch + 1}" else d.name
-    val watts = d.power?.takeIf { on && it >= 1 }?.let { " · " + boardWatts(it) }.orEmpty()
+    // Çok kanallıda kanal numarası başta (uzun adda kesilmesin) ve kanalın kendi adı; güç yalnız o kanalınki.
+    val name = if (d.isMultiChannel) stringResource(R.string.channel_short, ch + 1) + "  " + (d.channelNames[ch]?.takeIf { it.isNotBlank() } ?: d.name)
+    else d.name
+    val chPower = d.channelPowerOf(ch)
+    val watts = when {
+        !on -> ""
+        chPower != null -> chPower.takeIf { it >= 1 }?.let { " · " + boardWatts(it) }.orEmpty()
+        d.isMultiChannel && d.hasChannelPower -> " · –"
+        else -> ""
+    }
     val state = if (pendingOn != null) stringResource(R.string.board_pending)
     else stringResource(if (!d.online) R.string.label_offline_title else if (on) R.string.state_on_title else R.string.state_off_title) + watts
     val shownOn = pendingOn ?: on
@@ -1301,6 +1309,7 @@ private fun Upcoming(list: List<StandbyBoard.Upcoming>, now: Long, modifier: Mod
             val (icon, kind) = when (u.kind) {
                 UpcomingKind.SUNRISE -> Icons.Rounded.WbTwilight to R.string.board_kind_sunrise
                 UpcomingKind.SUNSET -> Icons.Rounded.WbTwilight to R.string.board_kind_sunset
+                UpcomingKind.CLOCK -> Icons.Rounded.Schedule to R.string.board_kind_clock
                 UpcomingKind.CYCLE_START -> Icons.Rounded.Autorenew to R.string.board_kind_cycle_start
                 UpcomingKind.CYCLE_STEP -> Icons.Rounded.Autorenew to R.string.board_kind_cycle_step
                 UpcomingKind.CYCLE_END -> Icons.Rounded.Autorenew to R.string.board_kind_cycle_end
@@ -1312,7 +1321,9 @@ private fun Upcoming(list: List<StandbyBoard.Upcoming>, now: Long, modifier: Mod
                 icon = icon, tint = StateIcon,
                 text = "${u.name} · ${stringResource(kind)}",
                 time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(u.time)),
-                sub = stringResource(R.string.board_in, DurationText.format(left, durations)),
+                // Koşulları o an değerlendirilecek kural: "Planlandı" (çalışması kesin değil).
+                sub = stringResource(R.string.board_in, DurationText.format(left, durations)) +
+                    if (u.planned) " · " + stringResource(R.string.board_planned) else "",
             )
         }
     }

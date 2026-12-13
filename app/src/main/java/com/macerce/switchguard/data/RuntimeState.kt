@@ -120,6 +120,21 @@ class RuntimeState private constructor(context: Context) {
         get() = prefs.getString("ewelinkCounterMarks", null)
         set(v) = put { putString("ewelinkCounterMarks", v) }
 
+    /** Cihazın çevrimdışı olduğu an (cihaz kimliği → zaman); geri gelince silinir. Cihazlar ekranındaki uyarı için. */
+    var offlineSince: Map<String, Long>
+        get() = runCatching {
+            val o = org.json.JSONObject(prefs.getString("offlineSince", null) ?: return emptyMap())
+            o.keys().asSequence().associateWith { o.getLong(it) }
+        }.getOrDefault(emptyMap())
+        set(v) = put { putString("offlineSince", org.json.JSONObject(v).toString()) }
+
+    /** [deviceId] çevrimdışı oldu ([at]) ya da geri geldi ([at] null). */
+    fun markOffline(deviceId: String, at: Long?) {
+        val cur = offlineSince
+        val next = if (at == null) cur - deviceId else if (deviceId in cur) cur else cur + (deviceId to at)
+        if (next != cur) offlineSince = next
+    }
+
     /** SPM günlük geçmiş eşitlemesi: cihaz → {sync, days{gün başı: kWh}} (bkz. SpmHistory). */
     var spmHistory: String?
         get() = prefs.getString("spmHistory", null)

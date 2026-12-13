@@ -118,10 +118,7 @@ private fun HomeEnergyBody(devices: List<DeviceSnapshot>, onOpenDevice: (String)
     }
 
     // Şu an: sayaç varsa onun gücü, yoksa ölçen cihazların toplamı.
-    val livePower = real.filter { it.online && it.power != null }.let { on ->
-        val m = on.filter { it.id in meters }
-        (m.ifEmpty { on }).sumOf { it.power ?: 0.0 }
-    }
+    val livePower = HomeEnergy.livePower(real) ?: 0.0
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         StatTile(stringResource(R.string.home_energy_now), formatWatts(livePower), Modifier.weight(1f))
         StatTile(

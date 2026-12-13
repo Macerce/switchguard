@@ -6,6 +6,26 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.80.0 — 2026-12-13
+**New**
+- **Rule rehearsal**: in the rule editor, the flask button shows what the rule would do at a chosen time with the devices' current states — which conditions pass, when each action would run, and other rules that switch the same device the other way. No command is sent.
+- **Command tracking**: an automation command that fails now keeps a single history entry that is updated through every retry and the final result; a pending retry can be cancelled from the history.
+- **Energy data source**: device energy reports (screen, PDF, CSV) state where the numbers come from — power readings, the device's own counter, or both — with the last sync time and coverage, so missing data is not mistaken for zero use.
+- **Devices**: an offline device is shown at the top with the time it was last connected; the power figure is labelled "Main meter" when a main meter supplies it.
+- **Rule editor**: a fixed "IF … THEN …" summary at the top; tapping a line opens that trigger or action.
+- **Standby board**: "Upcoming" also lists fixed-time rules and extra triggers; rules whose conditions are checked at that moment are marked "Planned".
+
+**Fixes**
+- Automation retries no longer stop after the second failed attempt (third attempt and the final warning now happen; also for cycles and loop guard). A late result of an older command no longer re-schedules it after a newer command.
+- A channel power "below" rule no longer fires on the last reading kept while the device is offline; the timer restarts when the connection comes back.
+- A rule whose time has passed but is blocked by its time window or a condition no longer wakes the service every 50 ms; it waits for the window to open or a state change.
+- Standby board: each channel card shows that channel's own power (not the device total) and starts with the channel number so long names stay distinguishable.
+- Home power is computed the same way on Home energy, Devices, the standby board, TV and the briefing (main meter if present, otherwise the plugs).
+- SPM: a first sync just after midnight no longer moves part of today's energy into yesterday; day and range reports now add up the same.
+- Report coverage can no longer exceed the period (e.g. 90 minutes in an hour); counter time is only counted up to the last sync.
+- Stopping monitoring now asks first, explains what stops, and offers "Silence only" while an alarm is active (48 dp labelled button).
+- AI help: cameras (RTSP/ONVIF) are described correctly instead of being listed as unsupported.
+
 ## 2.79.2 — 2026-12-13
 **Fix**
 - **Power-on state** rows now look like the rest of the app (same On / Off / Last state capsule as the alert rules, with proper card spacing).

@@ -108,6 +108,20 @@ object EnergyFormat {
         minimumFractionDigits = digits; maximumFractionDigits = digits; isGroupingUsed = false
     }
 
+    /**
+     * Raporun veri kaynağı: watt ölçümleri, cihaz sayacı ya da önce ölçüm sonra sayaç; sayaçta son eşitleme saati.
+     * Veri olmayan süre kapsama satırında ayrıca görünür (veri yokluğu sıfır tüketimle karışmasın).
+     */
+    fun sourceText(context: Context, era: Long?, syncedUntil: Long?, start: Long, locale: Locale): String {
+        val dt = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale)
+        val sync = syncedUntil?.let { " · " + context.getString(R.string.energy_source_synced, dt.format(Date(it))) }.orEmpty()
+        return when {
+            era == null -> context.getString(R.string.energy_source_watts)
+            era <= start -> context.getString(R.string.energy_source_counter) + sync
+            else -> context.getString(R.string.energy_source_mixed, dt.format(Date(era))) + sync
+        }
+    }
+
     private fun pattern(locale: Locale, skeleton: String, time: Long): String =
         SimpleDateFormat(AndroidDateFormat.getBestDateTimePattern(locale, skeleton), locale).format(Date(time))
 }
@@ -144,6 +158,8 @@ object EnergyExport {
         val standby: com.macerce.switchguard.core.Standby.Result? = null,
         /** Kullanıcının seçtiği özel tarih aralığı (gün/ay/yıl yerine). */
         val custom: Boolean = false,
+        /** Veri kaynağı satırı ([EnergyFormat.sourceText]). */
+        val source: String = "",
     ) {
         fun label(locale: Locale): String =
             if (custom) EnergyFormat.rangeLabel(summary.start, summary.end, locale) else EnergyFormat.periodLabel(period, summary.start, locale)
@@ -172,7 +188,8 @@ object EnergyExport {
                 else runCatching { metrics.summary(meter, period, EnergyReport.shift(period, anchor, -1), now, tariff) }.getOrNull()
                     ?.takeIf { it.coveredMs > 0 }
             val standby = runCatching { metrics.standby(meter, now) }.getOrNull()
-            val report = Report(device, summary, usages, tariff, now, previous, standby, custom = range != null)
+            val source = EnergyFormat.sourceText(context, metrics.counterEra(meter), metrics.counterSyncedUntil(meter), summary.start, locale(context))
+            val report = Report(device, summary, usages, tariff, now, previous, standby, custom = range != null, source = source)
             val out = context.contentResolver.openOutputStream(uri, "wt") ?: error("no output stream")
             out.use {
                 when (format) {
@@ -211,11 +228,12 @@ object EnergyExport {
                 add(context.getString(EnergyFormat.busiestLabel(r.period)) to
                     EnergyFormat.sliceLabel(r.period, b, locale) + " — " + DailySummary.formatKwh(b.kwh))
             }
-            val pct = if (r.elapsed > 0) (s.coveredMs * 100 / r.elapsed).toInt() else 0
+            val pct = if (r.elapsed > 0) (s.coveredMs * 100 / r.elapsed).toInt().coerceIn(0, 100) else 0
             add(context.getString(R.string.energy_coverage) to context.getString(
                 R.string.energy_report_coverage_of,
                 DurationText.format(s.coveredMs, durations), DurationText.format(r.elapsed, durations), pct,
             ))
+            if (r.source.isNotEmpty()) add(context.getString(R.string.energy_source) to r.source)
         }
     }
 

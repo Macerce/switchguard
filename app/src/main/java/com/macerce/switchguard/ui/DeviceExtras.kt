@@ -79,6 +79,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -256,6 +257,15 @@ private fun EnergyHistory(device: DeviceSnapshot, metricsVersion: Int, meter: St
     val summary by produceState<EnergySummary?>(null, period, start, if (isCurrent) metricsVersion else -1, tariff, meter) {
         value = withContext(Dispatchers.IO) { metrics.summary(meter, period, start, tariff = tariff) }
     }
+    // Veri kaynağı satırı (sayaç / watt ölçümü, son eşitleme): PDF ve CSV ile aynı metin.
+    val sourceContext = LocalContext.current
+    val sourceLocale = LocalConfiguration.current.locales[0]
+    val source by produceState("", period, start, if (isCurrent) metricsVersion else -1, meter, sourceLocale) {
+        value = withContext(Dispatchers.IO) {
+            EnergyFormat.sourceText(sourceContext, metrics.counterEra(meter), metrics.counterSyncedUntil(meter), start,
+                sourceLocale)
+        }
+    }
 
     // Tek kanal raporunda başlık ve dosya adı kanal adını da taşır.
     val channelTitle = channel?.let { channelName(device, it) }
@@ -337,6 +347,15 @@ private fun EnergyHistory(device: DeviceSnapshot, metricsVersion: Int, meter: St
                     "$peakText: " + formatWatts(p.peakWatts!!) + " (" +
                         EnergyFormat.peakTime(if (period == EnergyPeriod.DAY) period else EnergyPeriod.YEAR, p.peakAt!!, locale) + ")"
                 }.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            // Veri kaynağı ve kapsama: veri olmayan süre sıfır tüketim sanılmasın.
+            val elapsed = (minOf(s.end, now) - s.start).coerceAtLeast(1)
+            val coverPct = (s.coveredMs * 100 / elapsed).toInt().coerceIn(0, 100)
+            if (source.isNotEmpty()) Text(
+                stringResource(R.string.energy_source) + ": " + source + " · " + stringResource(R.string.energy_coverage) + " " +
+                    stringResource(R.string.volume_pct, coverPct),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

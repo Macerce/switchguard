@@ -68,6 +68,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -363,6 +364,23 @@ fun EventRow(e: LoggedEvent, showDevice: Boolean) {
             val line = listOfNotNull(if (showDevice) e.deviceName.ifEmpty { null } else null, sub).joinToString(" · ")
             if (line.isNotEmpty()) {
                 Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            // Komut takibi: yeniden denenecek otomasyon komutu iptal edilebilir.
+            val retry = remember(e.args) {
+                (com.macerce.switchguard.core.EventArgs.parse(e.args) as? com.macerce.switchguard.core.EventArgs.AutoSwitch)?.takeIf { it.retrying && !it.cancelled }
+            }
+            if (retry != null) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val strings = eventStrings()
+                TextButton(
+                    onClick = {
+                        val done = retry.copy(retrying = false, cancelled = true)
+                        EventLog.get(context).update(e.id, done.render(e.deviceName, strings), done, e.time)
+                        if (Store.get(context).monitoringEnabled) com.macerce.switchguard.service.MonitorService.cancelRetry(context, e.deviceId, retry.channel)
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp),
+                ) { Text(stringResource(R.string.action_cancel_retry)) }
             }
         }
         Text(

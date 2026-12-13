@@ -101,8 +101,10 @@ class EventLog private constructor(context: Context) :
     }
 
     /** Var olan kaydı yeniler (süren döngünün tek satırlık özeti). Kayıt silinmişse false. */
-    fun update(id: Long, text: String, args: EventArgs, time: Long = System.currentTimeMillis()): Boolean {
-        val n = writableDatabase.update("events", ContentValues().apply { put("ts", time); put("text", text); put("args", args.toJson()) },
+    fun update(id: Long, text: String, args: EventArgs, time: Long = System.currentTimeMillis(), action: String? = null): Boolean {
+        val n = writableDatabase.update("events", ContentValues().apply {
+            put("ts", time); put("text", text); put("args", args.toJson()); action?.let { put("action", it) }
+        },
             "_id = ?", arrayOf(id.toString()))
         if (n > 0) _version.value++
         return n > 0
@@ -186,6 +188,7 @@ class EventLog private constructor(context: Context) :
                 context.getString(if (on) R.string.automation_gave_up_on else R.string.automation_gave_up_off, t, e, n)
             },
             automationRetried = { t, n -> context.getString(R.string.automation_retried, t, n) },
+            automationCancelled = { t -> context.getString(R.string.automation_cancelled, t) },
             powerStale = { context.getString(R.string.power_data_stale, it) },
             monitorGap = { from, to ->
                 context.getString(R.string.event_monitor_gap, timeRange(context, from, to), DurationText.format(to - from, durations(context)))

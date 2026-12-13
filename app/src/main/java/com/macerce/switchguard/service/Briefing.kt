@@ -71,8 +71,10 @@ object Briefing {
         if (energy.isNotEmpty()) {
             val metrics = MetricsLog.get(context)
             val from = DailySummary.startOfDay(now)
-            val kwh = energy.sumOf { runCatching { metrics.kwh(it.id, from, now) }.getOrDefault(0.0) }
-            val watts = energy.filter { it.online }.sumOf { it.power ?: 0.0 }
+            // Ev toplamı: ana sayaç varsa yalnız sayaç (Ev enerjisi ekranıyla aynı kaynak).
+            val ids = com.macerce.switchguard.core.HomeEnergy.totalIds(snapshots)
+            val kwh = ids.sumOf { id -> runCatching { metrics.kwh(id, from, now) }.getOrDefault(0.0) }
+            val watts = com.macerce.switchguard.core.HomeEnergy.livePower(snapshots) ?: 0.0
             lines += "${ChatRunner.watts(watts)} W, " +
                 context.getString(R.string.board_today_kwh, String.format(context.resources.configuration.locales[0], "%.1f", kwh)) + "."
         }
@@ -88,6 +90,7 @@ object Briefing {
                     when (u.kind) {
                         UpcomingKind.SUNRISE -> R.string.board_kind_sunrise
                         UpcomingKind.SUNSET -> R.string.board_kind_sunset
+                        UpcomingKind.CLOCK -> R.string.board_kind_clock
                         UpcomingKind.CYCLE_START -> R.string.board_kind_cycle_start
                         UpcomingKind.CYCLE_STEP -> R.string.board_kind_cycle_step
                         UpcomingKind.CYCLE_END -> R.string.board_kind_cycle_end

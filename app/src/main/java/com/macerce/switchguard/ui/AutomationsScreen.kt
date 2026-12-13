@@ -76,6 +76,9 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.foundation.selection.selectable
@@ -450,6 +453,109 @@ private fun Clause(label: String, text: String) {
         },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/**
+ * Kural provası: saat (ve birden çok tetikleyici varsa hangisi) seçilir; koşulların o anki cihaz durumlarıyla
+ * sonucu, eylemlerin zaman çizelgesi ve aynı cihaza ters komut veren kurallar gösterilir. Hiçbir komut gönderilmez.
+ */
+@Composable
+private fun RuleRehearsalDialog(rule: Automation, devices: List<DeviceSnapshot>, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val store = Store.get(context)
+    val picker = rememberTimePicker()
+    val nowCal = remember { java.util.Calendar.getInstance() }
+    var minute by remember { mutableStateOf(nowCal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + nowCal.get(java.util.Calendar.MINUTE)) }
+    var trigger by remember { mutableStateOf(0) }
+    val at = remember(minute) {
+        (nowCal.clone() as java.util.Calendar).apply {
+            set(java.util.Calendar.HOUR_OF_DAY, minute / 60); set(java.util.Calendar.MINUTE, minute % 60)
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+    val result = remember(rule, at, trigger) {
+        val env = com.macerce.switchguard.core.Environment(store.latitude, store.longitude)
+        com.macerce.switchguard.core.RuleRehearsal.run(
+            rule, store.snapshotsForRules.associateBy { it.id }, at, store.automations,
+            away = store.isAway(at), dark = com.macerce.switchguard.core.isDark(at, env), triggerIndex = trigger,
+        )
+    }
+    val ok = MaterialTheme.colorScheme.primary
+    val bad = MaterialTheme.colorScheme.error
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.Science, null) },
+        title = { Text(stringResource(R.string.rehearsal_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.rehearsal_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(10.dp))
+                val title = stringResource(R.string.rehearsal_time)
+                TimeChip(title, formatMinute(context, minute), Modifier.fillMaxWidth()) { picker.pick(title, minute) { minute = it } }
+                if (rule.allTriggers.size > 1) {
+                    Spacer(Modifier.height(6.dp))
+                    OptionChips(rule.allTriggers.indices.toList(), trigger, { Icons.Rounded.Bolt }, { stringResource(R.string.cond_trigger_n, it + 1) }) { trigger = it }
+                }
+                Spacer(Modifier.height(10.dp))
+                Clause(stringResource(R.string.auto_if), triggerText(rule.allTriggers[trigger], devices))
+                Spacer(Modifier.height(8.dp))
+                // Koşullar tek tek: geçti / geçmedi.
+                val v = result.verdict
+                @Composable fun check(passed: Boolean, text: String) = Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                    Icon(if (passed) Icons.Rounded.CheckCircle else Icons.Rounded.Cancel, null, tint = if (passed) ok else bad, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(text, style = MaterialTheme.typography.bodyMedium)
+                }
+                rule.window?.let { check(v.windowOk, windowText(it)) }
+                rule.conditions.forEachIndexed { i, c -> check(v.conds.getOrElse(i) { false }, conditionText(c, devices)) }
+                rule.presence?.let { check(v.presenceOk, stringResource(if (it == PresenceRule.AWAY) R.string.presence_only_away else R.string.presence_only_home)) }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(if (result.runs) R.string.rehearsal_runs else R.string.rehearsal_blocked),
+                    style = MaterialTheme.typography.titleSmall, color = if (result.runs) ok else bad,
+                )
+                if (result.runs) {
+                    Spacer(Modifier.height(6.dp))
+                    val clock = android.text.format.DateFormat.getTimeFormat(context)
+                    for (st in result.steps) {
+                        Row(Modifier.padding(vertical = 2.dp)) {
+                            Text((if (st.uncertain) "≈ " else "") + clock.format(java.util.Date(st.at)),
+                                style = MaterialTheme.typography.labelLarge, color = ok, modifier = Modifier.width(64.dp))
+                            Text(actionText(st.action, devices), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+                if (result.conflicts.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(stringResource(R.string.rehearsal_conflicts), style = MaterialTheme.typography.titleSmall, color = Brand.amber)
+                    for (c in result.conflicts) {
+                        val dev = devices.firstOrNull { it.id == c.deviceId }?.name ?: c.deviceId
+                        Text(stringResource(if (c.on) R.string.rehearsal_conflict_on else R.string.rehearsal_conflict_off, c.rule.name, dev),
+                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 2.dp))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.rehearsal_no_commands), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
+}
+
+/** Kural düzenleyicisinin üstteki sabit özet satırı: en çok iki satır, taşan kısım "…". */
+@Composable
+private fun SummaryClause(label: String, text: String) {
+    val accent = MaterialTheme.colorScheme.primary
+    Text(
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)) { append(label) }
+            append("  ")
+            append(text)
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 2, overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -1000,6 +1106,8 @@ fun AutomationEditor(
 
     var showShare by remember { mutableStateOf(false) }
     if (showShare && existing != null) RuleShareDialog(existing) { showShare = false }
+    var showRehearsal by remember { mutableStateOf(false) }
+    if (showRehearsal) RuleRehearsalDialog(draft, devices) { showRehearsal = false }
     // Basit saatli kural cihazın kendi zamanlayıcısına da yazılabilir (telefon kapalıyken de çalışsın).
     val toDeviceContext = LocalContext.current
     val toDevice = remember(existing) {
@@ -1018,6 +1126,10 @@ fun AutomationEditor(
             navigationIcon = { Box(Modifier.focusRequester(entry).focusGroup()) { BackButton(onBack) } },
             small = true,
             actions = {
+                // Kural provası: kaydetmeden, komut göndermeden seçilen anda ne olacağını gösterir.
+                if (src != null || !triggerKind.usesDevice) IconButton(modifier = Modifier.tvFocusRing(), onClick = { showRehearsal = true }) {
+                    Icon(Icons.Rounded.Science, stringResource(R.string.rehearsal_title))
+                }
                 if (existing != null) {
                     val runContext = LocalContext.current
                     val started = stringResource(R.string.rule_run_now_done, existing.name)
@@ -1043,6 +1155,27 @@ fun AutomationEditor(
         if (targets.isEmpty()) {
             Text(stringResource(R.string.no_devices), Modifier.padding(24.dp))
             return
+        }
+        // Alttan açılan düzenleme sayfası ("trigger", "action", "step:…"); üstteki sabit özet de bunu açar.
+        var sheet by rememberSaveable { mutableStateOf<String?>(null) }
+        // Uzun kurallarda üstte sabit özet: "EĞER … İSE …"; dokunulan satır ilgili tetikleyiciyi/eylemi açar.
+        if (!tv && (src != null || !triggerKind.usesDevice)) {
+            val (whenText, thenText) = describe(draft, devices)
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+                    .padding(vertical = 4.dp),
+            ) {
+                Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { editTrigger(0); sheet = "trigger" }.padding(horizontal = 12.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.CenterStart) {
+                    SummaryClause(stringResource(R.string.auto_if), whenText)
+                }
+                Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { sheet = "action" }.padding(horizontal = 12.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.CenterStart) {
+                    SummaryClause(stringResource(R.string.auto_then), thenText)
+                }
+            }
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             // Ad
@@ -1235,7 +1368,6 @@ fun AutomationEditor(
                     }
                 }
                         }
-            var sheet by rememberSaveable { mutableStateOf<String?>(null) }
             StepCard(Icons.Rounded.Sensors, Hue.TEAL, stringResource(R.string.auto_if), stringResource(R.string.automation_when)) {
                 if (tv) {
                     // Kumandada: hangi tetikleyici düzenleniyor (birden çoksa) ve alanları yerinde.

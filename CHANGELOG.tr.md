@@ -6,6 +6,26 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.80.0 — 2026-12-13
+**Yeni**
+- **Kural provası**: kural düzenleyicisindeki deney şişesi düğmesi, seçilen saatte cihazların şu anki durumlarıyla kuralın ne yapacağını gösterir — hangi koşul geçiyor, her eylem ne zaman çalışır, aynı cihazı ters yönde değiştiren başka kurallar. Hiçbir komut gönderilmez.
+- **Komut takibi**: gidemeyen otomasyon komutu geçmişte tek kayıt olarak kalır; her yeniden deneme ve sonuç aynı satırda güncellenir; bekleyen deneme geçmişten iptal edilebilir.
+- **Enerji verisinin kaynağı**: cihaz enerji raporları (ekran, PDF, CSV) sayıların nereden geldiğini yazar — watt ölçümleri, cihazın kendi sayacı ya da ikisi — son eşitleme saati ve kapsama oranıyla; veri yokluğu sıfır tüketim sanılmaz.
+- **Cihazlar**: çevrimdışı cihaz, son bağlantı saatiyle üstte gösterilir; güç değeri ana sayaçtan geliyorsa "Ana sayaç" diye yazılır.
+- **Kural düzenleyicisi**: üstte sabit "EĞER … İSE …" özeti; satıra dokununca ilgili tetikleyici ya da eylem açılır.
+- **Bekleme panosu**: "Yaklaşan" listesine sabit saatli kurallar ve ek tetikleyiciler de girer; koşulları o an değerlendirilecek kurallar "Planlandı" diye işaretlenir.
+
+**Düzeltmeler**
+- Otomasyon komutunun yeniden denemeleri ikinci hatadan sonra kesilmiyor (üçüncü deneme ve son uyarı geliyor; döngüler ve döngü koruması dahil). Daha yeni bir komut gittikten sonra eski komutun geç gelen sonucu onu yeniden kurmuyor.
+- Kanal gücü "altında" kuralı, cihaz çevrimdışıyken elde kalan son ölçümle tetiklenmiyor; süre bağlantı dönünce baştan başlıyor.
+- Saat aralığı ya da koşul yüzünden bekleyen, süresi dolmuş kural servisi 50 ms'de bir uyandırmıyor; aralığın açılmasını ya da durum değişimini bekliyor.
+- Bekleme panosu: her kanal kartı cihazın toplamını değil kendi gücünü gösteriyor ve kanal numarasıyla başlıyor (uzun adlar ayırt ediliyor).
+- Ev gücü Ev enerjisi, Cihazlar, bekleme panosu, TV ve özet konuşmasında aynı hesaplanıyor (ana sayaç varsa sayaç, yoksa prizler).
+- SPM: gece yarısından hemen sonraki ilk eşitleme bugünün enerjisinin bir kısmını düne taşımıyor; gün ve aralık raporları aynı toplamı veriyor.
+- Rapor kapsaması dönemi aşamıyor (ör. bir saatte 90 dakika); sayaç süresi yalnız son eşitlemeye kadar sayılıyor.
+- İzlemeyi durdurmak önce soruyor, neyin duracağını açıklıyor ve etkin alarmda "Yalnız sesi sustur" seçeneği sunuyor (48 dp etiketli düğme).
+- Yapay zekâ yardımı: kameralar (RTSP/ONVIF) desteklenmiyor diye değil, doğru tarifle anlatılıyor.
+
 ## 2.79.2 — 2026-12-13
 **Düzeltme**
 - **Elektrik gelince** satırları artık uygulamanın geri kalanıyla aynı görünüyor (uyarı kurallarındaki Açık / Kapalı / Son durum kapsülü, düzgün kart boşluğu).

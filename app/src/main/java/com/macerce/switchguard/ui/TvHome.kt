@@ -280,7 +280,7 @@ private fun TopBand(state: ConnState, detail: String, monitoring: Boolean, devic
             Spacer(Modifier.height(6.dp))
             val on = devices.count { d -> d.online && d.switches.values.any { it } }
             val offline = devices.count { !it.online }
-            val power = devices.filter { it.online && it.hasEnergy }.sumOf { it.power ?: 0.0 }
+            val power = com.macerce.switchguard.core.HomeEnergy.livePower(devices) ?: 0.0
             val parts = buildList {
                 add("${devices.size} ${stringResource(R.string.stat_devices).lowercase(locale)}")
                 add("$on ${stringResource(R.string.stat_on).lowercase(locale)}")

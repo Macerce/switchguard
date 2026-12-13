@@ -77,6 +77,20 @@ data class ActiveWindow(val startMinute: Int = 0, val endMinute: Int = 0, val da
         }
     }
 
+    /** [after]'dan sonra aralığın ilk açıldığı an (dakika başı); 8 gün içinde açılmıyorsa null. */
+    fun nextOpenAfter(after: Long, zone: TimeZone = TimeZone.getDefault()): Long? {
+        val cal = Calendar.getInstance(zone).apply {
+            timeInMillis = after; set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }
+        for (d in 0..8) {
+            val c = (cal.clone() as Calendar).apply {
+                add(Calendar.DAY_OF_MONTH, d); set(Calendar.HOUR_OF_DAY, startMinute / 60); set(Calendar.MINUTE, startMinute % 60)
+            }
+            if (c.timeInMillis > after && contains(c.timeInMillis, zone)) return c.timeInMillis
+        }
+        return null
+    }
+
     companion object {
         const val ALL_DAYS = 0b1111111
         /** Pazartesi = 0. */

@@ -341,6 +341,13 @@ class MonitorService : Service() {
                 }
                 return START_STICKY
             }
+            ACTION_CANCEL_RETRY -> {
+                // Kullanıcı geçmişten bekleyen yeniden denemeyi iptal etti (kayıt arayüzde güncellendi).
+                val dev = intent.getStringExtra(EXTRA_DEVICE).orEmpty()
+                val ch = intent.getIntExtra(EXTRA_CHANNEL, 0)
+                if (running) handler.post { retries.cancel(dev, ch); scheduleRetry() }
+                return START_STICKY
+            }
             ACTION_RUN_RULE -> {
                 val id = intent.getStringExtra(EXTRA_RULE).orEmpty()
                 startMonitoring()
@@ -1170,7 +1177,8 @@ class MonitorService : Service() {
         ewelinkMarks[deviceId] = mark
         runtime.ewelinkCounterMarks = com.macerce.switchguard.core.EwelinkCounter.toJson(ewelinkMarks)
         // İlk okumada da kayıt açılır (0 kWh yazılmaz): sayaç dönemi buradan başlar.
-        if (readings.isNotEmpty()) metrics.addCounter(deviceId, readings, time)
+        // Tüketim olmasa da okuma, sayacın bu ana kadar doğrulandığını kaydeder (rapor kapsaması).
+        if (readings.isNotEmpty() || prev != null) metrics.addCounter(deviceId, readings, time)
     }
 
     /**
@@ -1974,36 +1982,51 @@ class MonitorService : Service() {
      */
     private fun sendAutomationSwitch(
         automation: String, device: DeviceSnapshot, channel: Int, on: Boolean, attempt: Int, logSuccess: Boolean,
+        logId: Long = 0L,
         done: ((Boolean) -> Unit)? = null,
     ) {
-        retries.cancel(device.id, channel)
+        val token = retries.begin(device.id, channel)
         val args = EventArgs.AutoSwitch(automation, channel, device.isMultiChannel, on, attempt = attempt)
         // Otomasyonun yaptığı değişiklik alarm çaldırmasın.
         LiveState.expected.expect(device.id, channel, on, System.currentTimeMillis())
         commands.execute {
             val failure = runCatching { controlSwitch(device, channel, on) }.exceptionOrNull()
-            handler.post { done?.invoke(onAutomationSwitched(automation, device, channel, on, attempt, logSuccess, args, failure)) }
+            handler.post {
+                // Sonuç her zaman işlenir (yeniden deneme/son uyarı); geri çağırma varsa sonucu ona da iletilir.
+                val sent = onAutomationSwitched(automation, device, channel, on, attempt, logSuccess, args, failure, token, logId)
+                done?.invoke(sent)
+            }
         }
     }
 
     /** [sendAutomationSwitch]'in sonucu (izleme thread'inde). Döner: gönderildi mi. */
     private fun onAutomationSwitched(
         automation: String, device: DeviceSnapshot, channel: Int, on: Boolean, attempt: Int, logSuccess: Boolean,
-        args: EventArgs.AutoSwitch, failure: Throwable?,
+        args: EventArgs.AutoSwitch, failure: Throwable?, token: Long, logId: Long = 0L,
     ): Boolean {
+        // Komut takibi: aynı komutun denemeleri ve sonucu geçmişte tek satırda güncellenir.
+        fun record(a: EventArgs.AutoSwitch, action: String): Long {
+            val text = a.render(device.name, strings)
+            if (logId > 0 && log.update(logId, text, a, action = action)) return logId
+            return log.add(device.id, device.name, EventKind.AUTOMATION, text, action, a)
+        }
         return if (failure == null) {
-            if (logSuccess || attempt > 1) log.add(device.id, device.name, EventKind.AUTOMATION, args.render(device.name, strings), "", args)
+            if (logSuccess || attempt > 1) record(args, "")
             true
         } else {
             val e = failure
             val error = e.message.orEmpty()
             Log.w(TAG, "automation \"$automation\": ${device.name} (${device.id}) ch$channel -> ${if (on) "ON" else "OFF"} " +
                 "attempt $attempt failed, online=${device.online}: $error", e)
-            val retrying = retries.failed(automation, device.id, channel, on, attempt, System.currentTimeMillis())
+            // Arada aynı cihaz/kanala daha yeni bir komut gittiyse bu eski komut yeniden denenmez ve uyarı vermez.
+            val superseded = !retries.isCurrent(device.id, channel, token)
+            val retrying = !superseded && retries.failed(automation, device.id, channel, on, attempt, System.currentTimeMillis(), token, logId)
             val failedArgs = args.copy(error = error, retrying = retrying)
             val text = failedArgs.render(device.name, strings)
-            log.add(device.id, device.name, EventKind.AUTOMATION, text, if (retrying) "" else AlertAction.NOTIFY.name, failedArgs)
-            if (retrying) scheduleRetry() else notifier.notifyEvent(text)
+            val notify = !retrying && !superseded
+            val id = record(failedArgs, if (notify) AlertAction.NOTIFY.name else "")
+            if (retrying) retries.attachLog(device.id, channel, id)
+            if (retrying) scheduleRetry() else if (notify) notifier.notifyEvent(text)
             false
         }
     }
@@ -2014,7 +2037,7 @@ class MonitorService : Service() {
         for (p in retries.due(wall)) {
             val device = store.snapshots.firstOrNull { it.id == p.deviceId } ?: continue
             if (device.switches[p.channel] == p.on) continue
-            sendAutomationSwitch(p.automation, device, p.channel, p.on, p.attempt, logSuccess = true)
+            sendAutomationSwitch(p.automation, device, p.channel, p.on, p.attempt, logSuccess = true, logId = p.logId)
         }
         scheduleRetry()
     }
@@ -2027,6 +2050,7 @@ class MonitorService : Service() {
 
     private fun handle(change: Change) {
         val wall = System.currentTimeMillis()
+        if (change is Change.Connection) runtime.markOffline(change.deviceId, if (change.to) null else wall)
         // Komutu gidemeyen cihaz geri geldi: beklemeden yeniden dene.
         if (change is Change.Connection && change.to && retries.cameOnline(change.deviceId, wall)) {
             handler.removeCallbacks(retryRunnable)
@@ -3207,6 +3231,14 @@ class MonitorService : Service() {
         const val ACTION_RUN_RULE = "runRule"
         const val EXTRA_RULE = "rule"
         /** Kuralı elle çalıştırır (izleme kapalıysa açılır). */
+        const val ACTION_CANCEL_RETRY = "cancelRetry"
+
+        /** Bekleyen otomasyon yeniden denemesini bırak (izleme açıksa). */
+        fun cancelRetry(context: Context, deviceId: String, channel: Int) {
+            context.startService(Intent(context, MonitorService::class.java).setAction(ACTION_CANCEL_RETRY)
+                .putExtra(EXTRA_DEVICE, deviceId).putExtra(EXTRA_CHANNEL, channel))
+        }
+
         fun runRule(context: Context, id: String) {
             context.startService(Intent(context, MonitorService::class.java).setAction(ACTION_RUN_RULE).putExtra(EXTRA_RULE, id))
         }

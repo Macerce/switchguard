@@ -443,6 +443,16 @@ class AutomationEngine {
     private val lowSince = mutableMapOf<String, Long>()
     /** Bu düşüş için tetiklendi; güç toparlanınca ya da kanal kapanınca yeniden kurulur. */
     private val lowFired = mutableSetOf<String>()
+    /**
+     * Kanal gücü kuralının cihazı çevrimdışı görüldü ([OFFLINE]) ya da geri geldiği an. Kopukken korunan son ölçüm
+     * yeni sayılmaz: düşük güç süresi bağlantı dönünce baştan başlar (inceleme 13 Ara, bulgu 2).
+     */
+    private val lowBackAt = mutableMapOf<String, Long>()
+    /**
+     * Süresi dolmuş ama saat aralığı/koşul yüzünden çalışamamış kuralın son değerlendirildiği an. Bu kural için geçmiş
+     * zaman yeniden "vakti geldi" sayılmaz; aralığın açılışı, durum değişimi ya da olağan kontrol beklenir (bulgu 3).
+     */
+    private val blockedAt = mutableMapOf<String, Long>()
     /** Süreli güç tetikleyicisinin koşulunun sağlanmaya başladığı an (otomasyon id → zaman). */
     private val holdSince = mutableMapOf<String, Long>()
     /** Bu seri için tetiklendi; koşul belirgin biçimde bozulunca yeniden kurulur. */
@@ -507,7 +517,10 @@ class AutomationEngine {
 
     private fun allowedTraced(a: Automation, current: Map<String, DeviceSnapshot>, now: Long): Boolean {
         val v = a.verdict(current, condCtx(now, a.triggerIndex))
-        if (!v.ok) trace(a, now, v.outcome, v.conds, current)
+        if (!v.ok) {
+            trace(a, now, v.outcome, v.conds, current)
+            blockedAt[a.id] = now
+        } else blockedAt.remove(a.id)
         return v.ok
     }
 
@@ -601,20 +614,34 @@ class AutomationEngine {
             val on = current[t.deviceId]?.switches?.get(t.channel) ?: return@mapNotNull null
             if (on != (t.kind == TriggerKind.STAYED_ON)) return@mapNotNull null
             if (durationKey(a) in durationFired) return@mapNotNull null
-            since[key(t.deviceId, t.channel)]?.plus(t.minutes * 60_000L)
+            since[key(t.deviceId, t.channel)]?.plus(t.minutes * 60_000L)?.let { a to it }
         }
         val lowDue = automations.filter { it.enabled && it.trigger.kind.usesChannelPower }.mapNotNull { a ->
             val t = a.trigger
             if (current[t.deviceId]?.switches?.get(t.channel) != true || a.id in lowFired) return@mapNotNull null
             // Düşüş sürüyorsa süre dolumu; açılış payının bitişini servisin düzenli tick'i yakalar.
-            lowSince[a.id]?.plus(t.minutes * 60_000L)
+            lowSince[a.id]?.plus(t.minutes * 60_000L)?.let { a to it }
         }
         val holdDue = automations.filter { it.enabled && it.trigger.kind.allowsHold && it.trigger.minutes > 0 && it.id !in holdFired }
-            .mapNotNull { a -> holdSince[a.id]?.plus(a.trigger.minutes * 60_000L) }
+            .mapNotNull { a -> holdSince[a.id]?.plus(a.trigger.minutes * 60_000L)?.let { a to it } }
         val sunDue = automations.filter { it.enabled && it.trigger.kind.isSun }.mapNotNull { sunTime(it, now, env) }.filter { it > now }
         val clockDue = automations.filter { it.enabled && it.trigger.kind.isClock }
             .mapNotNull { ClockTrigger.nextAt(it.trigger.minutes, it.trigger.days, now) }
-        return (durations + lowDue + holdDue + sunDue + clockDue + pending.map { it.dueAt }).minOrNull()
+        val held = durations + lowDue + holdDue
+        return (held.mapNotNull { it.afterBlock(now) } + sunDue + clockDue + pending.map { it.dueAt }).minOrNull()
+    }
+
+    /**
+     * Süre dolumu: vakti geçmiş ve o vakitten sonra değerlendirilip engellenmişse geçmiş zaman döndürülmez
+     * (servis 50 ms'de bir yeniden uyanmasın). Kuralın saat aralığı varsa bir sonraki açılışı, yoksa null
+     * (durum değişimi ya da olağan kontrol yakalar).
+     */
+    private fun Pair<Automation, Long>.afterBlock(now: Long): Long? {
+        val (a, due) = this
+        if (due > now) return due
+        val blocked = blockedAt[a.id] ?: return due
+        if (blocked < due) return due
+        return a.window?.takeIf { !it.contains(now) }?.nextOpenAfter(now)
     }
 
     private fun durationHits(current: Map<String, DeviceSnapshot>, automations: List<Automation>, now: Long): List<Automation> {
@@ -642,12 +669,19 @@ class AutomationEngine {
             if (!a.enabled || !t.kind.usesChannelPower) continue
             val d = current[t.deviceId]
             val power = d?.channelPowerOf(t.channel)
-            if (d?.switches?.get(t.channel) != true) {
-                // Kanal kapalı (ör. döngünün bekleme dönemi): güç doğal olarak düşer, sayılmaz.
-                lowSince.remove(a.id); lowFired.remove(a.id)
+            if (d != null && !d.online) {
+                // Bağlantı yok: elde kalan son ölçüm güncel değil, düşük güç süresi sayılmaz.
+                lowSince.remove(a.id)
+                lowBackAt[a.id] = OFFLINE
                 continue
             }
-            val onAt = since[key(t.deviceId, t.channel)] ?: continue
+            if (d?.switches?.get(t.channel) != true) {
+                // Kanal kapalı (ör. döngünün bekleme dönemi): güç doğal olarak düşer, sayılmaz.
+                lowSince.remove(a.id); lowFired.remove(a.id); lowBackAt.remove(a.id)
+                continue
+            }
+            if (lowBackAt[a.id] == OFFLINE) lowBackAt[a.id] = now
+            val onAt = maxOf(since[key(t.deviceId, t.channel)] ?: continue, lowBackAt[a.id] ?: 0L)
             if (power == null || now - onAt < t.graceMinutes * 60_000L) {
                 lowSince.remove(a.id)
                 continue
@@ -971,6 +1005,8 @@ class AutomationEngine {
     }
 
     companion object {
+        /** [lowBackAt] işareti: cihaz şu an çevrimdışı. */
+        private const val OFFLINE = -1L
         const val MIN_INTERVAL_MS = 10_000L
         /** Eğilim penceresi (dakika) verilmemişse. */
         const val TREND_DEFAULT_MIN = 30

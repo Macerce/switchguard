@@ -64,6 +64,9 @@ object SpmHistory {
             if (from >= end) continue
             val span = end - from
             val parts = ((span + window - 1) / window).toInt().coerceAtLeast(1)
+            // Dilimin gerçek başlangıcı: 0 kWh'lik sınır kaydı. Kısa dilim (ör. 00.05'te ilk eşitleme) önceki
+            // [window] kadar geriye, yani önceki güne yayılmasın (inceleme 13 Ara, bulgu 6).
+            out += CounterReading(from, 0.0)
             for (p in 1..parts) out += CounterReading(from + span * p / parts, delta / parts)
         }
         return Result(out, next)

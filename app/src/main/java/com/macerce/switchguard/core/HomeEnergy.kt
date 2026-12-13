@@ -25,6 +25,31 @@ data class HomeEnergy(
         /** Ana sayaç sayılan cihaz: rölesi yok, yalnız güç ölçüyor. */
         fun isMeter(d: DeviceSnapshot): Boolean = d.switches.isEmpty() && d.sensors.isEmpty() && d.power != null
 
+        /** Ana sayaç cihazlarının kimlikleri (gruplar hariç). */
+        fun meterIds(devices: List<DeviceSnapshot>): Set<String> =
+            devices.filter { !DeviceGroup.isGroup(it.id) && isMeter(it) }.map { it.id }.toSet()
+
+        /**
+         * Evin toplamını veren cihazlar: ana sayaç varsa yalnız sayaçlar, yoksa güç ölçen tüm cihazlar.
+         * Ev enerjisi, Cihazlar ve bekleme panosu aynı kaynağı kullanır (iki kez sayılmasın).
+         */
+        fun totalIds(devices: List<DeviceSnapshot>): Set<String> {
+            val real = devices.filter { !DeviceGroup.isGroup(it.id) && it.hasEnergy }
+            val meters = real.filter(::isMeter)
+            return meters.ifEmpty { real }.map { it.id }.toSet()
+        }
+
+        /**
+         * Şu anki ev gücü (W): çevrimiçi ana sayaç varsa onun gücü, yoksa çevrimiçi ölçen cihazların toplamı.
+         * Ölçen çevrimiçi cihaz yoksa null.
+         */
+        fun livePower(devices: List<DeviceSnapshot>): Double? {
+            val on = devices.filter { !DeviceGroup.isGroup(it.id) && it.online && it.power != null }
+            if (on.isEmpty()) return null
+            val m = on.filter(::isMeter)
+            return m.ifEmpty { on }.sumOf { it.power ?: 0.0 }
+        }
+
         /**
          * Aynı dönemin raporlarından pano. [parts]: cihaz kimliği → rapor; [meters]: sayaç cihazların kimlikleri.
          * Raporların hepsi aynı [period] ve başlangıçla üretilmiş olmalı (dilim sayıları eşit).
