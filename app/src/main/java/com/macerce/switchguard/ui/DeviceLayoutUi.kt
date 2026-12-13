@@ -59,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.macerce.switchguard.R
 import com.macerce.switchguard.core.Category
 import com.macerce.switchguard.core.DeviceLayout
@@ -79,11 +80,13 @@ fun sectionTitle(section: DeviceSection): String = when (section.kind) {
 fun LayoutSectionHeader(title: String, count: Int, collapsed: Boolean, onToggle: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).tvFocusRing(RoundedCornerShape(12.dp), inside = true)
-            .clickable(onClick = onToggle).padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 2.dp),
+            .clickable(onClick = onToggle).padding(start = 4.dp, end = 4.dp, top = 14.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Küçük, büyük harfli bölüm adı (liste satırlarının üstünde sakin bir ayraç).
+        val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+        Text(title.uppercase(locale), style = MaterialTheme.typography.labelLarge, letterSpacing = 0.8.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text("$count", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Icon(
             Icons.Rounded.ExpandMore,
@@ -120,7 +123,7 @@ fun LayoutEditHint(onCategories: () -> Unit, onAddGroup: (() -> Unit)? = null) {
     }
 }
 
-/** Düzenleme modunda kartın altındaki araçlar: öncelik, sıra, kart boyutu, kategori. */
+/** Düzenleme modunda satırın altındaki araçlar: öncelik, sıra, gizle, alan. */
 @Composable
 fun LayoutEditBar(
     device: DeviceSnapshot,
@@ -173,14 +176,6 @@ fun LayoutEditBar(
         ) {
             Icon(Icons.Rounded.ArrowDownward, stringResource(R.string.layout_move_down))
         }
-        // Kart boyutu: düzenlemede tüm kartlar tam satır görünür, gerçek boyut bu düğmenin yazısıdır.
-        val large = layout.isLarge(device)
-        AssistChip(
-            onClick = { onChange(layout.toggleSize(device)) },
-            label = { Text(stringResource(if (large) R.string.layout_large else R.string.layout_compact), maxLines = 1) },
-            leadingIcon = { Icon(if (large) Icons.Rounded.CropLandscape else Icons.Rounded.CropSquare, null, Modifier.size(18.dp)) },
-            modifier = Modifier.padding(start = 4.dp).tvFocusRing(RoundedCornerShape(8.dp)),
-        )
         // Ana ekranda gizle: cihaz izlenmeye devam eder, alan sayfasında görünür.
         val hidden = id in layout.hidden
         IconButton(onClick = { onChange(layout.toggleHidden(id)) }, modifier = Modifier.tvFocusRing()) {

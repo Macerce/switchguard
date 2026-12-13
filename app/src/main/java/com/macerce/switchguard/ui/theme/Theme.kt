@@ -141,6 +141,12 @@ object Brand {
     /** Sorunlu (çevrimdışı) kartın zemini: koyuda kırmızımsı kahve, açıkta pembemsi. */
     fun warnTile(dark: Boolean): Color = if (dark) Color(0xFF4E1E21) else Color(0xFFFDE8E8)
 
+    /** Uyarı şeridi (çevrimdışı cihaz): koyuda kahve-kehribar zemin, açıkta krem. */
+    fun warnContainer(dark: Boolean): Color = if (dark) Color(0xFF43331C) else Color(0xFFFFEFD2)
+
+    /** Uyarı şeridinin yazısı. */
+    fun onWarnContainer(dark: Boolean): Color = if (dark) Color(0xFFFFDFA5) else Color(0xFF5C3B00)
+
     /** Tetikleyici ("Eğer") vurgusu: kehribar. */
     val amber = Color(0xFFF0AA3C)
 

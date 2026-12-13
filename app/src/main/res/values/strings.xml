@@ -179,7 +179,7 @@
     <string name="action_rename">Rename</string>
     <string name="section_priority">Priority</string>
     <string name="section_other">Other</string>
-    <string name="layout_hint">Star = keep at the top · arrows = move · card size = small or large · tag = area. Long-press a card to come back here.</string>
+    <string name="layout_hint">Star = keep at the top · arrows = move · tag = area. Long-press a card to come back here.</string>
     <string name="layout_priority">Mark as priority</string>
     <string name="layout_unpriority">Remove priority</string>
     <string name="layout_move_up">Move up</string>

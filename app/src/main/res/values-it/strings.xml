@@ -168,7 +168,7 @@
     <string name="action_rename">Rinomina</string>
     <string name="section_priority">Priorità</string>
     <string name="section_other">Altri</string>
-    <string name="layout_hint">Stella = tieni in alto · frecce = sposta · dimensione = piccola o grande · etichetta = area. Tieni premuta una scheda per tornare qui.</string>
+    <string name="layout_hint">Stella = tieni in alto · frecce = sposta · etichetta = area. Tieni premuta una scheda per tornare qui.</string>
     <string name="layout_priority">Segna come prioritario</string>
     <string name="layout_unpriority">Rimuovi priorità</string>
     <string name="layout_move_up">Sposta su</string>

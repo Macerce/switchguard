@@ -168,7 +168,7 @@
     <string name="action_rename">Перейменувати</string>
     <string name="section_priority">Пріоритетні</string>
     <string name="section_other">Інші</string>
-    <string name="layout_hint">Зірка = тримати вгорі · стрілки = перемістити · розмір картки = мала чи велика · мітка = зона. Довго натисніть картку, щоб повернутися сюди.</string>
+    <string name="layout_hint">Зірка = тримати вгорі · стрілки = перемістити · мітка = зона. Довго натисніть картку, щоб повернутися сюди.</string>
     <string name="layout_priority">Позначити як пріоритетний</string>
     <string name="layout_unpriority">Зняти пріоритет</string>
     <string name="layout_move_up">Вгору</string>

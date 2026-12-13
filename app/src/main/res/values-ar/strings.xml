@@ -178,7 +178,7 @@
     <string name="action_rename">إعادة تسمية</string>
     <string name="section_priority">الأولوية</string>
     <string name="section_other">أخرى</string>
-    <string name="layout_hint">النجمة = إبقاء في الأعلى · الأسهم = نقل · حجم البطاقة = صغير أو كبير · الوسم = المنطقة. اضغط مطولًا على بطاقة للعودة هنا.</string>
+    <string name="layout_hint">النجمة = إبقاء في الأعلى · الأسهم = نقل · الوسم = المنطقة. اضغط مطولًا على بطاقة للعودة هنا.</string>
     <string name="layout_priority">تحديد كأولوية</string>
     <string name="layout_unpriority">إزالة الأولوية</string>
     <string name="layout_move_up">تحريك لأعلى</string>

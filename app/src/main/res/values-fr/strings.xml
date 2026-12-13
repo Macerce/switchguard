@@ -177,7 +177,7 @@
     <string name="action_rename">Renommer</string>
     <string name="section_priority">Prioritaires</string>
     <string name="section_other">Autres</string>
-    <string name="layout_hint">Étoile = garder en haut · flèches = déplacer · taille = petite ou grande · étiquette = pièce. Appui long sur une carte pour revenir ici.</string>
+    <string name="layout_hint">Étoile = garder en haut · flèches = déplacer · étiquette = pièce. Appui long sur une carte pour revenir ici.</string>
     <string name="layout_priority">Marquer comme prioritaire</string>
     <string name="layout_unpriority">Retirer la priorité</string>
     <string name="layout_move_up">Monter</string>

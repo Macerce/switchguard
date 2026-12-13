@@ -160,7 +160,7 @@
     <string name="action_rename">Ganti nama</string>
     <string name="section_priority">Prioritas</string>
     <string name="section_other">Lainnya</string>
-    <string name="layout_hint">Bintang = tetap di atas · panah = pindah · ukuran kartu = kecil atau besar · label = area. Tekan lama kartu untuk kembali ke sini.</string>
+    <string name="layout_hint">Bintang = tetap di atas · panah = pindah · label = area. Tekan lama kartu untuk kembali ke sini.</string>
     <string name="layout_priority">Tandai sebagai prioritas</string>
     <string name="layout_unpriority">Hapus prioritas</string>
     <string name="layout_move_up">Pindah ke atas</string>

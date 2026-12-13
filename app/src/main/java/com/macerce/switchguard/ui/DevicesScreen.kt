@@ -1,5 +1,15 @@
 package com.macerce.switchguard.ui
 
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.material.icons.rounded.VisibilityOff
 import kotlinx.coroutines.Job
 import androidx.compose.runtime.CompositionLocalProvider
@@ -236,17 +246,12 @@ fun DevicesScreen(
     LaunchedEffect(sortedIds) { order.show(sortedIds) }
     val shownLayout = if (order.dragging) layout.copy(order = order.ids) else layout
     // Alan sayfası (Home Assistant'taki gibi): alan kartına dokununca yalnız o alanın cihazları gösterilir.
-    val inviteDismissed = remember(version) { store.areasInviteDismissed }
     var openAreaId by rememberSaveable { mutableStateOf(sheetArea) }
-    var relayPanelId by rememberSaveable { mutableStateOf<String?>(null) }
     val openArea = layout.categories.firstOrNull { it.id == openAreaId }
     // Alt sayfadaki alan silinirse ya da sayfa alandan çıkarsa sayfa kapanır.
     if (inSheet) LaunchedEffect(openArea == null) { if (openArea == null) onSheetClose() }
     val openAreaFn: (String) -> Unit = { if (!openAreaExternally(it)) openAreaId = it }
     val closeArea: () -> Unit = { if (inSheet) onSheetClose() else openAreaId = null }
-    // Alan kartlarının sürükle-bırak sırası (cihazlarınki gibi): bırakınca bir kez kaydedilir.
-    val areaOrder = remember { DragOrder() }
-    val areaGroups = remember(version) { store.snapshotsWithGroups.filter { DeviceGroup.isArea(it.id) }.associateBy { it.id } }
     val areaSummaries = remember(version) { layout.categories.associate { it.id to AreaSummary.of(it.id, layout, devices) } }
     var editMode by rememberSaveable { mutableStateOf(false) }
     // Koruma kartındaki sayıya dokununca liste süzülür (açık / çevrimdışı / güç çeken); tekrar dokununca kalkar.
@@ -316,7 +321,8 @@ fun DevicesScreen(
     if (newArea) NameDialog(stringResource(R.string.area_new), "", onDismiss = { newArea = false }) { name ->
         val c = Category(UUID.randomUUID().toString(), name)
         saveLayout(store.deviceLayout.addCategory(c))
-        openAreaFn(c.id)
+        filter = null
+        openAreaId = c.id
     }
     var areaMembers by remember { mutableStateOf(false) }
     var areaRename by remember { mutableStateOf(false) }
@@ -331,13 +337,9 @@ fun DevicesScreen(
         saveLayout(store.deviceLayout.renameCategory(openArea.id, it))
     }
     BackHandler(enabled = editMode) { editMode = false }
-    relayPanelId?.let { id ->
-        // Canlı durum: panel açıkken röle değişince düğmeler de değişir; cihaz kaybolursa panel kapanır.
-        val d = store.snapshotsWithGroups.firstOrNull { it.id == id }
-        if (d == null) relayPanelId = null
-        else RelayPanel(d, onDetails = { relayPanelId = null; onOpenDevice(id) }, onDismiss = { relayPanelId = null })
-    }
     BackHandler(enabled = !editMode && openArea != null) { closeArea() }
+    // Süzgeç (Açık / Çevrimdışı) seçiliyken Geri önce onu kaldırır.
+    BackHandler(enabled = !editMode && !inSheet && filter != null) { filter = null }
     var refreshing by remember { mutableStateOf(false) }
     // Bağlantı yokken bulut cihazlarının durumu son bilinen: kartlar soluk (yerel ağdakiler güncel kalır).
     val stale = loggedIn && (!monitoring || connection.state in setOf(ConnState.STOPPED, ConnState.NO_INTERNET, ConnState.AUTH_ERROR, ConnState.ERROR))
@@ -369,9 +371,9 @@ fun DevicesScreen(
 
     Column(modifier.fillMaxSize()) {
         AppTopBar(
-            title = if (editMode) stringResource(R.string.action_edit_layout) else openArea?.name ?: stringResource(R.string.app_name),
-            navigationIcon = { if (openArea != null && !editMode && !inSheet) BackButton { openAreaId = null } },
-            small = openArea != null && !editMode,
+            // Ana ekranda alan seçimi çiplerle yapılır: başlık uygulamanın adı kalır. Alt sayfada (mekân planından açılan alan) alanın adı.
+            title = if (editMode) stringResource(R.string.action_edit_layout) else if (inSheet) openArea?.name.orEmpty() else stringResource(R.string.app_name),
+            small = inSheet && !editMode,
             insets = if (inSheet) androidx.compose.foundation.layout.WindowInsets(0) else androidx.compose.material3.TopAppBarDefaults.windowInsets,
             modifier = if (inSheet) Modifier.padding(top = 14.dp) else Modifier,
             actions = {
@@ -440,25 +442,23 @@ fun DevicesScreen(
         }
         val wide = isWideScreen()
         val list: @Composable () -> Unit = {
-            // Akıllı ev uygulamaları gibi kutucuk ızgarası: telefonda iki sütun, geniş ekranda ekrana sığdığı kadar.
-            // Büyük kartlar ve bilgi kartları tam satır.
+            // Cihazlar sade liste satırları; bilgi kartları ve bölüm başlıkları tam satır.
             val full: (LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
             val reorder = rememberReorderableLazyGridState(gridState) { from, to ->
                 val a = from.key as? String
                 val b = to.key as? String
-                if (a != null && b != null && a.startsWith(AREA_KEY) && b.startsWith(AREA_KEY)) {
-                    areaOrder.move(a.removePrefix(AREA_KEY), b.removePrefix(AREA_KEY))
-                } else if (a != null && b != null && currentSectionOf[a] != null && currentSectionOf[a] == currentSectionOf[b]) {
+                if (a != null && b != null && currentSectionOf[a] != null && currentSectionOf[a] == currentSectionOf[b]) {
                     // Bölümler arası taşıma yok: öncelik ve kategori kendi araçlarıyla değişir.
                     order.move(a, b)
                 }
             }
             LazyVerticalGrid(
                 state = gridState,
-                columns = GridCells.Adaptive(minSize = if (wide) 220.dp else 150.dp),
+                // Cihazlar liste satırı: telefonda tek sütun, geniş ekranda yan yana satırlar.
+                columns = GridCells.Adaptive(minSize = if (wide) 340.dp else 280.dp),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(span = full) {
@@ -466,32 +466,18 @@ fun DevicesScreen(
                         AlarmBanner(alarm) { Actions.dismissAlarm(context) }
                     }
                 }
-                if (!editMode && openArea == null) {
-                    item(span = full) {
+                // Üstte tek durum plakası: izleme, ev gücü, sayılar. Alan seçiliyken de kalır; alt sayfada (mekân planından) yok.
+                if (!editMode && !inSheet) {
+                    item(key = "plate", span = full) {
                         if (loggedIn) {
-                            GuardCard(connection.state, connection.detail, connection.lastSync, monitoring, devices, filter) { filter = if (filter == it) null else it }
+                            StatusPlate(connection.state, connection.detail, connection.lastSync, monitoring, devices, onEnergy = { homeEnergy = true })
                         } else {
                             LoginPromptCard(sessionLost = remember(version) { store.sessionLost })
                         }
                     }
-                }
-                // En üstte: yeni alan ve yerel ağdan Sonoff ekleme.
-                if (!editMode && openArea == null && loggedIn && layout.categories.isEmpty()) {
-                    item(key = "add-row", span = full) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { newArea = true }, modifier = Modifier.weight(1f).tvFocusRing(),
-                                contentPadding = PaddingValues(horizontal = 12.dp)) {
-                                Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.area_new), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            OutlinedButton(onClick = { lanAdd = true }, modifier = Modifier.weight(1f).tvFocusRing(),
-                                contentPadding = PaddingValues(horizontal = 12.dp)) {
-                                Icon(Icons.Rounded.Router, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.lan_add), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
+                    // Sorun önce: çevrimdışı cihaz varsa plakanın hemen altında tek şerit.
+                    if (loggedIn && devices.any { !it.online && !DeviceGroup.isGroup(it.id) }) item(key = "offline", span = full) {
+                        OfflineStrip(devices) { openAreaId = null; filter = DeviceFilter.OFFLINE }
                     }
                 }
                 // Girişten önce yalnızca ikiz uyarısı: aynı eWeLink hesabıyla ikinci kopyada giriş, diğerinin oturumunu kapatır.
@@ -499,7 +485,9 @@ fun DevicesScreen(
                 if (shownReadiness.isNotEmpty() && !editMode) {
                     item(span = full) { ReadinessCard(shownReadiness) }
                 }
-                if (!editMode && openArea == null) item(key = "local-away", span = full) { LocalAwayNote(devices) }
+                // Evde değilken yerel ağ cihazlarının neden çevrimdışı göründüğü (yalnız gerçekten gerekiyorsa; boş öğe aralık bırakmasın).
+                val locals = devices.filter { store.reachOf(it) == com.macerce.switchguard.core.Reach.LOCAL }
+                if (!editMode && openArea == null && locals.isNotEmpty() && locals.none { it.online }) item(key = "local-away", span = full) { LocalAwayNote(devices) }
                 if (loggedIn && devices.isEmpty()) {
                     item(span = full) { EmptyDevices(showTuyaHint = store.hasTuya) }
                 }
@@ -508,9 +496,25 @@ fun DevicesScreen(
                         LayoutEditHint(onCategories = { showCategories = true }, onAddGroup = { editingGroup = NEW_AUTOMATION })
                     }
                 }
+                // Alanlar ve süzgeçler tek satırlık çipler: dokununca liste o alana ya da duruma daralır, yeniden dokununca Tümü.
+                if (!editMode && !inSheet && loggedIn && devices.isNotEmpty()) item(key = "chips", span = full) {
+                    val home = shown.filterNot { it.id in layout.hidden }
+                    FilterBar(
+                        total = home.size,
+                        areas = layout.categories.filter { it.id !in layout.hidden }.map { a -> a to shown.count { layout.categoryOf[it.id] == a.id } },
+                        onCount = home.count { DeviceFilter.ON.matches(it) },
+                        offlineCount = home.count { DeviceFilter.OFFLINE.matches(it) },
+                        selectedArea = openArea?.id,
+                        filter = filter,
+                        onAll = { openAreaId = null; filter = null },
+                        onArea = { id -> filter = null; openAreaId = if (openAreaId == id) null else id },
+                        onFilter = { f -> openAreaId = null; filter = if (filter == f) null else f },
+                        onNewArea = { newArea = true },
+                    )
+                }
                 if (!editMode && openArea != null) {
                     item(key = "area-hero", span = full) {
-                        AreaHero(
+                        AreaHeader(
                             openArea, areaSummaries[openArea.id] ?: AreaSummary.of(emptyList()),
                             onAll = { on ->
                                 if (store.needsConfirm(DeviceGroup.areaDeviceId(openArea.id), on)) areaConfirm = true else areaAll(on)
@@ -538,86 +542,15 @@ fun DevicesScreen(
                         }
                     }
                 }
-                val f = filter
-                if (f != null && !editMode && openArea == null) item(key = "filter", span = full) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.InputChip(
-                            selected = true, onClick = { filter = null }, modifier = Modifier.tvFocusRing(),
-                            label = { Text(stringResource(f.label) + " · " + sections.sumOf { it.devices.size }) },
-                            trailingIcon = { Icon(Icons.Rounded.Close, stringResource(R.string.action_clear), Modifier.size(18.dp)) },
-                        )
+                // Düzenlemede alanlar satır satır: sıra, simge, ana ekranda gizle, yeniden adlandır, sil.
+                if (editMode && !inSheet && layout.categories.isNotEmpty()) {
+                    item(key = "areas-title", span = full) {
+                        Text(stringResource(R.string.areas_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 4.dp, top = 6.dp))
                     }
-                }
-                if (openArea == null && !editMode && filter == null && accessList.isNotEmpty()) item(key = "access", span = full) {
-                    AccessStrip(accessList, devices) { accessEdit = it }
-                }
-                if (openArea == null && !editMode && filter == null && cameras.isNotEmpty()) item(key = "cams", span = full) {
-                    CamerasStrip(cameras, stringResource(R.string.cam_title)) { openCamId = it }
-                }
-                // Mekânlar (ev, iş yeri): 3B plan kartları; dokununca mekânın planı açılır.
-                if (openArea == null && !editMode && filter == null && loggedIn && devices.isNotEmpty()) item(key = "sites", span = full) {
-                    SitesStrip(sites, devices, onOpen = { openSiteId = it }, onNew = { newSite = true })
-                }
-                // Ana sayfada alan kartları (Home Assistant'ın alanları gibi); dokununca alanın sayfası açılır.
-                // Cihaz kartları gibi basılı tutup sürüklenir; düzenlemede araç çubuğu (taşı, boyut, simge, gizle, sil).
-                if (openArea == null && devices.isNotEmpty() && filter == null) {
-                    if (layout.categories.isEmpty()) {
-                        if (!editMode && !inviteDismissed) item(key = "area-invite", span = full) {
-                            AreaInviteCard(onCreate = { newArea = true }, onDismiss = { store.areasInviteDismissed = true })
-                        }
-                    } else {
-                        val byId = layout.categories.associateBy { it.id }
-                        val ordered = areaOrder.displayed(layout.categories.map { it.id }).mapNotNull { byId[it] }
-                        val areaList = ordered.filter { editMode || it.id !in layout.hidden }
-                        if (areaList.isNotEmpty()) item(key = "areas-title", span = full) {
-                            Text(stringResource(R.string.areas_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(start = 4.dp, top = 6.dp))
-                        }
-                        itemsIndexed(
-                            areaList, key = { _, area -> AREA_KEY + area.id },
-                            span = { _, area -> if (editMode || area.id in layout.areaLarge) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
-                        ) { i, area ->
-                            ReorderableItem(reorder, key = AREA_KEY + area.id) { isDragging ->
-                                val lift by animateFloatAsState(if (isDragging) 1f else 0f, label = "areaLift")
-                                val members = remember(layout, devices, area.id) {
-                                    layout.sorted(devices.filter { layout.categoryOf[it.id] == area.id && !DeviceGroup.isGroup(it.id) && !it.sensorOnly && it.switches.isNotEmpty() })
-                                }
-                                AreaTile(
-                                    area, areaSummaries[area.id] ?: AreaSummary.of(emptyList()),
-                                    onOpen = { if (!areaOrder.dragging) openAreaFn(area.id) },
-                                    large = area.id in layout.areaLarge,
-                                    group = areaGroups[DeviceGroup.areaDeviceId(area.id)],
-                                    members = members,
-                                    controls = !editMode,
-                                    hidden = area.id in layout.hidden,
-                                    editBar = if (editMode) {
-                                        { AreaEditBar(area, layout, canBack = i > 0, canForward = i < areaList.lastIndex, onChange = saveLayout) }
-                                    } else null,
-                                    modifier = Modifier
-                                        .graphicsLayer {
-                                            val scale = 1f + 0.03f * lift
-                                            scaleX = scale
-                                            scaleY = scale
-                                            shadowElevation = 16.dp.toPx() * lift
-                                            shape = RoundedCornerShape(20.dp)
-                                            clip = false
-                                        }
-                                        .then(
-                                            if (tv) Modifier
-                                            else Modifier.longPressDraggableHandle(
-                                                onDragStarted = {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    areaOrder.begin(layout.categories.map { it.id })
-                                                },
-                                                onDragStopped = {
-                                                    val ids = areaOrder.end()
-                                                    if (ids != null) store.deviceLayout = store.deviceLayout.orderCategories(ids)
-                                                    else if (!editMode) editMode = true
-                                                },
-                                            ),
-                                        ),
-                                )
-                            }
+                    itemsIndexed(layout.categories, key = { _, area -> AREA_KEY + area.id }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { i, area ->
+                        AreaEditRow(area, areaSummaries[area.id] ?: AreaSummary.of(emptyList()), hidden = area.id in layout.hidden) {
+                            AreaEditBar(area, layout, canBack = i > 0, canForward = i < layout.categories.lastIndex, onChange = saveLayout)
                         }
                     }
                 }
@@ -644,19 +577,18 @@ fun DevicesScreen(
                         }
                     }
                     if (!collapsed) {
-                        // Düzenleme dışında yarım kartlar çiftlenir: geniş kartın önünde tek kalan yarım kartın yanı boş kalmaz.
                         // "Kanalları ayrı kart olarak göster": her kanal kendi kartı (düzenlemede cihaz tek kart kalır).
                         val expanded = if (editMode) section.devices else section.devices.flatMap { d ->
                             if (d.id in layout.split && d.isMultiChannel) d.switches.keys.sorted().map { ch ->
                                 d.channelView(ch, d.channelNames[ch] ?: "${d.name} · " + resources.getString(R.string.channel_n, ch + 1))
                             } else listOf(d)
                         }
-                        val packed = if (editMode) expanded else DeviceLayout.packHalves(expanded) { layout.isLarge(it) }
+                        val packed = expanded
                         itemsIndexed(
                             packed,
                             key = { _, d -> d.viewChannel?.let { "${d.id}#ch$it" } ?: d.id },
                             // Düzenlemede her kart tam satır: düzen araçları sığsın.
-                            span = { _, d -> if (editMode || layout.isLarge(d)) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
+                            span = { _, _ -> if (editMode) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
                         ) { i, device ->
                             ReorderableItem(reorder, key = device.viewChannel?.let { "${device.id}#ch$it" } ?: device.id) { isDragging ->
                                 // Kalkan kart: hafif büyür ve gölgelenir; yalnızca çizim katmanı değişir.
@@ -667,15 +599,12 @@ fun DevicesScreen(
                                 LaunchedEffect(moving, i) { if (moving) runCatching { bringIntoView.bringIntoView() } }
                                 DeviceTile(
                                     device,
-                                    large = editMode || layout.isLarge(device),
                                     monitored = device.id in monitoredIds,
                                     priority = device.id in layout.priority,
                                     // Uzun basıp bırakınca (sürüklemeden) dokunuş detayı açmasın. Grubun detayı düzenleyicisidir.
                                     onClick = {
                                         if (!editMode && !order.dragging && movingId == null) {
                                             if (DeviceGroup.isGroup(device.id)) editingGroup = device.id.removePrefix(DeviceGroup.PREFIX)
-                                            // Çok röleli cihaz: tek dokunuşta röleleri açıp kapatma paneli (detay panelden açılır).
-                                            else if (device.isMultiChannel && !device.sensorOnly) relayPanelId = device.id
                                             else onOpenDevice(device.id)
                                         }
                                     },
@@ -759,6 +688,16 @@ fun DevicesScreen(
                         }
                     }
                 }
+                // Mekânlar, kameralar ve kapılar cihazların önüne geçmez: listenin sonunda tek satır (yalnız varsa).
+                if (!editMode && openArea == null && filter == null && !inSheet) {
+                    val showSites = loggedIn && devices.isNotEmpty() && sites.isNotEmpty()
+                    if (showSites || cameras.isNotEmpty()) item(key = "shortcuts", span = full) {
+                        ShortcutRow(if (showSites) sites else emptyList(), cameras.size, onSite = { openSiteId = it }, onCameras = { showCameras = true })
+                    }
+                    if (accessList.isNotEmpty()) item(key = "access", span = full) {
+                        AccessStrip(accessList, devices) { accessEdit = it }
+                    }
+                }
             }
         }
         // TV'de çekip yenileme yok (dokunmatik hareket); göstergesi de çizilmesin.
@@ -812,53 +751,37 @@ private fun AlarmBanner(lines: List<String>, onDismiss: () -> Unit) {
 }
 
 /**
- * Koruma kartı: izlemenin durumu, son güncelleme ve cihaz sayaçları. Canlıyken marka renginde, sorun varken
- * turuncu-kırmızı, izleme kapalıyken sade kart.
+ * Durum plakası: izlemenin durumu ve son güncelleme tek satırda, altında ev gücü büyük sayı, sağda sayılar.
+ * Süzme alttaki çiplerde; güce dokununca Ev enerjisi açılır. Sorun varken plaka hata tonunda.
  */
 @Composable
-private fun GuardCard(
-    state: ConnState, detail: String, lastSync: Long, monitoring: Boolean, devices: List<DeviceSnapshot>,
-    filter: DeviceFilter?, onFilter: (DeviceFilter) -> Unit,
+private fun StatusPlate(
+    state: ConnState, detail: String, lastSync: Long, monitoring: Boolean, devices: List<DeviceSnapshot>, onEnergy: () -> Unit,
 ) {
     val context = LocalContext.current
-    val dark = LocalDarkTheme.current
+    val scheme = MaterialTheme.colorScheme
     // "2 dk önce" metni kendiliğinden güncellensin.
     val now by produceState(System.currentTimeMillis()) {
         while (true) { delay(30_000); value = System.currentTimeMillis() }
     }
     val shown = if (monitoring) state else ConnState.STOPPED
     val problem = shown in setOf(ConnState.NO_INTERNET, ConnState.AUTH_ERROR, ConnState.ERROR)
-    val branded = shown != ConnState.STOPPED
-    val background: Brush = when {
-        problem -> Brand.problem(dark)
-        branded -> Brand.guard(dark)
-        else -> SolidColor(tileColor())
+    val live = shown != ConnState.STOPPED && !problem
+    val background = if (problem) scheme.errorContainer else tileColor()
+    val content = if (problem) scheme.onErrorContainer else scheme.onSurface
+    val muted = if (problem) scheme.onErrorContainer.copy(alpha = 0.8f) else scheme.onSurfaceVariant
+    val accent = when {
+        problem -> scheme.error
+        live -> scheme.primary
+        else -> scheme.outline
     }
-    val content = if (branded) Brand.onActive else MaterialTheme.colorScheme.onSurface
-    val muted = if (branded) Brand.onActive.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
 
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(background).padding(horizontal = 14.dp, vertical = 12.dp),
-    ) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(background).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(38.dp).background(if (branded) Color.White.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    when {
-                        problem -> Icons.Rounded.GppMaybe
-                        branded -> Icons.Rounded.Shield
-                        else -> Icons.Rounded.RemoveModerator
-                    },
-                    contentDescription = null,
-                    tint = if (branded) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(connTitle(shown)), style = MaterialTheme.typography.titleMedium, color = content, maxLines = 1)
+            Box(Modifier.size(9.dp).background(accent, CircleShape))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                Text(stringResource(connTitle(shown)), style = MaterialTheme.typography.titleSmall, color = if (live) scheme.primary else content, maxLines = 1)
                 val sub = when {
                     !monitoring -> stringResource(R.string.monitoring_off_hint)
                     detail.isNotEmpty() -> detail
@@ -867,7 +790,6 @@ private fun GuardCard(
                         // "now" 30 sn'de bir tazelenir; arada gelen senkron onu geçerse "… sonra" yazmasın.
                         DateUtils.getRelativeTimeSpanString(lastSync, maxOf(now, lastSync), DateUtils.SECOND_IN_MILLIS).toString(),
                     )
-                    devices.isEmpty() -> pluralStringResource(R.plurals.device_count, devices.size, devices.size)
                     else -> stringResource(R.string.guard_ready)
                 }
                 Text(sub, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -878,7 +800,7 @@ private fun GuardCard(
                 TextButton(
                     onClick = { askStop = true },
                     modifier = Modifier.heightIn(min = 48.dp).tvFocusRing(),
-                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = content),
+                    colors = ButtonDefaults.textButtonColors(contentColor = muted),
                 ) {
                     Icon(Icons.Rounded.Stop, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
@@ -887,30 +809,35 @@ private fun GuardCard(
                 if (askStop) StopMonitoringDialog(onDismiss = { askStop = false })
             }
         }
-        OfflineNotice(devices, now, content, muted)
         if (devices.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
-            val on = devices.count { d -> d.online && d.switches.values.any { it } }
-            val offline = devices.count { !it.online }
-            // Ev toplamı: ana sayaç varsa sayaç, yoksa ölçen cihazlar (Ev enerjisi ile aynı hesap).
-            val power = com.macerce.switchguard.core.HomeEnergy.livePower(devices) ?: 0.0
-            Row(Modifier.fillMaxWidth()) {
-                Stat(devices.size.toString(), stringResource(R.string.stat_devices), content, muted, Modifier.weight(1f))
-                Stat(on.toString(), stringResource(R.string.stat_on), content, muted, Modifier.weight(1f),
-                    selected = filter == DeviceFilter.ON) { onFilter(DeviceFilter.ON) }
+            HorizontalDivider(Modifier.padding(top = 6.dp, bottom = 10.dp, end = 10.dp), color = muted.copy(alpha = 0.25f))
+            val real = devices.filterNot { DeviceGroup.isGroup(it.id) }
+            val on = real.count { DeviceFilter.ON.matches(it) }
+            val offline = real.count { DeviceFilter.OFFLINE.matches(it) }
+            Row(Modifier.fillMaxWidth().padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (devices.any { it.hasEnergy }) {
+                    // Ev toplamı: ana sayaç varsa sayaç, yoksa ölçen cihazlar (Ev enerjisi ile aynı hesap).
+                    val power = com.macerce.switchguard.core.HomeEnergy.livePower(devices) ?: 0.0
+                    val fromMeter = com.macerce.switchguard.core.HomeEnergy.meterIds(devices).isNotEmpty()
+                    val shape = RoundedCornerShape(12.dp)
+                    Column(Modifier.weight(1f).clip(shape).tvFocusRing(shape).clickable(onClick = onEnergy).padding(vertical = 2.dp)) {
+                        Text(stringResource(if (fromMeter) R.string.stat_power_meter else R.string.stat_power), style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1)
+                        Text(formatWatts(power), style = MaterialTheme.typography.headlineMedium, color = content, maxLines = 1)
+                    }
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                Stat(real.size.toString(), stringResource(R.string.stat_devices), content, muted)
+                Stat(on.toString(), stringResource(R.string.stat_on), content, muted)
                 Stat(
                     offline.toString(), stringResource(R.string.stat_offline),
-                    if (offline > 0 && !branded) StatusColors.offline else content, muted, Modifier.weight(1f),
-                    selected = filter == DeviceFilter.OFFLINE,
-                ) { onFilter(DeviceFilter.OFFLINE) }
-                val fromMeter = com.macerce.switchguard.core.HomeEnergy.meterIds(devices).isNotEmpty()
-                if (devices.any { it.hasEnergy }) Stat(formatWatts(power), stringResource(if (fromMeter) R.string.stat_power_meter else R.string.stat_power), content, muted, Modifier.weight(1.3f),
-                    selected = filter == DeviceFilter.POWER) { onFilter(DeviceFilter.POWER) }
+                    if (offline > 0 && !problem) (if (LocalDarkTheme.current) scheme.error else StatusColors.offline) else content, muted,
+                )
             }
         }
         if (!monitoring) {
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { Actions.startMonitoring(context) }, modifier = Modifier.fillMaxWidth().height(46.dp).tvFocusRing()) {
+            Button(onClick = { Actions.startMonitoring(context) }, modifier = Modifier.fillMaxWidth().padding(end = 10.dp).height(46.dp).tvFocusRing()) {
                 Icon(Icons.Rounded.PlayArrow, null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.action_start_monitoring), style = MaterialTheme.typography.titleSmall)
@@ -957,45 +884,45 @@ private fun StopMonitoringDialog(onDismiss: () -> Unit) {
 }
 
 /**
- * Koruma kartında çevrimdışı cihaz uyarısı: tek cihazsa adı ve ne zamandır bağlı olmadığı ("Son bağlantı 09.32 ·
- * 9 dk önce"), birden fazlaysa sayısı. Zaman servisin kaydettiği kopma anıdır; bilinmiyorsa yalnız ad.
+ * Çevrimdışı cihaz şeridi (plakanın altında): tek cihazsa adı ve ne zamandır bağlı olmadığı ("Son bağlantı 09.32 ·
+ * 9 dk önce"), birden fazlaysa sayısı. Dokununca liste çevrimdışılara daralır.
  */
 @Composable
-private fun OfflineNotice(devices: List<DeviceSnapshot>, now: Long, content: Color, muted: Color) {
+private fun OfflineStrip(devices: List<DeviceSnapshot>, onClick: () -> Unit) {
     val context = LocalContext.current
+    val dark = LocalDarkTheme.current
     val offline = devices.filter { !it.online && !DeviceGroup.isGroup(it.id) }
     if (offline.isEmpty()) return
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) { delay(30_000); value = System.currentTimeMillis() }
+    }
     val since = remember(offline.map { it.id }) { com.macerce.switchguard.data.RuntimeState.get(context).offlineSince }
-    Spacer(Modifier.height(10.dp))
+    val fg = Brand.onWarnContainer(dark)
+    val shape = RoundedCornerShape(16.dp)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().clip(shape).tvFocusRing(shape).background(Brand.warnContainer(dark)).clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.CloudOff, null, tint = content, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(10.dp))
+        Icon(Icons.Rounded.CloudOff, null, tint = fg, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             val title = if (offline.size == 1) stringResource(R.string.offline_notice_one, offline[0].name)
             else stringResource(R.string.offline_notice_many, offline.size)
-            Text(title, style = MaterialTheme.typography.titleSmall, color = content, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val at = offline.mapNotNull { since[it.id] }.minOrNull()
             if (at != null) {
                 val clock = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(at))
                 val ago = DateUtils.getRelativeTimeSpanString(at, maxOf(now, at), DateUtils.MINUTE_IN_MILLIS).toString()
-                Text(stringResource(R.string.offline_notice_since, clock, ago), style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.offline_notice_since, clock, ago), style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
 @Composable
-private fun Stat(value: String, label: String, color: Color, muted: Color, modifier: Modifier = Modifier, selected: Boolean = false, onClick: (() -> Unit)? = null) {
-    val shape = RoundedCornerShape(10.dp)
-    Column(
-        modifier.clip(shape)
-            .then(if (selected) Modifier.background(color.copy(alpha = 0.16f), shape) else Modifier)
-            .then(onClick?.let { Modifier.tvFocusRing(shape).clickable(onClick = it) } ?: Modifier)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-    ) {
+private fun Stat(value: String, label: String, color: Color, muted: Color, modifier: Modifier = Modifier) {
+    Column(modifier.padding(start = 14.dp), horizontalAlignment = Alignment.End) {
         Text(value, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1)
         Text(label, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -1060,18 +987,16 @@ private fun EmptyDevices(showTuyaHint: Boolean) {
 }
 
 /**
- * Cihaz kutucuğu. Küçüğü yarım satırdır: simge, ad, durum ve tek kanallıysa güç düğmesi. Büyüğü tam satırdır;
- * çok kanallı cihazda her kanal için ayrı düğme taşır. Açık (ve çevrimiçi) tek kanallı cihazın kutucuğu marka
- * renginde parlar; çevrimdışı cihaz soluk görünür.
+ * Cihaz satırı: simge, ad, durum ve tek kanallıysa sağda aç/kapa düğmesi. Çok kanallı cihazda her kanal kendi
+ * satırında (numara, ad, durum ve güç, düğme). Çevrimdışı cihaz kırmızımsı zeminle öne çıkar.
  *
- * Dokunmatikte kutucuğun tamamı detayı açar (uzun basış düzenleme). Kumandada kutucuk bir odak grubudur:
- * zemin detayı açar, düğmeler ayrı ayrı seçilir; içlerinden biri seçiliyken kutucuğun çerçevesi yanar.
+ * Dokunmatikte satırın tamamı detayı açar (uzun basış düzenleme). Kumandada satır bir odak grubudur:
+ * zemin detayı açar, düğmeler ayrı ayrı seçilir; içlerinden biri seçiliyken satırın çerçevesi yanar.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DeviceTile(
     device: DeviceSnapshot,
-    large: Boolean,
     monitored: Boolean,
     priority: Boolean,
     onClick: () -> Unit,
@@ -1079,9 +1004,9 @@ private fun DeviceTile(
     editBar: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
     focusRequester: FocusRequester? = null,
-    /** Grup kartı: (açık, toplam) üye sayısı; normal cihazda null. */
+    /** Grup satırı: (açık, toplam) üye sayısı; normal cihazda null. */
     groupCounts: Pair<Int, Int>? = null,
-    /** Bağlantı yok: durum son bilinen (soluk kart, "son bilinen"). */
+    /** Bağlantı yok: durum son bilinen (soluk satır, "son bilinen"). */
     stale: Boolean = false,
     moveArrows: MoveArrows? = null,
     /** Kendiliğinden açılacak/kapanacaksa geri sayım. */
@@ -1089,20 +1014,9 @@ private fun DeviceTile(
 ) {
     val tv = LocalIsTv.current
     val dark = LocalDarkTheme.current
-    val anyOn = device.switches.values.any { it }
-    // Çok kanallıda kanal düğmeleri kendi durumunu gösterir; kutucuğun kendisi renklenmez.
-    // Bekleme panosuyla aynı dil: açık cihazın kartı düz kalır; simgesi türünün renginde dolar, kenarı o renkte ince çizgi.
-    val lit = anyOn && device.online && !device.isMultiChannel && editBar == null
-    val active = false
-    val kindColor = remember(device.name, device.isMultiChannel, device.hasEnergy, device.cloud, device.sensorOnly) { DeviceKinds.of(device).onColor() }
-    val shape = RoundedCornerShape(20.dp)
-    // Çevrimdışı cihaz (grup değilse) kırmızımsı zemin + kırmızı çerçeveyle öne çıkar.
+    val shape = RoundedCornerShape(18.dp)
+    // Çevrimdışı cihaz (grup değilse) kırmızımsı zeminle öne çıkar.
     val warn = !device.online && groupCounts == null
-    val background: Brush = when {
-        warn -> SolidColor(Brand.warnTile(dark))
-        lit -> SolidColor(kindColor.copy(alpha = if (dark) 0.10f else 0.08f).compositeOver(tileColor()))
-        else -> SolidColor(tileColor())
-    }
     val controls = editBar == null
 
     Column(
@@ -1110,14 +1024,7 @@ private fun DeviceTile(
             .fillMaxWidth()
             .then(if (tv && controls) Modifier.tvFocusRing(shape).focusGroup() else Modifier)
             .clip(shape)
-            .background(background)
-            .then(
-                when {
-                    warn -> Modifier.border(1.5.dp, Brand.alarm, shape)
-                    lit -> Modifier.border(1.5.dp, kindColor.copy(alpha = 0.6f), shape)
-                    else -> Modifier
-                }
-            ),
+            .background(if (warn) Brand.warnTile(dark) else tileColor()),
     ) {
         Box {
             // Zemin: dokununca detay. İçerik onun üstündedir; düğmeler kendi dokunuşlarını alır.
@@ -1131,13 +1038,12 @@ private fun DeviceTile(
             }
             CompositionLocalProvider(LocalStale provides stale) {
                 Box(Modifier.alpha(if (stale) 0.55f else 1f)) {
-                    if (large) LargeTileContent(device, active, monitored, priority, controls, groupCounts)
-                    else SmallTileContent(device, active, monitored, priority, controls, groupCounts)
+                    DeviceRowContent(device, monitored, priority, controls, groupCounts)
                 }
             }
             if (moveArrows != null) MoveArrowsOverlay(moveArrows, shape)
         }
-        if (pending != null && controls) PendingBadge(device, pending, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp))
+        if (pending != null && controls) PendingBadge(device, pending, Modifier.padding(start = 64.dp, end = 12.dp, bottom = 10.dp))
         editBar?.invoke()
     }
 }
@@ -1258,12 +1164,12 @@ private fun TileStatus(device: DeviceSnapshot, active: Boolean, monitored: Boole
 }
 
 @Composable
-private fun TileName(device: DeviceSnapshot, active: Boolean, priority: Boolean, large: Boolean) {
+private fun TileName(device: DeviceSnapshot, priority: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             device.name,
-            style = if (large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
-            color = if (active) Brand.onActive else MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
@@ -1272,7 +1178,7 @@ private fun TileName(device: DeviceSnapshot, active: Boolean, priority: Boolean,
             Icon(
                 Icons.Rounded.Star,
                 contentDescription = stringResource(R.string.section_priority),
-                tint = if (active) Brand.onActive else MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 4.dp).size(16.dp),
             )
         }
@@ -1280,130 +1186,59 @@ private fun TileName(device: DeviceSnapshot, active: Boolean, priority: Boolean,
 }
 
 @Composable
-private fun SmallTileContent(device: DeviceSnapshot, active: Boolean, monitored: Boolean, priority: Boolean, controls: Boolean, groupCounts: Pair<Int, Int>?) {
-    // En az yükseklik: aynı satırdaki kutucuklar (bir ad tek, biri iki satır) aynı boyda görünsün.
-    Column(
-        Modifier.fillMaxWidth().heightIn(min = 148.dp).padding(14.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(verticalAlignment = Alignment.Top) {
-            DeviceGlyph(device, active)
-            Spacer(Modifier.weight(1f))
-            if (controls && !device.isMultiChannel && device.switches.size == 1) {
-                val (channel, on) = device.switches.entries.first()
-                val control = rememberSwitchControl(device, channel, on)
-                PowerButton(control.shown, control.busy, device.online, control.toggle, size = 42.dp, onBrand = active)
-            }
-        }
-        Column(Modifier.padding(top = 14.dp)) {
-            TileName(device, active, priority, large = false)
-            Spacer(Modifier.height(2.dp))
-            TileStatus(device, active, monitored, groupCounts)
-            // Çok kanallı cihaz küçük kartta da kanal kanal açılıp kapanır (detaya girmeden).
-            if (controls && device.isMultiChannel) {
-                Spacer(Modifier.height(10.dp))
-                ChannelButtons(device, height = 36, compact = true)
-            }
-        }
-    }
-}
-
-@Composable
-private fun LargeTileContent(device: DeviceSnapshot, active: Boolean, monitored: Boolean, priority: Boolean, controls: Boolean, groupCounts: Pair<Int, Int>?) {
-    Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            DeviceGlyph(device, active, size = 46)
-            Spacer(Modifier.width(14.dp))
+private fun DeviceRowContent(device: DeviceSnapshot, monitored: Boolean, priority: Boolean, controls: Boolean, groupCounts: Pair<Int, Int>?) {
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 10.dp, top = 10.dp, bottom = 10.dp)) {
+        Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+            DeviceGlyph(device, active = false, size = 40)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                TileName(device, active, priority, large = true)
-                Spacer(Modifier.height(2.dp))
-                TileStatus(device, active, monitored, groupCounts)
+                TileName(device, priority)
+                TileStatus(device, active = false, monitored = monitored, groupCounts = groupCounts)
             }
             if (controls && !device.isMultiChannel && device.switches.size == 1) {
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
                 val (channel, on) = device.switches.entries.first()
                 val control = rememberSwitchControl(device, channel, on)
-                PowerButton(control.shown, control.busy, device.online, control.toggle, size = 48.dp, onBrand = active)
+                PowerButton(control.shown, control.busy, device.online, control.toggle, size = 44.dp)
             }
         }
+        // Çok kanallı cihaz: her kanal kendi satırında, detaya girmeden açılıp kapanır.
         if (controls && device.isMultiChannel) {
-            Spacer(Modifier.height(14.dp))
-            ChannelButtons(device)
+            device.switches.toSortedMap().forEach { (channel, on) -> ChannelLine(device, channel, on) }
         }
     }
 }
 
-/** Çok kanallı cihazın kanal düğmeleri: satır başına en çok dört, her biri kanal numarası ve (ölçülüyorsa) gücü. */
+/** Çok kanallı cihazda bir kanal: sabit numara rozeti, (varsa) adı, durumu ve gücü, aç/kapa düğmesi. */
 @Composable
-fun ChannelButtons(device: DeviceSnapshot, modifier: Modifier = Modifier, height: Int = 64, compact: Boolean = false) {
-    val channels = device.switches.toSortedMap().entries.toList()
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        channels.chunked(4).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
-                row.forEach { (channel, on) ->
-                    ChannelButton(device, channel, on, Modifier.weight(1f).height(height.dp), compact)
-                }
-                // Son satır eksikse düğmeler genişlemesin: boş yer tutucular.
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChannelButton(device: DeviceSnapshot, channel: Int, on: Boolean, modifier: Modifier, compact: Boolean = false) {
+private fun ChannelLine(device: DeviceSnapshot, channel: Int, on: Boolean) {
     val control = rememberSwitchControl(device, channel, on)
     val scheme = MaterialTheme.colorScheme
-    val shown = control.shown
-    val enabled = device.online
-    val shape = RoundedCornerShape(if (compact) 12.dp else 18.dp)
-    val bg = when {
-        !enabled -> Color.Transparent
-        shown -> scheme.primary
-        else -> raisedOnTile()
-    }
-    val fg = when {
-        !enabled -> scheme.outline
-        shown -> scheme.onPrimary
-        else -> scheme.onSurfaceVariant
-    }
-    val label = channelName(device, channel)
-    // Adlı kanal (Havuz motoru 1): düğmede numara yerine kısa ad.
-    val short = device.channelNames[channel]
-    val state = stringResource(if (shown) R.string.state_on_title else R.string.state_off_title)
-    Box(
-        modifier
-            .tvFocusRing(shape)
-            .clip(shape)
-            .background(bg)
-            .then(if (!shown && enabled) Modifier.border(1.dp, scheme.outlineVariant, shape) else Modifier)
-            .clickable(enabled = enabled, role = Role.Switch) { if (!control.busy) control.toggle(!shown) }
-            .semantics(mergeDescendants = true) { contentDescription = "$label, $state" },
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (short == null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (!compact) {
-                        Icon(Icons.Rounded.PowerSettingsNew, null, tint = fg, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                    }
-                    Text("${channel + 1}", style = MaterialTheme.typography.titleMedium, color = fg)
-                }
-            } else {
-                // Adlı kanal: simge yerine ortalanmış ad (dar düğmede iki satır).
-                Text(
-                    short, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = if (compact) 1 else 2,
-                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, lineHeight = 15.sp,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
-            val watts = device.channelPower[channel]
-            if (watts != null && enabled && !compact) {
-                Text(formatWatts(watts), style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.85f), maxLines = 1)
-            }
+    val shown = control.shown && device.online
+    HorizontalDivider(Modifier.padding(start = 52.dp, top = 8.dp), color = scheme.outlineVariant.copy(alpha = 0.5f))
+    Row(Modifier.padding(top = 8.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.width(52.dp))
+        Box(
+            Modifier.clip(RoundedCornerShape(6.dp)).background(if (shown) scheme.primaryContainer else raisedOnTile())
+                .padding(horizontal = 7.dp, vertical = 2.dp),
+        ) {
+            Text("${channel + 1}", style = MaterialTheme.typography.labelLarge,
+                color = if (shown) scheme.onPrimaryContainer else scheme.onSurfaceVariant)
         }
-        if (control.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = fg)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            device.channelNames[channel].orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        val state = buildString {
+            append(stringResource(if (shown) R.string.state_on_title else R.string.state_off_title))
+            device.channelPower[channel]?.takeIf { device.online && it >= 1 }?.let { append(" · ").append(formatWatts(it)) }
+        }
+        if (device.online) {
+            Text(state, style = MaterialTheme.typography.bodySmall, color = if (shown) scheme.primary else scheme.onSurfaceVariant, maxLines = 1)
+            Spacer(Modifier.width(10.dp))
+        }
+        PowerButton(control.shown, control.busy, device.online, control.toggle, size = 40.dp, label = channelName(device, channel))
     }
 }
 
@@ -1534,16 +1369,91 @@ enum class DeviceFilter(val label: Int) {
 /** Alan kartlarının ızgara anahtarı öneki (cihaz kimlikleriyle karışmasın). */
 private const val AREA_KEY = "area-"
 
-/** Çok röleli cihazın hızlı paneli: her röle için büyük aç/kapa düğmesi (kapatırken onay kuralı geçerli) ve "Ayrıntılar". */
+/**
+ * Cihazlar ekranındaki tek satırlık süzgeç çipleri: Tümü, alanlar (ana ekranda gizli olanlar hariç), Açık ve
+ * (varsa) Çevrimdışı; en sonda yeni alan. Seçili çipe yeniden dokunmak Tümü'ne döner.
+ */
 @Composable
-private fun RelayPanel(device: DeviceSnapshot, onDetails: () -> Unit, onDismiss: () -> Unit) {
-    AdaptiveSheet(device.name, onDismiss, footer = {
-        TextButton(onClick = onDetails, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.relay_panel_details)) }
-    }) {
-        if (!device.online) {
-            Text(stringResource(R.string.relay_panel_offline), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(bottom = 8.dp))
+private fun FilterBar(
+    total: Int,
+    areas: List<Pair<Category, Int>>,
+    onCount: Int,
+    offlineCount: Int,
+    selectedArea: String?,
+    filter: DeviceFilter?,
+    onAll: () -> Unit,
+    onArea: (String) -> Unit,
+    onFilter: (DeviceFilter) -> Unit,
+    onNewArea: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val colors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = scheme.primary,
+        selectedLabelColor = scheme.onPrimary,
+        selectedLeadingIconColor = scheme.onPrimary,
+    )
+    val chipMod = Modifier.tvFocusRing(RoundedCornerShape(8.dp))
+    // Çipler ekran kenarına kadar kayar: ızgaranın yan boşluğu dışarı taşınır, ilk çip hizada kalır.
+    LazyRow(
+        Modifier.fillMaxWidth().layout { measurable, constraints ->
+            val extra = 16.dp.roundToPx() * 2
+            val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + extra, minWidth = constraints.minWidth + extra))
+            layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+        },
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        item(key = "all") {
+            FilterChip(selected = selectedArea == null && filter == null, onClick = onAll, colors = colors, modifier = chipMod,
+                label = { Text(stringResource(R.string.filter_all) + " · " + total, maxLines = 1) })
         }
-        ChannelButtons(device)
+        items(areas, key = { "a-" + it.first.id }) { (area, count) ->
+            FilterChip(selected = selectedArea == area.id, onClick = { onArea(area.id) }, colors = colors, modifier = chipMod,
+                leadingIcon = { Icon(area.iconKind.vector(), null, Modifier.size(18.dp)) },
+                label = { Text(area.name + " · " + count, maxLines = 1) })
+        }
+        item(key = "on") {
+            FilterChip(selected = filter == DeviceFilter.ON, onClick = { onFilter(DeviceFilter.ON) }, colors = colors, modifier = chipMod,
+                label = { Text(stringResource(R.string.stat_on) + " · " + onCount, maxLines = 1) })
+        }
+        if (offlineCount > 0) item(key = "off") {
+            FilterChip(
+                selected = filter == DeviceFilter.OFFLINE, onClick = { onFilter(DeviceFilter.OFFLINE) }, modifier = chipMod,
+                colors = FilterChipDefaults.filterChipColors(
+                    labelColor = scheme.error, selectedContainerColor = scheme.error, selectedLabelColor = scheme.onError,
+                ),
+                label = { Text(stringResource(R.string.stat_offline) + " · " + offlineCount, maxLines = 1) },
+            )
+        }
+        item(key = "new") {
+            AssistChip(onClick = onNewArea, modifier = chipMod,
+                leadingIcon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)) },
+                label = { Text(stringResource(R.string.area_new), maxLines = 1) })
+        }
+    }
+}
+
+/** Listenin sonundaki kısayollar: her mekân (planı açar) ve kameralar. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ShortcutRow(sites: List<com.macerce.switchguard.core.Site>, cameraCount: Int, onSite: (String) -> Unit, onCameras: () -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for (s in sites) {
+            FilledTonalButton(onClick = { onSite(s.id) }, modifier = Modifier.tvFocusRing()) {
+                Icon(s.kind.icon(), null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(s.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (cameraCount > 0) FilledTonalButton(onClick = onCameras, modifier = Modifier.tvFocusRing()) {
+            Icon(Icons.Rounded.Videocam, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.cam_title) + " · " + cameraCount, maxLines = 1)
+        }
     }
 }

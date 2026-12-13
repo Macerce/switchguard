@@ -6,6 +6,15 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.82.0 — 2026-12-13
+**Değişti — sade Cihazlar ekranı**
+- Üstte tek, sakin bir durum plakası: izleme durumu ve son güncelleme tek satırda, ev gücü büyük sayı, yanında cihaz sayıları. Güce dokununca Ev enerjisi açılır.
+- Çevrimdışı cihaz plakanın hemen altında tek amber şerit; dokununca çevrimdışı cihazlar listelenir.
+- Alanlar büyük kartlar yerine tek satırlık çipler (Tümü · Alan · Açık · Çevrimdışı · + Yeni alan). Alan seçilince o alanın cihazları, "Tümünü aç / kapat" ve ⋯ menüsü (cihaz seç, hariç tut, yeniden adlandır).
+- Cihazlar liste satırı: simge, ad, durum ve aç/kapa düğmesi. Çok kanallı cihazda her kanal kendi satırında: numara, ad, durum, güç ve düğme.
+- Mekânlar (kat planı), kameralar ve kapılar listenin sonunda tek kısayol satırında; ⋮ menüsünde de var.
+- Küçük/büyük kart ayarı kalktı (her cihaz tek satır). Düzeni düzenle'de öncelik, sıra, gizleme ve alan duruyor.
+
 ## 2.81.0 — 2026-12-13
 **Yeni**
 - **Sensör sessizlik uyarısı**: çevrimiçi görünen ama seçilen süredir hiç yeni değer göndermeyen sensör için bir kez alarm ya da bildirim (varsayılan: sıcaklık/nem 2 saat, kapı/hareket/su 24 saat); veri yeniden gelince geçmişe yazılır. Cihaz sayfasında Sensör uyarıları altından ya da kurallardaki yeni "sensör verisi gelmeyince" tetikleyicisiyle kurulur.

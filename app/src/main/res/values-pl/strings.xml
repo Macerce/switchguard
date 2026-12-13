@@ -178,7 +178,7 @@
     <string name="action_rename">Zmień nazwę</string>
     <string name="section_priority">Priorytetowe</string>
     <string name="section_other">Pozostałe</string>
-    <string name="layout_hint">Gwiazdka = trzymaj na górze · strzałki = przesuń · rozmiar = mały lub duży · etykieta = strefa. Przytrzymaj kartę, aby tu wrócić.</string>
+    <string name="layout_hint">Gwiazdka = trzymaj na górze · strzałki = przesuń · etykieta = strefa. Przytrzymaj kartę, aby tu wrócić.</string>
     <string name="layout_priority">Oznacz jako priorytetowe</string>
     <string name="layout_unpriority">Usuń priorytet</string>
     <string name="layout_move_up">Przesuń w górę</string>

@@ -178,7 +178,7 @@
     <string name="action_rename">Переименовать</string>
     <string name="section_priority">Приоритет</string>
     <string name="section_other">Прочее</string>
-    <string name="layout_hint">Звезда = держать вверху · стрелки = переместить · размер карточки = маленькая или большая · метка = зона. Долгое нажатие на карточку — вернуться сюда.</string>
+    <string name="layout_hint">Звезда = держать вверху · стрелки = переместить · метка = зона. Долгое нажатие на карточку — вернуться сюда.</string>
     <string name="layout_priority">Сделать приоритетным</string>
     <string name="layout_unpriority">Снять приоритет</string>
     <string name="layout_move_up">Переместить вверх</string>

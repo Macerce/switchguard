@@ -175,7 +175,7 @@
     <string name="action_rename">Yeniden adlandır</string>
     <string name="section_priority">Öncelikli</string>
     <string name="section_other">Diğer</string>
-    <string name="layout_hint">Yıldız = en üstte tut · oklar = taşı · kart boyutu = küçük ya da büyük · etiket = alan. Buraya dönmek için bir karta uzun basın.</string>
+    <string name="layout_hint">Yıldız = en üstte tut · oklar = taşı · etiket = alan. Buraya dönmek için bir karta uzun basın.</string>
     <string name="layout_priority">Öncelikli yap</string>
     <string name="layout_unpriority">Öncelikten çıkar</string>
     <string name="layout_move_up">Yukarı taşı</string>

@@ -168,7 +168,7 @@
     <string name="action_rename">Đổi tên</string>
     <string name="section_priority">Ưu tiên</string>
     <string name="section_other">Khác</string>
-    <string name="layout_hint">Ngôi sao = ghim trên cùng · mũi tên = di chuyển · cỡ thẻ = nhỏ hoặc lớn · nhãn = khu vực. Nhấn giữ một thẻ để quay lại đây.</string>
+    <string name="layout_hint">Ngôi sao = ghim trên cùng · mũi tên = di chuyển · nhãn = khu vực. Nhấn giữ một thẻ để quay lại đây.</string>
     <string name="layout_priority">Đánh dấu ưu tiên</string>
     <string name="layout_unpriority">Bỏ ưu tiên</string>
     <string name="layout_move_up">Di chuyển lên</string>

@@ -178,7 +178,7 @@
     <string name="action_rename">이름 변경</string>
     <string name="section_priority">우선순위</string>
     <string name="section_other">기타</string>
-    <string name="layout_hint">별 = 맨 위 고정 · 화살표 = 이동 · 카드 크기 = 작게 또는 크게 · 태그 = 영역. 카드를 길게 누르면 여기로 돌아옵니다.</string>
+    <string name="layout_hint">별 = 맨 위 고정 · 화살표 = 이동 · 태그 = 영역. 카드를 길게 누르면 여기로 돌아옵니다.</string>
     <string name="layout_priority">우선순위로 지정</string>
     <string name="layout_unpriority">우선순위 해제</string>
     <string name="layout_move_up">위로 이동</string>

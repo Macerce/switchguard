@@ -6,6 +6,15 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.82.0 — 2026-12-13
+**Changed — simpler Devices screen**
+- One calm status plate at the top: monitoring state and last update on one line, home power as a large figure, device counts beside it. Tap the power figure for Home energy.
+- An offline device shows as a single amber strip right under the plate; tap it to list offline devices.
+- Areas are now a row of chips (All · Area · On · Offline · + New area) instead of large cards. Picking an area shows its devices with "All on / All off" and a ⋯ menu (choose devices, exclude, rename).
+- Devices are list rows: icon, name, state and an on/off button. Multi-channel devices show each channel on its own line with its number, name, state, power and button.
+- Places (floor plans), cameras and doors moved to the end of the list as a single shortcut row; they are also in the ⋮ menu.
+- The small/large card setting is gone (every device is one row). Edit layout keeps priority, order, hide and area.
+
 ## 2.81.0 — 2026-12-13
 **New**
 - **Sensor silence alert**: a sensor that looks online but has sent no new value for a chosen time (default 2 h for temperature/humidity, 24 h for door/motion/water) triggers an alarm or notification once; history notes when data comes in again. Set it on the device page under Sensor alerts, or use the new "when sensor data stops" trigger in rules.

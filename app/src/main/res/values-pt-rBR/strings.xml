@@ -178,7 +178,7 @@
     <string name="action_rename">Renomear</string>
     <string name="section_priority">Prioridade</string>
     <string name="section_other">Outros</string>
-    <string name="layout_hint">Estrela = manter no topo · setas = mover · tamanho = pequeno ou grande · etiqueta = área. Toque e segure um cartão para voltar aqui.</string>
+    <string name="layout_hint">Estrela = manter no topo · setas = mover · etiqueta = área. Toque e segure um cartão para voltar aqui.</string>
     <string name="layout_priority">Marcar como prioridade</string>
     <string name="layout_unpriority">Remover prioridade</string>
     <string name="layout_move_up">Mover para cima</string>

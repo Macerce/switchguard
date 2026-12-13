@@ -177,7 +177,7 @@
     <string name="action_rename">Umbenennen</string>
     <string name="section_priority">Priorität</string>
     <string name="section_other">Sonstige</string>
-    <string name="layout_hint">Stern = oben halten · Pfeile = verschieben · Kartengröße = klein oder groß · Etikett = Bereich. Lange auf eine Karte drücken, um hierher zurückzukehren.</string>
+    <string name="layout_hint">Stern = oben halten · Pfeile = verschieben · Etikett = Bereich. Lange auf eine Karte drücken, um hierher zurückzukehren.</string>
     <string name="layout_priority">Als Priorität markieren</string>
     <string name="layout_unpriority">Priorität entfernen</string>
     <string name="layout_move_up">Nach oben</string>

@@ -168,7 +168,7 @@
     <string name="action_rename">Renombrar</string>
     <string name="section_priority">Prioridad</string>
     <string name="section_other">Otros</string>
-    <string name="layout_hint">Estrella = fijar arriba · flechas = mover · tamaño = pequeño o grande · etiqueta = área. Mantén pulsada una tarjeta para volver aquí.</string>
+    <string name="layout_hint">Estrella = fijar arriba · flechas = mover · etiqueta = área. Mantén pulsada una tarjeta para volver aquí.</string>
     <string name="layout_priority">Marcar como prioritario</string>
     <string name="layout_unpriority">Quitar prioridad</string>
     <string name="layout_move_up">Subir</string>

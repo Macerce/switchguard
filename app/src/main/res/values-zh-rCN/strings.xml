@@ -168,7 +168,7 @@
     <string name="action_rename">重命名</string>
     <string name="section_priority">优先</string>
     <string name="section_other">其他</string>
-    <string name="layout_hint">星标 = 置顶 · 箭头 = 移动 · 卡片大小 = 小或大 · 标签 = 区域。长按卡片可回到这里。</string>
+    <string name="layout_hint">星标 = 置顶 · 箭头 = 移动 · 标签 = 区域。长按卡片可回到这里。</string>
     <string name="layout_priority">标为优先</string>
     <string name="layout_unpriority">取消优先</string>
     <string name="layout_move_up">上移</string>

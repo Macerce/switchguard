@@ -160,7 +160,7 @@
     <string name="action_rename">नाम बदलें</string>
     <string name="section_priority">प्राथमिकता</string>
     <string name="section_other">अन्य</string>
-    <string name="layout_hint">तारा = सबसे ऊपर रखें · तीर = खिसकाएँ · कार्ड आकार = छोटा या बड़ा · टैग = क्षेत्र। यहाँ लौटने के लिए किसी कार्ड को देर तक दबाएँ।</string>
+    <string name="layout_hint">तारा = सबसे ऊपर रखें · तीर = खिसकाएँ · टैग = क्षेत्र। यहाँ लौटने के लिए किसी कार्ड को देर तक दबाएँ।</string>
     <string name="layout_priority">प्राथमिकता के रूप में चिह्नित करें</string>
     <string name="layout_unpriority">प्राथमिकता हटाएँ</string>
     <string name="layout_move_up">ऊपर खिसकाएँ</string>

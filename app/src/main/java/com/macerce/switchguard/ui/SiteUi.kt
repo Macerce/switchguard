@@ -135,57 +135,6 @@ fun roomLive(site: Site, store: Store, devices: List<DeviceSnapshot>): Map<Strin
     }
 }
 
-/**
- * Ana ekrandaki mekân şeridi: her mekân küçük bir 3B planla; dokununca mekânın sayfası açılır. Son kart yeni mekân.
- */
-@Composable
-fun SitesStrip(sites: List<Site>, devices: List<DeviceSnapshot>, onOpen: (String) -> Unit, onNew: () -> Unit) {
-    val context = LocalContext.current
-    val store = remember { Store.get(context) }
-    val byId = devices.associateBy { it.id }
-    Column {
-        Text(stringResource(R.string.site_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 8.dp))
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (s in sites) {
-                Card(
-                    onClick = { onOpen(s.id) }, modifier = Modifier.width(220.dp).tvFocusRing(), shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = tileColor()),
-                ) {
-                    if (s.rooms.isEmpty()) {
-                        Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
-                            Icon(s.kind.icon(), null, Modifier.size(44.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    } else {
-                        PlanView(s, emptyMap(), byId, roomLive(s, store, devices), PlanMode.ISO, 0,
-                            Modifier.fillMaxWidth().height(120.dp).padding(4.dp), interactive = false)
-                    }
-                    Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(s.kind.icon(), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(6.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(s.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val on = s.areaIds.sumOf { AreaSummary.of(it, store.deviceLayout, devices).switchesOn }
-                            Text(stringResource(R.string.site_card_status, s.rooms.size, on), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        }
-                    }
-                }
-            }
-            Card(
-                onClick = onNew, modifier = Modifier.width(120.dp).height(170.dp).tvFocusRing(), shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = tileColor()),
-            ) {
-                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Rounded.Add, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(6.dp))
-                    Text(stringResource(R.string.site_new), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 8.dp))
-                }
-            }
-        }
-    }
-}
-
 /** Yeni mekân: ad, tür ve (ev/iş yeri için) örnek planla başlama. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

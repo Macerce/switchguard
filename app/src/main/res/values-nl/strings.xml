@@ -178,7 +178,7 @@
     <string name="action_rename">Hernoemen</string>
     <string name="section_priority">Prioriteit</string>
     <string name="section_other">Overig</string>
-    <string name="layout_hint">Ster = bovenaan houden · pijlen = verplaatsen · kaartgrootte = klein of groot · label = ruimte. Houd een kaart lang ingedrukt om hier terug te komen.</string>
+    <string name="layout_hint">Ster = bovenaan houden · pijlen = verplaatsen · label = ruimte. Houd een kaart lang ingedrukt om hier terug te komen.</string>
     <string name="layout_priority">Als prioriteit markeren</string>
     <string name="layout_unpriority">Prioriteit verwijderen</string>
     <string name="layout_move_up">Omhoog</string>

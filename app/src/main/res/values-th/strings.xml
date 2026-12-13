@@ -168,7 +168,7 @@
     <string name="action_rename">เปลี่ยนชื่อ</string>
     <string name="section_priority">สำคัญ</string>
     <string name="section_other">อื่นๆ</string>
-    <string name="layout_hint">ดาว = ปักไว้ด้านบน · ลูกศร = ย้าย · ขนาดการ์ด = เล็กหรือใหญ่ · ป้าย = พื้นที่ กดค้างที่การ์ดเพื่อกลับมาที่นี่</string>
+    <string name="layout_hint">ดาว = ปักไว้ด้านบน · ลูกศร = ย้าย · ป้าย = พื้นที่ กดค้างที่การ์ดเพื่อกลับมาที่นี่</string>
     <string name="layout_priority">ทำเครื่องหมายว่าสำคัญ</string>
     <string name="layout_unpriority">ยกเลิกความสำคัญ</string>
     <string name="layout_move_up">เลื่อนขึ้น</string>
