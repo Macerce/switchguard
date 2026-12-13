@@ -2497,4 +2497,13 @@
     <string name="energy_source_counter">기기 전력량 카운터</string>
     <string name="energy_source_mixed">전력 측정값, %1$s부터 기기 카운터</string>
     <string name="energy_source_synced">마지막 동기화 %1$s</string>
+    <string name="remote_access">원격 접속 단계별 안내</string>
+    <string name="remote_access_desc">외출 중에도 Shelly, Tasmota, Home Assistant, 카메라에 접속 (Tailscale)</string>
+    <string name="remote_access_link">외출 중에도 사용하시겠어요?</string>
+    <string name="trigger_sensor_silent">센서 데이터가 끊기면</string>
+    <string name="trigger_silent_for">%1$s 동안 데이터 없음</string>
+    <string name="evt_sensor_silent">데이터 없음</string>
+    <string name="automation_silent_short">데이터 없음 기간</string>
+    <string name="automation_silent_hint">기기의 센서 값 중 하나가 마지막으로 바뀐 시점(또는 모니터링 시작 시점)부터 계산합니다. 한 번만 알리며, 데이터가 다시 들어오면 초기화됩니다.</string>
+    <string name="sensor_data_back">%1$s: 센서 데이터가 다시 들어오고 있습니다.</string>
 </resources>

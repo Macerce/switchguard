@@ -2426,4 +2426,13 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="energy_source_counter">Penghitung energi perangkat</string>
     <string name="energy_source_mixed">Pembacaan daya, penghitung perangkat sejak %1$s</string>
     <string name="energy_source_synced">sinkron terakhir %1$s</string>
+    <string name="remote_access">Akses jarak jauh langkah demi langkah</string>
+    <string name="remote_access_desc">Jangkau Shelly, Tasmota, Home Assistant, dan kamera saat di luar rumah (Tailscale)</string>
+    <string name="remote_access_link">Ingin memakainya dari luar rumah?</string>
+    <string name="trigger_sensor_silent">saat data sensor berhenti</string>
+    <string name="trigger_silent_for">Tidak ada data selama %1$s</string>
+    <string name="evt_sensor_silent">Tidak ada data</string>
+    <string name="automation_silent_short">Tidak ada data selama</string>
+    <string name="automation_silent_hint">Dihitung sejak perubahan terakhir pada nilai sensor perangkat mana pun (atau sejak pemantauan dimulai). Memberi tahu sekali; direset saat data masuk lagi.</string>
+    <string name="sensor_data_back">%1$s: data sensor masuk lagi.</string>
 </resources>

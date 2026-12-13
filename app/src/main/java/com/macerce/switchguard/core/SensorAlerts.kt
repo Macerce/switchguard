@@ -35,6 +35,21 @@ object SensorAlerts {
         return Automation(id(deviceId, kind, bound), name, true, Trigger(tk, deviceId, watts = value, sensor = kind), AutoAction(action))
     }
 
+    /** Sessizlik uyarısının kimliği (cihaz başına tek). */
+    fun silentId(deviceId: String) = PREFIX + deviceId + ":SILENT"
+
+    /** Varsayılan sessizlik süresi (dk): sıcaklık/nem sık ölçer (2 sa); kapı/hareket/su seyrek olay verir (24 sa). */
+    fun defaultSilentMinutes(device: DeviceSnapshot): Int =
+        if (SensorKind.TEMPERATURE in device.sensors || SensorKind.HUMIDITY in device.sensors) 120 else 1440
+
+    /** "X süredir veri yok" uyarısı; [action] null = kapalı (silinir). */
+    fun silent(deviceId: String, name: String, minutes: Int, action: ActionKind?): Automation? {
+        action ?: return null
+        return Automation(silentId(deviceId), name, true, Trigger(TriggerKind.SENSOR_SILENT, deviceId, minutes = minutes), AutoAction(action))
+    }
+
+    fun minutesOf(list: List<Automation>, id: String): Int? = list.firstOrNull { it.id == id }?.trigger?.minutes
+
     /** Var olan kaydın işlemi (kapalı kayıt = null). */
     fun actionOf(list: List<Automation>, id: String): ActionKind? = list.firstOrNull { it.id == id && it.enabled }?.action?.kind
 

@@ -114,8 +114,9 @@ class QrCommandActivity : ComponentActivity() {
     companion object {
         const val EXTRA_SCAN = "scan"
 
-        fun scan(context: Context) = context.startActivity(
-            Intent(context, QrCommandActivity::class.java).putExtra(EXTRA_SCAN, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+        fun scanIntent(context: Context): Intent =
+            Intent(context, QrCommandActivity::class.java).putExtra(EXTRA_SCAN, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        fun scan(context: Context) = context.startActivity(scanIntent(context))
     }
 }

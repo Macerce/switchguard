@@ -2496,4 +2496,13 @@
     <string name="energy_source_counter">裝置電量計數器</string>
     <string name="energy_source_mixed">功率讀數，自 %1$s 起為裝置計數器</string>
     <string name="energy_source_synced">上次同步 %1$s</string>
+    <string name="remote_access">遠端存取逐步指南</string>
+    <string name="remote_access_desc">外出時連線 Shelly、Tasmota、Home Assistant 和攝影機（Tailscale）</string>
+    <string name="remote_access_link">想在外出時使用？</string>
+    <string name="trigger_sensor_silent">感測器資料中斷時</string>
+    <string name="trigger_silent_for">%1$s 無資料</string>
+    <string name="evt_sensor_silent">無資料</string>
+    <string name="automation_silent_short">無資料時長</string>
+    <string name="automation_silent_hint">從裝置任一感測器數值最後一次變化（或開始監控）時起算。只提醒一次；資料恢復後重設。</string>
+    <string name="sensor_data_back">%1$s：感測器資料已恢復。</string>
 </resources>

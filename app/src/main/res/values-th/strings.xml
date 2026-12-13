@@ -2468,4 +2468,13 @@
     <string name="energy_source_counter">ตัวนับพลังงานของอุปกรณ์</string>
     <string name="energy_source_mixed">ค่าวัดกำลังไฟ ตัวนับของอุปกรณ์ตั้งแต่ %1$s</string>
     <string name="energy_source_synced">ซิงก์ล่าสุด %1$s</string>
+    <string name="remote_access">การเข้าถึงระยะไกลทีละขั้นตอน</string>
+    <string name="remote_access_desc">เข้าถึง Shelly, Tasmota, Home Assistant และกล้องเมื่ออยู่นอกบ้าน (Tailscale)</string>
+    <string name="remote_access_link">อยากใช้งานนอกบ้านด้วยไหม?</string>
+    <string name="trigger_sensor_silent">เมื่อข้อมูลเซ็นเซอร์หยุดส่ง</string>
+    <string name="trigger_silent_for">ไม่มีข้อมูลมา %1$s</string>
+    <string name="evt_sensor_silent">ไม่มีข้อมูล</string>
+    <string name="automation_silent_short">ไม่มีข้อมูลนาน</string>
+    <string name="automation_silent_hint">นับจากครั้งล่าสุดที่ค่าเซ็นเซอร์ใดๆ ของอุปกรณ์เปลี่ยน (หรือตั้งแต่เริ่มเฝ้าดู) แจ้งเตือนครั้งเดียว และรีเซ็ตเมื่อข้อมูลกลับมา</string>
+    <string name="sensor_data_back">%1$s: ข้อมูลเซ็นเซอร์กลับมาแล้ว</string>
 </resources>

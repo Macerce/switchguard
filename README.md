@@ -405,6 +405,10 @@ Full privacy policy: [Google Sites](https://sites.google.com/view/switchguard-pr
 
 ## Troubleshooting and FAQ
 
+### Reaching local devices when away
+
+eWeLink and Tuya devices already work from anywhere. For local-network devices (Shelly, Tasmota, ESPHome, Home Assistant, cameras), don't open router ports: use free Tailscale with an always-on device at home as a subnet router and give the devices fixed IPs. The same address then works at home and away. Step-by-step guide: [docs/remote-access-guide.md](docs/remote-access-guide.md) (also in the app: Settings → Help → Remote access step by step).
+
 ### The alarm is late or doesn't ring
 
 | Problem | What to do |

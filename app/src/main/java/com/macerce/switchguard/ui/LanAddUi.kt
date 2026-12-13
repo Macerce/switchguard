@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
@@ -295,6 +296,7 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
     var filter by remember { mutableStateOf("") }
     var setup by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
+    var remote by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -323,6 +325,18 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary)
                 }
 
+                // Yerel cihaz dışarıdan da kullanılmak istenirse: Tailscale rehberi (port açma yerine).
+                Row(
+                    Modifier.fillMaxWidth().tvFocusRing(RoundedCornerShape(8.dp)).clickable { remote = true }.padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Public, null, tint = MaterialTheme.colorScheme.primary)
+                    Text(
+                        stringResource(R.string.remote_access_link), style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    )
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary)
+                }
                 Text(
                     stringResource(R.string.lan_found_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 4.dp),
@@ -485,6 +499,7 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
             }
         }
     }
+    if (remote) RemoteAccessDialog { remote = false }
     askPassword?.let { f ->
         ShellyPasswordDialog(f, onDismiss = { askPassword = null }) { ok ->
             askPassword = null

@@ -2468,4 +2468,13 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="energy_source_counter">Bộ đếm điện năng của thiết bị</string>
     <string name="energy_source_mixed">Số đo công suất, bộ đếm thiết bị từ %1$s</string>
     <string name="energy_source_synced">đồng bộ lần cuối %1$s</string>
+    <string name="remote_access">Truy cập từ xa từng bước</string>
+    <string name="remote_access_desc">Kết nối Shelly, Tasmota, Home Assistant và camera khi ra ngoài (Tailscale)</string>
+    <string name="remote_access_link">Muốn dùng khi ra ngoài?</string>
+    <string name="trigger_sensor_silent">khi dữ liệu cảm biến ngừng gửi</string>
+    <string name="trigger_silent_for">Không có dữ liệu trong %1$s</string>
+    <string name="evt_sensor_silent">Không có dữ liệu</string>
+    <string name="automation_silent_short">Không có dữ liệu trong</string>
+    <string name="automation_silent_hint">Tính từ lần cuối bất kỳ giá trị cảm biến nào của thiết bị thay đổi (hoặc từ khi bắt đầu giám sát). Cảnh báo một lần; đặt lại khi dữ liệu đến lại.</string>
+    <string name="sensor_data_back">%1$s: dữ liệu cảm biến đã đến lại.</string>
 </resources>

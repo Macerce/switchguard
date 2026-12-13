@@ -2543,4 +2543,13 @@ Encender y apagar dispositivos y las escenas debe permitirse en la app (Alertas 
     <string name="energy_source_counter">Contador de energía del dispositivo</string>
     <string name="energy_source_mixed">Lecturas de potencia; contador del dispositivo desde %1$s</string>
     <string name="energy_source_synced">última sincronización %1$s</string>
+    <string name="remote_access">Acceso remoto paso a paso</string>
+    <string name="remote_access_desc">Accede a Shelly, Tasmota, Home Assistant y cámaras fuera de casa (Tailscale)</string>
+    <string name="remote_access_link">¿Quieres usarlo fuera de casa?</string>
+    <string name="trigger_sensor_silent">cuando dejan de llegar datos del sensor</string>
+    <string name="trigger_silent_for">Sin datos desde hace %1$s</string>
+    <string name="evt_sensor_silent">Sin datos</string>
+    <string name="automation_silent_short">Sin datos durante</string>
+    <string name="automation_silent_hint">Se cuenta desde el último cambio de cualquier valor de sensor del dispositivo (o desde que empezó la supervisión). Avisa una vez; se reinicia cuando vuelven a llegar datos.</string>
+    <string name="sensor_data_back">%1$s: vuelven a llegar datos del sensor.</string>
 </resources>

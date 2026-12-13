@@ -2613,4 +2613,13 @@
     <string name="energy_source_counter">Счётчик энергии устройства</string>
     <string name="energy_source_mixed">Измерения мощности, счётчик устройства с %1$s</string>
     <string name="energy_source_synced">последняя синхронизация %1$s</string>
+    <string name="remote_access">Удалённый доступ по шагам</string>
+    <string name="remote_access_desc">Доступ к Shelly, Tasmota, Home Assistant и камерам вне дома (Tailscale)</string>
+    <string name="remote_access_link">Нужен доступ вне дома?</string>
+    <string name="trigger_sensor_silent">когда данные с датчика перестают поступать</string>
+    <string name="trigger_silent_for">Нет данных %1$s</string>
+    <string name="evt_sensor_silent">Нет данных</string>
+    <string name="automation_silent_short">Нет данных в течение</string>
+    <string name="automation_silent_hint">Отсчитывается от последнего изменения любого показания датчиков устройства (или с начала мониторинга). Срабатывает один раз; сбрасывается, когда данные снова поступают.</string>
+    <string name="sensor_data_back">%1$s: данные с датчика снова поступают.</string>
 </resources>

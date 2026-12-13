@@ -6,6 +6,15 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.81.0 — 2026-12-13
+**Yeni**
+- **Sensör sessizlik uyarısı**: çevrimiçi görünen ama seçilen süredir hiç yeni değer göndermeyen sensör için bir kez alarm ya da bildirim (varsayılan: sıcaklık/nem 2 saat, kapı/hareket/su 24 saat); veri yeniden gelince geçmişe yazılır. Cihaz sayfasında Sensör uyarıları altından ya da kurallardaki yeni "sensör verisi gelmeyince" tetikleyicisiyle kurulur.
+- **Tek dokunuşla QR komutu okut**: uygulama simgesinde yeni kısayol ve Hızlı Ayarlar kutucuğu uygulama içi QR tarayıcısını açar.
+- **Adım adım uzaktan erişim**: Shelly, Tasmota, ESPHome, Home Assistant ve kameralara dışarıdan ulaşma rehberi (Tailscale, port açmadan). Ayarlar → Yardım, "Ne nereden çalışır?" ve Cihaz ekle (LAN).
+
+**Düzeltme**
+- Türkçe yüzdelerde sabit ek kalktı ("%99'i" yerine "toplamdaki payı %99"); pil uyarısı da düzeltildi.
+
 ## 2.80.0 — 2026-12-13
 **Yeni**
 - **Kural provası**: kural düzenleyicisindeki deney şişesi düğmesi, seçilen saatte cihazların şu anki durumlarıyla kuralın ne yapacağını gösterir — hangi koşul geçiyor, her eylem ne zaman çalışır, aynı cihazı ters yönde değiştiren başka kurallar. Hiçbir komut gönderilmez.

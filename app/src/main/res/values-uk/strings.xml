@@ -2584,4 +2584,13 @@
     <string name="energy_source_counter">Лічильник енергії пристрою</string>
     <string name="energy_source_mixed">Вимірювання потужності, лічильник пристрою з %1$s</string>
     <string name="energy_source_synced">остання синхронізація %1$s</string>
+    <string name="remote_access">Віддалений доступ крок за кроком</string>
+    <string name="remote_access_desc">Доступ до Shelly, Tasmota, Home Assistant і камер поза домом (Tailscale)</string>
+    <string name="remote_access_link">Потрібен доступ поза домом?</string>
+    <string name="trigger_sensor_silent">коли дані з датчика перестають надходити</string>
+    <string name="trigger_silent_for">Немає даних %1$s</string>
+    <string name="evt_sensor_silent">Немає даних</string>
+    <string name="automation_silent_short">Немає даних протягом</string>
+    <string name="automation_silent_hint">Відлічується від останньої зміни будь-якого показника датчиків пристрою (або від початку моніторингу). Спрацьовує один раз; скидається, коли дані знову надходять.</string>
+    <string name="sensor_data_back">%1$s: дані з датчика знову надходять.</string>
 </resources>

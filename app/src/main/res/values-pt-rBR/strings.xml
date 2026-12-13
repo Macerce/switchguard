@@ -2573,4 +2573,13 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="energy_source_counter">Medidor de energia do dispositivo</string>
     <string name="energy_source_mixed">Leituras de potência; medidor do dispositivo desde %1$s</string>
     <string name="energy_source_synced">última sincronização %1$s</string>
+    <string name="remote_access">Acesso remoto passo a passo</string>
+    <string name="remote_access_desc">Acesse Shelly, Tasmota, Home Assistant e câmeras fora de casa (Tailscale)</string>
+    <string name="remote_access_link">Quer usar fora de casa?</string>
+    <string name="trigger_sensor_silent">quando os dados do sensor param</string>
+    <string name="trigger_silent_for">Sem dados há %1$s</string>
+    <string name="evt_sensor_silent">Sem dados</string>
+    <string name="automation_silent_short">Sem dados por</string>
+    <string name="automation_silent_hint">Contado a partir da última mudança em qualquer valor de sensor do dispositivo (ou desde o início do monitoramento). Avisa uma vez; reinicia quando os dados voltam.</string>
+    <string name="sensor_data_back">%1$s: os dados do sensor voltaram a chegar.</string>
 </resources>

@@ -55,6 +55,8 @@ class EventStrings(
     val automationRetried: (text: String, attempt: Int) -> String = { t, _ -> t },
     /** Bekleyen yeniden deneme kullanıcı tarafından iptal edildi. */
     val automationCancelled: (text: String) -> String = { it },
+    /** Sessizlik uyarısından sonra sensör verisi yeniden geliyor. */
+    val sensorDataBack: (name: String) -> String = { "$it: sensor data is coming in again" },
 )
 
 /**
@@ -68,6 +70,7 @@ sealed class EventArgs {
     data object ShortDrop : EventArgs()
     data object Test : EventArgs()
     data object PowerStale : EventArgs()
+    data object SensorDataBack : EventArgs()
     data class AutoMissing(val automation: String) : EventArgs()
     data class AutoSwitch(
         val automation: String, val channel: Int, val multi: Boolean, val on: Boolean,
@@ -126,6 +129,7 @@ sealed class EventArgs {
         ShortDrop -> s.shortDrop(deviceName)
         Test -> s.test
         PowerStale -> s.powerStale(deviceName)
+        SensorDataBack -> s.sensorDataBack(deviceName)
         is AutoMissing -> "${s.automationFired(automation)}: ${s.deviceMissing}"
         is AutoSwitch -> {
             val label = if (multi) s.labels.channel(deviceName, channel + 1) else deviceName
@@ -173,6 +177,7 @@ sealed class EventArgs {
             ShortDrop -> put("t", "short_drop")
             Test -> put("t", "test")
             PowerStale -> put("t", "power_stale")
+            SensorDataBack -> put("t", "sensor_back")
             is AutoMissing -> { put("t", "auto_missing"); put("auto", a.automation) }
             is AutoSwitch -> {
                 put("t", "auto_switch"); put("auto", a.automation); put("ch", a.channel); put("multi", a.multi); put("on", a.on)
@@ -222,6 +227,7 @@ sealed class EventArgs {
                     "short_drop" -> ShortDrop
                     "test" -> Test
                     "power_stale" -> PowerStale
+                    "sensor_back" -> SensorDataBack
                     "auto_missing" -> AutoMissing(o.getString("auto"))
                     "auto_switch" -> AutoSwitch(
                         o.getString("auto"), o.getInt("ch"), o.getBoolean("multi"), o.getBoolean("on"),

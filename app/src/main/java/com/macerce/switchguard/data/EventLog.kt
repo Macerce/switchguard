@@ -190,6 +190,7 @@ class EventLog private constructor(context: Context) :
             automationRetried = { t, n -> context.getString(R.string.automation_retried, t, n) },
             automationCancelled = { t -> context.getString(R.string.automation_cancelled, t) },
             powerStale = { context.getString(R.string.power_data_stale, it) },
+            sensorDataBack = { context.getString(R.string.sensor_data_back, it) },
             monitorGap = { from, to ->
                 context.getString(R.string.event_monitor_gap, timeRange(context, from, to), DurationText.format(to - from, durations(context)))
             },

@@ -2572,4 +2572,13 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="energy_source_counter">Compteur d’énergie de l’appareil</string>
     <string name="energy_source_mixed">Mesures de puissance, compteur de l’appareil depuis %1$s</string>
     <string name="energy_source_synced">dernière synchro %1$s</string>
+    <string name="remote_access">Accès à distance pas à pas</string>
+    <string name="remote_access_desc">Accédez à Shelly, Tasmota, Home Assistant et aux caméras hors de chez vous (Tailscale)</string>
+    <string name="remote_access_link">L\'utiliser hors de chez vous ?</string>
+    <string name="trigger_sensor_silent">quand les données du capteur n\'arrivent plus</string>
+    <string name="trigger_silent_for">Aucune donnée depuis %1$s</string>
+    <string name="evt_sensor_silent">Aucune donnée</string>
+    <string name="automation_silent_short">Aucune donnée depuis</string>
+    <string name="automation_silent_hint">Compté depuis le dernier changement d\'une valeur de capteur de l\'appareil (ou depuis le début de la surveillance). Alerte une fois ; se réinitialise quand les données reviennent.</string>
+    <string name="sensor_data_back">%1$s : les données du capteur arrivent de nouveau.</string>
 </resources>

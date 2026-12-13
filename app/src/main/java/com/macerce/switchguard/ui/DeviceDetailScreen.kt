@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
@@ -333,6 +334,24 @@ private fun SensorAlertRules(device: DeviceSnapshot) {
                     apply(a, lo, hi)
                 }
             }
+        }
+        // Sensör sessizliği: çevrimiçi görünse de X süredir hiç yeni değer gelmedi (pil, sensör, köprü).
+        RowDivider()
+        val silentId = SensorAlerts.silentId(device.id)
+        val silentAction = SensorAlerts.actionOf(list, silentId).alert()
+        var silentMinutes by remember(device.id) {
+            mutableIntStateOf(SensorAlerts.minutesOf(list, silentId) ?: SensorAlerts.defaultSilentMinutes(device))
+        }
+        val silentName = device.name + " · " + stringResource(R.string.trigger_sensor_silent)
+        SensorRuleRow(Icons.Rounded.HourglassTop, stringResource(R.string.trigger_silent_for, holdLabel(silentMinutes)), silentAction, header = {
+            if (silentAction != AlertAction.IGNORE) {
+                Stepper(stringResource(R.string.automation_silent_short), silentMinutes, SILENT_STEPS, format = { holdLabel(it) }) {
+                    silentMinutes = it
+                    SensorAlerts.silent(device.id, silentName, it, silentAction.kind())?.let(store::saveAutomation)
+                }
+            }
+        }) { a ->
+            SensorAlerts.silent(device.id, silentName, silentMinutes, a.kind())?.let(store::saveAutomation) ?: store.deleteAutomation(silentId)
         }
     }
     Text(

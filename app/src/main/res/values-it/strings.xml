@@ -2544,4 +2544,13 @@ L\'accensione e lo spegnimento dei dispositivi e le scene devono essere consenti
     <string name="energy_source_counter">Contatore di energia del dispositivo</string>
     <string name="energy_source_mixed">Letture di potenza, contatore del dispositivo dal %1$s</string>
     <string name="energy_source_synced">ultima sincronizzazione %1$s</string>
+    <string name="remote_access">Accesso remoto passo passo</string>
+    <string name="remote_access_desc">Raggiungi Shelly, Tasmota, Home Assistant e telecamere fuori casa (Tailscale)</string>
+    <string name="remote_access_link">Vuoi usarlo fuori casa?</string>
+    <string name="trigger_sensor_silent">quando smettono di arrivare dati dal sensore</string>
+    <string name="trigger_silent_for">Nessun dato da %1$s</string>
+    <string name="evt_sensor_silent">Nessun dato</string>
+    <string name="automation_silent_short">Nessun dato da</string>
+    <string name="automation_silent_hint">Contato dall\'ultima variazione di un valore dei sensori del dispositivo (o dall\'avvio del monitoraggio). Avvisa una volta; si azzera quando i dati tornano.</string>
+    <string name="sensor_data_back">%1$s: i dati del sensore arrivano di nuovo.</string>
 </resources>

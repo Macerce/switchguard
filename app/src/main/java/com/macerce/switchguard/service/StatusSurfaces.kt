@@ -19,6 +19,8 @@ import com.macerce.switchguard.data.StatusKind
 import com.macerce.switchguard.data.StatusSummary
 import com.macerce.switchguard.data.Store
 import com.macerce.switchguard.ui.MainActivity
+import com.macerce.switchguard.ui.QrCommandActivity
+import com.macerce.switchguard.core.AppLanguage
 
 /**
  * İzleme durumunu uygulama dışında gösteren yüzeyler: ana ekran widget'ı ve Hızlı Ayarlar kutucuğu.
@@ -157,5 +159,38 @@ class MonitorTile : TileService() {
     private fun openAppAndCollapse() {
         if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(StatusSurfaces.openApp(this))
         else startActivityAndCollapse(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+/**
+ * Hızlı Ayarlar kutucuğu: QR komutu okut. Dokununca panel kapanır ve uygulama içi tarayıcı açılır; kilitliyse önce
+ * kilit açılır (QR komutu cihaz değiştirebilir).
+ */
+class QrScanTile : TileService() {
+    override fun onStartListening() = render()
+
+    override fun onTileAdded() = render()
+
+    override fun onClick() {
+        if (isLocked) unlockAndRun { openScanner() } else openScanner()
+    }
+
+    private fun render() {
+        val tile = qsTile ?: return
+        tile.state = Tile.STATE_INACTIVE
+        tile.label = AppLanguage.wrap(this).getString(R.string.qr_scan_short)
+        tile.contentDescription = AppLanguage.wrap(this).getString(R.string.qr_scan)
+        tile.icon = Icon.createWithResource(this, R.drawable.ic_stat_qr)
+        tile.updateTile()
+    }
+
+    // Intent'li sürüm yalnızca Android 14 öncesinde çağrılır (14+ PendingIntent'li sürümü kullanır).
+    @Suppress("DEPRECATION")
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    private fun openScanner() {
+        val intent = QrCommandActivity.scanIntent(this)
+        if (Build.VERSION.SDK_INT >= 34) {
+            startActivityAndCollapse(PendingIntent.getActivity(this, 7, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+        } else startActivityAndCollapse(intent)
     }
 }

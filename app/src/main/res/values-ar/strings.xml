@@ -2691,4 +2691,13 @@
     <string name="energy_source_counter">عداد طاقة الجهاز</string>
     <string name="energy_source_mixed">قراءات القدرة، ثم عداد الجهاز منذ %1$s</string>
     <string name="energy_source_synced">آخر مزامنة %1$s</string>
+    <string name="remote_access">الوصول عن بُعد خطوة بخطوة</string>
+    <string name="remote_access_desc">الوصول إلى Shelly وTasmota وHome Assistant والكاميرات خارج المنزل (Tailscale)</string>
+    <string name="remote_access_link">هل تريد استخدامه خارج المنزل؟</string>
+    <string name="trigger_sensor_silent">عند توقف بيانات المستشعر</string>
+    <string name="trigger_silent_for">لا بيانات منذ %1$s</string>
+    <string name="evt_sensor_silent">لا بيانات</string>
+    <string name="automation_silent_short">لا بيانات لمدة</string>
+    <string name="automation_silent_hint">يُحسب من آخر تغيّر في أي من قيم مستشعرات الجهاز (أو منذ بدء المراقبة). ينبّه مرة واحدة ويُعاد ضبطه عند وصول البيانات مجددًا.</string>
+    <string name="sensor_data_back">%1$s: بيانات المستشعر تصل مجددًا.</string>
 </resources>

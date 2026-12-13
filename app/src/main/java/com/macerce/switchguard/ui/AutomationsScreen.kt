@@ -612,6 +612,8 @@ internal fun triggerText(t: Trigger, devices: List<DeviceSnapshot>): String {
         TriggerKind.SENSOR_ACTIVE, TriggerKind.SENSOR_CLEAR -> t.sensor?.let { stringResource(it.stateLabel(t.kind == TriggerKind.SENSOR_ACTIVE)) }
             ?: stringResource(t.kind.title())
         TriggerKind.STAYED_ON, TriggerKind.STAYED_OFF -> stringResource(t.kind.title()) + " " + pluralStringResource(R.plurals.minutes_n, t.minutes, t.minutes)
+        // "Salon sensörü · 2 saat veri yok".
+        TriggerKind.SENSOR_SILENT -> stringResource(R.string.trigger_silent_for, holdLabel(t.minutes.coerceAtLeast(1)))
         TriggerKind.POWER_ABOVE, TriggerKind.POWER_BELOW -> stringResource(t.kind.title()) + " " + formatWatts(t.watts) +
             (if (t.minutes > 0) " " + stringResource(R.string.automation_power_for, holdLabel(t.minutes)) else "")
         TriggerKind.CHANNEL_POWER_LOW -> stringResource(t.kind.title()) + " " + formatWatts(t.watts) + " " +
@@ -807,6 +809,7 @@ fun TriggerKind.title(): Int = when (this) {
     TriggerKind.BUTTON_PRESS -> R.string.trigger_button
     TriggerKind.SENSOR_RISING -> R.string.trigger_sensor_rising
     TriggerKind.SENSOR_FALLING -> R.string.trigger_sensor_falling
+    TriggerKind.SENSOR_SILENT -> R.string.trigger_sensor_silent
 }
 
 /** "tek basılınca", "uzun basılınca". */
@@ -897,6 +900,7 @@ fun AutomationEditor(
     if (zoneId.isEmpty() && zones.size == 1) zoneId = zones[0].id
     val timePicker = rememberTimePicker()
     var holdMinutes by rememberSaveable { mutableStateOf(initial?.trigger?.takeIf { it.kind.allowsHold }?.minutes ?: 0) }
+    var silentMinutes by rememberSaveable { mutableStateOf(initial?.trigger?.takeIf { it.kind.isSilence }?.minutes ?: 120) }
     var lowMinutes by rememberSaveable { mutableStateOf(initial?.trigger?.takeIf { it.kind.usesChannelPower }?.minutes ?: 1) }
     // Kayıtlı 0 ("bekleme yok") korunur; yalnızca yeni ya da başka türden otomasyonda varsayılan 2 dk.
     var grace by rememberSaveable { mutableStateOf(initial?.trigger?.takeIf { it.kind.usesChannelPower }?.graceMinutes ?: 2) }
@@ -958,6 +962,7 @@ fun AutomationEditor(
             it.usesZone -> !tv
             src != null && DeviceCategory.isCategory(src.id) -> !it.usesDevice || it in DeviceCategory.TRIGGER_KINDS
             it.usesButton -> buttonInputs > 0
+            it.isSilence -> src?.hasSensors == true
             it.usesChannelPower -> src?.hasChannelPower == true
             it.usesWatts -> src?.hasEnergy == true
             it.usesSensorValue -> src?.sensors?.keys?.any { k -> !k.binary } == true
@@ -1002,6 +1007,7 @@ fun AutomationEditor(
                 triggerKind.usesMinutes -> minutes
                 triggerKind.usesChannelPower -> lowMinutes
                 triggerKind.allowsHold -> holdMinutes
+                triggerKind.isSilence -> silentMinutes
                 triggerKind.isSun -> offset
                 else -> 0
             },
@@ -1034,6 +1040,7 @@ fun AutomationEditor(
             t.kind.usesMinutes -> minutes = t.minutes.coerceAtLeast(1)
             t.kind.usesChannelPower -> { lowMinutes = t.minutes; grace = t.graceMinutes }
             t.kind.allowsHold -> holdMinutes = t.minutes
+            t.kind.isSilence -> silentMinutes = t.minutes.coerceAtLeast(30)
             t.kind.isSun -> offset = t.minutes
         }
         when {
@@ -1320,6 +1327,13 @@ fun AutomationEditor(
                 if (triggerKind.allowsHold) {
                     // Ör. "4 saattir hiç çalışmadı" (dondurucu arızası), "6 saattir durmadı" (kompresör).
                     Stepper(stringResource(R.string.automation_hold_short), holdMinutes, MINUTE_STEPS, zeroLabel = stringResource(R.string.automation_now)) { holdMinutes = it }
+                }
+                if (triggerKind.isSilence) {
+                    Stepper(stringResource(R.string.automation_silent_short), silentMinutes, SILENT_STEPS, format = { holdLabel(it) }) { silentMinutes = it }
+                    Text(
+                        stringResource(R.string.automation_silent_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
+                    )
                 }
                 if (triggerKind.usesChannelPower) {
                     Stepper(stringResource(R.string.automation_low_minutes_short), lowMinutes, LOW_STEPS) { lowMinutes = it }
@@ -1649,6 +1663,8 @@ private val OFFSET_STEPS = listOf(-240, -180, -120, -90, -60, -45, -30, -20, -15
 private val MINUTE_STEPS = listOf(0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1440)
 internal val DELAY_STEPS = listOf(0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120)
 private val LOW_STEPS = listOf(0, 1, 2, 3, 5, 10, 15, 20, 30)
+/** Sensör sessizliği: 30 dk – 3 gün. */
+internal val SILENT_STEPS = listOf(30, 60, 120, 180, 360, 720, 1440, 2880, 4320)
 private val GRACE_STEPS = listOf(0, 1, 2, 3, 5, 10, 15, 20, 30)
 
 /** Düzenleyicinin bir adımı: renkli simge, büyük başlık (Eğer / O zaman), altında alanlar. */
@@ -2327,6 +2343,7 @@ private fun TriggerKind.icon(): ImageVector = when (this) {
     TriggerKind.BUTTON_PRESS -> Icons.Rounded.TouchApp
     TriggerKind.SENSOR_RISING -> Icons.AutoMirrored.Rounded.TrendingUp
     TriggerKind.SENSOR_FALLING -> Icons.AutoMirrored.Rounded.TrendingDown
+    TriggerKind.SENSOR_SILENT -> Icons.Rounded.HourglassTop
 }
 
 /** Kutucuklardaki kısa olay adları ("Açık kalınca"). */
@@ -2356,6 +2373,7 @@ fun TriggerKind.shortTitle(): Int = when (this) {
     TriggerKind.BUTTON_PRESS -> R.string.evt_button
     TriggerKind.SENSOR_RISING -> R.string.evt_sensor_rising
     TriggerKind.SENSOR_FALLING -> R.string.evt_sensor_falling
+    TriggerKind.SENSOR_SILENT -> R.string.evt_sensor_silent
 }
 
 internal fun ActionKind.icon(): ImageVector = when (this) {

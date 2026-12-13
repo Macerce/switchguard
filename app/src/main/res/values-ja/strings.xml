@@ -2497,4 +2497,13 @@
     <string name="energy_source_counter">デバイスの電力量カウンター</string>
     <string name="energy_source_mixed">電力測定値、%1$s からデバイスのカウンター</string>
     <string name="energy_source_synced">最終同期 %1$s</string>
+    <string name="remote_access">リモートアクセスの手順</string>
+    <string name="remote_access_desc">外出先から Shelly、Tasmota、Home Assistant、カメラに接続（Tailscale）</string>
+    <string name="remote_access_link">外出先でも使いたいですか？</string>
+    <string name="trigger_sensor_silent">センサーのデータが途絶えたとき</string>
+    <string name="trigger_silent_for">%1$s データなし</string>
+    <string name="evt_sensor_silent">データなし</string>
+    <string name="automation_silent_short">データなしの時間</string>
+    <string name="automation_silent_hint">デバイスのいずれかのセンサー値が最後に変化した時点（または監視開始時）から数えます。1回だけ通知し、データが再び届くとリセットされます。</string>
+    <string name="sensor_data_back">%1$s: センサーのデータが再び届いています。</string>
 </resources>

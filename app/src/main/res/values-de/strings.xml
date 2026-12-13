@@ -2533,4 +2533,13 @@ Das Ein- und Ausschalten von Geräten und Szenen muss in der App erlaubt sein (W
     <string name="energy_source_counter">Energiezähler des Geräts</string>
     <string name="energy_source_mixed">Leistungsmessungen, ab %1$s Gerätezähler</string>
     <string name="energy_source_synced">letzte Synchronisierung %1$s</string>
+    <string name="remote_access">Fernzugriff Schritt für Schritt</string>
+    <string name="remote_access_desc">Shelly, Tasmota, Home Assistant und Kameras unterwegs erreichen (Tailscale)</string>
+    <string name="remote_access_link">Auch unterwegs nutzen?</string>
+    <string name="trigger_sensor_silent">wenn keine Sensordaten mehr kommen</string>
+    <string name="trigger_silent_for">Seit %1$s keine Daten</string>
+    <string name="evt_sensor_silent">Keine Daten</string>
+    <string name="automation_silent_short">Keine Daten seit</string>
+    <string name="automation_silent_hint">Gezählt ab der letzten Änderung eines Sensorwerts des Geräts (oder seit Beginn der Überwachung). Löst einmal aus; wird zurückgesetzt, sobald wieder Daten kommen.</string>
+    <string name="sensor_data_back">%1$s: Sensordaten kommen wieder an.</string>
 </resources>

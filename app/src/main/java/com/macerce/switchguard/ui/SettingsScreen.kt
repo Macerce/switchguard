@@ -1452,6 +1452,11 @@ private fun AboutPage(showDialog: ((@Composable () -> Unit)?) -> Unit) {
         )
         Divider()
         InfoRow(
+            Icons.Rounded.SyncAlt, stringResource(R.string.remote_access), stringResource(R.string.remote_access_desc),
+            Modifier.clickable { showDialog { RemoteAccessDialog { showDialog(null) } } },
+        )
+        Divider()
+        InfoRow(
             Icons.Rounded.Verified, stringResource(R.string.tested_title), stringResource(R.string.tested_desc),
             Modifier.clickable { showDialog { TestedDevicesDialog { showDialog(null) } } },
         )

@@ -1255,7 +1255,7 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="rep_col_yesterday">Dün</string>
     <string name="rep_energy_note">kWh: harcanan enerji. Pay: toplamdaki payı. Maliyet: tarifenize göre tahmini.</string>
     <string name="rep_standby">%1$s hiç %2$s altına inmiyor: beklemede ayda yaklaşık %3$s</string>
-    <string name="rep_top_consumer">En çok %1$s harcadı: toplamın %%%2$d\'i.</string>
+    <string name="rep_top_consumer">En çok %1$s harcadı: toplamdaki payı %%%2$d.</string>
     <string name="act_standby">Sürekli gerekmiyorsa bir otomasyonla gece kapatın (ör. 00:00\'da kapat, 07:00\'de aç).</string>
     <string name="act_check_high">%s cihazını kontrol edin: açık kalan kapı, tıkalı filtre ya da arıza tüketimi artırabilir.</string>
     <string name="act_check_low">%s cihazını hemen kontrol edin: çok düşük tüketim çalışmayı bıraktığını gösterebilir (ör. soğutmayan dondurucu).</string>
@@ -1296,7 +1296,7 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="kpi_coverage_caption">%2$s sürenin %1$s kadarı ölçüldü. Kapsam düşükse tüketimin bir kısmı bu rakamlarda yok.</string>
     <string name="ins_title">Öne çıkanlar</string>
     <string name="ins_explain">Bu dönemde dikkat çekenler, sade bir dille.</string>
-    <string name="ins_busiest">En çok enerji %1$s diliminde harcandı: toplamın %%%2$d\'i.</string>
+    <string name="ins_busiest">En çok enerji %1$s diliminde harcandı: toplamdaki payı %%%2$d.</string>
     <string name="ins_more">%2$s göre %%%1$d fazla.</string>
     <string name="ins_less">%2$s göre %%%1$d az.</string>
     <string name="ins_coverage">Dönemin yalnızca %%%d\'i ölçüldü: gerçek tüketim gösterilenden fazla.</string>
@@ -1627,7 +1627,7 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="sensor_alert_door">Kapı açılınca</string>
     <string name="sensor_alert_motion">Hareket algılanınca</string>
     <string name="sensor_alert_water">Su kaçağı algılanınca</string>
-    <string name="sensor_alert_battery">Pil %%%1$d\'in altına inince</string>
+    <string name="sensor_alert_battery">Pil %%%1$d seviyesinin altına inince</string>
     <string name="sensor_alert_range">%1$s sınır dışına çıkınca</string>
     <string name="sensor_min">En az</string>
     <string name="sensor_max">En çok</string>
@@ -2536,6 +2536,7 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="qr_row_desc">Bir işi QR koda çevir: okutunca çalışsın</string>
     <string name="qr_page_intro">Tek bir iş için QR kod oluştur (cihazı aç/kapat, parlaklık, sahne ya da otomasyon çalıştır, döngü başlat, kapı aç, Evdeyim/Dışarıdayım) ve gereken yere yapıştır. Telefonun kamerasıyla ya da aşağıdaki düğmeyle okut. Bu telefonda oluşturulan kodlar hemen çalışır; başka yerden gelenler önce sorar.</string>
     <string name="qr_scan">QR komutu okut</string>
+    <string name="qr_scan_short">QR okut</string>
     <string name="qr_create">Kod oluştur</string>
     <string name="qr_what">Neyi kontrol etsin?</string>
     <string name="qr_none_of_kind">Bu türde henüz bir şey yok.</string>
@@ -2610,4 +2611,35 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="energy_source_counter">Cihazın enerji sayacı</string>
     <string name="energy_source_mixed">Watt ölçümleri, %1$s itibarıyla cihaz sayacı</string>
     <string name="energy_source_synced">son eşitleme %1$s</string>
+    <string name="remote_access">Adım adım uzaktan erişim</string>
+    <string name="remote_access_desc">Shelly, Tasmota, Home Assistant ve kameralara dışarıdan ulaşın (Tailscale)</string>
+    <string name="remote_access_link">Dışarıdan da kullanmak mı istiyorsunuz?</string>
+    <string name="remote_check_title">Önce bakın: belki hiçbir şey gerekmez</string>
+    <string name="remote_check_body">eWeLink (Sonoff) ve Tuya / Smart Life cihazları internet üzerinden çalışır; bunlara her yerden zaten bağlanırsınız. Bu rehber yalnızca yerel ağda çalışan cihazlar içindir: Shelly, Tasmota, ESPHome, Home Assistant, kameralar.</string>
+    <string name="remote_port_title">Neden modemde port açmıyoruz?</string>
+    <string name="remote_port_body">• Birçok ev interneti (özellikle 4.5G/5G ve paylaşımlı fiber hatlar) dışarıdan erişime kapalıdır, port açmak işe yaramaz.
+• İşe yarasa bile cihazlarınızı tüm internete açar, güvenli değildir.</string>
+    <string name="remote_steps_title">Önerilen yol: Tailscale (ücretsiz, yaklaşık 10 dakika)</string>
+    <string name="remote_steps_intro">Tailscale telefonunuzla eviniz arasında özel ve şifreli bir bağlantı kurar.</string>
+    <string name="remote_step_1">Evde sürekli açık kalan bir cihaz seçin: bilgisayar, Raspberry Pi ya da Tailscale destekleyen bir modem/router. Bu cihaz “köprü” olacak.</string>
+    <string name="remote_step_2">Köprü cihaza Tailscale\'i kurun (tailscale.com/download) ve bir hesapla (Google, Microsoft, Apple) giriş yapın.</string>
+    <string name="remote_step_3">Ev ağınızı paylaşın: Tailscale ayarlarında “Subnet routes” bölümüne ev ağınızı yazın, ör. 192.168.1.0/24. Modeminiz 192.168.1.1 ise ağınız 192.168.1.0/24\'tür.</string>
+    <string name="remote_step_4">Onaylayın: bilgisayardan login.tailscale.com → Machines → köprü cihazın yanındaki menü. “Edit route settings” → ev ağınızı işaretleyin. “Disable key expiry” → açın (yoksa birkaç ayda bir bağlantı düşer).</string>
+    <string name="remote_step_5">Telefonunuza Tailscale\'i kurun, aynı hesapla giriş yapın ve açık bırakın.</string>
+    <string name="remote_step_6">Cihazlarınıza sabit adres verin: modem ayarlarında (DHCP / adres rezervasyonu) her cihaza sabit IP verin, adres değişmesin.</string>
+    <string name="remote_step_7">SwitchGuard\'da cihazları evdeki adresleriyle ekleyin (ör. 192.168.1.50). Başka bir şey gerekmez.</string>
+    <string name="remote_result">Sonuç: evdeyken de dışarıdayken de aynı adres çalışır. Eve gelince hiçbir ayarı değiştirmeniz gerekmez.</string>
+    <string name="remote_notes_title">Bilmeniz gerekenler</string>
+    <string name="remote_notes_body">• Köprü cihaz kapanırsa ya da ev interneti kesilirse yerel cihazlara dışarıdan ulaşamazsınız. eWeLink ve Tuya etkilenmez.
+• Tailscale telefonda VPN olarak görünür. Bu normaldir.
+• İnternetiniz evden geçmez: yalnızca ev cihazlarına giden bağlantılar geçer. Evin kotası harcanmaz. (Tailscale\'deki “Exit node” özelliğini açmayın; bu kurulum için gerekmez.)
+• Bulunduğunuz ağ da evinizle aynı adresleri kullanıyorsa (ör. ikisi de 192.168.1.x) mobil veriye geçin.
+• Bağlanamıyorsanız: telefonda Tailscale açık mı, köprü cihaz açık mı, 4. adımdaki onay verildi mi, bakın.</string>
+    <string name="remote_open">Adım adım kurulum (Tailscale)</string>
+    <string name="trigger_sensor_silent">sensör verisi gelmeyince</string>
+    <string name="trigger_silent_for">%1$s veri yok</string>
+    <string name="evt_sensor_silent">Veri yok</string>
+    <string name="automation_silent_short">Veri gelmeyince</string>
+    <string name="automation_silent_hint">Cihazın sensör değerlerinden birinin son değiştiği andan (ya da izleme başladığından) sayılır. Bir kez uyarır; veri yeniden gelince sıfırlanır.</string>
+    <string name="sensor_data_back">%1$s: sensör verisi yeniden geliyor.</string>
 </resources>

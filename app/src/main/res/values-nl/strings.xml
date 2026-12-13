@@ -2535,4 +2535,13 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="energy_source_counter">Energiemeter van het apparaat</string>
     <string name="energy_source_mixed">Vermogensmetingen, apparaatmeter vanaf %1$s</string>
     <string name="energy_source_synced">laatste synchronisatie %1$s</string>
+    <string name="remote_access">Externe toegang stap voor stap</string>
+    <string name="remote_access_desc">Bereik Shelly, Tasmota, Home Assistant en camera\'s onderweg (Tailscale)</string>
+    <string name="remote_access_link">Ook buitenshuis gebruiken?</string>
+    <string name="trigger_sensor_silent">wanneer er geen sensordata meer komt</string>
+    <string name="trigger_silent_for">Al %1$s geen data</string>
+    <string name="evt_sensor_silent">Geen data</string>
+    <string name="automation_silent_short">Geen data gedurende</string>
+    <string name="automation_silent_hint">Geteld vanaf de laatste wijziging van een sensorwaarde van het apparaat (of sinds de bewaking begon). Waarschuwt één keer; wordt gereset zodra er weer data komt.</string>
+    <string name="sensor_data_back">%1$s: sensordata komt weer binnen.</string>
 </resources>

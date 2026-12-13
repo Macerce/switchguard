@@ -6,6 +6,15 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.81.0 — 2026-12-13
+**New**
+- **Sensor silence alert**: a sensor that looks online but has sent no new value for a chosen time (default 2 h for temperature/humidity, 24 h for door/motion/water) triggers an alarm or notification once; history notes when data comes in again. Set it on the device page under Sensor alerts, or use the new "when sensor data stops" trigger in rules.
+- **Scan a QR command in one tap**: new app-icon shortcut and a Quick Settings tile open the in-app QR scanner.
+- **Remote access step by step**: a guide for reaching Shelly, Tasmota, ESPHome, Home Assistant and cameras when away (Tailscale, no port forwarding). Settings → Help, "What works from where?", and Add device (LAN).
+
+**Fix**
+- Turkish percentages no longer get a fixed suffix ("%99'i") in energy insights and the battery alert.
+
 ## 2.80.0 — 2026-12-13
 **New**
 - **Rule rehearsal**: in the rule editor, the flask button shows what the rule would do at a chosen time with the devices' current states — which conditions pass, when each action would run, and other rules that switch the same device the other way. No command is sent.

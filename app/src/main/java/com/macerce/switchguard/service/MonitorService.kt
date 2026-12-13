@@ -1619,6 +1619,11 @@ class MonitorService : Service() {
 
     private fun runAutomations(fired: List<Automation>) {
         fired.forEach { startRule(it) }
+        // Sessizlik uyarısı verilmiş sensörden yeniden veri geliyor: geçmişe tek kayıt (cihaz başına).
+        automations.drainSilenceRecovered().map { it.trigger.deviceId }.distinct().forEach { id ->
+            val d = store.snapshots.firstOrNull { it.id == id } ?: return@forEach
+            log.add(d.id, d.name, EventKind.AUTOMATION, EventArgs.SensorDataBack.render(d.name, strings), AlertAction.NOTIFY.name, EventArgs.SensorDataBack)
+        }
         // Bekleyen adımlar ve "şu olana kadar bekle" (durum değişmiş olabilir).
         runsTick(System.currentTimeMillis())
         // Süre dolumu, gecikmeli eylem, bekleyen adım, zamanlayıcı ya da saatli şablon varsa tam vaktinde uyan.

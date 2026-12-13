@@ -14,15 +14,17 @@ import com.macerce.switchguard.R
 import com.macerce.switchguard.core.AppLanguage
 import com.macerce.switchguard.data.Store
 import com.macerce.switchguard.ui.Actions
+import com.macerce.switchguard.ui.QrCommandActivity
 import kotlinx.coroutines.runBlocking
 
 /**
- * Uygulama simgesine basılı tutunca çıkan kısayollar: Evdeyim/Dışarıdayım (şu anki durumun tersi) ve ilk sahneler.
+ * Uygulama simgesine basılı tutunca çıkan kısayollar: Evdeyim/Dışarıdayım (şu anki durumun tersi), QR komutu okut ve ilk sahneler.
  * Uygulama açılıp kapanınca ve evde/dışarıda değişince tazelenir; hesap yoksa kaldırılır.
  */
 object AppShortcuts {
     private const val PRESENCE = "presence"
     private const val SCENE = "scene:"
+    private const val QR = "qr"
     private const val EXTRA = "shortcut"
 
     fun update(context: Context) {
@@ -40,15 +42,22 @@ object AppShortcuts {
                 .setIcon(IconCompat.createWithResource(context, if (goAway) R.drawable.ic_shortcut_away else R.drawable.ic_shortcut_home))
                 .setIntent(intent(context, PRESENCE))
                 .build()
-            val max = ShortcutManagerCompat.getMaxShortcutCountPerActivity(context).coerceIn(1, 4)
-            val scenes = store.scenes.take(max - 1).map { s ->
+            // Uygulama içi QR okutma tek dokunuşta (telefon kamerasıyla okutma site bağlantısına dayanır).
+            val qr = ShortcutInfoCompat.Builder(context, QR)
+                .setShortLabel(res.getString(R.string.qr_scan_short))
+                .setLongLabel(res.getString(R.string.qr_scan))
+                .setIcon(IconCompat.createWithResource(context, R.drawable.ic_shortcut_qr))
+                .setIntent(QrCommandActivity.scanIntent(context).setAction(Intent.ACTION_VIEW))
+                .build()
+            val max = ShortcutManagerCompat.getMaxShortcutCountPerActivity(context).coerceIn(2, 4)
+            val scenes = store.scenes.take(max - 2).map { s ->
                 ShortcutInfoCompat.Builder(context, SCENE + s.id)
                     .setShortLabel(s.name)
                     .setIcon(IconCompat.createWithResource(context, R.drawable.ic_shortcut_scene))
                     .setIntent(intent(context, SCENE + s.id))
                     .build()
             }
-            ShortcutManagerCompat.setDynamicShortcuts(context, listOf(presence) + scenes)
+            ShortcutManagerCompat.setDynamicShortcuts(context, listOf(presence, qr) + scenes)
         }
     }
 

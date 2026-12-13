@@ -44,7 +44,13 @@ enum class TriggerKind {
      * [Trigger.watts] birim değişti (ör. dondurucu saatte 3 °C ısınıyor, nem hızla artıyor). Bir kez tetiklenir; hız
      * eşiğin yarısının altına inince yeniden kurulur.
      */
-    SENSOR_RISING, SENSOR_FALLING;
+    SENSOR_RISING, SENSOR_FALLING,
+    /**
+     * Sensör sessiz: cihaz çevrimiçi görünse de [Trigger.minutes] dakikadır sensör değerlerinden hiçbiri değişmedi
+     * (pil bitti, sensör takıldı, ağ köprüsü veri iletmiyor). Bir kez tetiklenir; değer değişince yeniden kurulur.
+     * Süre servis açıldığından/cihaz ilk görüldüğünden ya da yeniden çevrimiçi olduğundan sayılır (diske yazılmaz).
+     */
+    SENSOR_SILENT;
 
     val usesChannel get() = this in setOf(TURNED_ON, TURNED_OFF, STAYED_ON, STAYED_OFF, CHANNEL_POWER_LOW)
     /** Açık/kapalı kalma süresi tetikleyicileri. */
@@ -65,6 +71,7 @@ enum class TriggerKind {
     val usesSensor get() = usesSensorValue || usesSensorState
     val isClock get() = this == TIME
     val usesButton get() = this == BUTTON_PRESS
+    val isSilence get() = this == SENSOR_SILENT
     /** Bir cihaza bağlı tetikleyici (gün doğumu, sıcaklık, bölge, döngü ve saat değil). */
     val usesDevice get() = !isSun && !usesTemp && !usesZone && !usesCycle && !isClock
 }
@@ -468,6 +475,19 @@ class AutomationEngine {
     private val trendSamples = mutableMapOf<String, ArrayDeque<SensorSample>>()
     /** Eğilim tetikleyicisi yeniden tetiklenebilir mi. */
     private val trendArmed = mutableMapOf<String, Boolean>()
+    /** Cihazın sensör değerlerinin son değiştiği (ya da ilk görüldüğü / yeniden çevrimiçi olduğu) an. */
+    private val sensorDataAt = mutableMapOf<String, Long>()
+    private val sensorLast = mutableMapOf<String, Map<SensorKind, Double>>()
+    /** Bu sessizlik için tetiklenen sessizlik kuralları; veri gelince yeniden kurulur. */
+    private val silentFired = mutableSetOf<String>()
+    /** Sessizlik uyarısı verilmiş ve şimdi yeniden veri gelen kurallar (servis geçmişe "yeniden veri geliyor" yazar). */
+    private val silenceRecovered = mutableListOf<Automation>()
+
+    /** Son çağrıdan beri sessizliği biten kuralları verir ve listeyi boşaltır. */
+    fun drainSilenceRecovered(): List<Automation> = silenceRecovered.toList().also { silenceRecovered.clear() }
+
+    /** Cihazın sensör verisinin son geldiği an (bu oturumda; bilinmiyorsa null). */
+    fun sensorDataAt(deviceId: String): Long? = sensorDataAt[deviceId]
     /** Geçmiş istatistiği koşulu için sensör geçmişi (servis verir; yoksa koşul bilinmiyor sayılır). */
     var history: ((deviceId: String, sensor: SensorKind, from: Long, to: Long) -> List<SensorSample>)? = null
     /** Son verilen ortam (evde/dışarıda); tetiklenen kuralların koşulları buna göre. */
@@ -547,6 +567,8 @@ class AutomationEngine {
             }
         }
 
+        trackSensorData(previous, current, automations, now)
+
         val fired = mutableListOf<Automation>()
         for (a in automations) {
             if (!a.enabled) continue
@@ -575,12 +597,52 @@ class AutomationEngine {
                 }
                 TriggerKind.SENSOR_ABOVE, TriggerKind.SENSOR_BELOW -> sensorHit(a, after)
                 TriggerKind.SENSOR_RISING, TriggerKind.SENSOR_FALLING -> trendHit(a, after, now)
+                TriggerKind.SENSOR_SILENT -> false // [silenceHits]
             }
             if (hit) fire(a, now, fired, current)
         }
         fired += durationHits(current, automations, now)
         fired += channelPowerHits(current, automations, now)
         fired += powerHoldHits(current, automations, now)
+        fired += silenceHits(current, automations, now)
+        return fired
+    }
+
+    /**
+     * Sensör verisinin son geldiği anı izler: değerlerden biri değişince, cihaz ilk görülünce ya da yeniden çevrimiçi
+     * olunca "şimdi". Çevrimdışıyken süre ilerlemez sayılmaz ama tetiklenmez (bağlantı uyarısı ayrı).
+     */
+    private fun trackSensorData(previous: Map<String, DeviceSnapshot>, current: Map<String, DeviceSnapshot>, automations: List<Automation>, now: Long) {
+        for ((id, d) in current) {
+            if (!d.hasSensors || !d.online) continue
+            val cameOnline = previous[id]?.online == false
+            val last = sensorLast[id]
+            if (last == null || cameOnline || last != d.sensors) {
+                val changed = last != null && last != d.sensors
+                sensorLast[id] = d.sensors
+                sensorDataAt[id] = now
+                if (changed || cameOnline) {
+                    for (a in automations) {
+                        if (a.trigger.kind.isSilence && a.trigger.deviceId == id && silentFired.remove(a.id)) silenceRecovered += a
+                    }
+                }
+            }
+        }
+    }
+
+    private fun silenceHits(current: Map<String, DeviceSnapshot>, automations: List<Automation>, now: Long): List<Automation> {
+        val fired = mutableListOf<Automation>()
+        for (a in automations) {
+            val t = a.trigger
+            if (!a.enabled || !t.kind.isSilence || a.id in silentFired) continue
+            val d = current[t.deviceId] ?: continue
+            if (!d.online || !d.hasSensors) continue
+            val dataAt = sensorDataAt[t.deviceId] ?: continue
+            if (now - dataAt < t.minutes.coerceAtLeast(1) * 60_000L) continue
+            if (!allowedTraced(a, current, now)) continue
+            silentFired += a.id
+            fire(a, now, fired, current)
+        }
         return fired
     }
 
@@ -590,7 +652,8 @@ class AutomationEngine {
         val devicesNow = current
         val out = (durationHits(current, automations, now) + channelPowerHits(current, automations, now) +
             powerHoldHits(current, automations, now) + sunHits(current, automations, now, env) +
-            tempHits(current, automations, now, env) + clockHits(current, automations, now)).toMutableList()
+            tempHits(current, automations, now, env) + clockHits(current, automations, now) +
+            silenceHits(current, automations, now)).toMutableList()
         val due = pending.filter { it.dueAt <= now }
         pending.removeAll(due)
         // Bekleme sırasında kapatılan ya da silinen otomasyonun eylemi yapılmaz; düzenlendiyse güncel hali kullanılır.
@@ -627,7 +690,9 @@ class AutomationEngine {
         val sunDue = automations.filter { it.enabled && it.trigger.kind.isSun }.mapNotNull { sunTime(it, now, env) }.filter { it > now }
         val clockDue = automations.filter { it.enabled && it.trigger.kind.isClock }
             .mapNotNull { ClockTrigger.nextAt(it.trigger.minutes, it.trigger.days, now) }
-        val held = durations + lowDue + holdDue
+        val silentDue = automations.filter { it.enabled && it.trigger.kind.isSilence && it.id !in silentFired }
+            .mapNotNull { a -> sensorDataAt[a.trigger.deviceId]?.plus(a.trigger.minutes.coerceAtLeast(1) * 60_000L)?.let { a to it } }
+        val held = durations + lowDue + holdDue + silentDue
         return (held.mapNotNull { it.afterBlock(now) } + sunDue + clockDue + pending.map { it.dueAt }).minOrNull()
     }
 

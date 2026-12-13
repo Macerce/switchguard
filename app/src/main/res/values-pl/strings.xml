@@ -2613,4 +2613,13 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="energy_source_counter">Licznik energii urządzenia</string>
     <string name="energy_source_mixed">Pomiary mocy, licznik urządzenia od %1$s</string>
     <string name="energy_source_synced">ostatnia synchronizacja %1$s</string>
+    <string name="remote_access">Dostęp zdalny krok po kroku</string>
+    <string name="remote_access_desc">Łącz się z Shelly, Tasmota, Home Assistant i kamerami poza domem (Tailscale)</string>
+    <string name="remote_access_link">Chcesz korzystać poza domem?</string>
+    <string name="trigger_sensor_silent">gdy przestaną napływać dane z czujnika</string>
+    <string name="trigger_silent_for">Brak danych od %1$s</string>
+    <string name="evt_sensor_silent">Brak danych</string>
+    <string name="automation_silent_short">Brak danych przez</string>
+    <string name="automation_silent_hint">Liczone od ostatniej zmiany dowolnej wartości czujnika urządzenia (lub od rozpoczęcia monitorowania). Ostrzega raz; resetuje się, gdy dane znów napłyną.</string>
+    <string name="sensor_data_back">%1$s: dane z czujnika znów napływają.</string>
 </resources>
