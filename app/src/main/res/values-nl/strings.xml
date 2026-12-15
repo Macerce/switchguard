@@ -2578,4 +2578,8 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="cam_folder_delete_confirm">%1$d camera\'s worden verwijderd.</string>
     <string name="cam_playback_url">Afspeeladres (NAS, optioneel)</string>
     <string name="cam_playback_url_hint">Variabelen: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
+    <string name="cam_syno_hint">Vul het NAS-adres en je DSM-gebruikersnaam en -wachtwoord in (een account met Surveillance Station-toegang, zonder verificatie in 2 stappen). Kanaal = nummer van de camera in Surveillance Station. Recorder toevoegen toont alle NAS-camera\'s met naam.</string>
+    <string name="cam_syno_none">Geen camera\'s gevonden in Surveillance Station.</string>
+    <string name="cam_card_move_top">Naar boven</string>
+    <string name="cam_card_move_bottom">Naar onderen</string>
 </resources>

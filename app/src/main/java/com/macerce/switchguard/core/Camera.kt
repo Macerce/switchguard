@@ -19,6 +19,8 @@ enum class CameraBrand(val label: String, val rtspPort: Int = 554, val httpPort:
     TAPO("TP-Link Tapo / VIGI", 554, 80, multiChannel = false),
     FOSCAM("Foscam", 88, 88, multiChannel = false),
     EZVIZ_LAN("EZVIZ (LAN RTSP)", 554, 80, multiChannel = false),
+    /** Synology NAS Surveillance Station: kanal = SS kamera kimliği, kimlik = DSM hesabı, HTTP portu DSM (5000/5001). */
+    SYNOLOGY("Synology Surveillance Station", 554, 5000),
     /** Kullanıcının yazdığı tam adres (rtsp://, rtsps://, http(s) MJPEG). */
     CUSTOM("RTSP / URL", 554, 80, multiChannel = false),
 }
@@ -125,6 +127,8 @@ object CameraUrls {
             CameraBrand.TAPO -> if (main) "/stream1" else "/stream2"
             CameraBrand.FOSCAM -> if (main) "/videoMain" else "/videoSub"
             CameraBrand.EZVIZ_LAN -> "/h264/ch$ch/${if (main) "main" else "sub"}/av_stream"
+            // Yedek yol: asıl adres (akış anahtarlı) CameraNet.synoLive ile NAS'tan alınır.
+            CameraBrand.SYNOLOGY -> "/Sms=$ch.unicast"
             CameraBrand.ONVIF, CameraBrand.CUSTOM -> return withAuth(rebase(c.url, host, port, remote && c.remoteHost.isNotBlank()), c.user, pass)
         }
         return "rtsp://$auth$host:$port$path"
@@ -146,7 +150,7 @@ object CameraUrls {
             CameraBrand.FOSCAM -> "$base/cgi-bin/CGIProxy.fcgi?cmd=snapPicture2&usr=${enc(c.user)}&pwd=${enc(pass)}"
             CameraBrand.ONVIF -> c.snapshotUrl.takeIf { it.isNotBlank() }?.let { rebase(it, host, port, remote && c.remoteHost.isNotBlank()) }
             CameraBrand.CUSTOM -> c.snapshotUrl.takeIf { it.isNotBlank() }
-            CameraBrand.TAPO, CameraBrand.EZVIZ_LAN -> null
+            CameraBrand.TAPO, CameraBrand.EZVIZ_LAN, CameraBrand.SYNOLOGY -> null
         }
     }
 

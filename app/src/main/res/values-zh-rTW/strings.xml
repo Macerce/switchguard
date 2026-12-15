@@ -2539,4 +2539,8 @@
     <string name="cam_folder_delete_confirm">將刪除 %1$d 台攝影機。</string>
     <string name="cam_playback_url">回放位址(NAS,選填)</string>
     <string name="cam_playback_url_hint">預留位置:{start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
+    <string name="cam_syno_hint">輸入 NAS 位址以及 DSM 使用者名稱和密碼（具有 Surveillance Station 權限且未開啟兩步驟驗證的帳號）。通道 = 攝影機在 Surveillance Station 中的編號。「新增錄影機」會依名稱列出 NAS 上的所有攝影機。</string>
+    <string name="cam_syno_none">在 Surveillance Station 中找不到攝影機。</string>
+    <string name="cam_card_move_top">移到頂端</string>
+    <string name="cam_card_move_bottom">移到底部</string>
 </resources>

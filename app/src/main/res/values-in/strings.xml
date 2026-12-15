@@ -2469,4 +2469,8 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="cam_folder_delete_confirm">%1$d kamera akan dihapus.</string>
     <string name="cam_playback_url">Alamat pemutaran (NAS, opsional)</string>
     <string name="cam_playback_url_hint">Penanda: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
+    <string name="cam_syno_hint">Masukkan alamat NAS serta nama pengguna dan sandi DSM (akun dengan akses Surveillance Station, tanpa verifikasi 2 langkah). Kanal = nomor kamera di Surveillance Station. Tambah perekam menampilkan semua kamera NAS beserta namanya.</string>
+    <string name="cam_syno_none">Tidak ada kamera di Surveillance Station.</string>
+    <string name="cam_card_move_top">Pindah ke atas</string>
+    <string name="cam_card_move_bottom">Pindah ke bawah</string>
 </resources>

@@ -2511,4 +2511,8 @@
     <string name="cam_folder_delete_confirm">จะลบกล้อง %1$d ตัว</string>
     <string name="cam_playback_url">ที่อยู่การเล่น (NAS, ไม่บังคับ)</string>
     <string name="cam_playback_url_hint">ตัวแทน: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
+    <string name="cam_syno_hint">ใส่ที่อยู่ NAS และชื่อผู้ใช้/รหัสผ่าน DSM (บัญชีที่มีสิทธิ์ Surveillance Station และปิดการยืนยัน 2 ขั้นตอน) ช่อง = หมายเลขกล้องใน Surveillance Station เพิ่มเครื่องบันทึกจะแสดงกล้องทั้งหมดใน NAS พร้อมชื่อ</string>
+    <string name="cam_syno_none">ไม่พบกล้องใน Surveillance Station</string>
+    <string name="cam_card_move_top">ย้ายไปด้านบน</string>
+    <string name="cam_card_move_bottom">ย้ายไปด้านล่าง</string>
 </resources>

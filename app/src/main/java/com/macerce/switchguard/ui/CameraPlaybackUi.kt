@@ -1,5 +1,7 @@
 package com.macerce.switchguard.ui
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.media3.common.util.UnstableApi
 import android.view.TextureView
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -95,6 +97,7 @@ private fun dayStart(ms: Long): Long = Calendar.getInstance().apply {
  * Kayıttan izleme (hafıza kartı, DVR/NVR, NAS): gün seçimi, kaydırılan zaman çizelgesi (kayıtlı aralıklar dolu), oynat/
  * duraklat, 30 sn geri/ileri, fotoğraf. Konuma gitmek akışı o saatten yeniden açar (tüm cihazlarda çalışan yol).
  */
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun CameraPlaybackScreen(c: CameraConfig, landscape: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -114,6 +117,7 @@ fun CameraPlaybackScreen(c: CameraConfig, landscape: Boolean, onBack: () -> Unit
     var muted by rememberSaveable { mutableStateOf(true) }
     var now by remember { mutableLongStateOf(playStart) }
     var noRecording by remember { mutableStateOf(false) }
+    var clipEnd by remember { mutableLongStateOf(0L) }
     var pickDate by remember { mutableStateOf(false) }
     val ov = rememberOverlay(landscape)
 
@@ -133,6 +137,14 @@ fun CameraPlaybackScreen(c: CameraConfig, landscape: Boolean, onBack: () -> Unit
         url = null
         val end = minOf(from + 6 * HOUR, System.currentTimeMillis())
         val remote = CameraNet.useRemote(c)
+        clipEnd = 0L
+        if (c.brand == CameraBrand.SYNOLOGY && c.playbackUrl.isBlank()) {
+            CameraNet.synoPlayback(c, pass, from).onSuccess { clip ->
+                if (clip.startMs != from) { playStart = clip.startMs; return@LaunchedEffect }
+                clipEnd = clip.endMs; url = clip.url
+            }.onFailure { if (it is NoSuchElementException) noRecording = true else error = it.message ?: "Synology" }
+            return@LaunchedEffect
+        }
         url = if (c.brand == CameraBrand.ONVIF && c.playbackUrl.isBlank()) {
             CameraNet.onvifReplayUri(c, pass).fold(
                 onSuccess = { u ->
@@ -167,7 +179,9 @@ fun CameraPlaybackScreen(c: CameraConfig, landscape: Boolean, onBack: () -> Unit
 
     val video: @Composable (Modifier) -> Unit = { m ->
         Box(m.background(Color.Black)) {
-            if (url != null) CameraPlayer(url, muted, Modifier.fillMaxSize(), onError = { error = it }, onView = { view = it }, onPlayer = { player = it })
+            if (url != null) CameraPlayer(url, muted, Modifier.fillMaxSize(), onError = { error = it }, onView = { view = it }, onPlayer = { player = it },
+                // Synology kaydı dosya dosya: biten kaydın ardından sonrakine geç.
+                onEnded = { if (clipEnd > 0) seek(clipEnd + 1_000) })
             Box(Modifier.fillMaxSize().pointerInput(landscape) { detectTapGestures { if (landscape) ov.toggle() } })
             val msg = when {
                 noRecording -> stringResource(R.string.cam_no_recording)
@@ -181,7 +195,7 @@ fun CameraPlaybackScreen(c: CameraConfig, landscape: Boolean, onBack: () -> Unit
                 }
             }
             Surface(Modifier.align(Alignment.TopEnd).padding(10.dp), shape = RoundedCornerShape(8.dp), color = Color.Black.copy(alpha = 0.55f)) {
-                Text(SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.getDefault()).format(Date(now)), color = Color.White,
+                Text(SimpleDateFormat("dd.MM.yyyy HH:mm:ss", LocalConfiguration.current.locales[0]).format(Date(now)), color = Color.White,
                     style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
             }
         }
@@ -192,7 +206,7 @@ fun CameraPlaybackScreen(c: CameraConfig, landscape: Boolean, onBack: () -> Unit
                 Icon(Icons.Rounded.ChevronLeft, stringResource(R.string.cam_prev_day), tint = Color.White)
             }
             TextButton(onClick = { pickDate = true }, modifier = Modifier.tvFocusRing()) {
-                Text(SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault()).format(Date(day)), color = Color.White)
+                Text(SimpleDateFormat("EEE, d MMM yyyy", LocalConfiguration.current.locales[0]).format(Date(day)), color = Color.White)
             }
             IconButton(onClick = { if (day + DAY <= System.currentTimeMillis()) seek(day + DAY) }, enabled = day + DAY <= System.currentTimeMillis(),
                 modifier = Modifier.tvFocusRing()) {
@@ -318,7 +332,7 @@ private fun Timeline(now: Long, day: Long, segments: List<RecSegment>?, unknown:
             // Oynatma anı.
             drawLine(Color(0xFFFF5252), Offset(w / 2, 0f), Offset(w / 2, h), strokeWidth = 3f)
         }
-        if (dragCenter != null) Text(SimpleDateFormat("dd.MM HH:mm:ss", Locale.getDefault()).format(Date(center)), color = Color.White,
+        if (dragCenter != null) Text(SimpleDateFormat("dd.MM HH:mm:ss", LocalConfiguration.current.locales[0]).format(Date(center)), color = Color.White,
             style = MaterialTheme.typography.labelMedium, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp))
     }
 }

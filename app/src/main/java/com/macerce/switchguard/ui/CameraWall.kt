@@ -1,5 +1,10 @@
 package com.macerce.switchguard.ui
 
+import androidx.media3.common.util.UnstableApi
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.MoreVert
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -176,6 +181,7 @@ private const val WALL_PREFS = "camera_wall"
  * Çoklu canlı izleme (1 / 4 / 9 / 16 bölme). Sayfalar yana kaydırılır; yalnız görünen sayfa oynar. Kareye dokununca
  * seçilir (ses ve fotoğraf onun için), çift dokununca tek başına büyür, tekrar çift dokununca ızgaraya döner.
  */
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun CameraWall(
     cams: List<CameraConfig>, title: String, landscape: Boolean, onBack: () -> Unit,
@@ -349,7 +355,10 @@ fun cameraFolders(cams: List<CameraConfig>): List<Pair<String, List<CameraConfig
  * "Ekle" (tek kamera ya da kayıt cihazının tüm kanalları).
  */
 @Composable
-fun CamerasDeviceCard(cams: List<CameraConfig>, onOpen: () -> Unit, onWall: () -> Unit, onAddSingle: () -> Unit, onAddBulk: () -> Unit) {
+fun CamerasDeviceCard(
+    cams: List<CameraConfig>, onOpen: () -> Unit, onWall: () -> Unit, onAddSingle: () -> Unit, onAddBulk: () -> Unit,
+    atTop: Boolean = false, onMove: ((top: Boolean) -> Unit)? = null,
+) {
     var addMenu by remember { mutableStateOf(false) }
     val folders = remember(cams) { cams.map { it.group.trim() }.filter { it.isNotEmpty() }.distinct() }
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth().tvFocusRing(), shape = RoundedCornerShape(24.dp),
@@ -368,12 +377,20 @@ fun CamerasDeviceCard(cams: List<CameraConfig>, onOpen: () -> Unit, onWall: () -
                     )
                 }
                 Box {
-                    IconButton(onClick = { addMenu = true }, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.Add, stringResource(R.string.cam_add)) }
+                    IconButton(onClick = { addMenu = true }, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.cam_add)) }
                     DropdownMenu(addMenu, { addMenu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.cam_add_single)) }, leadingIcon = { Icon(Icons.Rounded.Videocam, null) },
                             onClick = { addMenu = false; onAddSingle() }, modifier = Modifier.tvFocusRing())
                         DropdownMenuItem(text = { Text(stringResource(R.string.cam_add_bulk)) }, leadingIcon = { Icon(Icons.Rounded.Folder, null) },
                             onClick = { addMenu = false; onAddBulk() }, modifier = Modifier.tvFocusRing())
+                        if (onMove != null) {
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text(stringResource(if (atTop) R.string.cam_card_move_bottom else R.string.cam_card_move_top)) },
+                                leadingIcon = { Icon(if (atTop) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, null) },
+                                onClick = { addMenu = false; onMove(!atTop) }, modifier = Modifier.tvFocusRing(),
+                            )
+                        }
                     }
                 }
             }

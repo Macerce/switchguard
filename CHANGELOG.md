@@ -6,6 +6,13 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.84.0 — 2026-12-15
+**New — Synology Surveillance Station**
+- Add cameras from a Synology NAS: choose "Synology Surveillance Station", enter the NAS address and your DSM account. The Recorder (NVR/DVR) option adds every Surveillance Station camera by name, in its own folder.
+- Live view uses the stream the NAS shares; works remotely too with the external address.
+- Playback: recordings on the NAS are listed on the timeline and play one after another.
+- Cameras card on the Devices screen can be moved to the top or the bottom (⋮ menu on the card).
+
 ## 2.83.0 — 2026-12-15
 **New — camera multi-view and playback**
 - Multi-view: watch cameras in a 1, 4, 9 or 16 split; swipe for the next page. Tap a picture to select it (sound, photo and playback follow it), double-tap to enlarge it.

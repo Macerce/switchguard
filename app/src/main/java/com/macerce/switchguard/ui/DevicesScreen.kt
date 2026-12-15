@@ -299,6 +299,7 @@ fun DevicesScreen(
     var showCameras by rememberSaveable { mutableStateOf(false) }
     var openCamId by rememberSaveable { mutableStateOf<String?>(null) }
     var camStart by rememberSaveable { mutableStateOf(CamStart.LIST) }
+    var camTop by remember { mutableStateOf(store.camCardPos == "top") }
     val cameras = remember(version) { store.cameras }
     val accessList = remember(version) { store.accessDevices }
     var accessEdit by remember { mutableStateOf<com.macerce.switchguard.core.AccessDevice?>(null) }
@@ -467,6 +468,20 @@ fun DevicesScreen(
                         AlarmBanner(alarm) { Actions.dismissAlarm(context) }
                     }
                 }
+                // Kameralar kutucuğu: canlı izleme, tek kamera ya da kayıt cihazının (NVR/DVR) tüm kanallarını ekleme.
+                // Yeri kartın menüsünden: durum plakasının altı ya da listenin sonu.
+                val camShown = !editMode && openArea == null && filter == null && !inSheet && (cameras.isNotEmpty() || devices.isNotEmpty() || !loggedIn)
+                fun camerasItem() { if (camShown) item(key = "cameras", span = full) {
+                    CamerasDeviceCard(
+                        cameras,
+                        onOpen = { camStart = CamStart.LIST; showCameras = true },
+                        onWall = { camStart = CamStart.WALL; showCameras = true },
+                        onAddSingle = { camStart = CamStart.ADD_SINGLE; showCameras = true },
+                        onAddBulk = { camStart = CamStart.ADD_BULK; showCameras = true },
+                        atTop = camTop,
+                        onMove = { top -> store.camCardPos = if (top) "top" else "bottom"; camTop = top },
+                    )
+                } }
                 // Üstte tek durum plakası: izleme, ev gücü, sayılar. Alan seçiliyken de kalır; alt sayfada (mekân planından) yok.
                 if (!editMode && !inSheet) {
                     item(key = "plate", span = full) {
@@ -497,6 +512,7 @@ fun DevicesScreen(
                         LayoutEditHint(onCategories = { showCategories = true }, onAddGroup = { editingGroup = NEW_AUTOMATION })
                     }
                 }
+                if (camTop) camerasItem()
                 // Alanlar ve süzgeçler tek satırlık çipler: dokununca liste o alana ya da duruma daralır, yeniden dokununca Tümü.
                 if (!editMode && !inSheet && loggedIn && devices.isNotEmpty()) item(key = "chips", span = full) {
                     val home = shown.filterNot { it.id in layout.hidden }
@@ -695,16 +711,7 @@ fun DevicesScreen(
                     if (showSites) item(key = "shortcuts", span = full) {
                         ShortcutRow(sites, 0, onSite = { openSiteId = it }, onCameras = { showCameras = true })
                     }
-                    // Kameralar kutucuğu: canlı izleme, tek kamera ya da kayıt cihazının (NVR/DVR) tüm kanallarını ekleme.
-                    if (cameras.isNotEmpty() || devices.isNotEmpty() || !loggedIn) item(key = "cameras", span = full) {
-                        CamerasDeviceCard(
-                            cameras,
-                            onOpen = { camStart = CamStart.LIST; showCameras = true },
-                            onWall = { camStart = CamStart.WALL; showCameras = true },
-                            onAddSingle = { camStart = CamStart.ADD_SINGLE; showCameras = true },
-                            onAddBulk = { camStart = CamStart.ADD_BULK; showCameras = true },
-                        )
-                    }
+                    if (!camTop) camerasItem()
                     if (accessList.isNotEmpty()) item(key = "access", span = full) {
                         AccessStrip(accessList, devices) { accessEdit = it }
                     }

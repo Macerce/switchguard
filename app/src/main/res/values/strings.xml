@@ -2680,4 +2680,8 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="cam_folder_delete_confirm">%1$d cameras will be removed.</string>
     <string name="cam_playback_url">Playback address (NAS, optional)</string>
     <string name="cam_playback_url_hint">Placeholders: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
+    <string name="cam_syno_hint">Enter the NAS address and your DSM user name and password (an account with Surveillance Station access and without 2-step verification). Channel = the camera\'s number in Surveillance Station. The Recorder (NVR/DVR) option adds every NAS camera by name.</string>
+    <string name="cam_syno_none">No cameras found in Surveillance Station.</string>
+    <string name="cam_card_move_top">Move to top</string>
+    <string name="cam_card_move_bottom">Move to bottom</string>
 </resources>

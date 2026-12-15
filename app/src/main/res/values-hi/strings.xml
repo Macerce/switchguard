@@ -2507,4 +2507,8 @@
     <string name="cam_folder_delete_confirm">%1$d कैमरे हटाए जाएँगे।</string>
     <string name="cam_playback_url">प्लेबैक पता (NAS, वैकल्पिक)</string>
     <string name="cam_playback_url_hint">प्लेसहोल्डर: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
+    <string name="cam_syno_hint">NAS का पता और DSM उपयोगकर्ता नाम व पासवर्ड डालें (Surveillance Station अनुमति वाला खाता, 2-चरणीय सत्यापन बंद)। चैनल = Surveillance Station में कैमरे का नंबर। रिकॉर्डर जोड़ें सभी NAS कैमरों को नाम सहित दिखाता है।</string>
+    <string name="cam_syno_none">Surveillance Station में कोई कैमरा नहीं मिला।</string>
+    <string name="cam_card_move_top">ऊपर ले जाएँ</string>
+    <string name="cam_card_move_bottom">नीचे ले जाएँ</string>
 </resources>

@@ -79,6 +79,7 @@ object Backup {
         "onboardingDone" to "geri yüklemede ayrıca yazılır",
         "wdMode" to "bekçi kipi bu cihaza özel",
         "standbyOnBoot" to "açılışta bekleme ekranı bu cihazın kullanımına özel (duvar panosu)",
+        "camCardPos" to "Cihazlar sayfasında kamera kartının yeri bu cihazın ekranına özel",
         "standbyIdleDim" to "bekleme ekranını kısma bu cihazın ekranına özel",
         "standbyControl" to "bekleme ekranında kart dokunuş kilidi bu cihazın kullanımına özel (duvar panosu)",
         "standbyBootSeen" to "bu cihazın açılış sayacı",

@@ -6,6 +6,13 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.84.0 — 2026-12-15
+**Yeni — Synology Surveillance Station**
+- Synology NAS'taki kameralar eklenebilir: "Synology Surveillance Station" seçin, NAS adresini ve DSM hesabınızı yazın. Kayıt cihazı (NVR/DVR) seçeneği Surveillance Station'daki tüm kameraları adlarıyla, kendi klasörüne ekler.
+- Canlı görüntü NAS'ın paylaştığı akışla açılır; dış adresle uzaktan da çalışır.
+- Kayıttan izleme: NAS'taki kayıtlar zaman çizelgesinde görünür ve art arda oynar.
+- Cihazlar sayfasındaki Kameralar kartı üste ya da en alta taşınabilir (kartın ⋮ menüsü).
+
 ## 2.83.0 — 2026-12-15
 **Yeni — kamera çoklu izleme ve kayıttan izleme**
 - Çoklu izleme: kameralar 1, 4, 9 ya da 16 bölmede; sonraki sayfa için kaydırın. Seçmek için görüntüye dokunun (ses, fotoğraf ve kayıttan izleme onun için), büyütmek için çift dokunun.

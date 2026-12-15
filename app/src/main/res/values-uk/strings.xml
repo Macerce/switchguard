@@ -2627,4 +2627,8 @@
     <string name="cam_folder_delete_confirm">Буде видалено камер: %1$d.</string>
     <string name="cam_playback_url">Адреса архіву (NAS, необов\'язково)</string>
     <string name="cam_playback_url_hint">Підстановки: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
+    <string name="cam_syno_hint">Вкажіть адресу NAS та ім\'я користувача й пароль DSM (обліковий запис із доступом до Surveillance Station, без двоетапної перевірки). Канал = номер камери в Surveillance Station. «Додати реєстратор» покаже всі камери NAS з назвами.</string>
+    <string name="cam_syno_none">У Surveillance Station не знайдено камер.</string>
+    <string name="cam_card_move_top">Перемістити вгору</string>
+    <string name="cam_card_move_bottom">Перемістити вниз</string>
 </resources>

@@ -2587,4 +2587,8 @@ L\'accensione e lo spegnimento dei dispositivi e le scene devono essere consenti
     <string name="cam_folder_delete_confirm">Verranno rimosse %1$d telecamere.</string>
     <string name="cam_playback_url">Indirizzo di riproduzione (NAS, facoltativo)</string>
     <string name="cam_playback_url_hint">Segnaposto: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
+    <string name="cam_syno_hint">Inserisci l\'indirizzo del NAS e nome utente e password DSM (un account con accesso a Surveillance Station e senza verifica in 2 passaggi). Canale = numero della telecamera in Surveillance Station. Aggiungi registratore elenca tutte le telecamere del NAS per nome.</string>
+    <string name="cam_syno_none">Nessuna telecamera trovata in Surveillance Station.</string>
+    <string name="cam_card_move_top">Sposta in alto</string>
+    <string name="cam_card_move_bottom">Sposta in fondo</string>
 </resources>

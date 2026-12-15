@@ -2540,4 +2540,8 @@
     <string name="cam_folder_delete_confirm">카메라 %1$d대가 삭제됩니다.</string>
     <string name="cam_playback_url">재생 주소(NAS, 선택)</string>
     <string name="cam_playback_url_hint">치환자: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
+    <string name="cam_syno_hint">NAS 주소와 DSM 사용자 이름·비밀번호를 입력하세요(Surveillance Station 권한이 있고 2단계 인증이 꺼진 계정). 채널 = Surveillance Station의 카메라 번호. 녹화기 추가를 누르면 NAS의 모든 카메라를 이름과 함께 가져옵니다.</string>
+    <string name="cam_syno_none">Surveillance Station에서 카메라를 찾지 못했습니다.</string>
+    <string name="cam_card_move_top">위로 이동</string>
+    <string name="cam_card_move_bottom">아래로 이동</string>
 </resources>

@@ -2511,4 +2511,8 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="cam_folder_delete_confirm">Sẽ xóa %1$d camera.</string>
     <string name="cam_playback_url">Địa chỉ phát lại (NAS, tùy chọn)</string>
     <string name="cam_playback_url_hint">Biến: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
+    <string name="cam_syno_hint">Nhập địa chỉ NAS và tên người dùng, mật khẩu DSM (tài khoản có quyền Surveillance Station, tắt xác minh 2 bước). Kênh = số của camera trong Surveillance Station. Thêm đầu ghi sẽ liệt kê mọi camera trên NAS kèm tên.</string>
+    <string name="cam_syno_none">Không tìm thấy camera trong Surveillance Station.</string>
+    <string name="cam_card_move_top">Chuyển lên trên</string>
+    <string name="cam_card_move_bottom">Chuyển xuống dưới</string>
 </resources>

@@ -2656,4 +2656,8 @@
     <string name="cam_folder_delete_confirm">Будет удалено камер: %1$d.</string>
     <string name="cam_playback_url">Адрес архива (NAS, необязательно)</string>
     <string name="cam_playback_url_hint">Подстановки: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
+    <string name="cam_syno_hint">Укажите адрес NAS и имя пользователя и пароль DSM (учётная запись с доступом к Surveillance Station, без двухэтапной проверки). Канал = номер камеры в Surveillance Station. «Добавить регистратор» покажет все камеры NAS с названиями.</string>
+    <string name="cam_syno_none">В Surveillance Station не найдено камер.</string>
+    <string name="cam_card_move_top">Переместить вверх</string>
+    <string name="cam_card_move_bottom">Переместить вниз</string>
 </resources>

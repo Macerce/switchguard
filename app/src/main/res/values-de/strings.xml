@@ -2576,4 +2576,8 @@ Das Ein- und Ausschalten von Geräten und Szenen muss in der App erlaubt sein (W
     <string name="cam_folder_delete_confirm">%1$d Kameras werden entfernt.</string>
     <string name="cam_playback_url">Wiedergabeadresse (NAS, optional)</string>
     <string name="cam_playback_url_hint">Platzhalter: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
+    <string name="cam_syno_hint">NAS-Adresse sowie DSM-Benutzername und -Passwort eingeben (Konto mit Surveillance-Station-Zugriff, ohne 2-Faktor-Bestätigung). Kanal = Nummer der Kamera in Surveillance Station. „Rekorder hinzufügen“ listet alle NAS-Kameras mit Namen.</string>
+    <string name="cam_syno_none">Keine Kameras in Surveillance Station gefunden.</string>
+    <string name="cam_card_move_top">Nach oben verschieben</string>
+    <string name="cam_card_move_bottom">Nach unten verschieben</string>
 </resources>

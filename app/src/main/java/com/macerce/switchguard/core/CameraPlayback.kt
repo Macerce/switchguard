@@ -19,10 +19,10 @@ data class RecSegment(val startMs: Long, val endMs: Long)
 object CameraPlayback {
     /** Bu kamera için kayıt adresi kurulabilir mi. */
     fun supported(c: CameraConfig): Boolean =
-        c.playbackUrl.isNotBlank() || c.brand in setOf(CameraBrand.HIKVISION, CameraBrand.DAHUA, CameraBrand.UNIVIEW, CameraBrand.ONVIF)
+        c.playbackUrl.isNotBlank() || c.brand in setOf(CameraBrand.HIKVISION, CameraBrand.DAHUA, CameraBrand.UNIVIEW, CameraBrand.ONVIF, CameraBrand.SYNOLOGY)
 
     /** Kayıt aranabilir mi (zaman çizelgesinde dolu/boş aralıklar). */
-    fun searchable(c: CameraConfig): Boolean = c.playbackUrl.isBlank() && c.brand in setOf(CameraBrand.HIKVISION, CameraBrand.DAHUA)
+    fun searchable(c: CameraConfig): Boolean = c.playbackUrl.isBlank() && c.brand in setOf(CameraBrand.HIKVISION, CameraBrand.DAHUA, CameraBrand.SYNOLOGY)
 
     /**
      * [startMs]–[endMs] arası kaydın RTSP adresi (kimlik gömülü). ONVIF'te null: adres GetReplayUri ile alınır.

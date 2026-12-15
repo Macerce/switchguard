@@ -604,6 +604,11 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
         set(v) = put { putBoolean("standbyDim", v) }
 
     /** Bekleme ekranı uzun süre dokunulmayınca gündüz de kısılsın. */
+    /** Cihazlar sayfasında Kameralar kartının yeri: "top" (durum plakasının altı, cihazların üstü) ya da "bottom" (en alt). */
+    var camCardPos: String
+        get() = prefs.getString("camCardPos", "bottom") ?: "bottom"
+        set(v) = put { putString("camCardPos", v) }
+
     var standbyIdleDim: Boolean
         get() = prefs.getBoolean("standbyIdleDim", true)
         set(v) = put { putBoolean("standbyIdleDim", v) }

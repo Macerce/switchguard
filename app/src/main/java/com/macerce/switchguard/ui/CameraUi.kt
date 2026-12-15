@@ -134,7 +134,9 @@ internal data class Resolved(val url: String, val remote: Boolean)
 /** Kameranın oynatılacak adresi: yerel adrese ulaşılamıyorsa dış adres; ONVIF alt akışı profil listesinden. */
 internal suspend fun resolveStream(c: CameraConfig, pass: String, q: StreamQuality): Resolved {
     val remote = CameraNet.useRemote(c)
-    val url = if (c.brand == CameraBrand.ONVIF && q == StreamQuality.SUB) {
+    val url = if (c.brand == CameraBrand.SYNOLOGY) {
+        CameraNet.synoLive(c, pass, remote).getOrElse { CameraUrls.rtsp(c, pass, q, remote) }
+    } else if (c.brand == CameraBrand.ONVIF && q == StreamQuality.SUB) {
         CameraNet.onvifSubStream(c, pass)?.let { CameraUrls.withAuth(CameraUrls.rebase(it, c.remoteHost.ifBlank { c.host }, if (remote && c.remoteRtspPort > 0) c.remoteRtspPort else c.rtspPort, remote), c.user, pass) }
             ?: CameraUrls.rtsp(c, pass, StreamQuality.MAIN, remote)
     } else CameraUrls.rtsp(c, pass, q, remote)
@@ -150,6 +152,7 @@ internal suspend fun resolveStream(c: CameraConfig, pass: String, q: StreamQuali
 fun CameraPlayer(
     url: String?, muted: Boolean, modifier: Modifier = Modifier,
     onError: (String?) -> Unit = {}, onView: (PlayerView) -> Unit = {}, onPlayer: (ExoPlayer?) -> Unit = {},
+    onEnded: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -158,11 +161,18 @@ fun CameraPlayer(
         Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.White) }
         return
     }
-    if (url.startsWith("http")) {
+    val file = isVideoFile(url)
+    if (url.startsWith("http") && !file) {
         HttpImageLoop(url, modifier, onError)
         return
     }
     val player = remember(url) {
+        // Kayıt dosyası (NAS MP4): normal tampon, http üzerinden.
+        if (file) return@remember ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true)).build().apply {
+            setMediaItem(MediaItem.fromUri(Uri.parse(url)))
+            playWhenReady = true
+            prepare()
+        }
         // Çoklu izlemede (16 kare) donanım çözücü sayısı biter: yedek (yazılım) çözücüye geç. Canlıda küçük tampon = az gecikme.
         ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true))
             .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(500, 4_000, 250, 500).build())
@@ -177,6 +187,7 @@ fun CameraPlayer(
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) { onError(error.errorCodeName.removePrefix("ERROR_CODE_")) }
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying; if (isPlaying) onError(null) }
+            override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) onEnded() }
         }
         player.addListener(listener)
         val obs = LifecycleEventObserver { _, e ->
@@ -199,6 +210,9 @@ fun CameraPlayer(
         if (!playing) CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), color = Color.White.copy(alpha = 0.7f), strokeWidth = 2.dp)
     }
 }
+
+/** http(s) adresi bir video dosyası mı (Synology kayıt indirme adresi .mp4 ile biter). */
+internal fun isVideoFile(url: String) = url.startsWith("http") && Regex("\\.mp4(\\?|$)").containsMatchIn(url)
 
 /** http(s) görüntü adresi (MJPEG yerine): saniyede bir yeni kare. */
 @Composable
@@ -582,6 +596,7 @@ fun CameraEditDialog(existing: CameraConfig?, onDismiss: () -> Unit) {
     /** ONVIF'te kurulum (adresler kameradan okunur); diğerlerinde RTSP portu açık mı + varsa anlık görüntü. */
     suspend fun verify(c: CameraConfig): Result<CameraConfig> {
         if (c.brand == CameraBrand.ONVIF) return CameraNet.setupOnvif(c, pass)
+        if (c.brand == CameraBrand.SYNOLOGY) return CameraNet.synoLive(c, pass, false).map { c.copy(name = c.name.ifBlank { "Synology ${c.channel}" }) }
         if (c.brand == CameraBrand.CUSTOM && c.url.isBlank()) return Result.failure(IllegalArgumentException("URL"))
         if (c.brand != CameraBrand.CUSTOM && !kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CameraNet.reachable(c.host, c.rtspPort, 3000) }) {
             return Result.failure(IllegalStateException("RTSP ${c.host}:${c.rtspPort}"))
@@ -640,6 +655,8 @@ fun CameraEditDialog(existing: CameraConfig?, onDismiss: () -> Unit) {
                         })
                     }
                 }
+                if (brand == CameraBrand.SYNOLOGY) Text(stringResource(R.string.cam_syno_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.cam_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (brand == CameraBrand.CUSTOM) {
                     OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.cam_url)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -777,7 +794,8 @@ fun CameraBulkDialog(onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.cam_add_bulk)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.cam_bulk_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(if (brand == CameraBrand.SYNOLOGY) R.string.cam_syno_hint else R.string.cam_bulk_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Box {
                     OutlinedButton(onClick = { brandMenu = true }, modifier = Modifier.fillMaxWidth().tvFocusRing()) {
                         Text(stringResource(R.string.cam_brand) + ": " + brand.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -787,6 +805,7 @@ fun CameraBulkDialog(onDismiss: () -> Unit) {
                             brandMenu = false
                             if (rtspPort == brand.rtspPort.toString()) rtspPort = b.rtspPort.toString()
                             if (httpPort == brand.httpPort.toString()) httpPort = b.httpPort.toString()
+                            if (b == CameraBrand.SYNOLOGY && name == "NVR") name = "Synology" else if (brand == CameraBrand.SYNOLOGY && name == "Synology") name = "NVR"
                             brand = b
                         })
                     }
@@ -801,7 +820,7 @@ fun CameraBulkDialog(onDismiss: () -> Unit) {
                     OutlinedTextField(httpPort, { httpPort = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.cam_http_port)) }, singleLine = true,
                         modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 }
-                OutlinedTextField(count, { count = it.filter(Char::isDigit).take(2) }, label = { Text(stringResource(R.string.cam_bulk_count)) }, singleLine = true,
+                if (brand != CameraBrand.SYNOLOGY) OutlinedTextField(count, { count = it.filter(Char::isDigit).take(2) }, label = { Text(stringResource(R.string.cam_bulk_count)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), supportingText = { Text("1–64") })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(user, { user = it }, label = { Text(stringResource(R.string.cam_user)) }, singleLine = true, modifier = Modifier.weight(1f))
@@ -822,8 +841,24 @@ fun CameraBulkDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(enabled = !busy && host.isNotBlank() && n > 0, modifier = Modifier.tvFocusRing(), onClick = {
+            TextButton(enabled = !busy && host.isNotBlank() && (n > 0 || brand == CameraBrand.SYNOLOGY), modifier = Modifier.tvFocusRing(), onClick = {
                 busy = true; status = res.getString(R.string.cam_testing)
+                if (brand == CameraBrand.SYNOLOGY) {
+                    // Kameralar adlarıyla NAS'tan okunur; kanal = Surveillance Station kamera kimliği.
+                    scope.launch {
+                        CameraNet.synoCameras(host, httpPort.toIntOrNull() ?: brand.httpPort, user.trim(), pass).onSuccess { cams ->
+                            busy = false
+                            if (cams.isEmpty()) status = res.getString(R.string.cam_syno_none)
+                            else save(cams.map { cam -> CameraConfig(
+                                id = UUID.randomUUID().toString(), name = cam.name, brand = brand, host = host.trim(),
+                                rtspPort = rtspPort.toIntOrNull() ?: brand.rtspPort, httpPort = httpPort.toIntOrNull() ?: brand.httpPort, user = user.trim(),
+                                channel = cam.id, remoteHost = remoteHost.trim(), remoteRtspPort = remoteRtsp.toIntOrNull() ?: 0,
+                                remoteHttpPort = remoteHttp.toIntOrNull() ?: 0, group = name.trim().ifEmpty { host.trim() },
+                            ) })
+                        }.onFailure { busy = false; status = res.getString(R.string.cam_test_fail, it.message ?: it.javaClass.simpleName) }
+                    }
+                    return@TextButton
+                }
                 val list = build()
                 scope.launch {
                     val first = list.first()
@@ -840,7 +875,7 @@ fun CameraBulkDialog(onDismiss: () -> Unit) {
         },
         dismissButton = {
             Row {
-                if (status != null && !busy) TextButton(onClick = { save(build()) }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.cam_save_anyway)) }
+                if (status != null && !busy && brand != CameraBrand.SYNOLOGY) TextButton(onClick = { save(build()) }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.cam_save_anyway)) }
                 TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_cancel)) }
             }
         },

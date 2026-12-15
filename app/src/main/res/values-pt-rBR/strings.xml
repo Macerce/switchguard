@@ -2616,4 +2616,8 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="cam_folder_delete_confirm">%1$d câmeras serão removidas.</string>
     <string name="cam_playback_url">Endereço de reprodução (NAS, opcional)</string>
     <string name="cam_playback_url_hint">Marcadores: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
+    <string name="cam_syno_hint">Informe o endereço do NAS e o usuário e senha do DSM (uma conta com acesso ao Surveillance Station e sem verificação em 2 etapas). Canal = número da câmera no Surveillance Station. Adicionar gravador lista todas as câmeras do NAS pelo nome.</string>
+    <string name="cam_syno_none">Nenhuma câmera encontrada no Surveillance Station.</string>
+    <string name="cam_card_move_top">Mover para cima</string>
+    <string name="cam_card_move_bottom">Mover para o fim</string>
 </resources>

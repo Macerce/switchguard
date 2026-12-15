@@ -11,6 +11,7 @@ import com.macerce.switchguard.core.RecSegment
 import com.macerce.switchguard.core.CameraUrls
 import com.macerce.switchguard.core.HttpDigest
 import com.macerce.switchguard.core.Onvif
+import com.macerce.switchguard.core.Synology
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Authenticator
@@ -205,9 +206,95 @@ object CameraNet {
                         runCatching { get("action=close&object=$obj") }; runCatching { get("action=destroy&object=$obj") }
                     }
                 }
+                CameraBrand.SYNOLOGY -> return@runCatching Synology.segments(synoRecordings(c, pass, fromMs, toMs))
                 else -> throw UnsupportedOperationException("search")
             }
             CameraPlayback.merge(out)
+        }
+    }
+
+    // --- Synology Surveillance Station ---
+
+    private data class SynoSession(val sid: String, val at: Long)
+    private val synoSessions = ConcurrentHashMap<String, SynoSession>()
+    private val synoHttp: OkHttpClient by lazy { base.newBuilder().readTimeout(20, TimeUnit.SECONDS).build() }
+
+    private fun synoBase(c: CameraConfig, remote: Boolean): String {
+        val host = if (remote && c.remoteHost.isNotBlank()) c.remoteHost else c.host
+        val port = if (remote && c.remoteHttpPort > 0) c.remoteHttpPort else c.httpPort
+        return Synology.base(host, port)
+    }
+
+    private fun synoGet(url: String): String = synoHttp.newCall(Request.Builder().url(url).build()).execute().use { r ->
+        if (!r.isSuccessful) throw IllegalStateException("HTTP ${r.code}")
+        r.body?.string().orEmpty()
+    }
+
+    /** Oturum kimliği (15 dk önbellek); [fresh] ise yeniden giriş. */
+    private fun synoSid(base: String, user: String, pass: String, fresh: Boolean = false): String {
+        val key = "$base|$user"
+        if (!fresh) synoSessions[key]?.let { if (System.currentTimeMillis() - it.at < 15 * 60_000L) return it.sid }
+        val sid = Synology.parseSid(synoGet(Synology.loginUrl(base, user, pass)))
+        synoSessions[key] = SynoSession(sid, System.currentTimeMillis())
+        return sid
+    }
+
+    /** Oturumlu istek; oturum düşmüşse bir kez yeniden girip dener. */
+    private fun <T> synoCall(base: String, user: String, pass: String, block: (sid: String) -> T): T = try {
+        block(synoSid(base, user, pass))
+    } catch (e: Synology.ApiException) {
+        if (!Synology.sessionExpired(e.code)) throw e
+        block(synoSid(base, user, pass, fresh = true))
+    }
+
+    /** NAS'taki Surveillance Station kameraları (toplu ekleme için). */
+    suspend fun synoCameras(host: String, httpPort: Int, user: String, pass: String): Result<List<Synology.Cam>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val b = Synology.base(host, httpPort)
+            synoCall(b, user, pass) { sid -> Synology.parseCameras(synoGet(Synology.camerasUrl(b, sid))) }
+        }
+    }
+
+    /** Canlı RTSP adresi (NAS'ın verdiği akış anahtarlı adres); uzaktan izlemede sunucu kısmı dış adresle değişir. */
+    suspend fun synoLive(c: CameraConfig, pass: String, remote: Boolean): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val b = synoBase(c, remote)
+            val u = synoCall(b, c.user, pass) { sid -> Synology.parseRtsp(synoGet(Synology.liveViewUrl(b, c.channel, sid)), c.channel) }
+                ?: throw IllegalStateException("Synology: camera ${c.channel} not found")
+            if (!(remote && c.remoteHost.isNotBlank())) return@runCatching u
+            // Dış adrese taşırken NAS'ın gömdüğü kimlik (kullanıcı:akış anahtarı) korunur.
+            val auth = Regex("://([^@/]*@)").find(u)?.groupValues?.get(1).orEmpty()
+            CameraUrls.rebase(u, c.remoteHost.trim(), if (c.remoteRtspPort > 0) c.remoteRtspPort else c.rtspPort, true).replaceFirst("://", "://$auth")
+        }
+    }
+
+    private fun synoRecordings(c: CameraConfig, pass: String, fromMs: Long, toMs: Long, remote: Boolean = false): List<Synology.Rec> {
+        val b = synoBase(c, remote)
+        return synoCall(b, c.user, pass) { sid ->
+            val out = ArrayList<Synology.Rec>()
+            var offset = 0
+            repeat(20) {
+                val (page, total) = Synology.parseRecordings(synoGet(Synology.recordingsUrl(b, c.channel, fromMs, toMs, offset, sid)))
+                out += page; offset += page.size
+                if (page.isEmpty() || offset >= total) return@synoCall out
+            }
+            out
+        }
+    }
+
+    /** Oynatılacak Synology kaydı: MP4 adresi, gerçek başlangıç (boşluktaysa sonraki kaydın başı) ve kaydın sonu. */
+    data class SynoClip(val url: String, val startMs: Long, val endMs: Long)
+
+    /** Synology kayıt oynatma: [fromMs] anını içeren (yoksa sonraki) kayıt. */
+    suspend fun synoPlayback(c: CameraConfig, pass: String, fromMs: Long): Result<SynoClip> = withContext(Dispatchers.IO) {
+        runCatching {
+            val remote = useRemote(c)
+            val recs = synoRecordings(c, pass, fromMs - 2 * 3_600_000L, fromMs + 6 * 3_600_000L, remote)
+            val r = Synology.pick(recs, fromMs) ?: throw NoSuchElementException("no recording")
+            val b = synoBase(c, remote)
+            val sid = synoSid(b, c.user, pass)
+            val start = maxOf(fromMs, r.startMs)
+            SynoClip(Synology.downloadUrl(b, r, start - r.startMs, sid), start, r.endMs)
         }
     }
 
@@ -238,7 +325,7 @@ object CameraNet {
         (!local).also { routeCache[c.id] = System.currentTimeMillis() to it }
     }
 
-    fun forgetRoute(id: String) { routeCache.remove(id); subCache.remove(id); replayCache.remove(id) }
+    fun forgetRoute(id: String) { routeCache.remove(id); subCache.remove(id); replayCache.remove(id); synoSessions.clear() }
 
     private fun portOf(url: String) = Regex("://(?:[^@/]*@)?[^/:]+:(\\d+)").find(url)?.groupValues?.get(1)?.toIntOrNull()
 
