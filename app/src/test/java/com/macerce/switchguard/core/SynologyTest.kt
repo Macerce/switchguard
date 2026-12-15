@@ -95,6 +95,21 @@ class SynologyTest {
         assertNull(Synology.parseMjpeg(live, 15, "b", "S"))
     }
 
+    @Test fun quickConnectRelayInServerInfo() {
+        // Gerçek yanıt biçimi (kısaltılmış): aktarma adı ve portu get_server_info içinde.
+        fun o(port: Int, relay: Int) = """{"errno":0,"env":{"control_host":"dec.quickconnect.to","relay_region":"de8"},
+            "server":{"serverID":"089291515","ddns":"NULL","fqdn":"NULL","external":{"ip":"5.27.31.23"},"interface":[{"ip":"192.168.1.172"}]},
+            "service":{"port":$port,"ext_port":0,"relay_ip":"macerce.de8.quickconnect.to","relay_dn":"macerce.de8.quickconnect.to","relay_port":$relay},
+            "smartdns":{"host":"MACERCE.direct.quickconnect.to","lan":["192-168-1-172.MACERCE.direct.quickconnect.to"]}}"""
+        val info = Synology.parseQcInfo("[${o(5001, 2443)},${o(5000, 2080)}]")
+        assertEquals("089291515", info.serverId)
+        assertEquals(Synology.QcCand("http://192.168.1.172:5000", lan = true), info.cands.first { !it.base.startsWith("https://192-") })
+        val relays = info.cands.filter { it.relay }.map { it.base }
+        assertEquals("https://macerce.de8.quickconnect.to", relays.first())
+        assertTrue("https://macerce.de8.quickconnect.to:2443" in relays && "http://macerce.de8.quickconnect.to:2080" in relays)
+        assertTrue(info.cands.indexOfFirst { it.relay } > info.cands.indexOfFirst { it.base == "http://5.27.31.23:5000" })
+    }
+
     @Test fun quickConnectPing() {
         // md5("123456") = e10adc3949ba59abbe56e057f20f883e
         assertTrue(Synology.pingOk("""{"success":true,"ezid":"e10adc3949ba59abbe56e057f20f883e"}""", "123456"))

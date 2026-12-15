@@ -329,7 +329,10 @@ private fun BoxScope.WallCell(c: CameraConfig, main: Boolean, muted: Boolean, sm
     var url by remember(c.id, main) { mutableStateOf<String?>(null) }
     var error by remember(c.id) { mutableStateOf<String?>(null) }
     var attempt by remember(c.id) { mutableIntStateOf(0) }
-    LaunchedEffect(c, main, attempt) { url = null; url = resolveStream(c, pass, if (main) StreamQuality.MAIN else StreamQuality.SUB).url }
+    val gen = rememberNetGen()
+    LaunchedEffect(c, main, attempt, gen) { url = null; error = null
+        val r = resolveStream(c, pass, if (main) StreamQuality.MAIN else StreamQuality.SUB)
+        r.error?.let { error = it }; url = r.url.ifEmpty { null } }
     Box(Modifier.fillMaxSize()) {
         if (error == null) CameraPlayer(url, muted, Modifier.fillMaxSize(), onError = { error = it }, onView = onView)
         else Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {

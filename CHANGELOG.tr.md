@@ -6,6 +6,15 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.85.1 — 2026-12-16
+**Yeni**
+- Kameralar ağı takip eder: ev Wi-Fi'ındayken yerel adresten bağlanır, Wi-Fi kopunca kendiliğinden uzak adresten yeniden bağlanır. Synology için adres olarak NAS'ın yerel IP'sini, uzak adres olarak QuickConnect kimliğinizi yazın.
+
+- Synology QuickConnect: ilk QuickConnect yanıtındaki aktarma adresi doğrudan denenir (daha hızlı); NAS'a ulaşılamazsa yanıltıcı akış hatası yerine gerçek neden gösterilir.
+
+**Düzeltildi**
+- Kamera ekleme/düzenleme pencereleri (Kayıt cihazı NVR/DVR dahil) klavye açıkken yazarken artık yukarı aşağı titremiyor.
+
 ## 2.85.0 — 2026-12-15
 **Yeni — Synology QuickConnect**
 - NAS IP adresi yerine QuickConnect kimliğinizi yazabilirsiniz. Ev ağında canlı görüntü tam video; evden uzaktayken Synology'nin aktarma sunucusu üzerinden (DS cam uygulamasının kullandığı yol) daha hafif MJPEG video gelir, kayıtlar normal oynar.

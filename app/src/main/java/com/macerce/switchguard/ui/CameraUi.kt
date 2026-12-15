@@ -61,6 +61,15 @@ import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material.icons.rounded.ZoomOut
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -129,13 +138,27 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 /** Akışın adresi ve yerel/uzak bilgisi. */
-internal data class Resolved(val url: String, val remote: Boolean)
+/** [error] doluysa akış alınamadı ([url] boş): ekranda bu gösterilir. */
+internal data class Resolved(val url: String, val remote: Boolean, val error: String? = null)
 
 /** Kameranın oynatılacak adresi: yerel adrese ulaşılamıyorsa dış adres; ONVIF alt akışı profil listesinden. */
+/** Ağ değişim sayacı: anahtar olarak verilen akışlar Wi-Fi ↔ mobil geçişinde yeniden kurulur. */
+@Composable
+internal fun rememberNetGen(): Int {
+    val ctx = LocalContext.current
+    LaunchedEffect(Unit) { CameraNet.watchNetwork(ctx) }
+    return CameraNet.netGen.collectAsState().value
+}
+
 internal suspend fun resolveStream(c: CameraConfig, pass: String, q: StreamQuality): Resolved {
     val remote = CameraNet.useRemote(c)
     val url = if (c.brand == CameraBrand.SYNOLOGY) {
-        CameraNet.synoLive(c, pass, remote).getOrElse { CameraUrls.rtsp(c, pass, q, remote) }
+        CameraNet.synoLive(c, pass, remote).getOrElse { e ->
+            // QuickConnect kimliğiyle yedek RTSP adresi anlamsız (rtsp://kimlik): gerçek hatayı göster.
+            if (com.macerce.switchguard.core.Synology.qcId(c.host) != null || (remote && com.macerce.switchguard.core.Synology.qcId(c.remoteHost) != null))
+                return Resolved("", remote, e.message ?: e.javaClass.simpleName)
+            CameraUrls.rtsp(c, pass, q, remote)
+        }
     } else if (c.brand == CameraBrand.ONVIF && q == StreamQuality.SUB) {
         CameraNet.onvifSubStream(c, pass)?.let { CameraUrls.withAuth(CameraUrls.rebase(it, c.remoteHost.ifBlank { c.host }, if (remote && c.remoteRtspPort > 0) c.remoteRtspPort else c.rtspPort, remote), c.user, pass) }
             ?: CameraUrls.rtsp(c, pass, StreamQuality.MAIN, remote)
@@ -420,7 +443,8 @@ fun CameraTile(c: CameraConfig, live: Boolean, modifier: Modifier = Modifier, on
     var url by remember(c.id, live) { mutableStateOf<String?>(null) }
     val hasSnap = CameraUrls.snapshot(c, pass) != null
     val showLive = live || !hasSnap
-    if (showLive) LaunchedEffect(c, live) { url = resolveStream(c, pass, StreamQuality.SUB).url }
+    val gen = rememberNetGen()
+    if (showLive) LaunchedEffect(c, live, gen) { url = null; url = resolveStream(c, pass, StreamQuality.SUB).url.ifEmpty { null } }
     else LaunchedEffect(c) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
@@ -472,7 +496,8 @@ fun CameraViewer(c: CameraConfig, landscape: Boolean, onBack: () -> Unit, onEdit
     var view by remember { mutableStateOf<PlayerView?>(null) }
     val ov = rememberOverlay(landscape)
     BackHandler(onBack = onBack)
-    LaunchedEffect(c, quality, attempt) { resolved = null; CameraNet.forgetRoute(c.id); resolved = resolveStream(c, pass, quality) }
+    val gen = rememberNetGen()
+    LaunchedEffect(c, quality, attempt, gen) { resolved = null; error = null; CameraNet.forgetRoute(c.id); resolved = resolveStream(c, pass, quality).also { r -> r.error?.let { error = it } } }
     val controls: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             IconButton(onClick = { muted = !muted }, modifier = Modifier.tvFocusRing()) {
@@ -494,7 +519,7 @@ fun CameraViewer(c: CameraConfig, landscape: Boolean, onBack: () -> Unit, onEdit
     }
     val video: @Composable (Modifier) -> Unit = { m ->
         Box(m) {
-            CameraPlayer(resolved?.url, muted, Modifier.fillMaxSize(), onError = { error = it }, onView = { view = it })
+            CameraPlayer(resolved?.url?.ifEmpty { null }, muted, Modifier.fillMaxSize(), onError = { error = it }, onView = { view = it })
             if (landscape) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { ov.toggle() } })
             resolved?.let { r ->
                 if (ov.visible) Surface(Modifier.align(if (landscape) Alignment.TopEnd else Alignment.TopStart).padding(10.dp), shape = RoundedCornerShape(8.dp), color = Color.Black.copy(alpha = 0.55f)) {
@@ -505,6 +530,10 @@ fun CameraViewer(c: CameraConfig, landscape: Boolean, onBack: () -> Unit, onEdit
             error?.let { e ->
                 Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.cam_error, e), color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                    // Synology yalnız yerel adresle eklendiyse: evden uzakta QuickConnect kimliğini uzak adrese yazmayı öner.
+                    if (c.brand == CameraBrand.SYNOLOGY && c.remoteHost.isBlank() && com.macerce.switchguard.core.Synology.qcId(c.host) == null)
+                        Text(stringResource(R.string.cam_syno_no_remote), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
                     TextButton(onClick = { error = null; attempt++ }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.cam_retry)) }
                 }
             }
@@ -616,7 +645,9 @@ fun CameraEditDialog(existing: CameraConfig?, onDismiss: () -> Unit) {
     /** ONVIF'te kurulum (adresler kameradan okunur); diğerlerinde RTSP portu açık mı + varsa anlık görüntü. */
     suspend fun verify(c: CameraConfig): Result<CameraConfig> {
         if (c.brand == CameraBrand.ONVIF) return CameraNet.setupOnvif(c, pass)
-        if (c.brand == CameraBrand.SYNOLOGY) return CameraNet.synoLive(c, pass, false).map { c.copy(name = c.name.ifBlank { "Synology ${c.channel}" }) }
+        if (c.brand == CameraBrand.SYNOLOGY) return CameraNet.synoLive(c, pass, false)
+            .recoverCatching { e -> if (c.remoteHost.isBlank()) throw e; CameraNet.synoLive(c, pass, true).getOrThrow() } // evden uzaktayken uzak adresle dene
+            .map { c.copy(name = c.name.ifBlank { "Synology ${c.channel}" }) }
         if (c.brand == CameraBrand.CUSTOM && c.url.isBlank()) return Result.failure(IllegalArgumentException("URL"))
         if (c.brand != CameraBrand.CUSTOM && !kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CameraNet.reachable(c.host, c.rtspPort, 3000) }) {
             return Result.failure(IllegalStateException("RTSP ${c.host}:${c.rtspPort}"))
@@ -632,7 +663,7 @@ fun CameraEditDialog(existing: CameraConfig?, onDismiss: () -> Unit) {
         dismissButton = { TextButton(onClick = { confirmDelete = false }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_cancel)) } },
     )
 
-    AlertDialog(
+    FormDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (existing == null) R.string.cam_add else R.string.cam_edit)) },
         text = {
@@ -810,7 +841,7 @@ fun CameraBulkDialog(onDismiss: () -> Unit) {
         onDismiss()
     }
 
-    AlertDialog(
+    FormDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.Folder, null) },
         title = { Text(stringResource(R.string.cam_add_bulk)) },
@@ -870,7 +901,7 @@ fun CameraBulkDialog(onDismiss: () -> Unit) {
                 if (brand == CameraBrand.SYNOLOGY) {
                     // Kameralar adlarıyla NAS'tan okunur; kanal = Surveillance Station kamera kimliği.
                     scope.launch {
-                        CameraNet.synoCameras(host, httpPort.toIntOrNull() ?: brand.httpPort, user.trim(), pass).onSuccess { cams ->
+                        CameraNet.synoCameras(host, httpPort.toIntOrNull() ?: brand.httpPort, user.trim(), pass, remoteHost.trim()).onSuccess { cams ->
                             busy = false
                             if (cams.isEmpty()) status = res.getString(R.string.cam_syno_none)
                             else save(cams.map { cam -> CameraConfig(
@@ -904,4 +935,56 @@ fun CameraBulkDialog(onDismiss: () -> Unit) {
             }
         },
     )
+}
+
+/**
+ * Form penceresi (AlertDialog görünümü): pencere tam ekran ve klavyeye göre yeniden boyutlanmaz; kart klavyenin
+ * üstündeki alana yumuşakça sığar. AlertDialog'da klavye açılınca pencerenin yeniden ortalanmasıyla kaydırmanın
+ * odaklı alanı göstermeye çalışması çekişip pencereyi titretiyordu.
+ */
+@Composable
+internal fun FormDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: @Composable (() -> Unit)? = null,
+    icon: @Composable (() -> Unit)? = null,
+    title: @Composable (() -> Unit)? = null,
+    text: @Composable (() -> Unit)? = null,
+) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(
+            Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(24.dp)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismissRequest),
+            contentAlignment = Alignment.Center,
+        ) {
+            Surface(
+                shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor, tonalElevation = AlertDialogDefaults.TonalElevation,
+                modifier = Modifier.widthIn(min = 280.dp, max = 560.dp)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
+            ) {
+                Column(Modifier.padding(24.dp)) {
+                    icon?.let { Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp)) { CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.iconContentColor) { it() } } }
+                    title?.let {
+                        Box(Modifier.align(if (icon != null) Alignment.CenterHorizontally else Alignment.Start).padding(bottom = 16.dp)) {
+                            CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.titleContentColor) {
+                                ProvideTextStyle(MaterialTheme.typography.headlineSmall) { it() }
+                            }
+                        }
+                    }
+                    text?.let {
+                        Box(Modifier.weight(1f, fill = false).padding(bottom = 24.dp)) {
+                            CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.textContentColor) {
+                                ProvideTextStyle(MaterialTheme.typography.bodyMedium) { it() }
+                            }
+                        }
+                    }
+                    Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        dismissButton?.invoke()
+                        confirmButton()
+                    }
+                }
+            }
+        }
+    }
 }

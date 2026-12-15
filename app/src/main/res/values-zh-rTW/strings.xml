@@ -2540,7 +2540,8 @@
     <string name="cam_playback_url">回放位址(NAS,選填)</string>
     <string name="cam_playback_url_hint">預留位置:{start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
     <string name="cam_syno_hint">輸入 NAS 位址以及 DSM 使用者名稱和密碼（具有 Surveillance Station 權限且未開啟兩步驟驗證的帳號）。通道 = 攝影機在 Surveillance Station 中的編號。「新增錄影機」會依名稱列出 NAS 上的所有攝影機。</string>
-    <string name="cam_syno_remote">遠端存取：可以輸入 QuickConnect ID 取代 IP 位址。在家用網路中可看完整影像；在外時 QuickConnect 的即時畫面為較輕量的 MJPEG 影像（錄影正常播放）。如需隨時隨地觀看全畫質即時畫面，請使用 Tailscale：在 NAS（套件中心）和本手機上安裝 Tailscale，兩邊以同一帳號登入，然後將 NAS 的 Tailscale 位址（100.x.x.x）填為 NAS 位址。</string>
+    <string name="cam_syno_remote">遠端存取：可以輸入 QuickConnect ID 取代 IP 位址。在家用網路中可看完整影像；在外時 QuickConnect 的即時畫面為較輕量的 MJPEG 影像（錄影正常播放）。如需隨時隨地觀看全畫質即時畫面，請使用 Tailscale：在 NAS（套件中心）和本手機上安裝 Tailscale，兩邊以同一帳號登入，然後將 NAS 的 Tailscale 位址（100.x.x.x）填為 NAS 位址。 最佳做法：位址填 NAS 的區域網路 IP，遠端位址填 QuickConnect ID。在同一 Wi-Fi 下直接連線；Wi-Fi 中斷後會自動切換到 QuickConnect。</string>
+    <string name="cam_syno_no_remote">無法從此網路連到 NAS。如需在外觀看，請編輯攝影機，並在遠端位址填入 QuickConnect ID。</string>
     <string name="cam_syno_none">在 Surveillance Station 中找不到攝影機。</string>
     <string name="cam_card_move_top">移到頂端</string>
     <string name="cam_card_move_bottom">移到底部</string>

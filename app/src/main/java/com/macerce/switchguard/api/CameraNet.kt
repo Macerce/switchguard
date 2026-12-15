@@ -255,8 +255,12 @@ object CameraNet {
     private val synoSessions = ConcurrentHashMap<String, SynoSession>()
     private val synoHttp: OkHttpClient by lazy { base.newBuilder().readTimeout(20, TimeUnit.SECONDS).build() }
 
+    /** Kullanılacak QuickConnect kimliği: adres alanında ya da (uzaktayken) uzak adres alanında. */
+    private fun synoQc(c: CameraConfig, remote: Boolean): String? =
+        Synology.qcId(c.host) ?: if (remote) Synology.qcId(c.remoteHost) else null
+
     private fun synoBase(c: CameraConfig, remote: Boolean): String {
-        Synology.qcId(c.host)?.let { return qcResolve(it).base }
+        synoQc(c, remote)?.let { return qcResolve(it).base }
         val host = if (remote && c.remoteHost.isNotBlank()) c.remoteHost else c.host
         val port = if (remote && c.remoteHttpPort > 0) c.remoteHttpPort else c.httpPort
         return Synology.base(host, port)
@@ -351,7 +355,14 @@ object CameraNet {
     }
 
     /** NAS'taki Surveillance Station kameraları (toplu ekleme için). */
-    suspend fun synoCameras(host: String, httpPort: Int, user: String, pass: String): Result<List<Synology.Cam>> = withContext(Dispatchers.IO) {
+    suspend fun synoCameras(host: String, httpPort: Int, user: String, pass: String, remoteHost: String = ""): Result<List<Synology.Cam>> = withContext(Dispatchers.IO) {
+        synoCamerasAt(host, httpPort, user, pass).recoverCatching { e ->
+            if (remoteHost.isBlank() || e is Synology.ApiException) throw e
+            synoCamerasAt(remoteHost, httpPort, user, pass).getOrThrow()
+        }
+    }
+
+    private suspend fun synoCamerasAt(host: String, httpPort: Int, user: String, pass: String): Result<List<Synology.Cam>> = withContext(Dispatchers.IO) {
         runCatching {
             val b = Synology.qcId(host)?.let { qcResolve(it).base } ?: Synology.base(host, httpPort)
             synoCall(b, user, pass) { sid -> Synology.parseCameras(synoGet(Synology.camerasUrl(b, sid))) }
@@ -364,7 +375,7 @@ object CameraNet {
             val b = synoBase(c, remote)
             val u = synoCall(b, c.user, pass) { sid -> Synology.parseRtsp(synoGet(Synology.liveViewUrl(b, c.channel, sid)), c.channel) }
                 ?: throw IllegalStateException("Synology: camera ${c.channel} not found")
-            Synology.qcId(c.host)?.let { id ->
+            synoQc(c, remote)?.let { id ->
                 val qc = qcResolve(id)
                 // QuickConnect: yerel ağda RTSP doğrudan NAS'a; dışarıdan RTSP geçmez: HTTP üzerinden MJPEG akışı
                 // (aktarma sunucusundan geçer), o da yoksa saniyede bir anlık görüntü.
@@ -439,6 +450,28 @@ object CameraNet {
         val port = if (c.brand == CameraBrand.CUSTOM) portOf(c.url) ?: c.rtspPort else c.rtspPort
         val local = reachable(c.host, port, 1500)
         (!local).also { routeCache[c.id] = System.currentTimeMillis() to it }
+    }
+
+    /**
+     * Ağ değişimi (Wi-Fi bağlandı/koptu, mobil veriye geçildi): rota/QuickConnect/oturum önbellekleri silinir ve
+     * [netGen] artar; açık kamera görüntüleri buna bakıp yeniden bağlanır (evde yerel adres, dışarıda uzak adres).
+     */
+    val netGen = kotlinx.coroutines.flow.MutableStateFlow(0)
+    @Volatile private var netWatching = false
+    @Volatile private var defaultNet: android.net.Network? = null
+    fun watchNetwork(context: Context) {
+        if (netWatching) return
+        synchronized(this) {
+            if (netWatching) return
+            netWatching = true
+            val cm = context.applicationContext.getSystemService(android.net.ConnectivityManager::class.java) ?: return
+            defaultNet = cm.activeNetwork
+            fun changed() { routeCache.clear(); subCache.clear(); qcCache.clear(); synoSessions.clear(); netGen.value++ }
+            cm.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) { if (network != defaultNet) { defaultNet = network; changed() } }
+                override fun onLost(network: android.net.Network) { if (network == defaultNet) { defaultNet = null; changed() } }
+            })
+        }
     }
 
     fun forgetRoute(id: String) { routeCache.remove(id); subCache.remove(id); replayCache.remove(id); synoSessions.clear(); qcCache.clear() }

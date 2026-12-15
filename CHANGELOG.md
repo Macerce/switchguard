@@ -6,6 +6,15 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.85.1 — 2026-12-16
+**New**
+- Cameras follow the network: on the home Wi-Fi they connect to the local address, and when Wi-Fi drops they reconnect through the remote address by themselves. For Synology, enter the NAS's local IP as the address and your QuickConnect ID as the remote address.
+
+- Synology over QuickConnect: the relay address from the first QuickConnect answer is tried directly (faster), and when the NAS can't be reached the real reason is shown instead of a misleading stream error.
+
+**Fixed**
+- The camera add/edit windows (including Recorder NVR/DVR) no longer bounce up and down while typing with the keyboard open.
+
 ## 2.85.0 — 2026-12-15
 **New — Synology QuickConnect**
 - Instead of the NAS IP address you can type your QuickConnect ID. On the home network live view is full video; away from home it is lighter MJPEG video over Synology's relay (the same route the DS cam app uses), and recordings play normally.

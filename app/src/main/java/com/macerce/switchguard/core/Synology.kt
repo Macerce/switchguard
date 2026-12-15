@@ -199,8 +199,17 @@ object Synology {
             if (n.isNotBlank() && n != "NULL") sp.forEach { p -> names += QcCand("https://$n:$p") }
         srv.optJSONObject("external")?.optString("ip")?.let { ip(it, false) }
         val ctl = (http.optJSONObject("env") ?: https.optJSONObject("env"))?.optString("control_host")?.takeIf { it.isNotBlank() }
-        return QcInfo(srv.optString("serverID"), (lan + names + wan).distinctBy { it.base }, ctl)
+        // Aktarma bilgisi çoğu zaman ilk yanıtta gelir (relay_dn/relay_port, ör. kimlik.de8.quickconnect.to:2443): ayrı tünel isteği gerekmez.
+        val id = srv.optString("serverID")
+        val relay = ArrayList<QcCand>()
+        relay += parseQcTunnel(JSONArray().put(https).toString(), qcIdOf(https) ?: "", https = true)
+        relay += parseQcTunnel(JSONArray().put(http).toString(), qcIdOf(http) ?: "", https = false)
+        return QcInfo(id, (lan + names + wan + relay.filter { !it.base.contains("://.") }).distinctBy { it.base }, ctl)
     }
+
+    /** Yanıttaki aktarma adının ilk etiketi (kimlik.bölge.quickconnect.to → kimlik). */
+    private fun qcIdOf(o: JSONObject): String? = o.optJSONObject("service")?.optString("relay_dn")
+        ?.takeIf { it.endsWith(".quickconnect.to") && it.count { ch -> ch == '.' } == 3 }?.substringBefore('.')
 
     /** request_tunnel yanıtından aktarma adresleri. IP'ye bağlanırken sertifika [QcCand.tlsName] adına göre doğrulanır. */
     fun parseQcTunnel(json: String, id: String, https: Boolean = true): List<QcCand> {

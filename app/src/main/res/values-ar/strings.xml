@@ -2735,7 +2735,8 @@
     <string name="cam_playback_url">عنوان التشغيل (NAS، اختياري)</string>
     <string name="cam_playback_url_hint">المتغيرات: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
     <string name="cam_syno_hint">أدخل عنوان NAS واسم مستخدم DSM وكلمة المرور (حساب لديه صلاحية Surveillance Station وبدون التحقق بخطوتين). القناة = رقم الكاميرا في Surveillance Station. «إضافة مسجّل» يعرض كل كاميرات NAS بأسمائها.</string>
-    <string name="cam_syno_remote">الوصول عن بُعد: بدلاً من عنوان IP يمكنك كتابة معرّف QuickConnect. على الشبكة المنزلية يظهر الفيديو كاملاً؛ وخارج المنزل يعرض QuickConnect البث المباشر كفيديو MJPEG أخف (التسجيلات تعمل بشكل طبيعي). للحصول على بث مباشر بجودة كاملة من أي مكان استخدم Tailscale: ثبّت Tailscale على NAS من مركز الحزم وعلى هذا الهاتف، وسجّل الدخول على كليهما بالحساب نفسه، ثم أدخل عنوان Tailscale الخاص بـ NAS (100.x.x.x) كعنوان NAS.</string>
+    <string name="cam_syno_remote">الوصول عن بُعد: بدلاً من عنوان IP يمكنك كتابة معرّف QuickConnect. على الشبكة المنزلية يظهر الفيديو كاملاً؛ وخارج المنزل يعرض QuickConnect البث المباشر كفيديو MJPEG أخف (التسجيلات تعمل بشكل طبيعي). للحصول على بث مباشر بجودة كاملة من أي مكان استخدم Tailscale: ثبّت Tailscale على NAS من مركز الحزم وعلى هذا الهاتف، وسجّل الدخول على كليهما بالحساب نفسه، ثم أدخل عنوان Tailscale الخاص بـ NAS (100.x.x.x) كعنوان NAS. الأفضل: أدخل عنوان IP المحلي لـ NAS كعنوان، ومعرّف QuickConnect كعنوان بعيد. على شبكة Wi-Fi نفسها يتصل التطبيق مباشرة، وعند انقطاع Wi-Fi ينتقل تلقائياً إلى QuickConnect.</string>
+    <string name="cam_syno_no_remote">تعذّر الوصول إلى NAS من هذه الشبكة. للمشاهدة خارج المنزل، عدّل الكاميرا وأدخل معرّف QuickConnect كعنوان بعيد.</string>
     <string name="cam_syno_none">لم يتم العثور على كاميرات في Surveillance Station.</string>
     <string name="cam_card_move_top">نقل إلى الأعلى</string>
     <string name="cam_card_move_bottom">نقل إلى الأسفل</string>
