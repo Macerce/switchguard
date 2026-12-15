@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.81.1 — 2026-12-15
+**Düzeltildi**
+- Kamera canlı izleme: bazı kameralar (ör. Uniview) yayın zamanını standart dışı biçimde gönderdiğinde görüntü "IO_UNSPECIFIED" hatasıyla açılmıyordu, yalnız küçük resim geliyordu. Artık bu kameralarda da canlı görüntü açılır; tanınmayan zaman bilgisi canlı yayın sayılır.
+
 ## 2.81.0 — 2026-12-13
 **Yeni**
 - **Sensör sessizlik uyarısı**: çevrimiçi görünen ama seçilen süredir hiç yeni değer göndermeyen sensör için bir kez alarm ya da bildirim (varsayılan: sıcaklık/nem 2 saat, kapı/hareket/su 24 saat); veri yeniden gelince geçmişe yazılır. Cihaz sayfasında Sensör uyarıları altından ya da kurallardaki yeni "sensör verisi gelmeyince" tetikleyicisiyle kurulur.
