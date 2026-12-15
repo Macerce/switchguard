@@ -31,6 +31,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 - Places (floor plans), cameras and doors moved to the end of the list as a single shortcut row; they are also in the ⋮ menu.
 - The small/large card setting is gone (every device is one row). Edit layout keeps priority, order, hide and area.
 
+## 2.81.1 — 2026-12-15
+**Fixed**
+- Camera live view: with some cameras (e.g. Uniview) that send the stream time in a non-standard form, live video failed with "IO_UNSPECIFIED" and only the thumbnail showed. Live video now opens on these cameras; an unrecognised time value is treated as live.
+
 ## 2.81.0 — 2026-12-13
 **New**
 - **Sensor silence alert**: a sensor that looks online but has sent no new value for a chosen time (default 2 h for temperature/humidity, 24 h for door/motion/water) triggers an alarm or notification once; history notes when data comes in again. Set it on the device page under Sensor alerts, or use the new "when sensor data stops" trigger in rules.
