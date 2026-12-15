@@ -2657,6 +2657,7 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="cam_playback_url">Adres odtwarzania (NAS, opcjonalnie)</string>
     <string name="cam_playback_url_hint">Symbole: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
     <string name="cam_syno_hint">Wpisz adres NAS oraz nazwę użytkownika i hasło DSM (konto z dostępem do Surveillance Station, bez weryfikacji dwuetapowej). Kanał = numer kamery w Surveillance Station. Dodaj rejestrator wyświetla wszystkie kamery NAS z nazwami.</string>
+    <string name="cam_syno_remote">Dostęp zdalny: zamiast adresu IP możesz wpisać swój identyfikator QuickConnect. W sieci domowej obraz jest pełny; poza domem QuickConnect pokazuje podgląd na żywo jako lżejsze wideo MJPEG (nagrania odtwarzają się normalnie). Aby mieć pełną jakość na żywo z dowolnego miejsca, użyj Tailscale: zainstaluj Tailscale na NAS (Centrum pakietów) i na tym telefonie, zaloguj się na obu tym samym kontem i wpisz adres Tailscale NAS (100.x.x.x) jako adres NAS.</string>
     <string name="cam_syno_none">Nie znaleziono kamer w Surveillance Station.</string>
     <string name="cam_card_move_top">Przenieś na górę</string>
     <string name="cam_card_move_bottom">Przenieś na dół</string>

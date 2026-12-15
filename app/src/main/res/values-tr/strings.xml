@@ -2677,6 +2677,7 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="cam_playback_url">Kayıt adresi (NAS, isteğe bağlı)</string>
     <string name="cam_playback_url_hint">Yer tutucular: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
     <string name="cam_syno_hint">NAS adresini ve DSM kullanıcı adı/parolasını yazın (Surveillance Station izni olan, iki adımlı doğrulaması kapalı bir hesap). Kanal = kameranın Surveillance Station\'daki numarası. Kayıt cihazı (NVR/DVR) seçeneği NAS\'taki tüm kameraları adlarıyla ekler.</string>
+    <string name="cam_syno_remote">Uzaktan erişim: IP adresi yerine QuickConnect kimliğinizi yazabilirsiniz. Ev ağında tam görüntü gelir; evden uzaktayken QuickConnect canlı görüntüyü daha düşük kaliteli (MJPEG) video olarak gösterir (kayıtlar normal oynar). Her yerden tam kaliteli canlı görüntü için Tailscale kullanın: NAS\'a Paket Merkezi\'nden, bu telefona da Tailscale\'i kurun, ikisinde de aynı hesapla giriş yapın, NAS adresi olarak Tailscale\'in NAS\'a verdiği adresi (100.x.x.x) yazın.</string>
     <string name="cam_syno_none">Surveillance Station\'da kamera bulunamadı.</string>
     <string name="cam_card_move_top">Üste taşı</string>
     <string name="cam_card_move_bottom">En alta taşı</string>

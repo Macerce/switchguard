@@ -2587,6 +2587,7 @@ Encender y apagar dispositivos y las escenas debe permitirse en la app (Alertas 
     <string name="cam_playback_url">Dirección de reproducción (NAS, opcional)</string>
     <string name="cam_playback_url_hint">Marcadores: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
     <string name="cam_syno_hint">Escribe la dirección del NAS y tu usuario y contraseña de DSM (una cuenta con acceso a Surveillance Station y sin verificación en 2 pasos). Canal = número de la cámara en Surveillance Station. Añadir grabador lista todas las cámaras del NAS por nombre.</string>
+    <string name="cam_syno_remote">Acceso remoto: en lugar de la dirección IP puede escribir su ID de QuickConnect. En la red de casa verá vídeo completo; fuera de casa QuickConnect muestra la vista en directo como vídeo MJPEG más ligero (las grabaciones se reproducen con normalidad). Para vídeo en directo con calidad completa desde cualquier lugar use Tailscale: instale Tailscale en el NAS (Centro de paquetes) y en este teléfono, inicie sesión en ambos con la misma cuenta e introduzca la dirección Tailscale del NAS (100.x.x.x) como dirección del NAS.</string>
     <string name="cam_syno_none">No se encontraron cámaras en Surveillance Station.</string>
     <string name="cam_card_move_top">Mover arriba</string>
     <string name="cam_card_move_bottom">Mover al final</string>

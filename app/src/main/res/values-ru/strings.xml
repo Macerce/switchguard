@@ -2657,6 +2657,7 @@
     <string name="cam_playback_url">Адрес архива (NAS, необязательно)</string>
     <string name="cam_playback_url_hint">Подстановки: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
     <string name="cam_syno_hint">Укажите адрес NAS и имя пользователя и пароль DSM (учётная запись с доступом к Surveillance Station, без двухэтапной проверки). Канал = номер камеры в Surveillance Station. «Добавить регистратор» покажет все камеры NAS с названиями.</string>
+    <string name="cam_syno_remote">Удалённый доступ: вместо IP-адреса можно ввести ваш QuickConnect ID. В домашней сети идёт полное видео; вне дома QuickConnect показывает прямой эфир как облегчённое видео MJPEG (записи воспроизводятся нормально). Для прямого эфира в полном качестве из любого места используйте Tailscale: установите Tailscale на NAS (Центр пакетов) и на этот телефон, войдите на обоих в одну учётную запись и укажите Tailscale-адрес NAS (100.x.x.x) как адрес NAS.</string>
     <string name="cam_syno_none">В Surveillance Station не найдено камер.</string>
     <string name="cam_card_move_top">Переместить вверх</string>
     <string name="cam_card_move_bottom">Переместить вниз</string>

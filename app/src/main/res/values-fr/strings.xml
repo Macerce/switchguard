@@ -2616,6 +2616,7 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="cam_playback_url">Adresse de relecture (NAS, facultatif)</string>
     <string name="cam_playback_url_hint">Variables : {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
     <string name="cam_syno_hint">Saisissez l\'adresse du NAS et vos identifiants DSM (un compte ayant accès à Surveillance Station, sans validation en 2 étapes). Canal = numéro de la caméra dans Surveillance Station. Ajouter un enregistreur liste toutes les caméras du NAS par nom.</string>
+    <string name="cam_syno_remote">Accès à distance : au lieu de l\'adresse IP, vous pouvez saisir votre ID QuickConnect. Sur le réseau domestique, la vidéo est complète ; hors de chez vous, QuickConnect affiche le direct en vidéo MJPEG plus légère (les enregistrements sont lus normalement). Pour un direct en pleine qualité de partout, utilisez Tailscale : installez Tailscale sur le NAS (Centre de paquets) et sur ce téléphone, connectez-vous aux deux avec le même compte, puis saisissez l\'adresse Tailscale du NAS (100.x.x.x) comme adresse du NAS.</string>
     <string name="cam_syno_none">Aucune caméra trouvée dans Surveillance Station.</string>
     <string name="cam_card_move_top">Déplacer en haut</string>
     <string name="cam_card_move_bottom">Déplacer en bas</string>

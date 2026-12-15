@@ -6,6 +6,11 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.85.0 — 2026-12-15
+**Yeni — Synology QuickConnect**
+- NAS IP adresi yerine QuickConnect kimliğinizi yazabilirsiniz. Ev ağında canlı görüntü tam video; evden uzaktayken Synology'nin aktarma sunucusu üzerinden (DS cam uygulamasının kullandığı yol) daha hafif MJPEG video gelir, kayıtlar normal oynar.
+- Her yerden tam kaliteli canlı görüntü için kamera penceresinde Tailscale anlatılıyor (NAS'a ve telefona kurup NAS'ın 100.x.x.x adresini yazın).
+
 ## 2.84.0 — 2026-12-15
 **Yeni — Synology Surveillance Station**
 - Synology NAS'taki kameralar eklenebilir: "Synology Surveillance Station" seçin, NAS adresini ve DSM hesabınızı yazın. Kayıt cihazı (NVR/DVR) seçeneği Surveillance Station'daki tüm kameraları adlarıyla, kendi klasörüne ekler.

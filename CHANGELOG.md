@@ -6,6 +6,11 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.85.0 — 2026-12-15
+**New — Synology QuickConnect**
+- Instead of the NAS IP address you can type your QuickConnect ID. On the home network live view is full video; away from home it is lighter MJPEG video over Synology's relay (the same route the DS cam app uses), and recordings play normally.
+- For full-quality live view from anywhere, the camera window explains how to use Tailscale (install it on the NAS and the phone, then enter the NAS's 100.x.x.x address).
+
 ## 2.84.0 — 2026-12-15
 **New — Synology Surveillance Station**
 - Add cameras from a Synology NAS: choose "Synology Surveillance Station", enter the NAS address and your DSM account. The Recorder (NVR/DVR) option adds every Surveillance Station camera by name, in its own folder.

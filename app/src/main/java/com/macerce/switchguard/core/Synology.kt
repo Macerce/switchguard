@@ -1,7 +1,9 @@
 package com.macerce.switchguard.core
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
+import java.security.MessageDigest
 
 /**
  * Synology Surveillance Station Web API: oturum (SYNO.API.Auth), kamera listesi, canlı RTSP adresi
@@ -89,6 +91,22 @@ object Synology {
         return null
     }
 
+    /**
+     * Canlı MJPEG adresi (VideoStreaming, HTTP üzerinden): QuickConnect aktarma sunucusundan da geçer. NAS'ın yazdığı
+     * sunucu kısmı [base] ile değiştirilir, oturum eklenir.
+     */
+    fun parseMjpeg(json: String, camId: Int, base: String, sid: String): String? {
+        val a = JSONObject(json).optJSONArray("data") ?: return null
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            if (o.optInt("id", -1) != camId) continue
+            val p = o.optString("mjpegHttpPath").takeIf { it.startsWith("http") } ?: return null
+            val path = p.substringAfter("://").let { r -> r.substring(r.indexOf('/').coerceAtLeast(0)) }.replace("\"", "%22")
+            return "$base$path&_sid=$sid"
+        }
+        return null
+    }
+
     /** Kayıtlar ve toplam sayı. Sürüme göre dizi "recordings" ya da "events"; saatler UTC saniye. */
     fun parseRecordings(json: String): Pair<List<Rec>, Int> {
         val d = data(json)
@@ -108,4 +126,109 @@ object Synology {
         recs.firstOrNull { ms >= it.startMs && ms < it.endMs } ?: recs.filter { it.startMs > ms }.minByOrNull { it.startMs }
 
     fun segments(recs: List<Rec>): List<RecSegment> = CameraPlayback.merge(recs.map { RecSegment(it.startMs, it.endMs) })
+
+    // --- QuickConnect (Synology'nin uzaktan erişim hizmeti; belgesiz, tersine mühendislikle bilinen protokol) ---
+
+    /** QuickConnect kimliği mi: "kimlik", "quickconnect.to/kimlik" ya da "kimlik.quickconnect.to"; IP/alan adı değilse. */
+    fun qcId(host: String): String? {
+        var h = host.trim().removePrefix("https://").removePrefix("http://").trimEnd('/')
+        h = h.substringAfter("quickconnect.to/", h).removeSuffix(".quickconnect.to")
+        return h.takeIf { Regex("^[A-Za-z][A-Za-z0-9-]{1,62}$").matches(it) }
+    }
+
+    const val QC_GLOBAL = "https://global.quickconnect.to/Serv.php"
+
+    /** Synology uygulamalarının (DS cam) kullandığı servis kimlikleri. */
+    const val QC_HTTPS = "dsm_https"
+    const val QC_HTTP = "dsm"
+
+    /** get_server_info / request_tunnel istek gövdesi (DS cam ile aynı: tek nesne, servis başına bir istek). */
+    fun qcBody(id: String, command: String, svc: String, location: String = ""): String = JSONObject()
+        .put("version", 1).put("command", command).put("serverID", id).put("id", svc).apply {
+            if (command == "request_tunnel") put("location", location).put("platform", "Android") else put("get_ca_fingerprints", true)
+        }.toString()
+
+    /** Genel sunucu bu kimliği bölge sunucusuna yönlendirdiyse (errno≠0 + "sites") o sunucuların adları. */
+    fun qcSites(json: String): List<String> = runCatching {
+        val o = JSONObject(json)
+        if (o.optInt("errno", -1) == 0) return emptyList()
+        val a = o.optJSONArray("sites") ?: return emptyList()
+        (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
+    }.getOrDefault(emptyList())
+
+    /** Denenecek adres; [lan] yerel ağdaysa RTSP de doğrudan çalışır, [relay] Synology aktarma sunucusu. */
+    data class QcCand(val base: String, val lan: Boolean = false, val relay: Boolean = false, val tlsName: String? = null)
+
+    class QcInfo(val serverId: String, val cands: List<QcCand>, val controlHost: String?)
+
+    private fun lanIp(ip: String) = Regex("^(10\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.|127\\.)").containsMatchIn(ip)
+
+    private fun objs(json: String): List<JSONObject> {
+        val t = json.trim()
+        val out = if (t.startsWith("{")) listOf(JSONObject(t)) else JSONArray(t).let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }
+        if (out.none { it.optInt("errno", -1) == 0 }) throw IllegalStateException("QuickConnect: " +
+            (out.firstOrNull()?.let { "errno ${it.optInt("errno")}" } ?: "empty"))
+        return out.filter { it.optInt("errno", -1) == 0 }
+    }
+
+    /** get_server_info yanıtından aday adresler, öncelik sırasıyla (önce yerel ağ, sonra alan adları, sonra dış IP). */
+    fun parseQcInfo(json: String): QcInfo {
+        val list = objs(json)
+        val http = list.firstOrNull { it.optJSONObject("service")?.optString("id") == QC_HTTP }
+            ?: list.firstOrNull { it.optJSONObject("service")?.optInt("port") == 5000 } ?: list.last()
+        val https = list.firstOrNull { it != http } ?: http
+        val srv = http.optJSONObject("server") ?: JSONObject()
+        fun ports(o: JSONObject): List<Int> {
+            val s = o.optJSONObject("service") ?: return emptyList()
+            return listOf(s.optInt("port"), s.optInt("ext_port")).filter { it > 0 }.distinct()
+        }
+        val hp = ports(http).ifEmpty { listOf(5000) }
+        val sp = ports(https).ifEmpty { listOf(5001) }
+        val lan = ArrayList<QcCand>(); val names = ArrayList<QcCand>(); val wan = ArrayList<QcCand>()
+        // Sertifika IP adresine uymayacağından IP adaylarında http (5000) kullanılır.
+        fun ip(ip: String, isLan: Boolean) {
+            if (ip.isBlank() || ip == "0.0.0.0") return
+            if (isLan) lan += QcCand("http://$ip:${hp.first()}", lan = true)
+            else hp.forEach { p -> wan += QcCand("http://$ip:$p") }
+        }
+        val sd = http.optJSONObject("smartdns") ?: https.optJSONObject("smartdns")
+        sd?.optJSONArray("lan")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { !it.startsWith("syn4-") && it.isNotBlank() }?.let { h ->
+            sp.firstOrNull()?.let { p -> lan += QcCand("https://$h:$p", lan = true) } } }
+        srv.optJSONArray("interface")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.optString("ip")?.let { ip(it, lanIp(it)) } }
+        for (n in listOf(srv.optString("fqdn"), srv.optString("ddns"), sd?.optString("host").orEmpty()))
+            if (n.isNotBlank() && n != "NULL") sp.forEach { p -> names += QcCand("https://$n:$p") }
+        srv.optJSONObject("external")?.optString("ip")?.let { ip(it, false) }
+        val ctl = (http.optJSONObject("env") ?: https.optJSONObject("env"))?.optString("control_host")?.takeIf { it.isNotBlank() }
+        return QcInfo(srv.optString("serverID"), (lan + names + wan).distinctBy { it.base }, ctl)
+    }
+
+    /** request_tunnel yanıtından aktarma adresleri. IP'ye bağlanırken sertifika [QcCand.tlsName] adına göre doğrulanır. */
+    fun parseQcTunnel(json: String, id: String, https: Boolean = true): List<QcCand> {
+        val out = ArrayList<QcCand>()
+        for (o in objs(json)) {
+            val s = o.optJSONObject("service") ?: continue
+            val ip = s.optString("relay_ip"); val port = s.optInt("relay_port"); val dn = s.optString("relay_dn").takeIf { it.isNotBlank() && it != "NULL" }
+            val region = o.optJSONObject("env")?.optString("relay_region").orEmpty()
+            // Önce sertifikası adla eşleşen (tarayıcının kullandığı kimlik.bölge.quickconnect.to) adresler: video oynatıcı da bağlanabilsin.
+            if (!https) { if (ip.isNotBlank() && port > 0) out += QcCand("http://$ip:$port", relay = true); continue }
+            Regex("^([a-z]+)r(\\d+)\\.").find(dn.orEmpty())?.let { m -> out += QcCand("https://$id.${m.groupValues[1]}${m.groupValues[2]}.quickconnect.to", relay = true) }
+            if (region.isNotBlank()) out += QcCand("https://$id.$region.quickconnect.to", relay = true)
+            dn?.let { if (port > 0) out += QcCand("https://$it:$port", relay = true) }
+            if (ip.isNotBlank() && port > 0) out += QcCand("https://$ip:$port", relay = true, tlsName = dn)
+        }
+        return out.distinctBy { it.base }
+    }
+
+    fun pingUrl(base: String) = "$base/webman/pingpong.cgi?action=cors&quickconnect=true"
+
+    /** pingpong yanıtı bu NAS'tan mı: ezid = md5(serverID). */
+    fun pingOk(json: String, serverId: String): Boolean = runCatching {
+        val o = JSONObject(json)
+        val md5 = MessageDigest.getInstance("MD5").digest(serverId.toByteArray()).joinToString("") { "%02x".format(it) }
+        o.optBoolean("success") && (serverId.isBlank() || o.optString("ezid").equals(md5, ignoreCase = true))
+    }.getOrDefault(false)
+
+    /** Anlık görüntü (aktarma sunucusundan RTSP geçmediğinde canlı izleme bununla, saniyede bir kare). */
+    fun snapshotUrl(base: String, camId: Int, sid: String) =
+        "$base/webapi/entry.cgi?api=SYNO.SurveillanceStation.Camera&method=GetSnapshot&version=9&id=$camId&profileType=1&_sid=$sid"
 }

@@ -2681,6 +2681,7 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="cam_playback_url">Playback address (NAS, optional)</string>
     <string name="cam_playback_url_hint">Placeholders: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
     <string name="cam_syno_hint">Enter the NAS address and your DSM user name and password (an account with Surveillance Station access and without 2-step verification). Channel = the camera\'s number in Surveillance Station. The Recorder (NVR/DVR) option adds every NAS camera by name.</string>
+    <string name="cam_syno_remote">Remote access: instead of the IP address you can type your QuickConnect ID. On the home network you get full video; away from home QuickConnect shows live view as lighter MJPEG video (recordings play normally). For full-quality live view from anywhere use Tailscale: install Tailscale on the NAS from Package Center and on this phone, sign in to both with the same account, then enter the NAS\'s Tailscale address (100.x.x.x) as the NAS address.</string>
     <string name="cam_syno_none">No cameras found in Surveillance Station.</string>
     <string name="cam_card_move_top">Move to top</string>
     <string name="cam_card_move_bottom">Move to bottom</string>

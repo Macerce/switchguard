@@ -2541,6 +2541,7 @@
     <string name="cam_playback_url">再生アドレス(NAS、任意)</string>
     <string name="cam_playback_url_hint">置換記号: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
     <string name="cam_syno_hint">NAS のアドレスと DSM のユーザー名・パスワードを入力します（Surveillance Station の権限があり、2 段階認証がオフのアカウント）。チャンネル = Surveillance Station でのカメラ番号。「レコーダーを追加」で NAS の全カメラを名前付きで追加できます。</string>
+    <string name="cam_syno_remote">リモートアクセス：IP アドレスの代わりに QuickConnect ID を入力できます。自宅のネットワークではフル映像、外出先では QuickConnect のライブ表示は軽量な MJPEG 映像になります（録画は通常どおり再生）。どこからでもフル画質のライブ映像を見るには Tailscale を使います：NAS（パッケージセンター）とこのスマートフォンに Tailscale を入れ、両方で同じアカウントにログインし、NAS の Tailscale アドレス（100.x.x.x）を NAS アドレスとして入力します。</string>
     <string name="cam_syno_none">Surveillance Station にカメラが見つかりません。</string>
     <string name="cam_card_move_top">上に移動</string>
     <string name="cam_card_move_bottom">下に移動</string>

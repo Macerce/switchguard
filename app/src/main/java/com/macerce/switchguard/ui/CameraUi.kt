@@ -163,7 +163,7 @@ fun CameraPlayer(
     }
     val file = isVideoFile(url)
     if (url.startsWith("http") && !file) {
-        HttpImageLoop(url, modifier, onError)
+        if (url.contains("format=mjpeg")) MjpegStream(url, modifier, onError) else HttpImageLoop(url, modifier, onError)
         return
     }
     val player = remember(url) {
@@ -213,6 +213,26 @@ fun CameraPlayer(
 
 /** http(s) adresi bir video dosyası mı (Synology kayıt indirme adresi .mp4 ile biter). */
 internal fun isVideoFile(url: String) = url.startsWith("http") && Regex("\\.mp4(\\?|$)").containsMatchIn(url)
+
+/** MJPEG akışı (Synology QuickConnect uzaktan canlı izleme): kareler geldikçe; koparsa 2 sn sonra yeniden bağlanır. */
+@Composable
+private fun MjpegStream(url: String, modifier: Modifier, onError: (String?) -> Unit) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var bmp by remember(url) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(url) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                runCatching { CameraNet.mjpeg(url).collect { bmp = it; onError(null) } }
+                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; onError(it.message) }
+                delay(2000)
+            }
+        }
+    }
+    Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
+        bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+            ?: CircularProgressIndicator(color = Color.White)
+    }
+}
 
 /** http(s) görüntü adresi (MJPEG yerine): saniyede bir yeni kare. */
 @Composable
@@ -655,8 +675,10 @@ fun CameraEditDialog(existing: CameraConfig?, onDismiss: () -> Unit) {
                         })
                     }
                 }
-                if (brand == CameraBrand.SYNOLOGY) Text(stringResource(R.string.cam_syno_hint), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (brand == CameraBrand.SYNOLOGY) {
+                    Text(stringResource(R.string.cam_syno_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.cam_syno_remote), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.cam_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (brand == CameraBrand.CUSTOM) {
                     OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.cam_url)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -795,6 +817,8 @@ fun CameraBulkDialog(onDismiss: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(if (brand == CameraBrand.SYNOLOGY) R.string.cam_syno_hint else R.string.cam_bulk_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (brand == CameraBrand.SYNOLOGY) Text(stringResource(R.string.cam_syno_remote), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Box {
                     OutlinedButton(onClick = { brandMenu = true }, modifier = Modifier.fillMaxWidth().tvFocusRing()) {

@@ -2519,6 +2519,7 @@
     <string name="cam_playback_url">回放地址(NAS,可选)</string>
     <string name="cam_playback_url_hint">占位符:{start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
     <string name="cam_syno_hint">输入 NAS 地址以及 DSM 用户名和密码（具有 Surveillance Station 权限且未开启两步验证的账户）。通道 = 摄像机在 Surveillance Station 中的编号。“添加录像机”会按名称列出 NAS 上的所有摄像机。</string>
+    <string name="cam_syno_remote">远程访问：可以输入 QuickConnect ID 代替 IP 地址。在家庭网络中可看完整视频；在外时 QuickConnect 的实时画面为较轻量的 MJPEG 视频（录像正常播放）。如需随时随地观看全画质实时画面，请使用 Tailscale：在 NAS（套件中心）和本手机上安装 Tailscale，两边用同一账户登录，然后把 NAS 的 Tailscale 地址（100.x.x.x）填为 NAS 地址。</string>
     <string name="cam_syno_none">在 Surveillance Station 中未找到摄像机。</string>
     <string name="cam_card_move_top">移到顶部</string>
     <string name="cam_card_move_bottom">移到底部</string>

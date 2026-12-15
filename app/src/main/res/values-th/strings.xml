@@ -2512,6 +2512,7 @@
     <string name="cam_playback_url">ที่อยู่การเล่น (NAS, ไม่บังคับ)</string>
     <string name="cam_playback_url_hint">ตัวแทน: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
     <string name="cam_syno_hint">ใส่ที่อยู่ NAS และชื่อผู้ใช้/รหัสผ่าน DSM (บัญชีที่มีสิทธิ์ Surveillance Station และปิดการยืนยัน 2 ขั้นตอน) ช่อง = หมายเลขกล้องใน Surveillance Station เพิ่มเครื่องบันทึกจะแสดงกล้องทั้งหมดใน NAS พร้อมชื่อ</string>
+    <string name="cam_syno_remote">การเข้าถึงระยะไกล: แทนที่อยู่ IP คุณพิมพ์ QuickConnect ID ได้ ในเครือข่ายบ้านจะได้วิดีโอเต็ม นอกบ้าน QuickConnect แสดงภาพสดเป็นวิดีโอ MJPEG ที่เบากว่า (บันทึกเล่นได้ตามปกติ) หากต้องการภาพสดคุณภาพเต็มจากทุกที่ ให้ใช้ Tailscale: ติดตั้ง Tailscale บน NAS (ศูนย์แพ็คเกจ) และบนโทรศัพท์นี้ ลงชื่อเข้าใช้ทั้งสองด้วยบัญชีเดียวกัน แล้วใส่ที่อยู่ Tailscale ของ NAS (100.x.x.x) เป็นที่อยู่ NAS</string>
     <string name="cam_syno_none">ไม่พบกล้องใน Surveillance Station</string>
     <string name="cam_card_move_top">ย้ายไปด้านบน</string>
     <string name="cam_card_move_bottom">ย้ายไปด้านล่าง</string>

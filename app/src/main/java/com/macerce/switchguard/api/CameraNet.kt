@@ -13,6 +13,7 @@ import com.macerce.switchguard.core.HttpDigest
 import com.macerce.switchguard.core.Onvif
 import com.macerce.switchguard.core.Synology
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import okhttp3.Authenticator
 import okhttp3.Credentials
@@ -34,7 +35,12 @@ import java.util.concurrent.TimeUnit
 
 /** Kameralarla ağ işleri: ONVIF keşfi ve kurulumu, anlık görüntü (Digest/Basic), PTZ, yerel/uzak seçimi. */
 object CameraNet {
-    private val base = OkHttpClient.Builder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS).build()
+    private val base = OkHttpClient.Builder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS)
+        .hostnameVerifier { host, session ->
+            // QuickConnect aktarma sunucusuna IP ile bağlanırken sertifika sunucunun adına göre doğrulanır.
+            val def = javax.net.ssl.HttpsURLConnection.getDefaultHostnameVerifier()
+            def.verify(host, session) || qcTlsNames[host]?.let { def.verify(it, session) } == true
+        }.build()
 
     /** Kimlik doğrulayıcı: önce Digest (kameraların çoğu), olmazsa Basic. Aynı isteği bir kez yeniden dener. */
     private fun client(user: String, pass: String): OkHttpClient {
@@ -213,6 +219,36 @@ object CameraNet {
         }
     }
 
+    /**
+     * MJPEG akışı (multipart/x-mixed-replace): her JPEG karesi (FFD8…FFD9) sırayla yayılır. Okuma süresi sınırsız;
+     * akış biter ya da koparsa hata fırlatır (çağıran yeniden bağlanır).
+     */
+    fun mjpeg(url: String, maxPx: Int = 1280): kotlinx.coroutines.flow.Flow<Bitmap> = kotlinx.coroutines.flow.flow {
+        val http = base.newBuilder().readTimeout(15, TimeUnit.SECONDS).build()
+        http.newCall(Request.Builder().url(url).build()).execute().use { r ->
+            if (!r.isSuccessful) throw IllegalStateException("HTTP ${r.code}")
+            val ct = r.header("Content-Type").orEmpty()
+            if (ct.startsWith("application/json") || ct.startsWith("text/")) throw IllegalStateException("not a stream: ${r.body?.string()?.take(120)}")
+            val inp = java.io.BufferedInputStream(r.body!!.byteStream(), 64 * 1024)
+            val buf = java.io.ByteArrayOutputStream(256 * 1024)
+            var prev = -1; var inFrame = false
+            while (true) {
+                val b = inp.read()
+                if (b < 0) throw IllegalStateException("stream ended")
+                if (!inFrame) {
+                    if (prev == 0xFF && b == 0xD8) { inFrame = true; buf.reset(); buf.write(0xFF); buf.write(0xD8) }
+                } else {
+                    buf.write(b)
+                    if (prev == 0xFF && b == 0xD9) {
+                        inFrame = false
+                        decodeScaled(buf.toByteArray(), maxPx)?.let { emit(it) }
+                    } else if (buf.size() > 8 * 1024 * 1024) inFrame = false
+                }
+                prev = b
+            }
+        }
+    }.flowOn(Dispatchers.IO)
+
     // --- Synology Surveillance Station ---
 
     private data class SynoSession(val sid: String, val at: Long)
@@ -220,9 +256,76 @@ object CameraNet {
     private val synoHttp: OkHttpClient by lazy { base.newBuilder().readTimeout(20, TimeUnit.SECONDS).build() }
 
     private fun synoBase(c: CameraConfig, remote: Boolean): String {
+        Synology.qcId(c.host)?.let { return qcResolve(it).base }
         val host = if (remote && c.remoteHost.isNotBlank()) c.remoteHost else c.host
         val port = if (remote && c.remoteHttpPort > 0) c.remoteHttpPort else c.httpPort
         return Synology.base(host, port)
+    }
+
+    // QuickConnect: kimlik Synology'nin sunucusunda çözülür; ulaşılan ilk adres (yerel ağ > alan adı > dış IP > aktarma) 10 dk saklanır.
+    private val qcCache = ConcurrentHashMap<String, Pair<Long, Synology.QcCand>>()
+    /** Aktarma sunucusunun IP'si → sertifikadaki ad (IP'ye bağlanırken sertifika bu ada göre doğrulanır). */
+    private val qcTlsNames = ConcurrentHashMap<String, String>()
+    private val qcHttp: OkHttpClient by lazy { synoHttp.newBuilder().connectTimeout(4, TimeUnit.SECONDS).build() }
+
+    private fun qcPost(url: String, body: String): String = qcHttp.newCall(Request.Builder().url(url)
+        .post(body.toRequestBody("application/json".toMediaType())).build()).execute().use { r ->
+        if (!r.isSuccessful) throw IllegalStateException("QuickConnect HTTP ${r.code}")
+        r.body?.string().orEmpty()
+    }
+
+    /** Adaylardan bu NAS'a ait olduğunu doğrulayan (pingpong) en öncelikli olan; hepsi paralel, en çok ~4 sn. */
+    private fun qcProbe(cands: List<Synology.QcCand>, serverId: String): Synology.QcCand? {
+        if (cands.isEmpty()) return null
+        val ok = arrayOfNulls<Synology.QcCand>(cands.size)
+        val threads = cands.mapIndexed { i, c ->
+            Thread {
+                runCatching {
+                    c.tlsName?.let { n -> Regex("://([^:/]+)").find(c.base)?.groupValues?.get(1)?.let { qcTlsNames[it] = n } }
+                    val body = qcHttp.newCall(Request.Builder().url(Synology.pingUrl(c.base)).build()).execute().use { it.body?.string().orEmpty() }
+                    if (Synology.pingOk(body, serverId)) ok[i] = c
+                }
+            }.also { it.isDaemon = true; it.start() }
+        }
+        val until = System.currentTimeMillis() + 4_500
+        for ((i, t) in threads.withIndex()) {
+            t.join((until - System.currentTimeMillis()).coerceAtLeast(1))
+            // Daha öncelikli adaylar yanıt verdi/düştü: ilk başarılıyı al.
+            if ((0..i).all { !threads[it].isAlive }) ok.slice(0..i).firstOrNull { it != null }?.let { return it }
+        }
+        return ok.firstOrNull { it != null }
+    }
+
+    private fun qcResolve(id: String): Synology.QcCand {
+        qcCache[id.lowercase()]?.let { (t, c) -> if (System.currentTimeMillis() - t < 10 * 60_000L) return c }
+        // DS cam gibi: servis başına get_server_info; genel sunucu bölge sunucularına yönlendirebilir ("sites").
+        var last: Throwable? = null
+        fun query(svc: String): String? {
+            val body = Synology.qcBody(id, "get_server_info", svc)
+            return runCatching {
+                val r = qcPost(Synology.QC_GLOBAL, body)
+                val sites = Synology.qcSites(r)
+                if (sites.isEmpty()) r else sites.firstNotNullOfOrNull { site ->
+                    runCatching { qcPost("https://$site/Serv.php", body) }.getOrNull()?.takeIf { Synology.qcSites(it).isEmpty() }
+                } ?: r
+            }.onFailure { last = it }.getOrNull()
+        }
+        val raw = listOfNotNull(query(Synology.QC_HTTPS), query(Synology.QC_HTTP))
+        val info = runCatching { Synology.parseQcInfo(raw.joinToString(",", "[", "]")) }
+            .getOrElse { throw IllegalStateException("QuickConnect: ${last?.message ?: it.message}") }
+        val found = qcProbe(info.cands, info.serverId) ?: run {
+            // Aktarma: tünel isteği bölge kontrol sunucusuna (DS cam), olmazsa genel sunucuya.
+            val ctl = listOfNotNull(info.controlHost?.let { "https://$it/Serv.php" }, Synology.QC_GLOBAL).distinct()
+            val country = java.util.Locale.getDefault().country.lowercase()
+            val relays = listOf(Synology.QC_HTTPS to true, Synology.QC_HTTP to false).flatMap { (svc, https) ->
+                ctl.firstNotNullOfOrNull { u ->
+                    runCatching { Synology.parseQcTunnel(qcPost(u, Synology.qcBody(id, "request_tunnel", svc, country)), id, https) }.getOrNull()?.takeIf { it.isNotEmpty() }
+                }.orEmpty()
+            }
+            qcProbe(relays, info.serverId)
+        } ?: throw IllegalStateException("QuickConnect: NAS \"$id\" unreachable")
+        qcCache[id.lowercase()] = System.currentTimeMillis() to found
+        return found
     }
 
     private fun synoGet(url: String): String = synoHttp.newCall(Request.Builder().url(url).build()).execute().use { r ->
@@ -250,7 +353,7 @@ object CameraNet {
     /** NAS'taki Surveillance Station kameraları (toplu ekleme için). */
     suspend fun synoCameras(host: String, httpPort: Int, user: String, pass: String): Result<List<Synology.Cam>> = withContext(Dispatchers.IO) {
         runCatching {
-            val b = Synology.base(host, httpPort)
+            val b = Synology.qcId(host)?.let { qcResolve(it).base } ?: Synology.base(host, httpPort)
             synoCall(b, user, pass) { sid -> Synology.parseCameras(synoGet(Synology.camerasUrl(b, sid))) }
         }
     }
@@ -261,6 +364,19 @@ object CameraNet {
             val b = synoBase(c, remote)
             val u = synoCall(b, c.user, pass) { sid -> Synology.parseRtsp(synoGet(Synology.liveViewUrl(b, c.channel, sid)), c.channel) }
                 ?: throw IllegalStateException("Synology: camera ${c.channel} not found")
+            Synology.qcId(c.host)?.let { id ->
+                val qc = qcResolve(id)
+                // QuickConnect: yerel ağda RTSP doğrudan NAS'a; dışarıdan RTSP geçmez: HTTP üzerinden MJPEG akışı
+                // (aktarma sunucusundan geçer), o da yoksa saniyede bir anlık görüntü.
+                if (!qc.lan) {
+                    val sid = synoSid(b, c.user, pass)
+                    return@runCatching runCatching { Synology.parseMjpeg(synoGet(Synology.liveViewUrl(b, c.channel, sid)), c.channel, b, sid) }.getOrNull()
+                        ?: Synology.snapshotUrl(b, c.channel, sid)
+                }
+                val host = Regex("://([^:/]+)").find(b)?.groupValues?.get(1) ?: return@runCatching u
+                val m = Regex("(rtsp://(?:[^@/]*@)?)[^:/]+").find(u) ?: return@runCatching u
+                return@runCatching u.replaceRange(m.range, m.groupValues[1] + host)
+            }
             if (!(remote && c.remoteHost.isNotBlank())) return@runCatching u
             // Dış adrese taşırken NAS'ın gömdüğü kimlik (kullanıcı:akış anahtarı) korunur.
             val auth = Regex("://([^@/]*@)").find(u)?.groupValues?.get(1).orEmpty()
@@ -325,7 +441,7 @@ object CameraNet {
         (!local).also { routeCache[c.id] = System.currentTimeMillis() to it }
     }
 
-    fun forgetRoute(id: String) { routeCache.remove(id); subCache.remove(id); replayCache.remove(id); synoSessions.clear() }
+    fun forgetRoute(id: String) { routeCache.remove(id); subCache.remove(id); replayCache.remove(id); synoSessions.clear(); qcCache.clear() }
 
     private fun portOf(url: String) = Regex("://(?:[^@/]*@)?[^/:]+:(\\d+)").find(url)?.groupValues?.get(1)?.toIntOrNull()
 

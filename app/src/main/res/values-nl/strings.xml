@@ -2579,6 +2579,7 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="cam_playback_url">Afspeeladres (NAS, optioneel)</string>
     <string name="cam_playback_url_hint">Variabelen: {start} {end} {start_epoch} {end_epoch} {start:yyyy-MM-dd HH:mm:ss}</string>
     <string name="cam_syno_hint">Vul het NAS-adres en je DSM-gebruikersnaam en -wachtwoord in (een account met Surveillance Station-toegang, zonder verificatie in 2 stappen). Kanaal = nummer van de camera in Surveillance Station. Recorder toevoegen toont alle NAS-camera\'s met naam.</string>
+    <string name="cam_syno_remote">Externe toegang: in plaats van het IP-adres kunt u uw QuickConnect-ID invullen. Op het thuisnetwerk krijgt u volledige video; buitenshuis toont QuickConnect het livebeeld als lichtere MJPEG-video (opnamen spelen normaal af). Voor livebeeld in volle kwaliteit overal gebruikt u Tailscale: installeer Tailscale op de NAS (Pakketcentrum) en op deze telefoon, meld u op beide aan met hetzelfde account en vul het Tailscale-adres van de NAS (100.x.x.x) in als NAS-adres.</string>
     <string name="cam_syno_none">Geen camera\'s gevonden in Surveillance Station.</string>
     <string name="cam_card_move_top">Naar boven</string>
     <string name="cam_card_move_bottom">Naar onderen</string>
