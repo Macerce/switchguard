@@ -6,6 +6,15 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.83.0 — 2026-12-15
+**New — camera multi-view and playback**
+- Multi-view: watch cameras in a 1, 4, 9 or 16 split; swipe for the next page. Tap a picture to select it (sound, photo and playback follow it), double-tap to enlarge it.
+- Turn the phone sideways for full screen (live, multi-view and playback); controls appear when you tap.
+- Playback from the camera's memory card or a DVR/NVR: Hikvision, Dahua and Uniview, plus ONVIF Profile G recorders. Day picker, a draggable timeline that shows recorded parts (Hikvision, Dahua), 30 s back/forward, pause and photo.
+- NAS or other recorders: enter a playback address with time placeholders in the camera settings.
+- Devices screen: a Cameras card with previews, Multi-view, and Add: a single camera or a whole recorder (NVR/DVR) with all its channels at once, in its own folder.
+- Cameras page shows folders; a folder can be watched together, renamed or deleted.
+
 ## 2.82.0 — 2026-12-13
 **Changed — simpler Devices screen**
 - One calm status plate at the top: monitoring state and last update on one line, home power as a large figure, device counts beside it. Tap the power figure for Home energy.

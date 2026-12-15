@@ -49,6 +49,10 @@ data class CameraConfig(
     val remoteHost: String = "",
     val remoteRtspPort: Int = 0,
     val remoteHttpPort: Int = 0,
+    /** Kayıttan izleme adresi şablonu (NAS ya da listede olmayan kayıt cihazı); boşsa marka şablonu. Bkz. CameraPlayback.fill. */
+    val playbackUrl: String = "",
+    /** Klasör: aynı kayıt cihazından (NVR/DVR) toplu eklenen kameralar ya da kullanıcının grubu. Boşsa klasörsüz. */
+    val group: String = "",
 ) {
     val deviceId: String get() = PREFIX + id
 
@@ -57,6 +61,7 @@ data class CameraConfig(
         .put("rtsp", rtspPort).put("http", httpPort).put("user", user).put("ch", channel)
         .put("url", url).put("snap", snapshotUrl).put("profile", profile).put("onvif", onvifUrl).put("ptz", ptz).put("ptzu", ptzUrl)
         .put("rhost", remoteHost).put("rrtsp", remoteRtspPort).put("rhttp", remoteHttpPort)
+        .put("pbu", playbackUrl).put("grp", group)
 
     companion object {
         const val PREFIX = "cam:"
@@ -70,6 +75,7 @@ data class CameraConfig(
                 channel = o.optInt("ch", 1).coerceAtLeast(1), url = o.optString("url"), snapshotUrl = o.optString("snap"),
                 profile = o.optString("profile"), onvifUrl = o.optString("onvif"), ptz = o.optBoolean("ptz"), ptzUrl = o.optString("ptzu"),
                 remoteHost = o.optString("rhost"), remoteRtspPort = o.optInt("rrtsp"), remoteHttpPort = o.optInt("rhttp"),
+                playbackUrl = o.optString("pbu"), group = o.optString("grp"),
             )
         }
 
@@ -91,6 +97,16 @@ enum class StreamQuality { MAIN, SUB }
 /** Marka şablonlarından RTSP ve anlık görüntü adresleri. Saf işlevler: ağ yok, test edilebilir. */
 object CameraUrls {
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+
+    /** "kullanıcı:parola@" (kullanıcı yoksa boş). */
+    fun auth(user: String, pass: String): String = if (user.isNotEmpty()) "${enc(user)}:${enc(pass)}@" else ""
+
+    /** Kameranın HTTP kök adresi (ISAPI/CGI istekleri için). */
+    fun httpBase(c: CameraConfig, remote: Boolean = false): String {
+        val host = if (remote && c.remoteHost.isNotBlank()) c.remoteHost.trim() else c.host.trim()
+        val port = if (remote && c.remoteHttpPort > 0) c.remoteHttpPort else c.httpPort
+        return "http://$host" + if (port == 80) "" else ":$port"
+    }
 
     /** Kimlik bilgisi gömülü RTSP adresi; [remote] ise dış adres ve portlar kullanılır. */
     fun rtsp(c: CameraConfig, pass: String, q: StreamQuality, remote: Boolean = false): String {
@@ -118,7 +134,7 @@ object CameraUrls {
     fun snapshot(c: CameraConfig, pass: String, remote: Boolean = false): String? {
         val host = if (remote && c.remoteHost.isNotBlank()) c.remoteHost.trim() else c.host.trim()
         val port = if (remote && c.remoteHttpPort > 0) c.remoteHttpPort else c.httpPort
-        val base = "http://$host" + if (port == 80) "" else ":$port"
+        val base = httpBase(c, remote)
         val ch = c.channel
         return when (c.brand) {
             CameraBrand.HIKVISION -> "$base/ISAPI/Streaming/channels/${ch}01/picture"

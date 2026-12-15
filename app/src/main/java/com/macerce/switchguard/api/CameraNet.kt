@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.net.wifi.WifiManager
 import com.macerce.switchguard.core.CameraBrand
 import com.macerce.switchguard.core.CameraConfig
+import com.macerce.switchguard.core.CameraPlayback
+import com.macerce.switchguard.core.RecSegment
 import com.macerce.switchguard.core.CameraUrls
 import com.macerce.switchguard.core.HttpDigest
 import com.macerce.switchguard.core.Onvif
@@ -163,6 +165,68 @@ object CameraNet {
         return s
     }
 
+    /**
+     * Kayıtlı aralıklar ([fromMs]–[toMs]): Hikvision ISAPI ve Dahua mediaFileFind. Diğer markalarda hata
+     * (zaman çizelgesi "bilinmiyor" gösterir; oynatma yine denenebilir).
+     */
+    suspend fun recordings(c: CameraConfig, pass: String, fromMs: Long, toMs: Long): Result<List<RecSegment>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val base = CameraUrls.httpBase(c, useRemote(c))
+            val http = client(c.user, pass)
+            val out = ArrayList<RecSegment>()
+            when (c.brand) {
+                CameraBrand.HIKVISION -> {
+                    var pos = 0
+                    val id = UUID.randomUUID().toString().uppercase()
+                    repeat(10) {
+                        val body = CameraPlayback.hikSearchBody(c.channel, fromMs, toMs, pos, id)
+                        val req = Request.Builder().url("$base/ISAPI/ContentMgmt/search").post(body.toRequestBody("application/xml".toMediaType())).build()
+                        val xml = http.newCall(req).execute().use { r -> if (!r.isSuccessful) throw IllegalStateException("HTTP ${r.code}"); r.body?.string().orEmpty() }
+                        val (segs, more) = CameraPlayback.parseHikSearch(xml)
+                        out += segs; pos += segs.size
+                        if (!more || segs.isEmpty()) return@runCatching CameraPlayback.merge(out)
+                    }
+                }
+                CameraBrand.DAHUA -> {
+                    fun get(q: String): String = http.newCall(Request.Builder().url("$base/cgi-bin/mediaFileFind.cgi?$q").build()).execute()
+                        .use { r -> if (!r.isSuccessful) throw IllegalStateException("HTTP ${r.code}"); r.body?.string().orEmpty() }
+                    val obj = Regex("result=(\\d+)").find(get("action=factory.create"))?.groupValues?.get(1) ?: throw IllegalStateException("find")
+                    try {
+                        val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20") }
+                        get("action=findFile&object=$obj&condition.Channel=${c.channel}&condition.StartTime=${enc(CameraPlayback.dahuaTime(fromMs))}" +
+                            "&condition.EndTime=${enc(CameraPlayback.dahuaTime(toMs))}")
+                        var page = 0
+                        while (page++ < 20) {
+                            val t = get("action=findNextFile&object=$obj&count=100")
+                            out += CameraPlayback.parseDahuaFind(t)
+                            if (CameraPlayback.dahuaFoundCount(t) < 100) break
+                        }
+                    } finally {
+                        runCatching { get("action=close&object=$obj") }; runCatching { get("action=destroy&object=$obj") }
+                    }
+                }
+                else -> throw UnsupportedOperationException("search")
+            }
+            CameraPlayback.merge(out)
+        }
+    }
+
+    /** ONVIF Profile G kayıt adresi (GetCapabilities → GetRecordings → GetReplayUri); kanal sırasına göre kayıt seçilir. */
+    private val replayCache = ConcurrentHashMap<String, String>()
+    suspend fun onvifReplayUri(c: CameraConfig, pass: String): Result<String> = withContext(Dispatchers.IO) {
+        replayCache[c.id]?.let { return@withContext Result.success(it) }
+        runCatching {
+            val device = c.onvifUrl.ifBlank { CameraUrls.httpBase(c) + "/onvif/device_service" }
+            val caps = soap(device, Onvif.GET_CAPS, c.user, pass)
+            val replay = Onvif.parseXaddr(caps, "Replay") ?: throw IllegalStateException("ONVIF Profile G (replay) yok")
+            val recording = Onvif.parseXaddr(caps, "Recording") ?: device
+            val tokens = Onvif.parseRecordingTokens(soap(recording, Onvif.GET_RECORDINGS, c.user, pass)).distinct()
+            if (tokens.isEmpty()) throw IllegalStateException("kayıt yok")
+            val token = tokens[(c.channel - 1).coerceIn(0, tokens.size - 1)]
+            Onvif.parseUri(soap(replay, Onvif.getReplayUri(token), c.user, pass)) ?: throw IllegalStateException("no replay uri")
+        }.onSuccess { replayCache[c.id] = it }
+    }
+
     /** Yerel adrese kısa sürede bağlanılamıyorsa ve dış adres tanımlıysa uzaktan izlenir. Sonuç 60 sn önbellekte. */
     private val routeCache = ConcurrentHashMap<String, Pair<Long, Boolean>>()
     suspend fun useRemote(c: CameraConfig): Boolean = withContext(Dispatchers.IO) {
@@ -174,7 +238,7 @@ object CameraNet {
         (!local).also { routeCache[c.id] = System.currentTimeMillis() to it }
     }
 
-    fun forgetRoute(id: String) { routeCache.remove(id); subCache.remove(id) }
+    fun forgetRoute(id: String) { routeCache.remove(id); subCache.remove(id); replayCache.remove(id) }
 
     private fun portOf(url: String) = Regex("://(?:[^@/]*@)?[^/:]+:(\\d+)").find(url)?.groupValues?.get(1)?.toIntOrNull()
 

@@ -6,6 +6,15 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.83.0 — 2026-12-15
+**Yeni — kamera çoklu izleme ve kayıttan izleme**
+- Çoklu izleme: kameralar 1, 4, 9 ya da 16 bölmede; sonraki sayfa için kaydırın. Seçmek için görüntüye dokunun (ses, fotoğraf ve kayıttan izleme onun için), büyütmek için çift dokunun.
+- Telefonu yan çevirince tam ekran (canlı, çoklu izleme ve kayıttan izleme); denetimler dokununca çıkar.
+- Kameranın hafıza kartından ya da DVR/NVR'dan kayıttan izleme: Hikvision, Dahua, Uniview ve ONVIF Profile G kayıt cihazları. Gün seçimi, kayıtlı kısımları gösteren sürüklenebilir zaman çizelgesi (Hikvision, Dahua), 30 sn geri/ileri, duraklatma ve fotoğraf.
+- NAS ve diğer kayıt cihazları: kamera ayarlarına saat yer tutuculu kayıt adresi yazılır.
+- Cihazlar ekranı: önizlemeli Kameralar kutucuğu, Çoklu izleme ve Ekle: tek kamera ya da kayıt cihazının (NVR/DVR) tüm kanalları tek seferde, kendi klasöründe.
+- Kameralar sayfası klasörleri gösterir; klasör toplu izlenir, yeniden adlandırılır ya da silinir.
+
 ## 2.82.0 — 2026-12-13
 **Değişti — sade Cihazlar ekranı**
 - Üstte tek, sakin bir durum plakası: izleme durumu ve son güncelleme tek satırda, ev gücü büyük sayı, yanında cihaz sayıları. Güce dokununca Ev enerjisi açılır.

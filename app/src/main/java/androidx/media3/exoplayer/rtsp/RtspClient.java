@@ -408,7 +408,11 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
               METHOD_PLAY,
               sessionId,
               /* additionalHeaders= */ ImmutableMap.of(
-                  RtspHeaders.RANGE, RtspSessionTiming.getOffsetStartTimeTiming(offsetMs)),
+                  RtspHeaders.RANGE,
+                  // SwitchGuard: ONVIF kayıttan oynatmada saat aralığı.
+                  SgReplay.clockFor(uri) != null && offsetMs == 0
+                      ? "clock=" + SgReplay.clockFor(uri) + "-"
+                      : RtspSessionTiming.getOffsetStartTimeTiming(offsetMs)),
               uri));
     }
 
@@ -484,6 +488,10 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
         }
       }
 
+      // SwitchGuard: ONVIF Profile G kayıttan oynatma.
+      if (SgReplay.clockFor(uri) != null) {
+        headersBuilder.add("Require", "onvif-replay");
+      }
       headersBuilder.addAll(additionalHeaders);
       return new RtspRequest(uri, method, headersBuilder.build(), /* messageBody= */ "");
     }

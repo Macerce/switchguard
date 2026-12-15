@@ -50,7 +50,7 @@ object Onvif {
     }
 
     fun envelope(header: String, body: String) =
-        """<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" xmlns:tds="http://www.onvif.org/ver10/device/wsdl" xmlns:trt="http://www.onvif.org/ver10/media/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema" xmlns:tptz="http://www.onvif.org/ver20/ptz/wsdl">$header<s:Body>$body</s:Body></s:Envelope>"""
+        """<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" xmlns:tds="http://www.onvif.org/ver10/device/wsdl" xmlns:trt="http://www.onvif.org/ver10/media/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema" xmlns:tptz="http://www.onvif.org/ver20/ptz/wsdl" xmlns:trc="http://www.onvif.org/ver10/recording/wsdl" xmlns:trp="http://www.onvif.org/ver10/replay/wsdl">$header<s:Body>$body</s:Body></s:Envelope>"""
 
     const val GET_INFO = "<tds:GetDeviceInformation/>"
     const val GET_CAPS = "<tds:GetCapabilities><tds:Category>All</tds:Category></tds:GetCapabilities>"
@@ -64,6 +64,20 @@ object Onvif {
         "<tptz:ContinuousMove><tptz:ProfileToken>${esc(token)}</tptz:ProfileToken><tptz:Velocity>" +
             "<tt:PanTilt x=\"$pan\" y=\"$tilt\"/><tt:Zoom x=\"$zoom\"/></tptz:Velocity></tptz:ContinuousMove>"
     fun stop(token: String) = "<tptz:Stop><tptz:ProfileToken>${esc(token)}</tptz:ProfileToken><tptz:PanTilt>true</tptz:PanTilt><tptz:Zoom>true</tptz:Zoom></tptz:Stop>"
+
+    // --- Profile G: kayıttan izleme ---
+    const val GET_RECORDINGS = "<trc:GetRecordings/>"
+    fun getReplayUri(recordingToken: String) =
+        "<trp:GetReplayUri><trp:StreamSetup><tt:Stream>RTP-Unicast</tt:Stream><tt:Transport><tt:Protocol>RTSP</tt:Protocol></tt:Transport></trp:StreamSetup>" +
+            "<trp:RecordingToken>${esc(recordingToken)}</trp:RecordingToken></trp:GetReplayUri>"
+
+    /** GetCapabilities içinde bir hizmetin (Replay, Recording, Search…) adresi. */
+    fun parseXaddr(xml: String, section: String): String? =
+        Regex("<(?:\\w+:)?$section\\b[^>]*>(.*?)</(?:\\w+:)?$section>", RegexOption.DOT_MATCHES_ALL).find(xml)?.groupValues?.get(1)?.let { tag(it, "XAddr") }
+
+    /** GetRecordings: kayıt simgeleri (NVR'de genelde kanal başına bir kayıt). */
+    fun parseRecordingTokens(xml: String): List<String> =
+        Regex("<(?:\\w+:)?RecordingToken>(.*?)</(?:\\w+:)?RecordingToken>", RegexOption.DOT_MATCHES_ALL).findAll(xml).map { it.groupValues[1].trim() }.toList()
 
     fun parseInfo(xml: String) = Info(tag(xml, "Manufacturer").orEmpty(), tag(xml, "Model").orEmpty(), tag(xml, "FirmwareVersion").orEmpty())
 

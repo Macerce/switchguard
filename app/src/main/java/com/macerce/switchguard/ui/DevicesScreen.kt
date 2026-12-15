@@ -298,6 +298,7 @@ fun DevicesScreen(
     // Kameralar sayfası; [openCamId] doluysa doğrudan o kameranın canlı görüntüsü.
     var showCameras by rememberSaveable { mutableStateOf(false) }
     var openCamId by rememberSaveable { mutableStateOf<String?>(null) }
+    var camStart by rememberSaveable { mutableStateOf(CamStart.LIST) }
     val cameras = remember(version) { store.cameras }
     val accessList = remember(version) { store.accessDevices }
     var accessEdit by remember { mutableStateOf<com.macerce.switchguard.core.AccessDevice?>(null) }
@@ -305,7 +306,7 @@ fun DevicesScreen(
     accessEdit?.let { a -> AccessEditDialog(a) { accessEdit = null } }
     if (accessNew) AccessEditDialog(null) { accessNew = false }
     if (showCameras || openCamId != null) {
-        Box(modifier) { CamerasScreen(onBack = { showCameras = false; openCamId = null }, initialOpen = openCamId) }
+        Box(modifier) { CamerasScreen(onBack = { showCameras = false; openCamId = null; camStart = CamStart.LIST }, initialOpen = openCamId, start = camStart) }
         return
     }
     openSiteId?.let { sid ->
@@ -691,8 +692,18 @@ fun DevicesScreen(
                 // Mekânlar, kameralar ve kapılar cihazların önüne geçmez: listenin sonunda tek satır (yalnız varsa).
                 if (!editMode && openArea == null && filter == null && !inSheet) {
                     val showSites = loggedIn && devices.isNotEmpty() && sites.isNotEmpty()
-                    if (showSites || cameras.isNotEmpty()) item(key = "shortcuts", span = full) {
-                        ShortcutRow(if (showSites) sites else emptyList(), cameras.size, onSite = { openSiteId = it }, onCameras = { showCameras = true })
+                    if (showSites) item(key = "shortcuts", span = full) {
+                        ShortcutRow(sites, 0, onSite = { openSiteId = it }, onCameras = { showCameras = true })
+                    }
+                    // Kameralar kutucuğu: canlı izleme, tek kamera ya da kayıt cihazının (NVR/DVR) tüm kanallarını ekleme.
+                    if (cameras.isNotEmpty() || devices.isNotEmpty() || !loggedIn) item(key = "cameras", span = full) {
+                        CamerasDeviceCard(
+                            cameras,
+                            onOpen = { camStart = CamStart.LIST; showCameras = true },
+                            onWall = { camStart = CamStart.WALL; showCameras = true },
+                            onAddSingle = { camStart = CamStart.ADD_SINGLE; showCameras = true },
+                            onAddBulk = { camStart = CamStart.ADD_BULK; showCameras = true },
+                        )
                     }
                     if (accessList.isNotEmpty()) item(key = "access", span = full) {
                         AccessStrip(accessList, devices) { accessEdit = it }

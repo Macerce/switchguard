@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -46,7 +47,10 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
@@ -105,6 +109,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.ui.PlayerView
@@ -112,6 +118,7 @@ import com.macerce.switchguard.R
 import com.macerce.switchguard.api.CameraNet
 import com.macerce.switchguard.core.CameraBrand
 import com.macerce.switchguard.core.CameraConfig
+import com.macerce.switchguard.core.CameraPlayback
 import com.macerce.switchguard.core.CameraUrls
 import com.macerce.switchguard.core.Onvif
 import com.macerce.switchguard.core.StreamQuality
@@ -122,10 +129,10 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 /** Akışın adresi ve yerel/uzak bilgisi. */
-private data class Resolved(val url: String, val remote: Boolean)
+internal data class Resolved(val url: String, val remote: Boolean)
 
 /** Kameranın oynatılacak adresi: yerel adrese ulaşılamıyorsa dış adres; ONVIF alt akışı profil listesinden. */
-private suspend fun resolve(c: CameraConfig, pass: String, q: StreamQuality): Resolved {
+internal suspend fun resolveStream(c: CameraConfig, pass: String, q: StreamQuality): Resolved {
     val remote = CameraNet.useRemote(c)
     val url = if (c.brand == CameraBrand.ONVIF && q == StreamQuality.SUB) {
         CameraNet.onvifSubStream(c, pass)?.let { CameraUrls.withAuth(CameraUrls.rebase(it, c.remoteHost.ifBlank { c.host }, if (remote && c.remoteRtspPort > 0) c.remoteRtspPort else c.rtspPort, remote), c.user, pass) }
@@ -142,7 +149,7 @@ private suspend fun resolve(c: CameraConfig, pass: String, q: StreamQuality): Re
 @Composable
 fun CameraPlayer(
     url: String?, muted: Boolean, modifier: Modifier = Modifier,
-    onError: (String?) -> Unit = {}, onView: (PlayerView) -> Unit = {},
+    onError: (String?) -> Unit = {}, onView: (PlayerView) -> Unit = {}, onPlayer: (ExoPlayer?) -> Unit = {},
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -156,7 +163,10 @@ fun CameraPlayer(
         return
     }
     val player = remember(url) {
-        ExoPlayer.Builder(context).build().apply {
+        // Çoklu izlemede (16 kare) donanım çözücü sayısı biter: yedek (yazılım) çözücüye geç. Canlıda küçük tampon = az gecikme.
+        ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true))
+            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(500, 4_000, 250, 500).build())
+            .build().apply {
             setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(true).setTimeoutMs(8_000).createMediaSource(MediaItem.fromUri(Uri.parse(url))))
             playWhenReady = true
             prepare()
@@ -177,7 +187,8 @@ fun CameraPlayer(
             }
         }
         lifecycle.addObserver(obs)
-        onDispose { lifecycle.removeObserver(obs); player.removeListener(listener); player.release() }
+        onPlayer(player)
+        onDispose { onPlayer(null); lifecycle.removeObserver(obs); player.removeListener(listener); player.release() }
     }
     Box(modifier.background(Color.Black)) {
         AndroidView(
@@ -213,33 +224,86 @@ private fun HttpImageLoop(url: String, modifier: Modifier, onError: (String?) ->
     }
 }
 
-/** Kameralar sayfası: kutucuklar (anlık görüntü ya da canlı ızgara), ekleme, ağda arama. */
+/** Kameralar sayfası nereden açılır: liste, doğrudan çoklu izleme ya da ekleme penceresi. */
+enum class CamStart { LIST, WALL, ADD_SINGLE, ADD_BULK }
+
+/** Açık tam ekran görünüm (çoklu izleme / tek kamera / kayıttan izleme). */
+private sealed interface CamView {
+    /** [folder] null: tüm kameralar. */
+    data class Wall(val folder: String?, val focus: String? = null) : CamView
+    data class Single(val id: String) : CamView
+    data class Playback(val id: String) : CamView
+}
+
+/** Kameralar sayfası: klasörler (NVR/DVR), kutucuklar, çoklu izleme, kayıttan izleme, tek/toplu ekleme. */
 @Composable
-fun CamerasScreen(onBack: () -> Unit, initialOpen: String? = null) {
+fun CamerasScreen(onBack: () -> Unit, initialOpen: String? = null, start: CamStart = CamStart.LIST) {
     val context = LocalContext.current
     val store = remember { Store.get(context) }
     val version by store.version.collectAsState()
     val cams = remember(version) { store.cameras }
-    var open by rememberSaveable { mutableStateOf(initialOpen) }
+    // Doğrudan açılan görünüm kapanınca sayfa da kapanır (ör. Cihazlar'daki "Canlı izle").
+    val direct = initialOpen != null || start == CamStart.WALL
+    var stack by remember {
+        mutableStateOf<List<CamView>>(
+            when {
+                initialOpen != null -> listOf(CamView.Single(initialOpen))
+                start == CamStart.WALL -> listOf(CamView.Wall(null))
+                else -> emptyList()
+            },
+        )
+    }
     var edit by remember { mutableStateOf<CameraConfig?>(null) }
-    var adding by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(start == CamStart.ADD_SINGLE) }
+    var addingBulk by remember { mutableStateOf(start == CamStart.ADD_BULK) }
     var live by rememberSaveable { mutableStateOf(false) }
-    val opened = cams.firstOrNull { it.id == open }
-    if (opened != null) {
-        CameraViewer(opened, onBack = { if (initialOpen != null) onBack() else open = null }, onEdit = { edit = opened })
-        edit?.let { e -> CameraEditDialog(e, onDismiss = { edit = null }) }
-        return
+    var folderEdit by remember { mutableStateOf<String?>(null) }
+    fun push(v: CamView) { stack = stack + v }
+    fun pop() { stack = stack.dropLast(1); if (stack.isEmpty() && direct) onBack() }
+
+    stack.lastOrNull()?.let { top ->
+        CameraFullHost(onDismiss = ::pop) { landscape ->
+            when (top) {
+                is CamView.Wall -> {
+                    val list = if (top.folder == null) cams else cams.filter { it.group.trim() == top.folder }
+                    CameraWall(list, top.folder?.ifEmpty { null } ?: stringResource(R.string.cam_wall), landscape, onBack = ::pop,
+                        onOpenSingle = { push(CamView.Single(it.id)) }, onPlayback = { push(CamView.Playback(it.id)) })
+                }
+                is CamView.Single -> cams.firstOrNull { it.id == top.id }?.let { c ->
+                    CameraViewer(c, landscape, onBack = ::pop, onEdit = { edit = c }, onPlayback = { push(CamView.Playback(c.id)) })
+                } ?: LaunchedEffect(Unit) { pop() }
+                is CamView.Playback -> cams.firstOrNull { it.id == top.id }?.let { c ->
+                    CameraPlaybackScreen(c, landscape, onBack = ::pop)
+                } ?: LaunchedEffect(Unit) { pop() }
+            }
+            edit?.let { e -> CameraEditDialog(e, onDismiss = { edit = null }) }
+        }
+        if (direct) return
     }
     BackHandler(onBack = onBack)
-    if (adding) CameraEditDialog(null, onDismiss = { adding = false })
-    edit?.let { e -> CameraEditDialog(e, onDismiss = { edit = null }) }
+    if (adding) CameraEditDialog(null, onDismiss = { adding = false; if (start == CamStart.ADD_SINGLE && store.cameras.isEmpty()) onBack() })
+    if (addingBulk) CameraBulkDialog(onDismiss = { addingBulk = false; if (start == CamStart.ADD_BULK && store.cameras.isEmpty()) onBack() })
+    edit?.let { e -> if (stack.isEmpty()) CameraEditDialog(e, onDismiss = { edit = null }) }
+    folderEdit?.let { f -> FolderDialog(f, cams.filter { it.group.trim() == f }, onDismiss = { folderEdit = null }) }
+    var addMenu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         AppTopBar(
             stringResource(R.string.cam_title), small = true, navigationIcon = { BackButton(onBack) },
             actions = {
-                if (cams.isNotEmpty()) FilterChip(live, { live = !live }, label = { Text(stringResource(R.string.cam_live_grid)) },
-                    modifier = Modifier.tvFocusRing(), leadingIcon = { Icon(Icons.Rounded.Videocam, null, Modifier.size(18.dp)) })
-                IconButton(onClick = { adding = true }, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.Add, stringResource(R.string.cam_add)) }
+                if (cams.isNotEmpty()) {
+                    FilterChip(live, { live = !live }, label = { Text(stringResource(R.string.cam_live_grid)) },
+                        modifier = Modifier.tvFocusRing(), leadingIcon = { Icon(Icons.Rounded.Videocam, null, Modifier.size(18.dp)) })
+                    IconButton(onClick = { push(CamView.Wall(null)) }, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.ViewModule, stringResource(R.string.cam_wall)) }
+                }
+                Box {
+                    IconButton(onClick = { addMenu = true }, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.Add, stringResource(R.string.cam_add)) }
+                    DropdownMenu(addMenu, { addMenu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.cam_add_single)) }, leadingIcon = { Icon(Icons.Rounded.Videocam, null) },
+                            onClick = { addMenu = false; adding = true }, modifier = Modifier.tvFocusRing())
+                        DropdownMenuItem(text = { Text(stringResource(R.string.cam_add_bulk)) }, leadingIcon = { Icon(Icons.Rounded.Folder, null) },
+                            onClick = { addMenu = false; addingBulk = true }, modifier = Modifier.tvFocusRing())
+                    }
+                }
             },
         )
         if (cams.isEmpty()) {
@@ -248,17 +312,66 @@ fun CamerasScreen(onBack: () -> Unit, initialOpen: String? = null) {
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.cam_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(16.dp))
-                OutlinedButton(onClick = { adding = true }, modifier = Modifier.tvFocusRing()) {
-                    Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.cam_add))
+                OutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth().tvFocusRing()) {
+                    Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.cam_add_single))
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = { addingBulk = true }, modifier = Modifier.fillMaxWidth().tvFocusRing()) {
+                    Icon(Icons.Rounded.Folder, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.cam_add_bulk))
                 }
             }
-        } else LazyVerticalGrid(
-            GridCells.Adaptive(170.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(cams, key = { it.id }) { c -> CameraTile(c, live, Modifier.fillMaxWidth()) { open = c.id } }
+        } else {
+            val folders = remember(cams) { cameraFolders(cams) }
+            LazyVerticalGrid(
+                GridCells.Adaptive(170.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                for ((folder, list) in folders) {
+                    if (folder.isNotEmpty() || folders.size > 1) item(key = "folder:$folder", span = { GridItemSpan(maxLineSpan) }) {
+                        FolderHeader(folder.ifEmpty { stringResource(R.string.cam_folder_none) }, list.size,
+                            onWall = { push(CamView.Wall(folder)) }, onEdit = if (folder.isNotEmpty()) ({ folderEdit = folder }) else null)
+                    }
+                    items(list, key = { it.id }) { c -> CameraTile(c, live, Modifier.fillMaxWidth()) { push(CamView.Single(c.id)) } }
+                }
+            }
         }
     }
+}
+
+/** Klasörü yeniden adlandır ya da içindeki kameralarla birlikte sil. */
+@Composable
+private fun FolderDialog(folder: String, cams: List<CameraConfig>, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val store = remember { Store.get(context) }
+    var name by remember { mutableStateOf(folder) }
+    var confirm by remember { mutableStateOf(false) }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text(stringResource(R.string.cam_folder_delete)) }, text = { Text(stringResource(R.string.cam_folder_delete_confirm, cams.size)) },
+        confirmButton = { TextButton(onClick = { cams.forEach { store.deleteCamera(it.id) }; confirm = false; onDismiss() }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_delete)) } },
+        dismissButton = { TextButton(onClick = { confirm = false }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_cancel)) } },
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.Folder, null) },
+        title = { Text(stringResource(R.string.cam_folder_rename)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.cam_folder)) }, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = { confirm = true }, modifier = Modifier.tvFocusRing()) {
+                    Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.cam_folder_delete))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val n = name.trim()
+                if (n != folder) cams.forEach { store.saveCamera(it.copy(group = n), store.cameraPass[it.id].orEmpty()) }
+                onDismiss()
+            }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 /** Kamera kutucuğu: anlık görüntü (10 sn'de bir) ya da [live] ise alt akıştan canlı (sessiz). */
@@ -273,7 +386,7 @@ fun CameraTile(c: CameraConfig, live: Boolean, modifier: Modifier = Modifier, on
     var url by remember(c.id, live) { mutableStateOf<String?>(null) }
     val hasSnap = CameraUrls.snapshot(c, pass) != null
     val showLive = live || !hasSnap
-    if (showLive) LaunchedEffect(c, live) { url = resolve(c, pass, StreamQuality.SUB).url }
+    if (showLive) LaunchedEffect(c, live) { url = resolveStream(c, pass, StreamQuality.SUB).url }
     else LaunchedEffect(c) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
@@ -308,10 +421,10 @@ fun CamerasStrip(cams: List<CameraConfig>, title: String, onOpen: (String) -> Un
     }
 }
 
-/** Tam ekran canlı izleme: kalite, ses, fotoğraf kaydı, PTZ (ONVIF), yerel/uzak rozeti. */
+/** Tek kamera canlı izleme: kalite, ses, fotoğraf, kayıttan izleme, PTZ (ONVIF), yerel/uzak rozeti. Yatayda tam ekran. */
 @OptIn(UnstableApi::class)
 @Composable
-fun CameraViewer(c: CameraConfig, onBack: () -> Unit, onEdit: () -> Unit) {
+fun CameraViewer(c: CameraConfig, landscape: Boolean, onBack: () -> Unit, onEdit: () -> Unit, onPlayback: () -> Unit) {
     val context = LocalContext.current
     val res = LocalResources.current
     val store = remember { Store.get(context) }
@@ -323,33 +436,10 @@ fun CameraViewer(c: CameraConfig, onBack: () -> Unit, onEdit: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableStateOf(0) }
     var view by remember { mutableStateOf<PlayerView?>(null) }
+    val ov = rememberOverlay(landscape)
     BackHandler(onBack = onBack)
-    LaunchedEffect(c, quality, attempt) { resolved = null; CameraNet.forgetRoute(c.id); resolved = resolve(c, pass, quality) }
-    Column(Modifier.fillMaxSize().background(Color.Black)) {
-        AppTopBar(
-            c.name, small = true, navigationIcon = { BackButton(onBack) },
-            actions = {
-                IconButton(onClick = onEdit, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.Edit, stringResource(R.string.cam_edit)) }
-            },
-        )
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            CameraPlayer(resolved?.url, muted, Modifier.fillMaxSize(), onError = { error = it }, onView = { view = it })
-            resolved?.let { r ->
-                Surface(Modifier.align(Alignment.TopStart).padding(10.dp), shape = RoundedCornerShape(8.dp), color = Color.Black.copy(alpha = 0.55f)) {
-                    Text(stringResource(if (r.remote) R.string.cam_remote_badge else R.string.cam_local_badge), color = Color.White,
-                        style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
-                }
-            }
-            error?.let { e ->
-                Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.cam_error, e), color = Color.White, style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { error = null; attempt++ }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.cam_retry)) }
-                }
-            }
-            if (c.ptz) PtzPad(Modifier.align(Alignment.BottomEnd).padding(12.dp),
-                onMove = { p, t, z -> scope.launch { CameraNet.ptzMove(c, pass, p, t, z) } },
-                onStop = { scope.launch { CameraNet.ptzStop(c, pass) } })
-        }
+    LaunchedEffect(c, quality, attempt) { resolved = null; CameraNet.forgetRoute(c.id); resolved = resolveStream(c, pass, quality) }
+    val controls: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             IconButton(onClick = { muted = !muted }, modifier = Modifier.tvFocusRing()) {
                 Icon(if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
@@ -361,9 +451,53 @@ fun CameraViewer(c: CameraConfig, onBack: () -> Unit, onEdit: () -> Unit) {
             }
             IconButton(onClick = {
                 val bmp = (view?.videoSurfaceView as? TextureView)?.bitmap
-                if (bmp != null && saveImage(context, bmp, c.name)) Toast.makeText(context, res.getString(R.string.cam_snapshot_saved), Toast.LENGTH_SHORT).show()
+                if (bmp != null && saveCameraImage(context, bmp, c.name)) Toast.makeText(context, res.getString(R.string.cam_snapshot_saved), Toast.LENGTH_SHORT).show()
             }, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.CameraAlt, stringResource(R.string.cam_snapshot_save), tint = Color.White) }
+            IconButton(onClick = onPlayback, modifier = Modifier.tvFocusRing()) {
+                Icon(Icons.Rounded.History, stringResource(R.string.cam_playback), tint = if (CameraPlayback.supported(c)) Color.White else Color.White.copy(alpha = 0.4f))
+            }
         }
+    }
+    val video: @Composable (Modifier) -> Unit = { m ->
+        Box(m) {
+            CameraPlayer(resolved?.url, muted, Modifier.fillMaxSize(), onError = { error = it }, onView = { view = it })
+            if (landscape) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { ov.toggle() } })
+            resolved?.let { r ->
+                if (ov.visible) Surface(Modifier.align(if (landscape) Alignment.TopEnd else Alignment.TopStart).padding(10.dp), shape = RoundedCornerShape(8.dp), color = Color.Black.copy(alpha = 0.55f)) {
+                    Text(stringResource(if (r.remote) R.string.cam_remote_badge else R.string.cam_local_badge), color = Color.White,
+                        style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                }
+            }
+            error?.let { e ->
+                Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.cam_error, e), color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { error = null; attempt++ }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.cam_retry)) }
+                }
+            }
+            if (c.ptz && ov.visible) PtzPad(Modifier.align(if (landscape) Alignment.CenterEnd else Alignment.BottomEnd).padding(12.dp),
+                onMove = { p, t, z -> scope.launch { CameraNet.ptzMove(c, pass, p, t, z) } },
+                onStop = { scope.launch { CameraNet.ptzStop(c, pass) } })
+        }
+    }
+    if (landscape) Box(Modifier.fillMaxSize().background(Color.Black)) {
+        video(Modifier.fillMaxSize())
+        androidx.compose.animation.AnimatedVisibility(ov.visible, Modifier.align(Alignment.TopStart)) {
+            Row(Modifier.background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(bottomEnd = 12.dp)).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                BackButton(onBack); Text(c.name, color = Color.White, style = MaterialTheme.typography.titleSmall)
+            }
+        }
+        androidx.compose.animation.AnimatedVisibility(ov.visible, Modifier.align(Alignment.BottomCenter)) {
+            Box(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.5f))) { controls() }
+        }
+    } else Column(Modifier.fillMaxSize().background(Color.Black)) {
+        AppTopBar(
+            c.name, small = true, navigationIcon = { BackButton(onBack) },
+            actions = {
+                IconButton(onClick = onEdit, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.Edit, stringResource(R.string.cam_edit)) }
+            },
+        )
+        video(Modifier.fillMaxWidth().weight(1f))
+        controls()
     }
 }
 
@@ -392,7 +526,7 @@ private fun PtzPad(modifier: Modifier, onMove: (Float, Float, Float) -> Unit, on
     }
 }
 
-private fun saveImage(context: Context, bmp: Bitmap, name: String): Boolean = runCatching {
+internal fun saveCameraImage(context: Context, bmp: Bitmap, name: String): Boolean = runCatching {
     val values = ContentValues().apply {
         put(MediaStore.Images.Media.DISPLAY_NAME, "SwitchGuard-${name.replace(Regex("[^\\w-]"), "_")}-${System.currentTimeMillis()}.jpg")
         put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
@@ -427,6 +561,8 @@ fun CameraEditDialog(existing: CameraConfig?, onDismiss: () -> Unit) {
     var remoteRtsp by remember { mutableStateOf(existing?.remoteRtspPort?.takeIf { it > 0 }?.toString().orEmpty()) }
     var remoteHttp by remember { mutableStateOf(existing?.remoteHttpPort?.takeIf { it > 0 }?.toString().orEmpty()) }
     var onvifUrl by remember { mutableStateOf(existing?.onvifUrl.orEmpty()) }
+    var group by remember { mutableStateOf(existing?.group.orEmpty()) }
+    var playbackUrl by remember { mutableStateOf(existing?.playbackUrl.orEmpty()) }
     var brandMenu by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<List<Onvif.Found>?>(null) }
@@ -440,6 +576,7 @@ fun CameraEditDialog(existing: CameraConfig?, onDismiss: () -> Unit) {
         user = user.trim(), channel = channel.toIntOrNull()?.coerceAtLeast(1) ?: 1, url = url.trim(), snapshotUrl = snapUrl.trim(),
         profile = existing?.profile.orEmpty(), onvifUrl = onvifUrl.trim(), ptz = existing?.ptz ?: false, ptzUrl = existing?.ptzUrl.orEmpty(),
         remoteHost = remoteHost.trim(), remoteRtspPort = remoteRtsp.toIntOrNull() ?: 0, remoteHttpPort = remoteHttp.toIntOrNull() ?: 0,
+        group = group.trim(), playbackUrl = playbackUrl.trim(),
     )
 
     /** ONVIF'te kurulum (adresler kameradan okunur); diğerlerinde RTSP portu açık mı + varsa anlık görüntü. */
@@ -525,6 +662,10 @@ fun CameraEditDialog(existing: CameraConfig?, onDismiss: () -> Unit) {
                     OutlinedTextField(pass, { pass = it }, label = { Text(stringResource(R.string.cam_pass)) }, singleLine = true, modifier = Modifier.weight(1f),
                         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                 }
+                FolderField(group) { group = it }
+                OutlinedTextField(playbackUrl, { playbackUrl = it }, label = { Text(stringResource(R.string.cam_playback_url)) }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    supportingText = { Text(stringResource(R.string.cam_playback_url_hint)) })
                 Text(stringResource(R.string.cam_remote), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
                 Text(stringResource(R.string.cam_remote_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(remoteHost, { remoteHost = it }, label = { Text(stringResource(R.string.cam_remote_host)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -562,6 +703,144 @@ fun CameraEditDialog(existing: CameraConfig?, onDismiss: () -> Unit) {
             Row {
                 if (status != null && !busy) TextButton(onClick = { store.saveCamera(build().let { it.copy(name = it.name.ifBlank { it.host }) }, pass); onDismiss() },
                     modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.cam_save_anyway)) }
+                TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
+    )
+}
+
+/** Klasör adı; var olan klasörler öneri olarak çıkar. */
+@Composable
+private fun FolderField(value: String, onChange: (String) -> Unit) {
+    val context = LocalContext.current
+    val existing = remember { Store.get(context).cameras.map { it.group.trim() }.filter { it.isNotEmpty() }.distinct() }
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        OutlinedTextField(value, onChange, label = { Text(stringResource(R.string.cam_folder)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            leadingIcon = { Icon(Icons.Rounded.Folder, null) },
+            trailingIcon = if (existing.isNotEmpty()) ({ IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.KeyboardArrowDown, null) } }) else null)
+        DropdownMenu(menu, { menu = false }) {
+            for (f in existing) DropdownMenuItem(text = { Text(f) }, onClick = { onChange(f); menu = false }, modifier = Modifier.tvFocusRing())
+        }
+    }
+}
+
+/** Toplu eklenebilen kayıt cihazı markaları (kanal numarası adreste). */
+private val BULK_BRANDS = CameraBrand.entries.filter { it.multiChannel && it != CameraBrand.ONVIF }
+
+/**
+ * Kayıt cihazı (NVR/DVR) toplu ekleme: tek adres ve kimlikle 1..N kanalın hepsi, cihaz adıyla bir klasörde.
+ * Kaydetmeden önce RTSP portu denetlenir; ilk kanaldan anlık görüntü varsa o da denenir.
+ */
+@Composable
+fun CameraBulkDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val res = LocalResources.current
+    val store = remember { Store.get(context) }
+    val scope = rememberCoroutineScope()
+    var brand by remember { mutableStateOf(CameraBrand.HIKVISION) }
+    var name by remember { mutableStateOf("NVR") }
+    var host by remember { mutableStateOf("") }
+    var rtspPort by remember { mutableStateOf(brand.rtspPort.toString()) }
+    var httpPort by remember { mutableStateOf(brand.httpPort.toString()) }
+    var user by remember { mutableStateOf("admin") }
+    var pass by remember { mutableStateOf("") }
+    var count by remember { mutableStateOf("4") }
+    var remoteHost by remember { mutableStateOf("") }
+    var remoteRtsp by remember { mutableStateOf("") }
+    var remoteHttp by remember { mutableStateOf("") }
+    var brandMenu by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    val n = count.toIntOrNull()?.coerceIn(1, 64) ?: 0
+
+    fun build(): List<CameraConfig> {
+        val folder = name.trim().ifEmpty { host.trim() }
+        return (1..n).map { ch ->
+            CameraConfig(
+                id = UUID.randomUUID().toString(), name = res.getString(R.string.cam_bulk_channel_name, ch), brand = brand, host = host.trim(),
+                rtspPort = rtspPort.toIntOrNull() ?: brand.rtspPort, httpPort = httpPort.toIntOrNull() ?: brand.httpPort, user = user.trim(),
+                channel = ch, remoteHost = remoteHost.trim(), remoteRtspPort = remoteRtsp.toIntOrNull() ?: 0, remoteHttpPort = remoteHttp.toIntOrNull() ?: 0,
+                group = folder,
+            )
+        }
+    }
+    fun save(list: List<CameraConfig>) {
+        list.forEach { store.saveCamera(it, pass) }
+        Toast.makeText(context, res.getString(R.string.cam_bulk_added, list.size), Toast.LENGTH_SHORT).show()
+        onDismiss()
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.Folder, null) },
+        title = { Text(stringResource(R.string.cam_add_bulk)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.cam_bulk_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Box {
+                    OutlinedButton(onClick = { brandMenu = true }, modifier = Modifier.fillMaxWidth().tvFocusRing()) {
+                        Text(stringResource(R.string.cam_brand) + ": " + brand.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    DropdownMenu(brandMenu, { brandMenu = false }) {
+                        for (b in BULK_BRANDS) DropdownMenuItem(text = { Text(b.label) }, modifier = Modifier.tvFocusRing(), onClick = {
+                            brandMenu = false
+                            if (rtspPort == brand.rtspPort.toString()) rtspPort = b.rtspPort.toString()
+                            if (httpPort == brand.httpPort.toString()) httpPort = b.httpPort.toString()
+                            brand = b
+                        })
+                    }
+                }
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.cam_bulk_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    leadingIcon = { Icon(Icons.Rounded.Folder, null) })
+                OutlinedTextField(host, { host = it }, label = { Text(stringResource(R.string.cam_host)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), placeholder = { Text("192.168.1.64") })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(rtspPort, { rtspPort = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.cam_rtsp_port)) }, singleLine = true,
+                        modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(httpPort, { httpPort = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.cam_http_port)) }, singleLine = true,
+                        modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                }
+                OutlinedTextField(count, { count = it.filter(Char::isDigit).take(2) }, label = { Text(stringResource(R.string.cam_bulk_count)) }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), supportingText = { Text("1–64") })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(user, { user = it }, label = { Text(stringResource(R.string.cam_user)) }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(pass, { pass = it }, label = { Text(stringResource(R.string.cam_pass)) }, singleLine = true, modifier = Modifier.weight(1f),
+                        visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                }
+                Text(stringResource(R.string.cam_remote), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+                Text(stringResource(R.string.cam_remote_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(remoteHost, { remoteHost = it }, label = { Text(stringResource(R.string.cam_remote_host)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                if (remoteHost.isNotBlank()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(remoteRtsp, { remoteRtsp = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.cam_rtsp_port)) }, singleLine = true,
+                        modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(remoteHttp, { remoteHttp = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.cam_http_port)) }, singleLine = true,
+                        modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                }
+                status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy && host.isNotBlank() && n > 0, modifier = Modifier.tvFocusRing(), onClick = {
+                busy = true; status = res.getString(R.string.cam_testing)
+                val list = build()
+                scope.launch {
+                    val first = list.first()
+                    val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CameraNet.reachable(first.host, first.rtspPort, 3000) }
+                    val snapErr = if (ok && CameraUrls.snapshot(first, pass) != null) CameraNet.snapshot(first, pass, false, maxPx = 320).exceptionOrNull() else null
+                    busy = false
+                    when {
+                        !ok -> status = res.getString(R.string.cam_test_fail, "RTSP ${first.host}:${first.rtspPort}")
+                        snapErr != null -> status = res.getString(R.string.cam_test_fail, snapErr.message ?: snapErr.javaClass.simpleName)
+                        else -> save(list)
+                    }
+                }
+            }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            Row {
+                if (status != null && !busy) TextButton(onClick = { save(build()) }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.cam_save_anyway)) }
                 TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_cancel)) }
             }
         },
