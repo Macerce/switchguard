@@ -1,7 +1,5 @@
 package com.macerce.switchguard.ui
 
-import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -12,8 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoMode
 import androidx.compose.material.icons.rounded.Devices
@@ -24,22 +23,17 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
-import androidx.compose.runtime.key
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -49,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,7 +53,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.macerce.switchguard.R
 import com.macerce.switchguard.data.EventLog
 import com.macerce.switchguard.data.Store
-import com.macerce.switchguard.ui.theme.tileColor
+import com.macerce.switchguard.ui.theme.Brand
+import com.macerce.switchguard.ui.theme.DockTab
+import com.macerce.switchguard.ui.theme.FloatingNavDock
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.LocalNextColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -147,7 +146,13 @@ fun App() {
     // Büyük tablet (yatay): Cihazlar'da liste solda, seçilen cihazın sayfası sağda (iki bölme); TV'de yok.
     val tabIcon: @Composable (Tab) -> Unit = { t ->
         if (t == Tab.HISTORY && unseen > 0) {
-            BadgedBox(badge = { Badge { Text(if (unseen > 99) "99+" else unseen.toString()) } }) {
+            BadgedBox(
+                badge = {
+                    Badge(containerColor = Brand.alarm, contentColor = Brand.onAlarm) {
+                        Text(if (unseen > 99) "99+" else unseen.toString())
+                    }
+                },
+            ) {
                 Icon(t.icon, contentDescription = null)
             }
         } else {
@@ -192,110 +197,112 @@ fun App() {
     val sheetState = rememberDetailSheetState()
     val areaSheetState = rememberDetailSheetState()
     Box(Modifier.fillMaxSize()) {
-    AnimatedContent(
-        targetState = openDeviceId.takeUnless { twoPane || sheetMode },
-        modifier = Modifier.behindSheet(sheetState, areaSheetState),
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
-        label = "detail",
-    ) { deviceId ->
-        if (deviceId != null) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                Box(Modifier.readableWidth()) { DeviceDetailScreen(deviceId = deviceId, onBack = closeDevice) }
-            }
-        } else if (showTvHome) {
-            TvHome(
-                onOpenDevice = { openDeviceId = it },
-                onOpen = { dest ->
-                    tab = when (dest) {
-                        TvDest.ALERTS -> Tab.ALERTS
-                        TvDest.AUTOMATIONS -> Tab.AUTOMATIONS
-                        TvDest.HISTORY -> Tab.HISTORY
-                        TvDest.SETTINGS -> Tab.SETTINGS
-                    }
-                    tvHome = false
-                },
-                onOpenChat = { chatOpen = true },
-                unseenHistory = unseen,
-                restoreFocusTo = returnFocusTo,
-                onFocusRestored = { returnFocusTo = null },
-            )
-        } else listState.SaveableStateProvider("tabs") {
-            if (wide) {
-                // Tablet, Chromebook ve TV: alt menü yerine yan menü, içerik okunabilir genişlikte ortada.
-                Row(Modifier.fillMaxSize()) {
-                    NavigationRail(Modifier.fillMaxHeight(), containerColor = MaterialTheme.colorScheme.background) {
-                        Spacer(Modifier.weight(1f))
-                        Tab.entries.forEach { t ->
-                            NavigationRailItem(
-                                colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                                ),
-                                modifier = Modifier.tvFocusRing(RoundedCornerShape(16.dp), inside = true),
-                                selected = tab == t,
-                                onClick = { select(t) },
-                                icon = { tabIcon(t) },
-                                label = { Text(stringResource(t.label)) },
-                            )
-                        }
-                        Spacer(Modifier.weight(1f))
-                    }
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
-                        tabContent(Modifier.readableWidth())
-                    }
-                    val paneId = openDeviceId
-                    if (twoPane && paneId != null && tab == Tab.DEVICES) {
-                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        Box(Modifier.width(DETAIL_PANE_DP.dp).fillMaxHeight()) {
-                            key(paneId) { DeviceDetailScreen(deviceId = paneId, onBack = closeDevice) }
-                        }
-                    }
+        AnimatedContent(
+            targetState = openDeviceId.takeUnless { twoPane || sheetMode },
+            modifier = Modifier.behindSheet(sheetState, areaSheetState),
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "detail",
+        ) { deviceId ->
+            if (deviceId != null) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.readableWidth()) { DeviceDetailScreen(deviceId = deviceId, onBack = closeDevice) }
                 }
-            } else {
-                Scaffold(
-                    bottomBar = {
-                        val scheme = MaterialTheme.colorScheme
-                        val navColors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = scheme.primary,
-                            selectedTextColor = scheme.onSurface,
-                            indicatorColor = scheme.primary.copy(alpha = 0.22f),
-                            unselectedIconColor = scheme.onSurfaceVariant,
-                            unselectedTextColor = scheme.onSurfaceVariant,
-                        )
-                        NavigationBar(containerColor = tileColor()) {
+            } else if (showTvHome) {
+                TvHome(
+                    onOpenDevice = { openDeviceId = it },
+                    onOpen = { dest ->
+                        tab = when (dest) {
+                            TvDest.ALERTS -> Tab.ALERTS
+                            TvDest.AUTOMATIONS -> Tab.AUTOMATIONS
+                            TvDest.HISTORY -> Tab.HISTORY
+                            TvDest.SETTINGS -> Tab.SETTINGS
+                        }
+                        tvHome = false
+                    },
+                    onOpenChat = { chatOpen = true },
+                    unseenHistory = unseen,
+                    restoreFocusTo = returnFocusTo,
+                    onFocusRestored = { returnFocusTo = null },
+                )
+            } else listState.SaveableStateProvider("tabs") {
+                if (wide) {
+                    // Tablet, Chromebook ve TV: buzlu cam yan menü, içerik okunabilir genişlikte ortada.
+                    val scheme = MaterialTheme.colorScheme
+                    val dark = LocalDarkTheme.current
+                    val next = LocalNextColors.current
+                    Row(Modifier.fillMaxSize()) {
+                        NavigationRail(
+                            Modifier.fillMaxHeight(),
+                            containerColor = next.dockFill,
+                        ) {
+                            Spacer(Modifier.weight(1f))
                             Tab.entries.forEach { t ->
-                                NavigationBarItem(
+                                NavigationRailItem(
+                                    colors = NavigationRailItemDefaults.colors(
+                                        selectedIconColor = scheme.primary,
+                                        selectedTextColor = if (dark) scheme.onSurface else scheme.primary,
+                                        indicatorColor = scheme.primary.copy(alpha = if (dark) 0.20f else 0.14f),
+                                        unselectedIconColor = scheme.onSurfaceVariant,
+                                        unselectedTextColor = scheme.onSurfaceVariant,
+                                    ),
+                                    modifier = Modifier.tvFocusRing(RoundedCornerShape(16.dp), inside = true),
                                     selected = tab == t,
                                     onClick = { select(t) },
                                     icon = { tabIcon(t) },
                                     label = { TabLabel(stringResource(t.label)) },
-                                    // Videodaki alt menü: seçili sekme turkuaz simge + koyu turkuaz hap.
-                                    colors = navColors,
                                 )
                             }
+                            Spacer(Modifier.weight(1f))
                         }
-                    },
-                ) { padding ->
-                    tabContent(Modifier.padding(bottom = padding.calculateBottomPadding()))
+                        VerticalDivider(color = next.subtleDivider)
+                        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                            tabContent(Modifier.readableWidth())
+                        }
+                        val paneId = openDeviceId
+                        if (twoPane && paneId != null && tab == Tab.DEVICES) {
+                            VerticalDivider(color = next.subtleDivider)
+                            Box(Modifier.width(DETAIL_PANE_DP.dp).fillMaxHeight()) {
+                                key(paneId) { DeviceDetailScreen(deviceId = paneId, onBack = closeDevice) }
+                            }
+                        }
+                    }
+                } else {
+                    // Telefon: içerik tam ekrana akar, fütüristik cam gezinme kapsülü altta süzülür.
+                    val dockTabs = Tab.entries.map { t ->
+                        DockTab(
+                            id = t,
+                            label = stringResource(t.label),
+                            icon = t.icon,
+                            badgeCount = if (t == Tab.HISTORY) unseen else 0,
+                        )
+                    }
+                    Box(Modifier.fillMaxSize()) {
+                        tabContent(Modifier.fillMaxSize())
+                        FloatingNavDock(
+                            tabs = dockTabs,
+                            selectedId = tab,
+                            onSelect = { select(it as Tab) },
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
                 }
             }
         }
-    }
-    if (sheetMode) {
-        // Alan sayfası; içinden açılan cihaz sayfası bunun da üstüne gelir.
-        DetailSheet(openAreaSheet.takeIf { tab == Tab.DEVICES }, areaSheetState, onDismiss = { openAreaSheet = null }) { id, onClose ->
-            key(id) {
-                DevicesScreen(Modifier, onOpenDevice = { openDeviceId = it }, onOpenChat = { chatOpen = true }, sheetArea = id, onSheetClose = onClose)
+        if (sheetMode) {
+            // Alan sayfası; içinden açılan cihaz sayfası bunun da üstüne gelir.
+            DetailSheet(openAreaSheet.takeIf { tab == Tab.DEVICES }, areaSheetState, onDismiss = { openAreaSheet = null }) { id, onClose ->
+                key(id) {
+                    DevicesScreen(Modifier, onOpenDevice = { openDeviceId = it }, onOpenChat = { chatOpen = true }, sheetArea = id, onSheetClose = onClose)
+                }
+            }
+            DetailSheet(openDeviceId, sheetState, onDismiss = closeDevice) { id, onClose ->
+                key(id) { DeviceDetailScreen(deviceId = id, onBack = onClose, sheet = true) }
             }
         }
-        DetailSheet(openDeviceId, sheetState, onDismiss = closeDevice) { id, onClose ->
-            key(id) { DeviceDetailScreen(deviceId = id, onBack = onClose, sheet = true) }
-        }
-    }
     }
 }
 
-/** Alt menü etiketi tek satır: uzun çevirilerde (ör. Fransızca "Automatisations") ikiye bölünmek yerine yazı küçülür. */
+/** Yan menü etiketi tek satır: uzun çevirilerde (ör. Fransızca "Automatisations") ikiye bölünmek yerine yazı küçülür. */
 @Composable
 private fun TabLabel(text: String) {
     val size = MaterialTheme.typography.labelMedium.fontSize

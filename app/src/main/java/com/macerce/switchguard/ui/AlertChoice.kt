@@ -3,6 +3,7 @@ package com.macerce.switchguard.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -35,9 +37,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.macerce.switchguard.core.AlertAction
 import com.macerce.switchguard.ui.theme.Brand
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.LocalNextColors
 import com.macerce.switchguard.ui.theme.raisedOnTile
 
-/** Uyarı eyleminin rengi (tanıtım videosundaki gibi): Alarm kırmızı, Bildirim marka turkuazı, Yok nötr. */
+/** Uyarı eyleminin rengi: Alarm kızıl, Bildirim marka camgöbeği, Yok nötr cam. */
 @Composable
 fun AlertAction.color(): Color = when (this) {
     AlertAction.ALARM -> Brand.alarm
@@ -45,7 +49,7 @@ fun AlertAction.color(): Color = when (this) {
     AlertAction.IGNORE -> raisedOnTile()
 }
 
-/** Kapsül içinde üçlü seçim: Alarm / Bildirim / Yok; seçili olan kendi renginde dolar. */
+/** Kapsül içinde üçlü seçim: Alarm / Bildirim / Yok; seçili olan kendi renginde ışıldar. */
 @Composable
 fun AlertActionPicker(current: AlertAction, onChange: (AlertAction) -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -64,7 +68,7 @@ fun AlertActionPicker(current: AlertAction, onChange: (AlertAction) -> Unit, mod
 }
 
 /**
- * Kapsül içinde tek seçim (uyarı satırlarındaki görünüm). Seçili olan [fill] renginde dolar; verilmezse marka rengi.
+ * Gömülü obsidiyen/porselen cam kanal içinde tek seçim. Seçili olan [fill] renginde yükselir; verilmezse marka rengi.
  */
 @Composable
 fun <T> CapsulePicker(
@@ -78,17 +82,27 @@ fun <T> CapsulePicker(
     onFill: @Composable (T) -> Color = { MaterialTheme.colorScheme.onPrimary },
 ) {
     val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val trackFill = if (dark) scheme.surfaceContainerLowest.copy(alpha = 0.88f) else scheme.surfaceContainer.copy(alpha = 0.90f)
+    val trackBorder = Brush.verticalGradient(listOf(next.glassBorderBottom, next.glassBorderTop))
     Row(
         modifier
             .height(40.dp)
             .clip(CircleShape)
-            .border(1.dp, scheme.outlineVariant, CircleShape)
+            .background(trackFill, CircleShape)
+            .border(1.dp, trackBorder, CircleShape)
             .padding(3.dp)
             .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         options.forEach { a ->
             val selected = a == current
             val bg by animateColorAsState(if (selected) fill(a) else Color.Transparent, label = "capsuleChoice")
+            val edge by animateColorAsState(
+                if (selected) Color.White.copy(alpha = if (dark) 0.24f else 0.40f) else Color.Transparent,
+                label = "capsuleEdge",
+            )
             val fg = if (selected) onFill(a) else scheme.onSurfaceVariant
             Box(
                 Modifier
@@ -96,7 +110,8 @@ fun <T> CapsulePicker(
                     .fillMaxHeight()
                     .tvFocusRing(CircleShape)
                     .clip(CircleShape)
-                    .background(bg)
+                    .background(bg, CircleShape)
+                    .border(1.dp, edge, CircleShape)
                     .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) { onChange(a) }
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
@@ -105,7 +120,7 @@ fun <T> CapsulePicker(
                     label(a),
                     style = MaterialTheme.typography.labelLarge,
                     color = fg,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

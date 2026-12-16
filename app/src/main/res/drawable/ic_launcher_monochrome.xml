@@ -1,12 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M33.5,37.7 A25,25 0 0 0 33.5,66.3" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeAlpha="0.95" />
-    <path android:pathData="M74.5,37.7 A25,25 0 0 1 74.5,66.3" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeAlpha="0.95" />
-    <path android:pathData="M28.6,34.2 A31,31 0 0 0 28.6,69.8" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeAlpha="0.55" />
-    <path android:pathData="M79.4,34.2 A31,31 0 0 1 79.4,69.8" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeAlpha="0.55" />
-    <group android:translateX="27.6" android:translateY="27.6" android:scaleX="2.2" android:scaleY="2.2">
-        <path android:fillColor="#FFFFFF" android:pathData="M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12V5l-9,-4z" />
-    </group>
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome telemetry arcs -->
+    <path
+        android:pathData="M33.65,41.28 A24,24 0 0 0 33.65,66.72"
+        android:strokeAlpha="0.95"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.6" />
+    <path
+        android:pathData="M74.35,41.28 A24,24 0 0 1 74.35,66.72"
+        android:strokeAlpha="0.95"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.6" />
+    <path
+        android:pathData="M28.02,39.0 A30,30 0 0 0 28.02,69.0"
+        android:strokeAlpha="0.55"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+    <path
+        android:pathData="M79.98,39.0 A30,30 0 0 1 79.98,69.0"
+        android:strokeAlpha="0.55"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+    <!-- Shield silhouette with negative-space power core recess -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,30.35 L34.65,38.95 v12.9 c0,11.93 8.26,23.09 19.35,25.8 c11.09,-2.71 19.35,-13.87 19.35,-25.8 v-12.9 L54,30.35 Z M54,41.8 A11.2,11.2 0 1,0 54.01,41.8 Z" />
+    <!-- Sharp monochrome power core symbol -->
+    <path
+        android:pathData="M58.53,48.97 A6.4,6.4 0 1 1 49.47,48.97"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.6" />
+    <path
+        android:pathData="M54,44.8 L54,52.2"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.7" />
 </vector>

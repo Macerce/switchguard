@@ -1,16 +1,89 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Logo: kalkan + güç simgesi + alarm dalgaları. Kaynak: docs/brand/logo.svg -->
-    <path android:pathData="M33.5,37.7 A25,25 0 0 0 33.5,66.3" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeAlpha="0.95" />
-    <path android:pathData="M74.5,37.7 A25,25 0 0 1 74.5,66.3" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeAlpha="0.95" />
-    <path android:pathData="M28.6,34.2 A31,31 0 0 0 28.6,69.8" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeAlpha="0.55" />
-    <path android:pathData="M79.4,34.2 A31,31 0 0 1 79.4,69.8" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeAlpha="0.55" />
-    <group android:translateX="27.6" android:translateY="27.6" android:scaleX="2.2" android:scaleY="2.2">
-        <path android:fillColor="#FFFFFF" android:pathData="M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12V5l-9,-4z" />
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Radar telemetry arcs (left & right, within adaptive safe zone) -->
+    <path
+        android:pathData="M33.65,41.28 A24,24 0 0 0 33.65,66.72"
+        android:strokeAlpha="0.94"
+        android:strokeColor="#FF94FFE9"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.6" />
+    <path
+        android:pathData="M74.35,41.28 A24,24 0 0 1 74.35,66.72"
+        android:strokeAlpha="0.94"
+        android:strokeColor="#FF94FFE9"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.6" />
+    <path
+        android:pathData="M28.02,39.0 A30,30 0 0 0 28.02,69.0"
+        android:strokeAlpha="0.52"
+        android:strokeColor="#FF2CF5D2"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+    <path
+        android:pathData="M79.98,39.0 A30,30 0 0 1 79.98,69.0"
+        android:strokeAlpha="0.52"
+        android:strokeColor="#FF2CF5D2"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+
+    <!-- Luminous precision shield silhouette -->
+    <group
+        android:scaleX="2.15"
+        android:scaleY="2.15"
+        android:translateX="28.2"
+        android:translateY="28.2">
+        <path android:pathData="M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12V5l-9,-4z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="12"
+                    android:endY="23"
+                    android:startX="12"
+                    android:startY="1"
+                    android:type="linear">
+                    <item android:color="#FFFFFFFF" android:offset="0" />
+                    <item android:color="#FFE6FFFA" android:offset="0.62" />
+                    <item android:color="#FFB8F3E8" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
     </group>
-    <group android:translateX="41.4" android:translateY="39.4" android:scaleX="1.05" android:scaleY="1.05">
-        <path android:fillColor="#FF00796B" android:pathData="M13,3h-2v10h2L13,3zM17.83,5.17l-1.42,1.42C17.99,7.86 19,9.81 19,12c0,3.87 -3.13,7 -7,7s-7,-3.13 -7,-7c0,-2.19 1.01,-4.14 2.58,-5.42L6.17,5.17C4.23,6.82 3,9.26 3,12c0,4.97 4.03,9 9,9s9,-4.03 9,-9c0,-2.74 -1.23,-5.18 -3.17,-6.83z" />
-    </group>
+
+    <!-- Recessed obsidian power core orb -->
+    <path
+        android:fillColor="#FF071624"
+        android:pathData="M54,41.2 A11.8,11.8 0 1,1 53.99,41.2 Z"
+        android:strokeAlpha="0.65"
+        android:strokeColor="#FF2CF5D2"
+        android:strokeWidth="1.1" />
+
+    <!-- Soft luminous core glow -->
+    <path android:pathData="M54,42.5 A10.5,10.5 0 1,1 53.99,42.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="53"
+                android:gradientRadius="10.5"
+                android:type="radial">
+                <item android:color="#522CF5D2" android:offset="0" />
+                <item android:color="#002CF5D2" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Glowing cyan power ring + crisp white vertical stem -->
+    <path
+        android:pathData="M58.53,48.97 A6.4,6.4 0 1 1 49.47,48.97"
+        android:strokeColor="#FF2CF5D2"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.6" />
+    <path
+        android:pathData="M54,44.8 L54,52.2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.7" />
 </vector>

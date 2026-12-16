@@ -1,15 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- SwitchGuard Next: deep obsidian-to-cyan-teal diagonal telemetry backdrop -->
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="108" android:endY="108">
-                <item android:offset="0" android:color="#FF00B894" />
-                <item android:offset="0.55" android:color="#FF00897B" />
-                <item android:offset="1" android:color="#FF01465E" />
+            <gradient
+                android:endX="108"
+                android:endY="108"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#FF06101B" android:offset="0" />
+                <item android:color="#FF043642" android:offset="0.56" />
+                <item android:color="#FF00BFA5" android:offset="1" />
             </gradient>
         </aapt:attr>
     </path>
+    <!-- Subtle radial cyan telemetry aura -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="48"
+                android:gradientRadius="56"
+                android:type="radial">
+                <item android:color="#3D2CF5D2" android:offset="0" />
+                <item android:color="#1456B4FF" android:offset="0.55" />
+                <item android:color="#0006101B" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Precision hairline orbital ring -->
+    <path
+        android:pathData="M54,12 A42,42 0 1,1 53.99,12 Z"
+        android:strokeAlpha="0.16"
+        android:strokeColor="#FF94FFE9"
+        android:strokeWidth="0.9" />
 </vector>

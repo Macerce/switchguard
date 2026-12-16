@@ -8,6 +8,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -23,8 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -40,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
@@ -48,8 +51,13 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.macerce.switchguard.R
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.LocalNextColors
 import kotlinx.coroutines.launch
 
 /**
@@ -93,6 +101,10 @@ fun DetailSheet(
     var shownId by remember { mutableStateOf<String?>(null) }
     if (deviceId != null && shownId == null) shownId = deviceId
     val id = shownId ?: return
+
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val scheme = MaterialTheme.colorScheme
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val full = with(LocalDensity.current) { maxHeight.toPx() }
@@ -158,11 +170,18 @@ fun DetailSheet(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = state.progress }
-                .background(Color.Black.copy(alpha = 0.42f))
+                .background(Color(0xFF02060C).copy(alpha = if (dark) 0.62f else 0.42f))
                 .pointerInput(Unit) { detectTapGestures { close(userGesture = true) } },
         )
 
         val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        val topRim = Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to next.dockBorder,
+                0.08f to next.glassBorderBottom,
+                0.22f to Color.Transparent,
+            ),
+        )
         Box(
             Modifier
                 .fillMaxSize()
@@ -175,9 +194,16 @@ fun DetailSheet(
                 Modifier
                     .readableWidth()
                     .fillMaxSize()
-                    .shadow(24.dp, shape, clip = false)
+                    .shadow(
+                        elevation = 28.dp,
+                        shape = shape,
+                        clip = false,
+                        ambientColor = Color.Black,
+                        spotColor = if (dark) next.glowPrimary.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.35f),
+                    )
                     .clip(shape)
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(scheme.background, shape)
+                    .border(1.dp, topRim, shape)
                     // Boş alanlara dokunuş karartmaya düşmesin.
                     .pointerInput(Unit) { detectTapGestures { } }
                     .nestedScroll(nested),
@@ -199,9 +225,17 @@ fun DetailSheet(
                 ) {
                     Box(
                         Modifier
-                            .size(width = 40.dp, height = 4.dp)
+                            .size(width = 44.dp, height = 4.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        scheme.onSurfaceVariant.copy(alpha = 0.26f),
+                                        scheme.primary.copy(alpha = if (dark) 0.62f else 0.45f),
+                                        scheme.onSurfaceVariant.copy(alpha = 0.26f),
+                                    ),
+                                ),
+                            ),
                     )
                 }
             }
@@ -209,18 +243,13 @@ fun DetailSheet(
     }
 }
 
-/** Alt sayfa başlığındaki yuvarlak kapat düğmesi. */
+/** Alt sayfa başlığındaki buzlu cam kapat düğmesi. */
 @Composable
 fun SheetCloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
-    androidx.compose.material3.IconButton(
+    GlassIconButton(
         onClick = onClose,
-        modifier = modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)),
-    ) {
-        androidx.compose.material3.Icon(
-            androidx.compose.material.icons.Icons.Rounded.Close,
-            androidx.compose.ui.res.stringResource(com.macerce.switchguard.R.string.action_close),
-            Modifier.size(20.dp),
-        )
-    }
+        contentDescription = stringResource(R.string.action_close),
+        icon = Icons.Rounded.Close,
+        modifier = modifier,
+    )
 }
