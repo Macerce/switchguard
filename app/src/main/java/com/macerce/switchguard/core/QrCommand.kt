@@ -19,6 +19,7 @@ object QrCommand {
     const val HOST = "switchguard.macerce.workers.dev"
     const val PATH = "/q"
     const val SCHEME = "switchguard"
+    const val NEXT_SCHEME = "switchguard-next"
     private const val VERSION = "1"
     private const val SIG_BYTES = 12
     private const val MAX_LEN = 1500
@@ -84,7 +85,7 @@ object QrCommand {
         val fragment = when {
             t.startsWith("https://$HOST$PATH#") || t.startsWith("http://$HOST$PATH#") -> t.substringAfter('#')
             t.startsWith("https://$HOST$PATH/#") -> t.substringAfter('#')
-            t.startsWith("$SCHEME://q#") -> t.substringAfter('#')
+            t.startsWith("$SCHEME://q#") || t.startsWith("$NEXT_SCHEME://q#") -> t.substringAfter('#')
             t.startsWith("$VERSION.") -> t
             else -> return null
         }

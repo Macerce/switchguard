@@ -234,7 +234,7 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
         }
     }
 
-    Box(
+    BoxWithConstraints(
         Modifier.fillMaxSize()
             .background(AlarmDeep)
             .drawBehind {
@@ -250,12 +250,20 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
             .safeDrawingPadding(),
         contentAlignment = Alignment.Center,
     ) {
+        val compactHeight = maxHeight < 540.dp
+        val sonarSize = when {
+            compactHeight -> 112.dp
+            tv -> 208.dp
+            else -> 188.dp
+        }
+        val coreSize = if (compactHeight) 62.dp else 100.dp
+        val iconSize = if (compactHeight) 32.dp else 52.dp
         Column(
-            Modifier.fillMaxSize().widthIn(max = 720.dp).padding(horizontal = 24.dp, vertical = 20.dp),
+            Modifier.fillMaxSize().widthIn(max = 720.dp).padding(horizontal = 24.dp, vertical = if (compactHeight) 10.dp else 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
-                Modifier.weight(1f).fillMaxWidth(),
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -270,7 +278,7 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
                     animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "sweep",
                 )
                 Box(
-                    Modifier.size(if (tv) 208.dp else 200.dp).drawBehind {
+                    Modifier.size(sonarSize).drawBehind {
                         val r = size.minDimension / 2
                         val line = 1.dp.toPx()
                         // Tarama ışını: kuyruklu yarı saydam yay.
@@ -306,7 +314,7 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
-                        Modifier.size(104.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }
+                        Modifier.size(coreSize).graphicsLayer { scaleX = pulse; scaleY = pulse }
                             .drawBehind {
                                 drawCircle(
                                     Brush.radialGradient(listOf(AlarmCrimson.copy(alpha = 0.55f), Color.Transparent), radius = size.minDimension * 0.82f),
@@ -318,21 +326,21 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
                             .border(1.5.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.7f), Color.White.copy(alpha = 0.1f))), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Rounded.NotificationsActive, null, tint = Color.White, modifier = Modifier.size(54.dp))
+                        Icon(Icons.Rounded.NotificationsActive, null, tint = Color.White, modifier = Modifier.size(iconSize))
                     }
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(if (compactHeight) 8.dp else 14.dp))
                 Text(
                     stringResource(R.string.alarm_screen_title),
-                    color = Color.White, fontSize = if (tv) 40.sp else 34.sp, lineHeight = 1.15.em,
+                    color = Color.White, fontSize = if (tv) 40.sp else if (compactHeight) 26.sp else 34.sp, lineHeight = 1.15.em,
                     fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, letterSpacing = 0.05.em,
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(if (compactHeight) 8.dp else 14.dp))
                 // Buzlu uyarı kartı: tüm alarm satırları, en yeni en üstte; çok olayda kartın içinde kayar.
                 val cardShape = RoundedCornerShape(22.dp)
                 Column(
                     Modifier
-                        .weight(1f, fill = false)
+                        .heightIn(min = 96.dp)
                         .fillMaxWidth()
                         .clip(cardShape)
                         .background(Color(0xCC1B060D), cardShape)
@@ -355,7 +363,7 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
                         )
                     }
                     Spacer(Modifier.height(6.dp))
-                    Column(Modifier.heightIn(max = if (tv) 260.dp else 220.dp).verticalScroll(rememberScrollState())) {
+                    Column(Modifier.heightIn(max = if (tv) 260.dp else if (compactHeight) 160.dp else 220.dp).verticalScroll(rememberScrollState())) {
                         lines.reversed().forEachIndexed { i, line ->
                             Text(
                                 line,
@@ -368,7 +376,7 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
                         }
                     }
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(if (compactHeight) 8.dp else 14.dp))
                 // "Sessiz modda bile çalar" hapı: alarm, alarm ses kanalından çalar.
                 Row(
                     Modifier

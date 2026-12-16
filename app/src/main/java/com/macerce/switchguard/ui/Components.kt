@@ -226,7 +226,7 @@ enum class Hue(val light: Color, val dark: Color) {
     PURPLE(Color(0xFF7E3CE0), Color(0xFFB78BFF)),
     RED(Color(0xFFD92038), Color(0xFFFF5468)),
     ORANGE(Color(0xFFE05619), Color(0xFFFF854D)),
-    AMBER(Color(0xFFD48806), Color(0xFFFFC145)),
+    AMBER(Color(0xFFB45309), Color(0xFFFFC145)),
     GREEN(Color(0xFF13965D), Color(0xFF34DF97)),
     SLATE(Color(0xFF4A6275), Color(0xFF8FA8BF)),
 }
@@ -285,10 +285,11 @@ fun MenuRow(
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val line = warning ?: summary
             if (line != null) {
+                val warnColor = if (LocalDarkTheme.current) StatusColors.warning else Color(0xFFB45309)
                 Text(
                     line,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (warning != null) StatusColors.warning else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (warning != null) warnColor else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

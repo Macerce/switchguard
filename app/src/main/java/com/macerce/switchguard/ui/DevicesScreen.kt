@@ -489,7 +489,11 @@ fun DevicesScreen(
         val wide = isWideScreen()
         // Telefonda sekme ekranı yüzen cam menünün altına akar: son kart/kısayol menünün üstünde kalsın.
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        val gridBottom: Dp = if (!inSheet && !wide && !tv) navBottom + FLOATING_DOCK_CLEARANCE else 24.dp
+        val gridBottom: Dp = when {
+            !inSheet && !wide && !tv -> navBottom + FLOATING_DOCK_CLEARANCE
+            inSheet -> navBottom + 24.dp
+            else -> 24.dp
+        }
         val list: @Composable () -> Unit = {
             // Cihazlar sade liste satırları; bilgi kartları ve bölüm başlıkları tam satır.
             val full: (LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }

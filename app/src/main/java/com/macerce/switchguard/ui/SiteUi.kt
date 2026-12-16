@@ -288,7 +288,8 @@ fun SiteScreen(
         placing = it; doorMode = false; selected = null
     }
 
-    Column(Modifier.fillMaxSize()) {
+    val siteBottomPad = if (!isWideScreen() && !LocalIsTv.current) tabBottomClearance() else 0.dp
+    Column(Modifier.fillMaxSize().padding(bottom = siteBottomPad)) {
         AppTopBar(
             title = if (editing) stringResource(R.string.site_edit) else site.name,
             small = true,

@@ -758,6 +758,7 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
     var sites: List<com.macerce.switchguard.core.Site>
         get() {
             val all = parsed.get("sites", prefs.getString("sites", null)) { com.macerce.switchguard.core.Site.listFromJson(it) }
+                .map { s -> s.copy(pins = s.pins.filterNot { it.deviceId.startsWith("cam:") }) }
             val ids = deviceLayout.categories.map { it.id }.toSet()
             return com.macerce.switchguard.core.Site.prune(all, ids)
         }

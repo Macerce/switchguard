@@ -110,6 +110,7 @@ fun CategoryBadge(category: DeviceCategory, modifier: Modifier = Modifier) {
 /** Uyarılar'daki cihaz listesinin kategori süzgeci: Tümü + her kategori (sayısıyla); dar ekranda yatay kayar. */
 @Composable
 fun CategoryFilter(counts: Map<DeviceCategory, Int>, selected: DeviceCategory?, onSelect: (DeviceCategory?) -> Unit) {
+    val amberAccent = if (LocalDarkTheme.current) Brand.amber else Color(0xFFB45309)
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -126,7 +127,7 @@ fun CategoryFilter(counts: Map<DeviceCategory, Int>, selected: DeviceCategory?, 
                 onClick = { onSelect(if (selected == c) null else c) },
                 accent = when (c) {
                     DeviceCategory.CRITICAL -> Brand.alarm
-                    DeviceCategory.IMPORTANT -> Brand.amber
+                    DeviceCategory.IMPORTANT -> amberAccent
                     else -> MaterialTheme.colorScheme.primary
                 },
             )
@@ -157,6 +158,7 @@ fun CategoryRow(rules: DeviceRules, onChange: (DeviceCategory?) -> Unit) {
         }
         Spacer(Modifier.height(10.dp))
         // Videodaki gibi hap çipler; her kategori kendi renginde (Kritik kırmızı, Önemli kehribar).
+        val amberAccent = if (LocalDarkTheme.current) Brand.amber else Color(0xFFB45309)
         val options = listOf<DeviceCategory?>(null) + DeviceCategory.entries
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { c ->
@@ -166,7 +168,7 @@ fun CategoryRow(rules: DeviceRules, onChange: (DeviceCategory?) -> Unit) {
                     onClick = { onChange(c) },
                     accent = when (c) {
                         DeviceCategory.CRITICAL -> Brand.alarm
-                        DeviceCategory.IMPORTANT -> Brand.amber
+                        DeviceCategory.IMPORTANT -> amberAccent
                         else -> MaterialTheme.colorScheme.primary
                     },
                 )

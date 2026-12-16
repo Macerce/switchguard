@@ -538,15 +538,22 @@ private fun ControlHero(device: DeviceSnapshot, monitored: Boolean) {
                     ),
                 )
                 Spacer(Modifier.height(14.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    pods.forEachIndexed { i, (value, unit, label) ->
-                        FuturisticStatPod(
-                            value = value,
-                            label = label,
-                            unit = unit,
-                            modifier = Modifier.weight(1f),
-                            valueColor = if (i == 0 && device.hasEnergy && anyOn) scheme.primary else scheme.onSurface,
-                        )
+                val rows = if (pods.size > 3) pods.withIndex().chunked(2) else listOf(pods.withIndex().toList())
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    rows.forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            row.forEach { (i, triple) ->
+                                val (value, unit, label) = triple
+                                FuturisticStatPod(
+                                    value = value,
+                                    label = label,
+                                    unit = unit,
+                                    modifier = Modifier.weight(1f),
+                                    valueColor = if (i == 0 && device.hasEnergy && anyOn) scheme.primary else scheme.onSurface,
+                                )
+                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             }
