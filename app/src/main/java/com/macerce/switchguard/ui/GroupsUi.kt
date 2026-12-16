@@ -53,6 +53,9 @@ import com.macerce.switchguard.R
 import com.macerce.switchguard.core.DeviceGroup
 import com.macerce.switchguard.core.DeviceSnapshot
 import com.macerce.switchguard.core.GroupMember
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.nextGlass
 import com.macerce.switchguard.ui.theme.tileColor
 import java.util.UUID
 
@@ -65,7 +68,8 @@ fun GroupsStrip(groups: List<DeviceGroup>, devices: List<DeviceSnapshot>, onEdit
             val shape = RoundedCornerShape(20.dp)
             val (on, total) = g.counts(byId)
             Column(
-                Modifier.width(150.dp).heightIn(min = 104.dp).clip(shape).background(tileColor()).tvFocusRing(shape)
+                Modifier.width(150.dp).heightIn(min = 104.dp).tvFocusRing(shape)
+                    .nextGlass(shape = shape, accentBorder = Hue.BLUE.let { if (LocalDarkTheme.current) it.dark else it.light })
                     .clickable { onEdit(g.id) }
                     .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 14.dp),
             ) {
@@ -81,7 +85,8 @@ fun GroupsStrip(groups: List<DeviceGroup>, devices: List<DeviceSnapshot>, onEdit
         item {
             val shape = RoundedCornerShape(20.dp)
             Box(
-                Modifier.width(120.dp).heightIn(min = 104.dp).clip(shape).background(tileColor()).tvFocusRing(shape)
+                Modifier.width(120.dp).heightIn(min = 104.dp).tvFocusRing(shape)
+                    .nextGlass(shape = shape, accentBorder = MaterialTheme.colorScheme.primary)
                     .clickable { onEdit(NEW_AUTOMATION) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -107,13 +112,17 @@ fun GroupEditor(initial: DeviceGroup?, devices: List<DeviceSnapshot>, onSave: (D
             navigationIcon = { BackButton(onBack) }, small = true,
             actions = {
                 if (initial != null) {
-                    IconButton(modifier = Modifier.tvFocusRing(), onClick = { confirmDelete = true }) {
-                        Icon(Icons.Rounded.Delete, stringResource(R.string.action_delete))
-                    }
+                    GlassIconButton(
+                        onClick = { confirmDelete = true },
+                        contentDescription = stringResource(R.string.action_delete),
+                        icon = Icons.Rounded.Delete,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
                 }
             },
         )
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = tabBottomClearance())) {
             TextField(
                 value = name, onValueChange = { name = it.take(40) },
                 label = { Text(stringResource(R.string.group_name)) },
@@ -165,16 +174,13 @@ fun GroupEditor(initial: DeviceGroup?, devices: List<DeviceSnapshot>, onSave: (D
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
             }
-            Button(
-                enabled = valid,
+            PillButton(
+                stringResource(R.string.action_save),
                 onClick = { onSave(DeviceGroup(initial?.id ?: UUID.randomUUID().toString(), name.trim(), chosen.toList())) },
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(56.dp).tvFocusRing(RoundedCornerShape(18.dp)),
-            ) {
-                Icon(Icons.Rounded.Check, null)
-                Spacer(Modifier.size(8.dp))
-                Text(stringResource(R.string.action_save))
-            }
+                enabled = valid,
+                icon = Icons.Rounded.Check,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            )
         }
     }
     if (confirmDelete) {

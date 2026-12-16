@@ -1,5 +1,8 @@
 package com.macerce.switchguard.ui
 
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.Icons
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -60,12 +63,12 @@ fun RuleShareDialog(rule: Automation, onDismiss: () -> Unit) {
                 if (code.length <= QR_MAX) QrCode(code, Modifier.size(220.dp))
                 else Text(stringResource(R.string.rule_share_too_long), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!tv) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = { copy(context, code) }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.ai_copy)) }
-                    FilledTonalButton(onClick = {
+                    RuleActionPill(stringResource(R.string.ai_copy), Icons.Rounded.ContentCopy, MaterialTheme.colorScheme.primary) { copy(context, code) }
+                    RuleActionPill(stringResource(R.string.action_share), Icons.Rounded.Share, MaterialTheme.colorScheme.secondary) {
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(Intent.EXTRA_SUBJECT, rule.name).putExtra(Intent.EXTRA_TEXT, "SwitchGuard · ${rule.name}\n$code")
                         runCatching { context.startActivity(Intent.createChooser(send, null)) }
-                    }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_share)) }
+                    }
                 }
             }
         },

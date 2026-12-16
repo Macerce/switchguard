@@ -123,15 +123,14 @@ fun SameAccountWarning(store: Store, sender: Boolean = false) {
     val source = store.transferSource
     val known = source.isNotEmpty() && source != Transfer.UNKNOWN_ACCOUNT
     val same = known && store.isLoggedIn && store.accountEmail.equals(source, ignoreCase = true)
-    Card(
+    val tone = if (same) MaterialTheme.colorScheme.error else com.macerce.switchguard.ui.theme.StatusColors.warning
+    com.macerce.switchguard.ui.theme.GlassCard(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (same) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer,
-        ),
+        accent = tone,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(16.dp)) {
-            Icon(Icons.Rounded.Warning, null)
+            Icon(Icons.Rounded.Warning, null, tint = tone)
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(

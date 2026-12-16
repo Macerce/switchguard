@@ -15,7 +15,20 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.content.FileProvider
 import android.content.Intent
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.macerce.switchguard.ui.theme.AmbientBackdrop
 import com.macerce.switchguard.ui.theme.Brand
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.NextSectionOverline
+import com.macerce.switchguard.ui.theme.TabularStyle
+import com.macerce.switchguard.ui.theme.nextGlass
 import com.macerce.switchguard.ui.theme.tileColor
 import androidx.compose.foundation.layout.width
 import com.macerce.switchguard.ui.theme.raisedOnTile
@@ -134,19 +147,29 @@ fun HistoryScreen(modifier: Modifier) {
     val devices = remember(version) { store.snapshots }
     val events = remember(logVersion, filter, type) { log.recent(filter).filter(type::matches) }
 
-    Column(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
+    AmbientBackdrop()
+    Column(Modifier.fillMaxSize()) {
         AppTopBar(
             stringResource(R.string.tab_history),
             actions = {
                 // TV'de dosya kaydetme ekranı (DocumentsUI) yok.
                 if (!LocalIsTv.current) {
-                    IconButton(onClick = { chooseRange = true }, enabled = events.isNotEmpty()) {
-                        Icon(Icons.Rounded.FileDownload, stringResource(R.string.action_export))
-                    }
+                    GlassIconButton(
+                        onClick = { chooseRange = true },
+                        contentDescription = stringResource(R.string.action_export),
+                        icon = Icons.Rounded.FileDownload,
+                        enabled = events.isNotEmpty(),
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
                 }
-                IconButton(modifier = Modifier.tvFocusRing(), onClick = { confirmClear = true }, enabled = events.isNotEmpty()) {
-                    Icon(Icons.Rounded.DeleteSweep, stringResource(R.string.action_clear_history))
-                }
+                GlassIconButton(
+                    onClick = { confirmClear = true },
+                    contentDescription = stringResource(R.string.action_clear_history),
+                    icon = Icons.Rounded.DeleteSweep,
+                    enabled = events.isNotEmpty(),
+                    modifier = Modifier.padding(end = 8.dp),
+                )
             },
         )
         Row(
@@ -180,34 +203,39 @@ fun HistoryScreen(modifier: Modifier) {
 
         if (events.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.History, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.outline)
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.no_events), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                HaloIcon(Icons.Rounded.History, size = 96.dp, color = MaterialTheme.colorScheme.primary, tint = MaterialTheme.colorScheme.onPrimary)
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.no_events), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             val grouped = remember(events) { events.groupBy { dayKey(it.time) } }
-            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+            LazyColumn(contentPadding = PaddingValues(bottom = tabBottomClearance())) {
                 grouped.forEach { (_, dayEvents) ->
                     item(key = "h" + dayEvents.first().id) {
-                        // Videodaki turkuaz, küçük tarih başlığı.
-                        Text(
+                        // Işıklı camgöbeği gün başlığı + o günün olay sayısı.
+                        NextSectionOverline(
                             dayLabel(dayEvents.first().time),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 8.dp),
+                            Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 8.dp),
+                            trailing = {
+                                Text(
+                                    dayEvents.size.toString(),
+                                    style = MaterialTheme.typography.labelMedium.merge(TabularStyle),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            },
                         )
                     }
                     item(key = "c" + dayEvents.first().id) {
                         SectionCard {
                             dayEvents.forEachIndexed { i, e ->
-                                if (i > 0) RowDivider(70.dp)
-                                EventRow(e, showDevice = filter == null)
+                                EventRow(e, showDevice = filter == null, first = i == 0, last = i == dayEvents.lastIndex)
                             }
                         }
                     }
                 }
             }
         }
+    }
     }
 
     if (chooseRange) {
@@ -216,8 +244,10 @@ fun HistoryScreen(modifier: Modifier) {
             onDismissRequest = { chooseRange = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         ) {
             Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+                NextSectionOverline(stringResource(R.string.action_export), Modifier.padding(bottom = 8.dp))
                 Text(stringResource(R.string.export_title), style = MaterialTheme.typography.titleLarge)
                 Text(
                     stringResource(if (filter == null) R.string.export_desc_all else R.string.export_desc_device),
@@ -229,7 +259,7 @@ fun HistoryScreen(modifier: Modifier) {
                     HistoryRange.entries.forEach { r -> ChoicePill(rangeLabel(r), exportRange == r, { exportRange = r }) }
                 }
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(16.dp)).background(tileColor())
+                    Modifier.fillMaxWidth().padding(top = 14.dp).nextGlass(shape = RoundedCornerShape(16.dp), accentBorder = MaterialTheme.colorScheme.primary)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -340,18 +370,46 @@ internal fun eventStrings(): EventStrings {
     return remember(context, configuration) { EventLog.strings(context) }
 }
 
-/** Geçmiş satırı (videodaki gibi): sonucun renginde simge dairesi, metin + kaynak, sağda saat. */
+/**
+ * Geçmiş satırı: sonucun renginde ışıklı olay küresi, metin + kaynak, sağda tabular saat. Kart içinde art arda
+ * dizilen satırlar [first] / [last] ile küreleri birbirine bağlayan dikey ışıklı zaman çizgisi oluşturur.
+ */
 @Composable
-fun EventRow(e: LoggedEvent, showDevice: Boolean) {
+fun EventRow(e: LoggedEvent, showDevice: Boolean, first: Boolean = true, last: Boolean = true) {
     val action = runCatching { AlertAction.valueOf(e.action) }.getOrNull()
     val scheme = MaterialTheme.colorScheme
-    // Simge zemini olayın sonucunu söyler: alarm kırmızı, bildirim turkuaz, diğerleri sade.
+    val dark = LocalDarkTheme.current
+    val connector = LocalNextColors.current.glassBorderTop
+    // Küre rengi olayın sonucunu söyler: alarm kırmızı, bildirim camgöbeği, diğerleri sade.
     val (bg, fg) = when (action) {
-        AlertAction.ALARM -> Brand.alarm.copy(alpha = 0.18f) to Brand.alarm
-        AlertAction.NOTIFY -> scheme.primary.copy(alpha = 0.18f) to scheme.primary
+        AlertAction.ALARM -> Brand.alarm.copy(alpha = if (dark) 0.20f else 0.14f) to (if (dark) Color(0xFFFF5468) else Brand.alarm)
+        AlertAction.NOTIFY -> scheme.primary.copy(alpha = if (dark) 0.20f else 0.14f) to scheme.primary
         else -> raisedOnTile() to scheme.onSurfaceVariant
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    val halo = action == AlertAction.ALARM || action == AlertAction.NOTIFY
+    Row(
+        Modifier.fillMaxWidth()
+            .drawBehind {
+                val x = 16.dp.toPx() + 20.dp.toPx()
+                val mid = size.height / 2f
+                val w = 2.dp.toPx()
+                // Dikey zaman çizgisi: ilk satırda yalnız küreden aşağı, son satırda yalnız küreye kadar.
+                if (!(first && last)) {
+                    val top = if (first) mid else 0f
+                    val bottom = if (last) mid else size.height
+                    drawLine(connector, Offset(x, top), Offset(x, bottom), strokeWidth = w)
+                }
+                if (halo) {
+                    drawCircle(
+                        brush = Brush.radialGradient(listOf(fg.copy(alpha = if (dark) 0.34f else 0.22f), Color.Transparent), center = Offset(x, mid), radius = 30.dp.toPx()),
+                        radius = 30.dp.toPx(),
+                        center = Offset(x, mid),
+                    )
+                }
+            }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         IconBadge(e.icon(), fg, bg, size = 40)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(e.text(eventStrings()), style = MaterialTheme.typography.bodyLarge)
@@ -385,7 +443,7 @@ fun EventRow(e: LoggedEvent, showDevice: Boolean) {
         }
         Text(
             DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(e.time)),
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelMedium.merge(TabularStyle),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

@@ -2,6 +2,7 @@ package com.macerce.switchguard.ui
 
 import android.content.res.Resources
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +10,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -36,13 +40,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.macerce.switchguard.R
 import com.macerce.switchguard.ui.theme.Brand
 import com.macerce.switchguard.core.DeviceCategory
 import com.macerce.switchguard.core.DeviceRules
 import com.macerce.switchguard.core.DeviceSnapshot
+import com.macerce.switchguard.ui.theme.FLOATING_DOCK_CLEARANCE
 import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.StatusColors
+
+/**
+ * Sekme içeriğinin alt boşluğu: telefonda yüzen alt cam menünün ve sistem gezinme çubuğunun altında kalmasın
+ * diye boşluk bırakır; tablet ve TV'de (yan menü) sade 24dp.
+ */
+@Composable
+fun tabBottomClearance(): Dp =
+    if (!isWideScreen() && !LocalIsTv.current) {
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + FLOATING_DOCK_CLEARANCE
+    } else {
+        24.dp
+    }
 
 fun DeviceCategory.title(): Int = when (this) {
     DeviceCategory.CRITICAL -> R.string.category_critical
@@ -68,16 +88,21 @@ fun DeviceCategory.hue(): Hue? = when (this) {
 fun automationDevices(snapshotsWithGroups: List<DeviceSnapshot>, res: Resources): List<DeviceSnapshot> =
     snapshotsWithGroups + DeviceCategory.snapshots { res.getString(it.anyTitle()) }
 
-/** Kategorinin küçük renkli rozeti (Uyarılar'daki cihaz satırında); normal kategoride çizilmez. */
+/** Kategorinin küçük ışıklı cam rozeti (Uyarılar'daki cihaz satırında); normal kategoride çizilmez. */
 @Composable
 fun CategoryBadge(category: DeviceCategory, modifier: Modifier = Modifier) {
     val hue = category.hue() ?: return
+    val dark = LocalDarkTheme.current
+    val tint = if (dark) hue.dark else hue.light
     Text(
-        stringResource(category.title()),
+        stringResource(category.title()).uppercase(),
         style = MaterialTheme.typography.labelSmall,
-        color = Color.White,
+        color = tint,
         maxLines = 1,
-        modifier = modifier.clip(CircleShape).background(if (LocalDarkTheme.current) hue.dark else hue.light)
+        modifier = modifier
+            .clip(CircleShape)
+            .background(tint.copy(alpha = if (dark) 0.18f else 0.12f), CircleShape)
+            .border(1.dp, tint.copy(alpha = if (dark) 0.50f else 0.38f), CircleShape)
             .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
@@ -89,19 +114,21 @@ fun CategoryFilter(counts: Map<DeviceCategory, Int>, selected: DeviceCategory?, 
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val shape = RoundedCornerShape(8.dp)
-        FilterChip(
+        ChoicePill(
+            text = stringResource(R.string.category_all) + " (" + counts.values.sum() + ")",
             selected = selected == null,
             onClick = { onSelect(null) },
-            label = { Text(stringResource(R.string.category_all) + " (" + counts.values.sum() + ")") },
-            modifier = Modifier.tvFocusRing(shape),
         )
         DeviceCategory.entries.forEach { c ->
-            FilterChip(
+            ChoicePill(
+                text = stringResource(c.title()) + " (" + (counts[c] ?: 0) + ")",
                 selected = selected == c,
                 onClick = { onSelect(if (selected == c) null else c) },
-                label = { Text(stringResource(c.title()) + " (" + (counts[c] ?: 0) + ")") },
-                modifier = Modifier.tvFocusRing(shape),
+                accent = when (c) {
+                    DeviceCategory.CRITICAL -> Brand.alarm
+                    DeviceCategory.IMPORTANT -> Brand.amber
+                    else -> MaterialTheme.colorScheme.primary
+                },
             )
         }
     }

@@ -13,6 +13,11 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.TabularStyle
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -108,6 +113,11 @@ fun BrightnessPanel(
             Modifier.size(width, height)
                 .shadow((24 * glow).dp, shape, ambientColor = WarmLow, spotColor = WarmLow)
                 .clip(shape).background(track)
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(listOf(LocalNextColors.current.glassBorderTop, LocalNextColors.current.glassBorderBottom)),
+                    shape,
+                )
                 .semantics { contentDescription = "$label ${(local * 100).roundToInt()}%" }
                 .pointerInput(enabled) {
                     if (!enabled) return@pointerInput
@@ -138,7 +148,7 @@ fun BrightnessPanel(
                 AnimatedContent(
                     targetState = if (on || dragging) "${(local * 100).roundToInt()}%" else "—",
                     transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(120)) }, label = "dim-text",
-                ) { t -> Text(t, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, color = textColor) }
+                ) { t -> Text(t, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, color = textColor, style = androidx.compose.material3.LocalTextStyle.current.merge(TabularStyle)) }
             }
         }
     }
@@ -177,8 +187,11 @@ fun ThermostatDial(
     val fraction = ((value - lo) / (max - lo)).toFloat().coerceIn(0f, 1f)
     val animFraction by animateFloatAsState(fraction, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow), label = "dial")
     val accent by animateColorAsState(hvacColor(mode), tween(500), label = "dial-color")
-    val track = MaterialTheme.colorScheme.surfaceVariant
+    val dark = LocalDarkTheme.current
+    // Gömülü cam kanal: koyuda obsidiyen, açıkta porselen; ilerleme halkası her iki temada belirgin.
+    val track = if (dark) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh
     val onSurface = MaterialTheme.colorScheme.onSurface
+    val haloAlpha = if (dark) 0.20f else 0.10f
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(size), contentAlignment = Alignment.Center) {
             Canvas(
@@ -198,6 +211,14 @@ fun ThermostatDial(
                 val inset = stroke / 2 + 14.dp.toPx()
                 val arcSize = Size(this.size.width - inset * 2, this.size.height - inset * 2)
                 val topLeft = Offset(inset, inset)
+                // Kadranın merkezinde kip renginde yumuşak radyal parıltı.
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(accent.copy(alpha = haloAlpha), Color.Transparent),
+                        center = center, radius = arcSize.width / 2,
+                    ),
+                    radius = arcSize.width / 2, center = center,
+                )
                 drawArc(track, 135f, 270f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
                 // Soğuk → sıcak geçiş, kadranın başladığı açıya döndürülmüş.
                 val sweep = Brush.sweepGradient(
@@ -230,19 +251,25 @@ fun ThermostatDial(
                     },
                     label = "dial-value",
                 ) { v ->
-                    Text(formatTemp(v.toDouble(), step), fontSize = 52.sp, fontWeight = FontWeight.Light, color = onSurface)
+                    Text(formatTemp(v.toDouble(), step), fontSize = 52.sp, fontWeight = FontWeight.Light, color = onSurface, style = androidx.compose.material3.LocalTextStyle.current.merge(TabularStyle))
                 }
                 Text(unit, style = MaterialTheme.typography.titleMedium, color = accent)
-                current?.let { Text("⌂ ${formatTemp(it, 0.1)}$unit", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                current?.let { Text("⌂ ${formatTemp(it, 0.1)}$unit", style = MaterialTheme.typography.bodyMedium.merge(TabularStyle), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             // −/+ kadranın alttaki açıklığında.
             Row(Modifier.align(Alignment.BottomCenter), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalIconButton(onClick = { value = snap(value - step); changed++ }, enabled = enabled && value > lo, modifier = Modifier.size(48.dp).tvFocusRing()) {
-                    Icon(Icons.Rounded.Remove, "−")
-                }
-                FilledTonalIconButton(onClick = { value = snap(value + step); changed++ }, enabled = enabled && value < max, modifier = Modifier.size(48.dp).tvFocusRing()) {
-                    Icon(Icons.Rounded.Add, "+")
-                }
+                GlassIconButton(
+                    onClick = { value = snap(value - step); changed++ },
+                    contentDescription = "−",
+                    icon = Icons.Rounded.Remove,
+                    enabled = enabled && value > lo,
+                )
+                GlassIconButton(
+                    onClick = { value = snap(value + step); changed++ },
+                    contentDescription = "+",
+                    icon = Icons.Rounded.Add,
+                    enabled = enabled && value < max,
+                )
             }
         }
     }

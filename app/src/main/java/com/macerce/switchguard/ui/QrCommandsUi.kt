@@ -1,5 +1,6 @@
 package com.macerce.switchguard.ui
 
+import androidx.compose.material.icons.rounded.Share
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -65,13 +66,13 @@ internal fun QrCommandsPage() {
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
     )
-    if (!tv) FilledTonalButton(
+    if (!tv) PillButton(
+        stringResource(R.string.qr_scan),
         onClick = { QrCommandActivity.scan(context) },
-        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().tvFocusRing(),
-    ) {
-        Icon(Icons.Rounded.QrCodeScanner, null)
-        Text("  " + stringResource(R.string.qr_scan))
-    }
+        style = PillStyle.TONAL,
+        icon = Icons.Rounded.QrCodeScanner,
+        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+    )
 
     var kind by rememberSaveable { mutableStateOf(Kind.DEVICE) }
     var targetId by rememberSaveable { mutableStateOf("") }
@@ -136,7 +137,7 @@ internal fun QrCommandsPage() {
                 Text(sub, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                 Text(stringResource(R.string.qr_result_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!tv) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = { shareQr(context, link, title, sub) }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_share)) }
+                    RuleActionPill(stringResource(R.string.action_share), Icons.Rounded.Share, MaterialTheme.colorScheme.primary) { shareQr(context, link, title, sub) }
                 }
             }
         }

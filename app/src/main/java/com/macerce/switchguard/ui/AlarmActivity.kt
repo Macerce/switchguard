@@ -47,6 +47,15 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -202,6 +211,10 @@ class AlarmActivity : ComponentActivity() {
     }
 }
 
+/** Tam ekran alarmın sabit paleti: tema ne olursa olsun obsidiyen-kızıl zemin, beyaz ve ışıklı kırmızı vurgu. */
+private val AlarmCrimson = Color(0xFFFF5468)
+private val AlarmDeep = Color(0xFF12030A)
+
 @Composable
 private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: () -> Unit) {
     val tv = LocalIsTv.current
@@ -211,7 +224,7 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
     )
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    // Kırmızı zeminde durum çubuğu simgeleri her temada açık renk (temanın açık-tema ayarını ezer).
+    // Koyu kırmızı zeminde durum çubuğu simgeleri her temada açık renk (temanın açık-tema ayarını ezer).
     val view = LocalView.current
     SideEffect {
         val window = (view.context as? Activity)?.window ?: return@SideEffect
@@ -221,79 +234,156 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Brand.alarmScreen).safeDrawingPadding(), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier.fillMaxSize()
+            .background(AlarmDeep)
+            .drawBehind {
+                // Radyal obsidiyen-kızıl zemin: üstte sıcak kızıl çekirdek, kenarlara doğru derin siyaha iner.
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0xFF8E1226), Color(0xFF4A0814), AlarmDeep),
+                        center = Offset(size.width / 2f, size.height * 0.28f),
+                        radius = size.maxDimension * 0.85f,
+                    ),
+                )
+            }
+            .safeDrawingPadding(),
+        contentAlignment = Alignment.Center,
+    ) {
         Column(
-            Modifier.fillMaxSize().widthIn(max = 720.dp).padding(horizontal = 28.dp, vertical = 24.dp),
+            Modifier.fillMaxSize().widthIn(max = 720.dp).padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Spacer(Modifier.height(8.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                // Tanıtım videosundaki çan: sabit iki halka + dışa yayılan dalgalar + nabız atan iç daire.
-                val waves = rememberInfiniteTransition(label = "waves")
-                val wave by waves.animateFloat(
+            Column(
+                Modifier.weight(1f).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                // Sonar: sabit eşmerkezli halkalar, dışa yayılan nabız dalgaları ve dönen tarama ışını.
+                val sonar = rememberInfiniteTransition(label = "sonar")
+                val wave by sonar.animateFloat(
                     initialValue = 0f, targetValue = 1f,
-                    animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing)), label = "wave",
+                    animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "wave",
+                )
+                val sweep by sonar.animateFloat(
+                    initialValue = 0f, targetValue = 360f,
+                    animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "sweep",
                 )
                 Box(
-                    Modifier.size(if (tv) 220.dp else 240.dp).drawBehind {
+                    Modifier.size(if (tv) 208.dp else 200.dp).drawBehind {
                         val r = size.minDimension / 2
-                        drawCircle(Color.White.copy(alpha = 0.10f), radius = r * 0.92f, style = Stroke(width = 2.dp.toPx()))
-                        drawCircle(Color.White.copy(alpha = 0.16f), radius = r * 0.72f, style = Stroke(width = 2.dp.toPx()))
-                        val base = r * 0.5f
-                        for (k in 0..1) {
-                            val t = (wave + k / 2f) % 1f
+                        val line = 1.dp.toPx()
+                        // Tarama ışını: kuyruklu yarı saydam yay.
+                        rotate(sweep, pivot = center) {
                             drawCircle(
-                                Color.White.copy(alpha = 0.25f * (1f - t)),
+                                brush = Brush.sweepGradient(
+                                    0.0f to Color.Transparent,
+                                    0.78f to Color.Transparent,
+                                    1.0f to AlarmCrimson.copy(alpha = 0.42f),
+                                    center = center,
+                                ),
+                                radius = r,
+                                center = center,
+                            )
+                        }
+                        // Sabit halkalar + çapraz ölçek çizgileri.
+                        for (k in 1..4) {
+                            drawCircle(Color.White.copy(alpha = 0.08f + 0.03f * k), radius = r * k / 4f, style = Stroke(width = line))
+                        }
+                        drawLine(Color.White.copy(alpha = 0.10f), Offset(center.x - r, center.y), Offset(center.x + r, center.y), strokeWidth = line)
+                        drawLine(Color.White.copy(alpha = 0.10f), Offset(center.x, center.y - r), Offset(center.x, center.y + r), strokeWidth = line)
+                        // Dışa yayılan nabız dalgaları.
+                        val base = r * 0.42f
+                        for (k in 0..2) {
+                            val t = (wave + k / 3f) % 1f
+                            drawCircle(
+                                AlarmCrimson.copy(alpha = 0.55f * (1f - t)),
                                 radius = base + (r - base) * t,
-                                style = Stroke(width = 3.dp.toPx()),
+                                style = Stroke(width = 2.5.dp.toPx()),
                             )
                         }
                     },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
-                        Modifier.size(120.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }
-                            .background(Color.White.copy(alpha = 0.2f), CircleShape),
+                        Modifier.size(104.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }
+                            .drawBehind {
+                                drawCircle(
+                                    Brush.radialGradient(listOf(AlarmCrimson.copy(alpha = 0.55f), Color.Transparent), radius = size.minDimension * 0.82f),
+                                    radius = size.minDimension * 0.82f,
+                                )
+                            }
+                            .clip(CircleShape)
+                            .background(Brush.verticalGradient(listOf(Color(0xFFE62E45), Color(0xFFA3132A))), CircleShape)
+                            .border(1.5.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.7f), Color.White.copy(alpha = 0.1f))), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Rounded.NotificationsActive, null, tint = Color.White, modifier = Modifier.size(64.dp))
+                        Icon(Icons.Rounded.NotificationsActive, null, tint = Color.White, modifier = Modifier.size(54.dp))
                     }
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(14.dp))
                 Text(
                     stringResource(R.string.alarm_screen_title),
-                    color = Color.White, fontSize = if (tv) 44.sp else 40.sp, lineHeight = 1.15.em,
-                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, letterSpacing = 0.04.em,
+                    color = Color.White, fontSize = if (tv) 40.sp else 34.sp, lineHeight = 1.15.em,
+                    fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, letterSpacing = 0.05.em,
                 )
-                Spacer(Modifier.height(10.dp))
-                // En yeni olay en üstte; çok sayıda olayda ilk dördü.
-                lines.reversed().take(4).forEachIndexed { i, line ->
-                    Text(
-                        line,
-                        color = Color.White.copy(alpha = if (i == 0) 1f else 0.75f),
-                        fontSize = if (i == 0) 22.sp else 17.sp,
-                        fontWeight = if (i == 0) FontWeight.SemiBold else FontWeight.Normal,
-                        lineHeight = 1.25.em,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = 3.dp),
-                    )
+                Spacer(Modifier.height(14.dp))
+                // Buzlu uyarı kartı: tüm alarm satırları, en yeni en üstte; çok olayda kartın içinde kayar.
+                val cardShape = RoundedCornerShape(22.dp)
+                Column(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .fillMaxWidth()
+                        .clip(cardShape)
+                        .background(Color(0xCC1B060D), cardShape)
+                        .border(
+                            1.dp,
+                            Brush.verticalGradient(listOf(AlarmCrimson.copy(alpha = 0.7f), Color.White.copy(alpha = 0.12f))),
+                            cardShape,
+                        )
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(8.dp).background(AlarmCrimson, CircleShape))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            lines.size.toString(),
+                            color = AlarmCrimson,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = com.macerce.switchguard.ui.theme.TabularStyle,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Column(Modifier.heightIn(max = if (tv) 260.dp else 220.dp).verticalScroll(rememberScrollState())) {
+                        lines.reversed().forEachIndexed { i, line ->
+                            Text(
+                                line,
+                                color = Color.White.copy(alpha = if (i == 0) 1f else 0.82f),
+                                fontSize = if (i == 0) 21.sp else 16.sp,
+                                fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Normal,
+                                lineHeight = 1.25.em,
+                                modifier = Modifier.padding(vertical = if (i == 0) 4.dp else 3.dp),
+                            )
+                        }
+                    }
                 }
-                if (lines.size > 4) {
-                    Text("+${lines.size - 4}", color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp)
-                }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(14.dp))
                 // "Sessiz modda bile çalar" hapı: alarm, alarm ses kanalından çalar.
                 Row(
-                    Modifier.background(Color.White.copy(alpha = 0.16f), CircleShape).padding(horizontal = 16.dp, vertical = 8.dp),
+                    Modifier
+                        .background(Color.White.copy(alpha = 0.10f), CircleShape)
+                        .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = Color.White, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.alarm_rings_silent), color = Color.White, fontSize = 14.sp)
+                    Text(stringResource(R.string.alarm_rings_silent), color = Color.White, fontSize = 13.sp)
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(14.dp))
                 if (tv) {
                     // Kumandada kaydırma yok: odaklı düğme.
                     Button(
@@ -308,7 +398,7 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
                 }
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = onOpenApp, modifier = Modifier.tvFocusRing(color = Color.White)) {
-                    Text(stringResource(R.string.alarm_open_app), color = Color.White.copy(alpha = 0.85f))
+                    Text(stringResource(R.string.alarm_open_app), color = Color.White.copy(alpha = 0.88f))
                 }
             }
         }
@@ -316,7 +406,7 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
 }
 
 /**
- * "Kapatmak için kaydırın": beyaz yuvarlak tutamak sona sürüklenince alarm kapanır, yarıda bırakılırsa geri
+ * "Kapatmak için kaydırın": ışıklı beyaz tutamak sona sürüklenince alarm kapanır, yarıda bırakılırsa geri
  * döner (cepte yanlışlıkla kapanmasın). TalkBack'te iz tek dokunuşla kapatılabilen bir düğmedir.
  */
 @Composable
@@ -326,12 +416,19 @@ private fun SwipeToDismiss(onDismiss: () -> Unit) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val dismissLabel = stringResource(R.string.action_dismiss_alarm)
     var done by remember { mutableStateOf(false) }
+    val railShape = CircleShape
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
             .widthIn(max = 420.dp)
             .height(68.dp)
-            .background(Color.White.copy(alpha = 0.18f), CircleShape)
+            .clip(railShape)
+            .background(Color(0x66000000), railShape)
+            .border(
+                1.dp,
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), AlarmCrimson.copy(alpha = 0.35f))),
+                railShape,
+            )
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = dismissLabel
@@ -342,11 +439,26 @@ private fun SwipeToDismiss(onDismiss: () -> Unit) {
         val pad = 6.dp
         val max = with(LocalDensity.current) { (maxWidth - thumb - pad * 2).toPx() }
         val progress = if (max > 0) (offset.value / max).coerceIn(0f, 1f) else 0f
+        // Sürüklenen kadar dolan ışıklı ilerleme izi.
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .width(with(LocalDensity.current) { (offset.value).toDp() } + thumb + pad * 2)
+                .align(if (rtl) Alignment.CenterEnd else Alignment.CenterStart)
+                .background(
+                    Brush.horizontalGradient(
+                        if (rtl) listOf(Color.White.copy(alpha = 0.34f), AlarmCrimson.copy(alpha = 0.10f))
+                        else listOf(AlarmCrimson.copy(alpha = 0.10f), Color.White.copy(alpha = 0.34f)),
+                    ),
+                    railShape,
+                ),
+        )
         Text(
-            stringResource(R.string.alarm_swipe_dismiss) + "  ›",
-            color = Color.White.copy(alpha = 0.9f * (1f - progress)),
+            stringResource(R.string.alarm_swipe_dismiss) + "  ›››",
+            color = Color.White.copy(alpha = 0.95f * (1f - progress)),
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.03.em,
             modifier = Modifier.align(Alignment.Center).padding(start = thumb),
         )
         Box(
@@ -354,6 +466,12 @@ private fun SwipeToDismiss(onDismiss: () -> Unit) {
                 .padding(pad)
                 .offset { IntOffset(((if (rtl) -1 else 1) * offset.value).roundToInt(), 0) }
                 .size(thumb)
+                .drawBehind {
+                    drawCircle(
+                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.45f), Color.Transparent), radius = size.minDimension * 0.95f),
+                        radius = size.minDimension * 0.95f,
+                    )
+                }
                 .background(Color.White, CircleShape)
                 .pointerInput(max) {
                     detectHorizontalDragGestures(

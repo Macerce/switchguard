@@ -86,6 +86,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.unit.em
+import com.macerce.switchguard.core.DeviceKinds
+import com.macerce.switchguard.ui.theme.AmbientBackdrop
+import com.macerce.switchguard.ui.theme.FuturisticStatPod
+import com.macerce.switchguard.ui.theme.GlassCard
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.TabularStyle
+import com.macerce.switchguard.ui.theme.TelemetryBeacon
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,14 +114,25 @@ fun DeviceDetailScreen(deviceId: String, onBack: () -> Unit, sheet: Boolean = fa
     val monitored = remember(version) { deviceId in store.monitoredIds() }
     val events = remember(logVersion) { log.recent(deviceId, limit = 15) }
 
+    val next = LocalNextColors.current
+    val backdrop = when {
+        device == null -> MaterialTheme.colorScheme.primary
+        !device.online -> next.glowAlarm
+        device.switches.values.any { it } -> MaterialTheme.colorScheme.primary
+        else -> next.glowAzure
+    }
+    Box(Modifier.fillMaxSize()) {
+    // Tam sayfa / iki bölmeli düzende hafif telemetri parıltısı; alt sayfa kendi zeminini kullanır.
+    if (!sheet) AmbientBackdrop(accent = backdrop)
     Column(Modifier.fillMaxSize()) {
         if (sheet) SheetHeader(device?.name ?: "", onBack)
         else AppTopBar(device?.name ?: "", navigationIcon = { BackButton(onBack) }, small = true)
         if (device == null) {
-            Text(stringResource(R.string.device_missing), Modifier.padding(24.dp))
+            Text(stringResource(R.string.device_missing), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             return
         }
-        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
+        // Alt sayfada da, tam sayfada da son kart sistem gezinme çubuğunun üstünde kalır.
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 28.dp)) {
             val printer = remember(version) { store.localDevices.firstOrNull { it.id == deviceId && it.isPrinter } }
             if (printer != null) PrinterPanel(device, printer) else ControlHero(device, monitored)
             // Enerji ölçmeyen cihazlarda bu bölüm hiç görünmez. Videodaki gibi kontrolün hemen altında durur.
@@ -169,6 +193,7 @@ fun DeviceDetailScreen(deviceId: String, onBack: () -> Unit, sheet: Boolean = fa
             SectionTitle(stringResource(R.string.section_advanced))
             SectionCard { RawDataRow(deviceId) }
         }
+    }
     }
 }
 
@@ -401,97 +426,186 @@ private fun RuleRow(type: EventType, current: AlertAction, onChange: (AlertActio
  */
 @Composable
 private fun ControlHero(device: DeviceSnapshot, monitored: Boolean) {
+    val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
     val single = !device.isMultiChannel && device.switches.size == 1
-    val anyOn = device.switches.values.any { it }
-    val active = single && anyOn && device.online
-    val background: Brush = if (active) Brand.active(dark) else SolidColor(tileColor())
-    val content = if (active) Brand.onActive else MaterialTheme.colorScheme.onSurface
-    val muted = if (active) Brand.onActive.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(22.dp)).background(background).padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    val anyOn = device.online && device.switches.values.any { it }
+    val kind = remember(device.name, device.isMultiChannel, device.hasEnergy, device.cloud, device.sensorOnly, SensorKind.DOOR in device.sensors) {
+        DeviceKinds.of(device)
+    }
+    // Merkez parıltı ve kart kenarı: açıkken türün rengi (çok kanallıda marka), çevrimdışıyken alarm kızılı.
+    val heroAccent: Color? = when {
+        !device.online -> next.glowAlarm
+        anyOn && single -> kind.onColor()
+        anyOn -> scheme.primary
+        else -> null
+    }
+    val glowColor = heroAccent ?: scheme.primary
+    val glowAlpha = when {
+        heroAccent == null -> if (dark) 0.07f else 0.05f
+        dark -> 0.24f
+        else -> 0.13f
+    }
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(26.dp),
+        accent = heroAccent,
+        fill = next.glassElevated,
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            DeviceGlyph(device, active, size = 40)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(if (device.online) R.string.label_online_title else R.string.label_offline_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (device.online) content else StatusColors.offline,
+        Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TelemetryBeacon(
+                    color = if (device.online) StatusColors.online else StatusColors.offline,
+                    active = device.online,
+                    size = 12.dp,
                 )
-                Text(
-                    stringResource(if (monitored) R.string.monitored else R.string.not_monitored),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = muted,
-                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(if (device.online) R.string.label_online_title else R.string.label_offline_title).uppercase(),
+                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.06.em),
+                        fontWeight = FontWeight.Bold,
+                        color = if (device.online) scheme.onSurface else (if (dark) scheme.error else StatusColors.offline),
+                    )
+                    Text(
+                        stringResource(if (monitored) R.string.monitored else R.string.not_monitored),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+                DeviceGlyph(device, active = false, size = 40)
             }
-            if (device.hasEnergy && device.online) {
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(formatWatts(device.power ?: 0.0), style = MaterialTheme.typography.headlineSmall, color = content)
-                    Text(stringResource(R.string.energy_power), style = MaterialTheme.typography.labelMedium, color = muted)
+            Spacer(Modifier.height(18.dp))
+            // Kontrol merkezi: arkasında yumuşak radyal telemetri parıltısı.
+            Box(
+                Modifier.fillMaxWidth().drawBehind {
+                    val r = size.minDimension * 0.62f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(glowColor.copy(alpha = glowAlpha), glowColor.copy(alpha = glowAlpha * 0.3f), Color.Transparent),
+                            center = center, radius = r,
+                        ),
+                        radius = r, center = center,
+                    )
+                },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (single) {
+                    val (channel, on) = device.switches.entries.first()
+                    val control = rememberSwitchControl(device, channel, on)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 6.dp)) {
+                        // Dimmer: büyük ışık panosu (dokun = aç/kapa, kaydır = parlaklık); diğerlerinde güç küresi.
+                        if (device.dimmable) DimmerPanel(device, control.shown) { control.toggle(!control.shown) }
+                        else PowerButton(control.shown, control.busy, device.online, control.toggle, size = 112.dp)
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            stringResource(if (control.shown) R.string.state_on_title else R.string.state_off_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (control.shown && device.online) scheme.onSurface else scheme.onSurfaceVariant,
+                        )
+                        Text(
+                            stringResource(if (device.dimmable) R.string.dimmer_hint else R.string.tap_to_toggle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    ChannelList(device)
                 }
             }
-        }
-        Spacer(Modifier.height(20.dp))
-        if (single) {
-            val (channel, on) = device.switches.entries.first()
-            val control = rememberSwitchControl(device, channel, on)
-            // Dimmer: büyük ışık panosu (dokun = aç/kapa, kaydır = parlaklık); diğerlerinde güç düğmesi.
-            if (device.dimmable) DimmerPanel(device, control.shown) { control.toggle(!control.shown) }
-            else PowerButton(control.shown, control.busy, device.online, control.toggle, size = 112.dp, onBrand = active)
-            Spacer(Modifier.height(12.dp))
-            Text(
-                stringResource(if (control.shown) R.string.state_on_title else R.string.state_off_title),
-                style = MaterialTheme.typography.headlineSmall,
-                color = content,
-            )
-            Text(stringResource(if (device.dimmable) R.string.dimmer_hint else R.string.tap_to_toggle), style = MaterialTheme.typography.bodySmall, color = muted)
-            Spacer(Modifier.height(4.dp))
-        } else {
-            ChannelList(device)
+            // Canlı telemetri hücreleri: yalnız cihazın gerçekten bildirdiği değerler (çevrimdışıyken gösterilmez).
+            val pods = buildList<Triple<String, String, String>> {
+                if (device.online && device.hasEnergy) {
+                    val w = device.power ?: 0.0
+                    if (w >= 1000) add(Triple(String.format(Locale.getDefault(), "%.2f", w / 1000), "kW", stringResource(R.string.energy_power)))
+                    else add(Triple(String.format(Locale.getDefault(), "%.0f", w), "W", stringResource(R.string.energy_power)))
+                }
+                device.voltage?.takeIf { device.online }?.let {
+                    add(Triple(String.format(Locale.getDefault(), "%.0f", it), "V", stringResource(R.string.energy_voltage)))
+                }
+                device.current?.takeIf { device.online }?.let {
+                    add(Triple(String.format(Locale.getDefault(), "%.2f", it), "A", stringResource(R.string.energy_current)))
+                }
+                device.rssi?.takeIf { device.online }?.let { add(Triple(it.toString(), "dBm", "Wi-Fi")) }
+            }
+            if (pods.isNotEmpty()) {
+                Spacer(Modifier.height(18.dp))
+                Box(
+                    Modifier.fillMaxWidth().height(1.dp).background(
+                        Brush.horizontalGradient(listOf(Color.Transparent, next.subtleDivider, next.subtleDivider, Color.Transparent)),
+                    ),
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pods.forEachIndexed { i, (value, unit, label) ->
+                        FuturisticStatPod(
+                            value = value,
+                            label = label,
+                            unit = unit,
+                            modifier = Modifier.weight(1f),
+                            valueColor = if (i == 0 && device.hasEnergy && anyOn) scheme.primary else scheme.onSurface,
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
 /**
- * Çok kanallı cihazın kanalları (tanıtım videosundaki "Kanallar" listesi): numaralı daire (açıkken marka renginde),
- * Açık/Kapalı ve ölçülüyorsa kanal gücü. Satıra dokunmak kanalı açıp kapatır.
+ * Çok kanallı cihazın kanal matrisi: numaralı ışıklı küre (açıkken marka renginde), Açık/Kapalı ve ölçülüyorsa
+ * tabular kanal gücü. Satıra dokunmak kanalı açıp kapatır.
  */
 @Composable
 private fun ChannelList(device: DeviceSnapshot) {
     val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         device.switches.toSortedMap().forEach { (channel, on) ->
             val control = rememberSwitchControl(device, channel, on)
             val shown = control.shown
             val enabled = device.online
-            val shape = RoundedCornerShape(16.dp)
+            val lit = shown && enabled
+            val shape = RoundedCornerShape(18.dp)
             val label = channelName(device, channel)
             val named = channel in device.channelNames
             val state = stringResource(if (shown) R.string.state_on_title else R.string.state_off_title)
+            val rowFill = if (lit) scheme.primary.copy(alpha = if (dark) 0.16f else 0.09f).compositeOver(next.glassFill) else next.glassFill
+            val rowEdge = if (lit) {
+                Brush.verticalGradient(listOf(scheme.primary.copy(alpha = if (dark) 0.62f else 0.48f), scheme.primary.copy(alpha = 0.16f)))
+            } else {
+                Brush.verticalGradient(listOf(next.glassBorderTop, next.glassBorderBottom))
+            }
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 54.dp)
+                Modifier.fillMaxWidth().heightIn(min = 58.dp)
                     .tvFocusRing(shape)
                     .clip(shape)
-                    .background(raisedOnTile())
+                    .background(rowFill, shape)
+                    .border(1.dp, rowEdge, shape)
                     .clickable(enabled = enabled, role = Role.Switch) { if (!control.busy) control.toggle(!shown) }
                     .semantics(mergeDescendants = true) { contentDescription = "$label, $state" }
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(30.dp).background(if (shown && enabled) scheme.primary else tileColor(), CircleShape),
+                    Modifier.size(32.dp)
+                        .drawBehind {
+                            if (lit) drawCircle(scheme.primary.copy(alpha = if (dark) 0.30f else 0.18f), radius = size.minDimension * 0.75f, center = center)
+                        }
+                        .clip(CircleShape)
+                        .background(if (lit) scheme.primary else raisedOnTile(), CircleShape)
+                        .border(1.dp, if (lit) Color.White.copy(alpha = 0.35f) else next.glassBorderBottom, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (control.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                    if (control.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = if (lit) scheme.onPrimary else scheme.primary)
                     else Text(
                         "${channel + 1}",
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelLarge.merge(TabularStyle),
                         fontWeight = FontWeight.Bold,
-                        color = if (shown && enabled) scheme.onPrimary else scheme.onSurfaceVariant,
+                        color = if (lit) scheme.onPrimary else scheme.onSurfaceVariant,
                     )
                 }
                 Spacer(Modifier.width(14.dp))
@@ -500,11 +614,21 @@ private fun ChannelList(device: DeviceSnapshot) {
                     Text(
                         state,
                         style = if (named) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleSmall,
-                        color = if (!enabled) scheme.outline else if (named) scheme.onSurfaceVariant else scheme.onSurface,
+                        color = when {
+                            !enabled -> scheme.outline
+                            lit && !dark -> scheme.primary
+                            named -> scheme.onSurfaceVariant
+                            else -> scheme.onSurface
+                        },
                     )
                 }
                 device.channelPower[channel]?.takeIf { enabled }?.let { w ->
-                    Text(formatWatts(if (shown) w else 0.0), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        formatWatts(if (shown) w else 0.0),
+                        style = MaterialTheme.typography.titleSmall.merge(TabularStyle),
+                        fontWeight = FontWeight.Bold,
+                        color = if (lit) scheme.onSurface else scheme.onSurfaceVariant,
+                    )
                 }
             }
         }

@@ -1,5 +1,16 @@
 package com.macerce.switchguard.ui
 
+import com.macerce.switchguard.ui.theme.nextGlass
+import com.macerce.switchguard.ui.theme.TabularStyle
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.GlassCard
+import com.macerce.switchguard.ui.theme.AmbientBackdrop
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.border
+import androidx.compose.animation.core.animateFloatAsState
 import com.macerce.switchguard.ui.theme.LocalDarkTheme
 import com.macerce.switchguard.ui.theme.Brand
 import androidx.compose.ui.graphics.Color
@@ -122,11 +133,13 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     BackHandler(enabled = step > 0) { step-- }
 
+    Box(Modifier.fillMaxSize()) {
+    AmbientBackdrop()
     Column(Modifier.fillMaxSize().safeDrawingPadding().readableWidth(760.dp)) {
-        // Karşılamada ilerleme çubuğu yok (videodaki gibi yalnızca logo ve üç düğme).
+        // Karşılamada ilerleme çubuğu yok (yalnızca logo ve platform kartları).
         if (step > 0) {
-            LinearProgressIndicator(
-                progress = { step.toFloat() / (steps.size - 1) },
+            GlowProgress(
+                fraction = step.toFloat() / (steps.size - 1),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
             )
         }
@@ -190,15 +203,39 @@ fun OnboardingScreen(onFinished: () -> Unit) {
             )
         }
     }
+    }
+}
+
+/** Işıklı gradyan ilerleme izi: cam kanal içinde camgöbeğinden maviye dolan çubuk (gerçek adım oranı). */
+@Composable
+private fun GlowProgress(fraction: Float, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), label = "onbProgress")
+    Box(
+        modifier
+            .height(8.dp)
+            .clip(CircleShape)
+            .background(scheme.surfaceContainerHighest.copy(alpha = if (dark) 0.8f else 1f), CircleShape)
+            .border(1.dp, LocalNextColors.current.glassBorderBottom, CircleShape),
+    ) {
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(animated)
+                .clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(scheme.primary, scheme.secondary)), CircleShape),
+        )
+    }
 }
 
 @Composable
 private fun StepHeader(icon: ImageVector, title: String, body: String) {
     Spacer(Modifier.height(16.dp))
     // Halkalı marka dairesi (karşılama logosuyla aynı dil).
-    HaloIcon(icon, size = 88.dp)
+    HaloIcon(icon, size = 96.dp)
     Spacer(Modifier.height(20.dp))
-    Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+    Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
     Spacer(Modifier.height(12.dp))
     Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(24.dp))
@@ -248,33 +285,25 @@ private fun WelcomeHero(showSkip: Boolean, onSkip: () -> Unit, onPick: (Platform
                 )
             }
             Column(Modifier.widthIn(max = 420.dp).padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                PillButton(
-                    stringResource(R.string.action_login),
-                    onClick = { onPick(Platform.EWELINK) },
-                    icon = Icons.AutoMirrored.Rounded.Login,
-                    modifier = Modifier.fillMaxWidth(),
+                PlatformCard(
+                    stringResource(R.string.action_login), Icons.AutoMirrored.Rounded.Login, Hue.TEAL,
+                    emphasized = true, onClick = { onPick(Platform.EWELINK) },
                 )
                 Spacer(Modifier.height(10.dp))
-                PillButton(
-                    stringResource(R.string.onb_hero_tuya),
+                PlatformCard(
+                    stringResource(R.string.onb_hero_tuya), Icons.Rounded.Key, Hue.BLUE,
                     onClick = { onPick(Platform.TUYA) },
-                    style = PillStyle.OUTLINED,
-                    modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(22.dp))
-                PillButton(
-                    stringResource(R.string.onb_hero_demo),
+                Spacer(Modifier.height(10.dp))
+                PlatformCard(
+                    stringResource(R.string.onb_hero_demo), Icons.Rounded.PlayArrow, Hue.PURPLE,
                     onClick = { onPick(Platform.DEMO) },
-                    style = PillStyle.TONAL,
-                    icon = Icons.Rounded.PlayArrow,
-                    modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(6.dp))
-                TextButton(onClick = { onPick(Platform.TRANSFER) }, modifier = Modifier.tvFocusRing()) {
-                    Icon(Icons.Rounded.SyncAlt, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.onb_platform_transfer))
-                }
+                Spacer(Modifier.height(10.dp))
+                PlatformCard(
+                    stringResource(R.string.onb_platform_transfer), Icons.Rounded.SyncAlt, Hue.SLATE,
+                    onClick = { onPick(Platform.TRANSFER) },
+                )
                 Spacer(Modifier.height(10.dp))
                 Text(
                     stringResource(R.string.disclaimer),
@@ -287,11 +316,41 @@ private fun WelcomeHero(showSkip: Boolean, onSkip: () -> Unit, onPick: (Platform
     }
 }
 
+/** Platform seçim kartı (karşılama): ışıklı simge, net başlık ve ok; [emphasized] ana yolu camgöbeği kenarla öne çıkarır. */
+@Composable
+private fun PlatformCard(title: String, icon: ImageVector, hue: Hue, emphasized: Boolean = false, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        accent = if (emphasized) scheme.primary else null,
+        fill = if (emphasized) LocalNextColors.current.glassElevated else null,
+        onClick = onClick,
+    ) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            HueIcon(icon, hue, size = 40.dp)
+            Spacer(Modifier.width(14.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = scheme.onSurface,
+                modifier = Modifier.weight(1f),
+                maxLines = 2,
+            )
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = if (emphasized) scheme.primary else scheme.onSurfaceVariant)
+        }
+    }
+}
+
 @Composable
 private fun NumberedStep(n: Int, text: String) {
+    val scheme = MaterialTheme.colorScheme
     Row(Modifier.padding(vertical = 6.dp)) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(28.dp)) {
-            Text("$n", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Box(
+            Modifier.size(30.dp).nextGlass(shape = CircleShape, accentBorder = scheme.primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("$n", style = MaterialTheme.typography.labelLarge.merge(TabularStyle), color = scheme.primary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         Spacer(Modifier.width(14.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 3.dp))

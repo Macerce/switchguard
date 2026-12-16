@@ -11,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +61,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -89,7 +92,13 @@ import com.macerce.switchguard.core.QuietHours
 import com.macerce.switchguard.core.Readiness
 import com.macerce.switchguard.data.Store
 import com.macerce.switchguard.ui.theme.Brand
+import com.macerce.switchguard.ui.theme.AmbientBackdrop
+import com.macerce.switchguard.ui.theme.GlassCard
 import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.StatusColors
+import com.macerce.switchguard.ui.theme.TelemetryBeacon
+import com.macerce.switchguard.ui.theme.nextGlass
 import com.macerce.switchguard.ui.theme.tileColor
 import kotlinx.coroutines.delay
 
@@ -118,6 +127,8 @@ fun AlertsScreen(modifier: Modifier, onOpenPermissions: () -> Unit) {
     val back = { restoreFocus = opened; route = null }
     BackHandler(enabled = route != null) { back() }
 
+    Box(modifier.fillMaxSize()) {
+    AmbientBackdrop()
     AnimatedContent(
         targetState = route,
         transitionSpec = {
@@ -126,7 +137,7 @@ fun AlertsScreen(modifier: Modifier, onOpenPermissions: () -> Unit) {
             (slideInHorizontally { w -> if (forward) w / 4 else -w / 4 } + fadeIn()) togetherWith
                 (slideOutHorizontally { w -> if (forward) -w / 4 else w / 4 } + fadeOut())
         },
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         label = "alertsPage",
     ) { target ->
         when (target?.kind) {
@@ -161,6 +172,7 @@ fun AlertsScreen(modifier: Modifier, onOpenPermissions: () -> Unit) {
             AlertsRoute.Kind.SMART -> SettingsSubPage(SettingsPage.SMART, onBack = back, showDialog = showDialog)
             AlertsRoute.Kind.CATEGORIES -> CategoriesPage(onBack = back)
         }
+    }
     }
 
     dialog?.invoke()
@@ -214,7 +226,7 @@ private fun AlertsHome(
 
     Column(Modifier.fillMaxSize()) {
         AppTopBar(stringResource(R.string.tab_alerts))
-        Column(Modifier.verticalScroll(scroll).padding(bottom = 24.dp)) {
+        Column(Modifier.verticalScroll(scroll).padding(bottom = tabBottomClearance())) {
             AlertStatusCard(
                 monitoring = monitoring,
                 hasAccount = s.hasAnyAccount,
@@ -350,22 +362,22 @@ private fun AlertsHome(
     }
 }
 
-/** "Ekle" kutucuğu: listenin altında, marka renginde artı ve metin. */
+/** "Ekle" kutucuğu: listenin altında, ışıklı camgöbeği kenarlı cam hap; marka renginde artı ve metin. */
 @Composable
 private fun AddTile(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(24.dp)
+    val primary = MaterialTheme.colorScheme.primary
     Row(
         modifier.fillMaxWidth().height(56.dp)
             .tvFocusRing(shape)
-            .clip(shape)
-            .background(tileColor())
+            .nextGlass(shape = shape, accentBorder = primary)
             .clickable(onClick = onClick, role = Role.Button),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.primary)
+        Icon(Icons.Rounded.Add, null, tint = primary)
         Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(text, style = MaterialTheme.typography.titleSmall, color = primary)
     }
 }
 
@@ -388,7 +400,7 @@ private fun quietSummary(q: QuietHours): String {
 }
 
 /**
- * Durum kartı: izleme kapalı (başlat), alarm ulaşmayabilir (telefon ayarı sorunları → Ayarlar › İzinler) ya da
+ * Kalkan hazırlık HUD'ı: izleme kapalı (başlat), alarm ulaşmayabilir (telefon ayarı sorunları → Ayarlar › İzinler) ya da
  * alarm hazır; her durumda test alarmı. Cihazlar ekranındaki koruma ve "Alarm size ulaşmayabilir" kartlarını
  * özetler, onların yerini almaz.
  */
@@ -396,89 +408,165 @@ private fun quietSummary(q: QuietHours): String {
 private fun AlertStatusCard(monitoring: Boolean, hasAccount: Boolean, issues: Int, onFix: () -> Unit, onTest: () -> Unit) {
     val context = LocalContext.current
     val dark = LocalDarkTheme.current
+    val scheme = MaterialTheme.colorScheme
+    val next = LocalNextColors.current
     val problem = monitoring && issues > 0
-    val background: Brush = when {
-        !monitoring -> SolidColor(tileColor())
-        problem -> Brand.problem(dark)
-        else -> Brand.guard(dark)
+    // Durum rengi: kapalı nötr, sorun kehribar, hazır camgöbeği-zümrüt (tek bakışta okunur).
+    val accent = when {
+        !monitoring -> scheme.outline
+        problem -> next.glowAmber
+        else -> scheme.primary
     }
-    val branded = monitoring
-    val content = if (branded) Brand.onActive else MaterialTheme.colorScheme.onSurface
-    val muted = if (branded) Brand.onActive.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val beaconColor = when {
+        !monitoring -> scheme.outline
+        problem -> StatusColors.warning
+        else -> StatusColors.online
+    }
     val (title, body) = when {
         !monitoring -> stringResource(R.string.alerts_monitoring_off) to stringResource(R.string.alerts_monitoring_off_desc)
         problem -> stringResource(R.string.ready_title) to pluralStringResource(R.plurals.alerts_issues_n, issues, issues)
         else -> stringResource(R.string.alerts_ready) to stringResource(R.string.alerts_ready_desc)
     }
+    val shape = RoundedCornerShape(24.dp)
 
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(24.dp)).background(background).padding(20.dp),
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = shape,
+        accent = accent,
+        fill = next.glassElevated,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(52.dp).background(
-                    if (branded) Color.White.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape,
-                ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    when {
-                        !monitoring -> Icons.Rounded.RemoveModerator
-                        problem -> Icons.Rounded.GppMaybe
-                        else -> Icons.Rounded.Shield
+        Column(
+            Modifier
+                .drawBehind {
+                    // Sağ üst köşeden akan ince durum ışığı: kartın canlılığını gösterir, yazının arkasında kontrastı bozmaz.
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(accent.copy(alpha = if (dark) 0.22f else 0.11f), Color.Transparent),
+                            center = Offset(size.width * 0.86f, 0f),
+                            radius = size.width * 0.62f,
+                        ),
+                        radius = size.width * 0.62f,
+                        center = Offset(size.width * 0.86f, 0f),
+                    )
+                }
+                .padding(20.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Kalkan küresi: çift halka + çekirdek.
+                Box(
+                    Modifier.size(60.dp).drawBehind {
+                        val r = size.minDimension / 2
+                        drawCircle(accent.copy(alpha = if (dark) 0.16f else 0.10f), radius = r)
+                        drawCircle(accent.copy(alpha = 0.34f), radius = r * 0.98f, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                        drawCircle(accent.copy(alpha = 0.20f), radius = r * 0.78f, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
                     },
-                    contentDescription = null,
-                    tint = if (branded) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(30.dp),
-                )
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleLarge, color = content)
-                Text(body, style = MaterialTheme.typography.bodyMedium, color = muted)
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Asıl işlem: izlemeyi başlat (hesap yoksa giriş) ya da sorunları düzelt; alarm hazırsa yalnızca test.
-            val primary = when {
-                !monitoring && hasAccount -> R.string.action_start_monitoring
-                !monitoring -> R.string.action_login
-                problem -> R.string.ready_fix
-                else -> null
-            }
-            if (primary != null) {
-                Button(
-                    onClick = {
-                        when {
-                            problem -> onFix()
-                            hasAccount -> Actions.startMonitoring(context)
-                            else -> LoginActivity.start(context)
-                        }
-                    },
-                    modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(),
-                    colors = if (branded) ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Brand.deep)
-                    else ButtonDefaults.buttonColors(),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    if (!monitoring && hasAccount) {
-                        Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
+                    Icon(
+                        when {
+                            !monitoring -> Icons.Rounded.RemoveModerator
+                            problem -> Icons.Rounded.GppMaybe
+                            else -> Icons.Rounded.Shield
+                        },
+                        contentDescription = null,
+                        tint = if (monitoring) accent else scheme.onSurfaceVariant,
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    // Durum rozeti: canlı LED + net etiket (metin her temada onSurface; kontrast sabit).
+                    Row(
+                        Modifier
+                            .clip(CircleShape)
+                            .background(accent.copy(alpha = if (dark) 0.16f else 0.10f), CircleShape)
+                            .border(1.dp, accent.copy(alpha = if (dark) 0.50f else 0.42f), CircleShape)
+                            .padding(start = 8.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TelemetryBeacon(color = beaconColor, active = monitoring && !problem, size = 9.dp)
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            stringResource(if (monitoring) R.string.state_live_title else R.string.state_stopped).uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    Text(stringResource(primary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(8.dp))
+                    Text(title, style = MaterialTheme.typography.titleLarge, color = scheme.onSurface)
+                    Text(body, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                 }
             }
-            OutlinedButton(
-                onClick = onTest,
-                modifier = (if (primary != null) Modifier.weight(1f) else Modifier).height(48.dp).tvFocusRing(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = content),
-                border = BorderStroke(1.dp, if (branded) Color.White.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline),
-            ) {
-                Icon(Icons.Rounded.NotificationsActive, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.test_alarm), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Asıl işlem: izlemeyi başlat (hesap yoksa giriş) ya da sorunları düzelt; alarm hazırsa yalnızca test.
+                val primary = when {
+                    !monitoring && hasAccount -> R.string.action_start_monitoring
+                    !monitoring -> R.string.action_login
+                    problem -> R.string.ready_fix
+                    else -> null
+                }
+                if (primary != null) {
+                    HudPill(
+                        text = stringResource(primary),
+                        icon = if (!monitoring && hasAccount) Icons.Rounded.PlayArrow else if (problem) Icons.Rounded.GppMaybe else null,
+                        filled = true,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            when {
+                                problem -> onFix()
+                                hasAccount -> Actions.startMonitoring(context)
+                                else -> LoginActivity.start(context)
+                            }
+                        },
+                    )
+                }
+                HudPill(
+                    text = stringResource(R.string.test_alarm),
+                    icon = Icons.Rounded.NotificationsActive,
+                    filled = false,
+                    modifier = if (primary != null) Modifier.weight(1f) else Modifier.fillMaxWidth(),
+                    onClick = onTest,
+                )
             }
         }
+    }
+}
+
+/** HUD'ın ince 46dp hap düğmesi: dolu (ana eylem, camgöbeği geçiş) ya da cam çerçeveli (test). */
+@Composable
+private fun HudPill(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, filled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val shape = CircleShape
+    val fg = if (filled) scheme.onPrimary else scheme.onSurface
+    val look = if (filled) {
+        val brush = if (dark) Brush.horizontalGradient(listOf(Color(0xFF2CF5D2), Color(0xFF14CBB9)))
+        else Brush.horizontalGradient(listOf(Color(0xFF008F82), Color(0xFF006D77)))
+        Modifier.background(brush, shape).border(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.22f), shape)
+    } else {
+        Modifier.background(next.glassElevated, shape)
+            .border(1.dp, Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.7f), scheme.primary.copy(alpha = 0.28f))), shape)
+    }
+    Row(
+        modifier
+            .tvFocusRing(shape)
+            .height(46.dp)
+            .clip(shape)
+            .then(look)
+            .clickable(onClick = onClick, role = Role.Button)
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, null, tint = if (filled) fg else scheme.primary, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(7.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -551,7 +639,7 @@ private fun CategoriesPage(onBack: () -> Unit) {
     val counts = remember(version) { categoryCounts(store.snapshots, store::categoryOf) }
     Column(Modifier.fillMaxSize()) {
         AppTopBar(stringResource(R.string.categories_title), navigationIcon = { BackButton(onBack) }, small = true)
-        Column(Modifier.focusGroup().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Column(Modifier.focusGroup().verticalScroll(rememberScrollState()).padding(bottom = tabBottomClearance())) {
             CategoriesContent(counts, bypass) { store.quietBypass = it }
         }
     }
@@ -582,7 +670,7 @@ private fun DeviceAlertRulesPage(deviceId: String, onBack: () -> Unit) {
             Text(stringResource(R.string.device_missing), Modifier.padding(24.dp))
             return
         }
-        Column(Modifier.focusGroup().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Column(Modifier.focusGroup().verticalScroll(rememberScrollState()).padding(bottom = tabBottomClearance())) {
             Row(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 DeviceGlyph(device, active = false, size = 40)
                 Spacer(Modifier.width(12.dp))

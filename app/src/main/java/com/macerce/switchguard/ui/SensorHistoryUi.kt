@@ -49,6 +49,13 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.NextSegmentedBar
+import com.macerce.switchguard.ui.theme.TabularStyle
 
 /** Sayısal sensörü olan cihazlarda: sıcaklık/nem/ışık/pil geçmişi (24 saat / 7 gün / 30 gün), en düşük/yüksek/ortalama. */
 @Composable
@@ -74,21 +81,19 @@ fun SensorHistorySection(device: DeviceSnapshot) {
             if (kinds.size > 1) {
                 OptionChips(kinds, kind, { it.icon() }, { stringResource(it.label()) }) { kind = it }
             }
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                SensorRange.entries.forEachIndexed { i, r ->
-                    SegmentedButton(
-                        selected = range == r,
-                        onClick = { range = r },
-                        shape = SegmentedButtonDefaults.itemShape(i, SensorRange.entries.size),
-                    ) {
-                        Text(stringResource(when (r) {
-                            SensorRange.DAY -> R.string.sensor_range_day
-                            SensorRange.WEEK -> R.string.sensor_range_week
-                            SensorRange.MONTH -> R.string.sensor_range_month
-                        }))
-                    }
-                }
-            }
+            NextSegmentedBar(
+                options = SensorRange.entries,
+                selected = range,
+                onSelect = { range = it },
+                label = { r ->
+                    stringResource(when (r) {
+                        SensorRange.DAY -> R.string.sensor_range_day
+                        SensorRange.WEEK -> R.string.sensor_range_week
+                        SensorRange.MONTH -> R.string.sensor_range_month
+                    })
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
             val s = result.second
             when {
                 !result.first -> Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -105,7 +110,7 @@ fun SensorHistorySection(device: DeviceSnapshot) {
                         Text(
                             timeFormat.format(Date(sel.start)) + ": " + formatSensor(kind, round1(sel.avg)) +
                                 " (" + formatSensor(kind, round1(sel.min)) + " – " + formatSensor(kind, round1(sel.max)) + ")",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodySmall.merge(TabularStyle),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -125,9 +130,12 @@ private fun round1(v: Double) = Math.round(v * 10) / 10.0
 @Composable
 private fun StatCell(label: String, value: String, sub: String?) {
     Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            value, style = MaterialTheme.typography.titleLarge.merge(TabularStyle), fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall.merge(TabularStyle), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -135,8 +143,12 @@ private fun StatCell(label: String, value: String, sub: String?) {
 @Composable
 private fun SensorChart(s: SensorStats, kind: SensorKind, range: SensorRange, locale: Locale, selected: Int?, onSelect: (Int) -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
-    val band = primary.copy(alpha = 0.18f)
-    val grid = MaterialTheme.colorScheme.outlineVariant
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    // Camgöbeği → zümrüt: çizgi marka rengi, bant ve altındaki dolgu yukarıdan aşağı sönen geçiş.
+    val emerald = if (dark) Color(0xFF19C37D) else Color(0xFF0E9E68)
+    val band = primary.copy(alpha = if (dark) 0.22f else 0.16f)
+    val grid = next.subtleDivider
     val n = s.points.size
     // Düz çizgi görünmesin: değer aralığı en az türün bir adımı kadar.
     val lo0 = s.min.value
@@ -146,7 +158,7 @@ private fun SensorChart(s: SensorStats, kind: SensorKind, range: SensorRange, lo
     val hi = hi0 + pad
     val axis = remember(range, locale) { SimpleDateFormat(if (range == SensorRange.DAY) "HH:mm" else "d MMM", locale) }
     Column {
-        Text(formatSensor(kind, round1(hi0)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(formatSensor(kind, round1(hi0)), style = MaterialTheme.typography.labelSmall.merge(TabularStyle), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Canvas(
             Modifier.fillMaxWidth().height(140.dp).pointerInput(n) {
                 detectTapGestures { o -> onSelect((o.x / size.width * n).toInt().coerceIn(0, n - 1)) }
@@ -156,8 +168,11 @@ private fun SensorChart(s: SensorStats, kind: SensorKind, range: SensorRange, lo
             val h = size.height
             fun x(i: Int) = (i + 0.5f) / n * w
             fun y(v: Double) = (h - ((v - lo) / (hi - lo)) * h).toFloat()
-            drawLine(grid, Offset(0f, y(hi0)), Offset(w, y(hi0)), strokeWidth = 1f)
-            drawLine(grid, Offset(0f, y(lo0)), Offset(w, y(lo0)), strokeWidth = 1f)
+            val hair = 1.dp.toPx()
+            val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+            drawLine(grid, Offset(0f, y(hi0)), Offset(w, y(hi0)), strokeWidth = hair)
+            drawLine(grid, Offset(0f, (y(hi0) + y(lo0)) / 2), Offset(w, (y(hi0) + y(lo0)) / 2), strokeWidth = hair, pathEffect = dash)
+            drawLine(grid, Offset(0f, y(lo0)), Offset(w, y(lo0)), strokeWidth = hair)
             // Ölçüm olmayan dilimlerde çizgi kesilir.
             var i = 0
             while (i < n) {
@@ -170,6 +185,22 @@ private fun SensorChart(s: SensorStats, kind: SensorKind, range: SensorRange, lo
                     run.asReversed().forEach { (idx, p) -> lineTo(x(idx), y(p.min)) }
                     close()
                 }
+                // Ortalama çizgisinin altına tabana kadar sönen camgöbeği-zümrüt dolgu.
+                if (run.size > 1) {
+                    val under = Path().apply {
+                        run.forEachIndexed { k, (idx, p) -> if (k == 0) moveTo(x(idx), y(p.avg)) else lineTo(x(idx), y(p.avg)) }
+                        lineTo(x(j), h)
+                        lineTo(x(i), h)
+                        close()
+                    }
+                    drawPath(
+                        under,
+                        Brush.verticalGradient(
+                            listOf(primary.copy(alpha = if (dark) 0.26f else 0.16f), emerald.copy(alpha = 0.04f), Color.Transparent),
+                            startY = 0f, endY = h,
+                        ),
+                    )
+                }
                 drawPath(area, band)
                 if (run.size == 1) {
                     drawCircle(primary, 3.dp.toPx(), Offset(x(i), y(run[0].second.avg)))
@@ -177,7 +208,11 @@ private fun SensorChart(s: SensorStats, kind: SensorKind, range: SensorRange, lo
                     val line = Path().apply {
                         run.forEachIndexed { k, (idx, p) -> if (k == 0) moveTo(x(idx), y(p.avg)) else lineTo(x(idx), y(p.avg)) }
                     }
-                    drawPath(line, primary, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(
+                        line,
+                        Brush.horizontalGradient(listOf(primary, emerald)),
+                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    )
                 }
                 i = j + 1
             }
@@ -186,11 +221,11 @@ private fun SensorChart(s: SensorStats, kind: SensorKind, range: SensorRange, lo
                 s.points.getOrNull(sel)?.let { drawCircle(primary, 4.dp.toPx(), Offset(x(sel), y(it.avg))) }
             }
         }
-        Text(formatSensor(kind, round1(lo0)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(formatSensor(kind, round1(lo0)), style = MaterialTheme.typography.labelSmall.merge(TabularStyle), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val mid = s.from + (s.to - s.from) / 2
             listOf(s.from, mid, s.to).forEach {
-                Text(axis.format(Date(it)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(axis.format(Date(it)), style = MaterialTheme.typography.labelSmall.merge(TabularStyle), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

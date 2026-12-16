@@ -1,5 +1,8 @@
 package com.macerce.switchguard.ui
 
+import com.macerce.switchguard.ui.theme.TabularStyle
+import com.macerce.switchguard.ui.theme.NextSectionOverline
+import com.macerce.switchguard.ui.theme.nextGlass
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.text.format.DateUtils
@@ -165,12 +168,13 @@ private fun BrandPicker(onDismiss: () -> Unit, onPick: (String) -> Unit) {
                 Text(stringResource(R.string.lan_brand_hint), style = MaterialTheme.typography.bodyMedium)
                 BRANDS.forEach { (b, desc, hue) ->
                     val printer = b in LocalDevice.PRINTER_BRANDS
-                    if (b == LocalDevice.BRAND_BAMBU) Text(
-                        stringResource(R.string.lan_printers_header), style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp),
+                    if (b == LocalDevice.BRAND_BAMBU) NextSectionOverline(
+                        stringResource(R.string.lan_printers_header), Modifier.padding(top = 14.dp, bottom = 4.dp),
                     )
                     Row(
-                        Modifier.fillMaxWidth().tvFocusRing(RoundedCornerShape(12.dp)).clickable { onPick(b) }.padding(vertical = 10.dp),
+                        Modifier.fillMaxWidth().tvFocusRing(RoundedCornerShape(14.dp))
+                            .nextGlass(shape = RoundedCornerShape(14.dp))
+                            .clickable { onPick(b) }.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         HueIcon(if (printer) Icons.Rounded.Print else Icons.Rounded.Router, hue, size = 36.dp)
@@ -574,8 +578,8 @@ private fun ShellyPasswordDialog(found: ShellyLan.Found, onDismiss: () -> Unit, 
 private fun StepLine(n: Int, text: String) {
     Row(verticalAlignment = Alignment.Top) {
         Text(
-            "$n", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.background(MaterialTheme.colorScheme.primary, CircleShape).size(22.dp).wrapContentSize(Alignment.Center),
+            "$n", style = MaterialTheme.typography.labelMedium.merge(TabularStyle), color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp).nextGlass(shape = CircleShape, accentBorder = MaterialTheme.colorScheme.primary).wrapContentSize(Alignment.Center),
         )
         Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 10.dp).weight(1f))
     }
@@ -584,9 +588,10 @@ private fun StepLine(n: Int, text: String) {
 @Composable
 private fun FoundLine(r: FoundRow, added: Boolean, onAdd: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().tvFocusRing(RoundedCornerShape(8.dp))
+        Modifier.fillMaxWidth().padding(vertical = 3.dp).tvFocusRing(RoundedCornerShape(12.dp))
+            .nextGlass(shape = RoundedCornerShape(12.dp), accentBorder = if (r.addable) MaterialTheme.colorScheme.primary else null)
             .then(if (r.addable) Modifier.clickable(onClick = onAdd) else Modifier)
-            .padding(vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(

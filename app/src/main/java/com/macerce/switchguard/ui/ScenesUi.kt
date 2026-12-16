@@ -58,6 +58,11 @@ import com.macerce.switchguard.R
 import com.macerce.switchguard.core.DeviceSnapshot
 import com.macerce.switchguard.core.Scene
 import com.macerce.switchguard.core.SceneAction
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.AmbientBackdrop
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.NextSegmentedBar
+import com.macerce.switchguard.ui.theme.nextGlass
 import com.macerce.switchguard.ui.theme.tileColor
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -72,7 +77,7 @@ fun ScenesStrip(scenes: List<Scene>, onEdit: (String) -> Unit) {
         items(scenes, key = { it.id }) { s ->
             val shape = RoundedCornerShape(20.dp)
             Column(
-                Modifier.width(150.dp).clip(shape).background(tileColor()).tvFocusRing(shape)
+                Modifier.width(150.dp).tvFocusRing(shape).nextGlass(shape = shape, accentBorder = Hue.PURPLE.let { if (LocalDarkTheme.current) it.dark else it.light })
                     .clickable {
                         scope.launch {
                             val (ok, failed) = Actions.runScene(context, s)
@@ -84,9 +89,13 @@ fun ScenesStrip(scenes: List<Scene>, onEdit: (String) -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     HueIcon(Icons.Rounded.PlayArrow, Hue.PURPLE, size = 30.dp)
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { onEdit(s.id) }, modifier = Modifier.tvFocusRing()) {
-                        Icon(Icons.Rounded.Edit, stringResource(R.string.scene_edit), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    GlassIconButton(
+                        onClick = { onEdit(s.id) },
+                        contentDescription = stringResource(R.string.scene_edit),
+                        icon = Icons.Rounded.Edit,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
                 }
                 Text(s.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -99,7 +108,7 @@ fun ScenesStrip(scenes: List<Scene>, onEdit: (String) -> Unit) {
         item {
             val shape = RoundedCornerShape(20.dp)
             Box(
-                Modifier.width(120.dp).heightIn(min = 104.dp).clip(shape).background(tileColor()).tvFocusRing(shape)
+                Modifier.width(120.dp).heightIn(min = 104.dp).tvFocusRing(shape).nextGlass(shape = shape, accentBorder = MaterialTheme.colorScheme.primary)
                     .clickable { onEdit(NEW_AUTOMATION) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -128,13 +137,17 @@ fun SceneEditor(initial: Scene?, devices: List<DeviceSnapshot>, onSave: (Scene) 
             navigationIcon = { BackButton(onBack) }, small = true,
             actions = {
                 if (initial != null) {
-                    IconButton(modifier = Modifier.tvFocusRing(), onClick = { confirmDelete = true }) {
-                        Icon(Icons.Rounded.Delete, stringResource(R.string.action_delete))
-                    }
+                    GlassIconButton(
+                        onClick = { confirmDelete = true },
+                        contentDescription = stringResource(R.string.action_delete),
+                        icon = Icons.Rounded.Delete,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
                 }
             },
         )
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = tabBottomClearance())) {
             TextField(
                 value = name, onValueChange = { name = it.take(40) },
                 label = { Text(stringResource(R.string.scene_name)) },
@@ -155,16 +168,11 @@ fun SceneEditor(initial: Scene?, devices: List<DeviceSnapshot>, onSave: (Scene) 
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
             // Anlık sahne: şu an açık/kapalı olan her şey seçilir; kullanıcı istemediklerini "Dokunma"ya çeker.
-            TextButton(
-                onClick = {
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                RuleActionPill(stringResource(R.string.scene_from_current), Icons.Rounded.CameraAlt, MaterialTheme.colorScheme.primary) {
                     choice.clear()
                     devices.filter { it.online }.forEach { d -> d.switches.forEach { (ch, on) -> choice["${d.id}/$ch"] = on } }
-                },
-                modifier = Modifier.padding(horizontal = 12.dp).tvFocusRing(),
-            ) {
-                Icon(Icons.Rounded.CameraAlt, null)
-                Spacer(Modifier.size(8.dp))
-                Text(stringResource(R.string.scene_from_current))
+                }
             }
             SectionCard {
                 val rows = devices.flatMap { d -> d.switches.keys.sorted().map { d to it } }
@@ -179,34 +187,27 @@ fun SceneEditor(initial: Scene?, devices: List<DeviceSnapshot>, onSave: (Scene) 
                         )
                         Spacer(Modifier.height(6.dp))
                         val options = listOf<Boolean?>(null, true, false)
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                            options.forEachIndexed { idx, o ->
-                                SegmentedButton(
-                                    selected = choice[key] == o,
-                                    onClick = { if (o == null) choice.remove(key) else choice[key] = o },
-                                    shape = SegmentedButtonDefaults.itemShape(idx, options.size),
-                                    modifier = Modifier.tvFocusRing(),
-                                ) {
-                                    Text(stringResource(when (o) { null -> R.string.scene_skip; true -> R.string.auto_action_turn_on; false -> R.string.auto_action_turn_off }), maxLines = 1)
-                                }
-                            }
-                        }
+                        NextSegmentedBar(
+                            options = options,
+                            selected = choice[key],
+                            onSelect = { o -> if (o == null) choice.remove(key) else choice[key] = o },
+                            label = { o -> stringResource(when (o) { null -> R.string.scene_skip; true -> R.string.auto_action_turn_on; false -> R.string.auto_action_turn_off }) },
+                            modifier = Modifier.fillMaxWidth(),
+                            accent = when (choice[key]) { true -> MaterialTheme.colorScheme.primary; false -> MaterialTheme.colorScheme.error; null -> MaterialTheme.colorScheme.secondary },
+                        )
                     }
                 }
             }
-            Button(
-                enabled = valid,
+            PillButton(
+                stringResource(R.string.action_save),
                 onClick = {
                     val actions = choice.map { (k, on) -> SceneAction(k.substringBeforeLast('/'), k.substringAfterLast('/').toInt(), on) }
                     onSave(Scene(initial?.id ?: UUID.randomUUID().toString(), name.trim(), actions))
                 },
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(56.dp).tvFocusRing(RoundedCornerShape(18.dp)),
-            ) {
-                Icon(Icons.Rounded.Check, null)
-                Spacer(Modifier.size(8.dp))
-                Text(stringResource(R.string.action_save))
-            }
+                enabled = valid,
+                icon = Icons.Rounded.Check,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            )
         }
     }
     if (confirmDelete) {

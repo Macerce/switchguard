@@ -60,11 +60,21 @@ import com.macerce.switchguard.data.MetricsLog
 import com.macerce.switchguard.data.Store
 import com.macerce.switchguard.service.DailySummary
 import com.macerce.switchguard.ui.theme.tileColor
+import com.macerce.switchguard.ui.theme.AmbientBackdrop
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.NextSegmentedBar
+import com.macerce.switchguard.ui.theme.TabularStyle
+import com.macerce.switchguard.ui.theme.nextGlass
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import kotlin.math.roundToInt
 
 /**
@@ -75,10 +85,13 @@ import kotlin.math.roundToInt
 fun HomeEnergyDialog(devices: List<DeviceSnapshot>, onOpenDevice: (String) -> Unit, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                AppTopBar(stringResource(R.string.home_energy), navigationIcon = { BackButton(onDismiss) }, small = true)
-                Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
-                    HomeEnergyBody(devices, onOpenDevice)
+            Box(Modifier.fillMaxSize()) {
+                AmbientBackdrop(accent = LocalNextColors.current.glowPrimary)
+                Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                    AppTopBar(stringResource(R.string.home_energy), navigationIcon = { BackButton(onDismiss) }, small = true)
+                    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
+                        HomeEnergyBody(devices, onOpenDevice)
+                    }
                 }
             }
         }
@@ -132,32 +145,31 @@ private fun HomeEnergyBody(devices: List<DeviceSnapshot>, onOpenDevice: (String)
 
     SectionCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                val periods = EnergyPeriod.entries
-                periods.forEachIndexed { i, p ->
-                    SegmentedButton(selected = period == p, onClick = { period = p }, shape = SegmentedButtonDefaults.itemShape(i, periods.size)) {
-                        Text(stringResource(when (p) {
-                            EnergyPeriod.DAY -> R.string.energy_period_day
-                            EnergyPeriod.MONTH -> R.string.energy_period_month
-                            EnergyPeriod.YEAR -> R.string.energy_period_year
-                        }))
-                    }
-                }
-            }
+            NextSegmentedBar(
+                options = EnergyPeriod.entries,
+                selected = period,
+                onSelect = { period = it },
+                label = { p -> energyPeriodLabel(p) },
+                modifier = Modifier.fillMaxWidth(),
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val first = loaded?.first
-                IconButton(
+                GlassIconButton(
                     onClick = { anchor = EnergyReport.shift(period, anchor, -1) },
-                    enabled = first != null && first < start, modifier = Modifier.tvFocusRing(),
-                ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.energy_prev)) }
+                    contentDescription = stringResource(R.string.energy_prev),
+                    icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                    enabled = first != null && first < start,
+                )
                 Text(
-                    EnergyFormat.periodLabel(period, start, locale), style = MaterialTheme.typography.titleSmall,
+                    EnergyFormat.periodLabel(period, start, locale), style = MaterialTheme.typography.titleSmall.merge(TabularStyle),
                     textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
                 )
-                IconButton(
+                GlassIconButton(
                     onClick = { anchor = EnergyReport.shift(period, anchor, 1) },
-                    enabled = !isCurrent && start < now, modifier = Modifier.tvFocusRing(),
-                ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.energy_next)) }
+                    contentDescription = stringResource(R.string.energy_next),
+                    icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    enabled = !isCurrent && start < now,
+                )
             }
             val l = loaded
             when {
@@ -177,7 +189,7 @@ private fun HomeEnergyBody(devices: List<DeviceSnapshot>, onOpenDevice: (String)
                         Text(
                             stringResource(R.string.home_energy_previous, DailySummary.formatKwh(l.previousKwh)) +
                                 if (!isCurrent) " · " + (if (diff > 0) "+" else "") + "$diff%" else "",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall.merge(TabularStyle), color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     PeriodBars(s, selected, locale) { selected = if (selected == it) null else it }
@@ -228,10 +240,12 @@ private fun ShareRow(
     muted: Boolean = false, onClick: (() -> Unit)?,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
     val pct = (share * 100).roundToInt()
     Column(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick).tvFocusRing() else Modifier)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.tvFocusRing(RoundedCornerShape(14.dp), inside = true).clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -241,14 +255,19 @@ private fun ShareRow(
             Spacer(Modifier.width(8.dp))
             Text(
                 DailySummary.formatKwh(kwh) + (if (cost > 0) " · " + EnergyFormat.money(cost, locale) else "") + " · $pct%",
-                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyMedium.merge(TabularStyle), fontWeight = FontWeight.SemiBold,
                 color = if (muted) scheme.onSurfaceVariant else scheme.onSurface,
             )
         }
-        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(tileColor())) {
+        // Pay çubuğu: gömülü cam kanal içinde camgöbeği → zümrüt geçişli dolgu.
+        val track = if (dark) scheme.surfaceContainerLowest else scheme.surfaceContainerHigh
+        Box(Modifier.padding(top = 7.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(track)) {
             Box(
                 Modifier.fillMaxWidth(share.toFloat().coerceIn(0.01f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp))
-                    .background(if (muted) scheme.outline else scheme.primary),
+                    .background(
+                        if (muted) Brush.horizontalGradient(listOf(scheme.outline, scheme.outline.copy(alpha = 0.6f)))
+                        else Brush.horizontalGradient(listOf(next.glowPrimary, if (dark) Color(0xFF19C37D) else Color(0xFF0E9E68))),
+                    ),
             )
         }
     }
@@ -263,22 +282,35 @@ fun CloudFetchButton(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    androidx.compose.material3.TextButton(
-        onClick = {
-            busy = true
-            scope.launch {
-                Actions.refresh(context)
-                // Ağ isteklerine süre tanı; art arda basma tek isteğe iner.
-                kotlinx.coroutines.delay(4_000)
-                busy = false
+    val shape = androidx.compose.foundation.shape.CircleShape
+    Row(
+        modifier
+            .padding(start = 8.dp, top = 6.dp, bottom = 6.dp)
+            .tvFocusRing(shape)
+            .heightIn(min = 40.dp)
+            .nextGlass(shape = shape, fill = LocalNextColors.current.glassElevated)
+            .clickable(enabled = !busy, role = androidx.compose.ui.semantics.Role.Button) {
+                busy = true
+                scope.launch {
+                    Actions.refresh(context)
+                    // Ağ isteklerine süre tanı; art arda basma tek isteğe iner.
+                    kotlinx.coroutines.delay(4_000)
+                    busy = false
+                }
             }
-        },
-        enabled = !busy,
-        modifier = modifier,
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         if (busy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-        else androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Refresh, contentDescription = null, Modifier.size(18.dp))
+        else androidx.compose.material3.Icon(
+            androidx.compose.material.icons.Icons.Rounded.Refresh, contentDescription = null, Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
         Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.cloud_fetch))
+        Text(
+            stringResource(R.string.cloud_fetch),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (busy) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+        )
     }
 }

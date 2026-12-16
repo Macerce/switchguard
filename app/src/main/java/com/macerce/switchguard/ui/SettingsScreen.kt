@@ -165,7 +165,19 @@ import com.macerce.switchguard.data.CrashLog
 import com.macerce.switchguard.data.Store
 import com.macerce.switchguard.service.MonitorService
 import com.macerce.switchguard.service.SummaryScheduler
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import com.macerce.switchguard.ui.theme.AmbientBackdrop
 import com.macerce.switchguard.ui.theme.Brand
+import com.macerce.switchguard.ui.theme.GlassCard
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.NextSectionOverline
+import com.macerce.switchguard.ui.theme.TabularStyle
+import com.macerce.switchguard.ui.theme.TelemetryBeacon
+import com.macerce.switchguard.ui.theme.nextGlass
 import com.macerce.switchguard.ui.theme.LocalDarkTheme
 import com.macerce.switchguard.ui.theme.StatusColors
 import com.macerce.switchguard.ui.theme.tileColor
@@ -227,6 +239,8 @@ fun SettingsScreen(
         }
     }
 
+    Box(modifier.fillMaxSize()) {
+    AmbientBackdrop()
     AnimatedContent(
         targetState = page,
         transitionSpec = {
@@ -235,7 +249,7 @@ fun SettingsScreen(
             (slideInHorizontally { w -> if (forward) w / 4 else -w / 4 } + fadeIn()) togetherWith
                 (slideOutHorizontally { w -> if (forward) -w / 4 else w / 4 } + fadeOut())
         },
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         label = "settingsPage",
     ) { target ->
         if (target == null) {
@@ -248,6 +262,7 @@ fun SettingsScreen(
         } else {
             SettingsSubPage(target, onBack = { page = null }, showDialog = showDialog)
         }
+    }
     }
 
     dialog?.invoke()
@@ -288,7 +303,7 @@ private fun SettingsHome(
 
     Column(Modifier.fillMaxSize()) {
         AppTopBar(stringResource(R.string.tab_settings))
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = tabBottomClearance())) {
             AppCard()
 
             SectionTitle(stringResource(R.string.settings_group_connections))
@@ -379,31 +394,92 @@ private fun SettingsHome(
     }
 }
 
-/** Ayarların başındaki uygulama kartı: logo, ad ve sürüm. */
+/**
+ * Ayarların başındaki SwitchGuard Next kimlik afişi: holografik kalkan rozeti, uygulama adı, sürüm telemetri hapı
+ * ve canlı izleme göstergesi (izleme gerçekten açıksa nefes alan LED).
+ */
 @Composable
 private fun AppCard() {
     val dark = LocalDarkTheme.current
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(tileColor())
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val scheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val store = remember { Store.get(context) }
+    val version by store.version.collectAsStateWithLifecycle()
+    val monitoring = remember(version) { store.monitoringEnabled }
+    val ledColor = if (monitoring) StatusColors.online else scheme.outline
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(26.dp),
+        accent = scheme.primary,
+        fill = LocalNextColors.current.glassElevated,
     ) {
-        Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Brand.guard(dark)),
-            contentAlignment = Alignment.Center,
+        Row(
+            Modifier
+                .drawBehind {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(scheme.primary.copy(alpha = if (dark) 0.22f else 0.10f), Color.Transparent),
+                            center = Offset(size.width * 0.12f, size.height * 0.2f),
+                            radius = size.width * 0.7f,
+                        ),
+                        radius = size.width * 0.7f,
+                        center = Offset(size.width * 0.12f, size.height * 0.2f),
+                    )
+                }
+                .padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.Shield, null, tint = Color.White, modifier = Modifier.size(32.dp))
-        }
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-            Text(
-                com.macerce.switchguard.BuildConfig.VERSION_NAME,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // Holografik kalkan rozeti: derin petrol geçiş + ışıklı kenar + çift iç halka.
+            Box(
+                Modifier
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(21.dp))
+                    .background(Brand.guard(dark))
+                    .border(
+                        1.25.dp,
+                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), scheme.primary.copy(alpha = 0.18f))),
+                        RoundedCornerShape(21.dp),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.size(46.dp).border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Shield, null, tint = Color.White, modifier = Modifier.size(30.dp))
+                }
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = scheme.onSurface)
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Sürüm telemetri hapı.
+                    Text(
+                        "v" + BuildConfig.VERSION_NAME,
+                        style = MaterialTheme.typography.labelMedium.merge(TabularStyle),
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(scheme.primary.copy(alpha = if (dark) 0.16f else 0.10f), CircleShape)
+                            .border(1.dp, scheme.primary.copy(alpha = if (dark) 0.46f else 0.38f), CircleShape)
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                    )
+                    // Canlı izleme göstergesi.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TelemetryBeacon(color = ledColor, active = monitoring, size = 9.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            stringResource(if (monitoring) R.string.state_live_title else R.string.state_stopped),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -473,7 +549,7 @@ internal fun SettingsSubPage(page: SettingsPage, onBack: () -> Unit, showDialog:
         )
         Column(
             Modifier.focusRequester(content).focusGroup()
-                .verticalScroll(scroll).padding(bottom = 24.dp),
+                .verticalScroll(scroll).padding(bottom = tabBottomClearance()),
         ) {
             when (page) {
                 SettingsPage.ACCOUNTS -> AccountsPage(showDialog)
@@ -1313,7 +1389,7 @@ private fun PermissionsPage() {
     val resumed = resumedState()
     PageIntro(stringResource(R.string.settings_permissions_intro))
     // Videodaki izin sihirbazı: her izin ayrı bir kart satırı, sağda tik dairesi.
-    val card = Modifier.clip(RoundedCornerShape(18.dp)).background(tileColor())
+    val card = Modifier.nextGlass(shape = RoundedCornerShape(18.dp))
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val notif = remember(resumed) { Actions.notificationsEnabled(context) }
         val battery = remember(resumed) { Actions.batteryExempt(context) }

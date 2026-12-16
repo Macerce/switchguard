@@ -60,6 +60,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.Brush
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.NextSegmentedBar
+import com.macerce.switchguard.ui.theme.TabularStyle
+import com.macerce.switchguard.ui.theme.nextGlass
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -172,17 +179,20 @@ fun CyclesStrip(cycles: List<Cycle>, runs: Map<String, CycleRun>, onEdit: (Strin
             val shape = RoundedCornerShape(20.dp)
             val scheme = MaterialTheme.colorScheme
             Column(
-                Modifier.width(184.dp).clip(shape)
-                    .background(if (run != null) scheme.primaryContainer else tileColor())
+                Modifier.width(184.dp)
                     .tvFocusRing(shape)
+                    .nextGlass(
+                        shape = shape,
+                        fill = if (run != null) scheme.primary.copy(alpha = 0.14f).compositeOver(LocalNextColors.current.glassFill) else LocalNextColors.current.glassFill,
+                        accentBorder = if (run != null) scheme.primary else null,
+                    )
                     .clickable { onEdit(c.id) }
-                    .padding(start = 14.dp, top = 12.dp, bottom = 10.dp, end = 4.dp),
+                    .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     HueIcon(c.preset.icon(), if (run != null) Hue.GREEN else Hue.TEAL, size = 30.dp)
                     Spacer(Modifier.weight(1f))
-                    IconButton(
-                        modifier = Modifier.tvFocusRing(),
+                    GlassIconButton(
                         onClick = {
                             MonitorService.cycle(context, c.id, start = run == null)
                             Toast.makeText(
@@ -191,20 +201,33 @@ fun CyclesStrip(cycles: List<Cycle>, runs: Map<String, CycleRun>, onEdit: (Strin
                                 Toast.LENGTH_SHORT,
                             ).show()
                         },
-                    ) {
-                        Icon(
-                            if (run == null) Icons.Rounded.PlayArrow else Icons.Rounded.Stop,
-                            stringResource(if (run == null) R.string.cycle_start else R.string.cycle_stop),
-                            tint = scheme.primary,
-                        )
-                    }
+                        contentDescription = stringResource(if (run == null) R.string.cycle_start else R.string.cycle_stop),
+                        icon = if (run == null) Icons.Rounded.PlayArrow else Icons.Rounded.Stop,
+                        tint = scheme.primary,
+                        active = run != null,
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
                 }
                 Text(c.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (run != null) {
                     Text(
                         stringResource(R.string.cycle_left, clock(run.stepEndsAt - now)),
-                        style = MaterialTheme.typography.titleMedium, color = scheme.primary,
+                        style = MaterialTheme.typography.titleMedium.merge(TabularStyle), color = scheme.primary,
                     )
+                    // Adım ilerleme çubuğu: geçen süre / adım süresi (gerçek veri; adım süresi yoksa gösterilmez).
+                    val stepMs = c.steps.getOrNull(run.step)?.seconds?.times(1000L) ?: 0L
+                    if (stepMs > 0) {
+                        val fraction = (1f - (run.stepEndsAt - now).toFloat() / stepMs).coerceIn(0f, 1f)
+                        Box(
+                            Modifier.padding(top = 6.dp, bottom = 4.dp, end = 10.dp).fillMaxWidth().height(4.dp)
+                                .clip(RoundedCornerShape(2.dp)).background(scheme.primary.copy(alpha = 0.18f)),
+                        ) {
+                            Box(
+                                Modifier.fillMaxWidth(fraction).height(4.dp).clip(RoundedCornerShape(2.dp))
+                                    .background(Brush.horizontalGradient(listOf(scheme.primary.copy(alpha = 0.55f), scheme.primary))),
+                            )
+                        }
+                    }
                     val round = if (c.repeat > 0) stringResource(R.string.cycle_round_of, run.round + 1, c.repeat)
                         else stringResource(R.string.cycle_round_n, run.round + 1)
                     Text(
@@ -223,7 +246,8 @@ fun CyclesStrip(cycles: List<Cycle>, runs: Map<String, CycleRun>, onEdit: (Strin
         item {
             val shape = RoundedCornerShape(20.dp)
             Box(
-                Modifier.width(120.dp).heightIn(min = 112.dp).clip(shape).background(tileColor()).tvFocusRing(shape)
+                Modifier.width(120.dp).heightIn(min = 112.dp).tvFocusRing(shape)
+                    .nextGlass(shape = shape, accentBorder = MaterialTheme.colorScheme.primary)
                     .clickable { onEdit(NEW_AUTOMATION) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -267,7 +291,7 @@ private fun DurationPicker(label: String, seconds: Int, onChange: (Int) -> Unit)
     val idx = steps.indexOfLast { it <= seconds }.coerceAtLeast(0)
     var exact by rememberSaveable { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(raisedOnTile())
+        Modifier.fillMaxWidth().padding(top = 12.dp).nextGlass(shape = RoundedCornerShape(16.dp), fill = raisedOnTile())
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -329,22 +353,16 @@ private fun DurationField(label: String, seconds: Int, onChange: (Int) -> Unit) 
                 modifier = Modifier.weight(1f).tvTextField(),
             )
             Spacer(Modifier.width(8.dp))
-            SingleChoiceSegmentedButtonRow(Modifier.width(168.dp)) {
-                units.forEachIndexed { i, u ->
-                    SegmentedButton(
-                        selected = unit == u,
-                        onClick = {
-                            unit = u
-                            text.toIntOrNull()?.let { onChange((it * u).coerceAtMost(Cycle.MAX_STEP_SECONDS)) }
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(i, units.size),
-                        icon = {},
-                        modifier = Modifier.tvFocusRing(),
-                    ) {
-                        Text(stringResource(when (u) { 1 -> R.string.cycle_unit_s; 60 -> R.string.cycle_unit_m; else -> R.string.cycle_unit_h }), maxLines = 1)
-                    }
-                }
-            }
+            NextSegmentedBar(
+                options = units,
+                selected = unit,
+                onSelect = { u ->
+                    unit = u
+                    text.toIntOrNull()?.let { onChange((it * u).coerceAtMost(Cycle.MAX_STEP_SECONDS)) }
+                },
+                label = { u -> stringResource(when (u) { 1 -> R.string.cycle_unit_s; 60 -> R.string.cycle_unit_m; else -> R.string.cycle_unit_h }) },
+                modifier = Modifier.width(168.dp),
+            )
         }
     }
 }
@@ -423,13 +441,17 @@ fun CycleEditor(initial: Cycle?, devices: List<DeviceSnapshot>, onSave: (Cycle) 
             navigationIcon = { BackButton(onBack) }, small = true,
             actions = {
                 if (initial != null) {
-                    IconButton(modifier = Modifier.tvFocusRing(), onClick = { confirmDelete = true }) {
-                        Icon(Icons.Rounded.Delete, stringResource(R.string.action_delete))
-                    }
+                    GlassIconButton(
+                        onClick = { confirmDelete = true },
+                        contentDescription = stringResource(R.string.action_delete),
+                        icon = Icons.Rounded.Delete,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
                 }
             },
         )
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = tabBottomClearance())) {
             TextField(
                 value = name, onValueChange = { name = it.take(40) },
                 label = { Text(stringResource(R.string.cycle_name)) },
@@ -609,7 +631,7 @@ private fun CustomSteps(steps: MutableList<CycleStep>, targets: List<CycleTarget
     steps.forEachIndexed { i, step ->
         androidx.compose.runtime.key(i, steps.size) {
             Column(
-                Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(raisedOnTile()).padding(12.dp),
+                Modifier.fillMaxWidth().padding(top = 12.dp).nextGlass(shape = RoundedCornerShape(16.dp), fill = raisedOnTile()).padding(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.cycle_step_n, i + 1), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -628,34 +650,26 @@ private fun CustomSteps(steps: MutableList<CycleStep>, targets: List<CycleTarget
                     Text(targetLabel(t, devices, resources), style = MaterialTheme.typography.bodyMedium, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
                     val options = listOf<Boolean?>(null, true, false)
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        options.forEachIndexed { idx, o ->
-                            SegmentedButton(
-                                selected = step.states[t.key] == o,
-                                onClick = {
-                                    val cur = steps[i]
-                                    steps[i] = cur.copy(states = if (o == null) cur.states - t.key else cur.states + (t.key to o))
-                                },
-                                shape = SegmentedButtonDefaults.itemShape(idx, options.size),
-                                modifier = Modifier.tvFocusRing(),
-                            ) {
-                                Text(stringResource(when (o) { null -> R.string.scene_skip; true -> R.string.auto_action_turn_on; false -> R.string.auto_action_turn_off }), maxLines = 1)
-                            }
-                        }
-                    }
+                    NextSegmentedBar(
+                        options = options,
+                        selected = step.states[t.key],
+                        onSelect = { o ->
+                            val cur = steps[i]
+                            steps[i] = cur.copy(states = if (o == null) cur.states - t.key else cur.states + (t.key to o))
+                        },
+                        label = { o -> stringResource(when (o) { null -> R.string.scene_skip; true -> R.string.auto_action_turn_on; false -> R.string.auto_action_turn_off }) },
+                        modifier = Modifier.fillMaxWidth(),
+                        accent = when (step.states[t.key]) { true -> MaterialTheme.colorScheme.primary; false -> MaterialTheme.colorScheme.error; null -> MaterialTheme.colorScheme.secondary },
+                    )
                 }
             }
         }
     }
     if (steps.size < Cycle.MAX_STEPS) {
-        OutlinedButton(
-            onClick = { steps.add(CycleStep(steps.lastOrNull()?.seconds ?: 60)) },
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).tvFocusRing(RoundedCornerShape(16.dp)),
-        ) {
-            Icon(Icons.Rounded.Add, null)
-            Spacer(Modifier.size(8.dp))
-            Text(stringResource(R.string.cycle_add_step))
+        Box(Modifier.padding(top = 12.dp)) {
+            RuleActionPill(stringResource(R.string.cycle_add_step), Icons.Rounded.Add, MaterialTheme.colorScheme.primary) {
+                steps.add(CycleStep(steps.lastOrNull()?.seconds ?: 60))
+            }
         }
     }
 }

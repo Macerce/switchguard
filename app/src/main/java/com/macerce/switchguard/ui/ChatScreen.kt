@@ -1,5 +1,21 @@
 package com.macerce.switchguard.ui
 
+import com.macerce.switchguard.ui.theme.nextGlass
+import com.macerce.switchguard.ui.theme.TabularStyle
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.AmbientBackdrop
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import com.macerce.switchguard.ui.theme.Brand
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -166,29 +182,31 @@ fun ChatScreen(onBack: () -> Unit) {
     // Sona kaydır: hoş geldin + satırlar + (varsa) "yanıt hazırlanıyor".
     LaunchedEffect(lines.size, busy) { listState.animateScrollToItem(lines.size + if (busy) 1 else 0) }
 
+    Box(Modifier.fillMaxSize()) {
+    AmbientBackdrop()
     Column(Modifier.fillMaxSize().imePadding()) {
         AppTopBar(
             title = stringResource(R.string.chat_title),
             small = true,
-            navigationIcon = {
-                IconButton(modifier = Modifier.tvFocusRing(), onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back))
-                }
-            },
+            navigationIcon = { BackButton(onBack) },
             actions = {
-                IconButton(modifier = Modifier.tvFocusRing(), onClick = {
-                    speak = !speak
-                    store.chatSpeak = speak
-                    if (!speak) Speaker.stop()
-                }) {
-                    Icon(
-                        if (speak) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
-                        stringResource(if (speak) R.string.chat_speak_on else R.string.chat_speak_off),
-                    )
-                }
-                if (lines.isNotEmpty()) IconButton(modifier = Modifier.tvFocusRing(), onClick = { lines.clear() }) {
-                    Icon(Icons.Rounded.DeleteSweep, stringResource(R.string.chat_clear))
-                }
+                GlassIconButton(
+                    onClick = {
+                        speak = !speak
+                        store.chatSpeak = speak
+                        if (!speak) Speaker.stop()
+                    },
+                    contentDescription = stringResource(if (speak) R.string.chat_speak_on else R.string.chat_speak_off),
+                    icon = if (speak) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                    active = speak,
+                    modifier = Modifier.padding(end = if (lines.isNotEmpty()) 6.dp else 8.dp),
+                )
+                if (lines.isNotEmpty()) GlassIconButton(
+                    onClick = { lines.clear() },
+                    contentDescription = stringResource(R.string.chat_clear),
+                    icon = Icons.Rounded.DeleteSweep,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
             },
         )
         LazyColumn(
@@ -216,9 +234,10 @@ fun ChatScreen(onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(templates, key = { it.id }) { t ->
-                val shape = RoundedCornerShape(16.dp)
+                val shape = CircleShape
                 Row(
-                    Modifier.background(raisedOnTile(), shape).tvFocusRing(shape)
+                    Modifier.tvFocusRing(shape)
+                        .nextGlass(shape = shape, fill = LocalNextColors.current.glassElevated, accentBorder = if (t.automatic && t.enabled) MaterialTheme.colorScheme.primary else null)
                         .combinedClickable(onClick = { ChatRunner.countUse(context, t.id); send(t.text) }, onLongClick = { editing = t })
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -231,9 +250,10 @@ fun ChatScreen(onBack: () -> Unit) {
                 }
             }
             item {
-                val shape = RoundedCornerShape(16.dp)
+                val shape = CircleShape
                 Row(
-                    Modifier.background(raisedOnTile(), shape).tvFocusRing(shape)
+                    Modifier.tvFocusRing(shape)
+                        .nextGlass(shape = shape, fill = LocalNextColors.current.glassElevated, accentBorder = MaterialTheme.colorScheme.primary)
                         .combinedClickable(onClick = { editing = ChatTemplate(UUID.randomUUID().toString(), "", "") })
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -256,7 +276,8 @@ fun ChatScreen(onBack: () -> Unit) {
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedContainerColor = tileColor(),
                     focusedContainerColor = tileColor(),
-                    unfocusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = LocalNextColors.current.glassBorderBottom,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
                 ),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { send(input) }),
@@ -265,15 +286,12 @@ fun ChatScreen(onBack: () -> Unit) {
             // Videodaki yuvarlak, dolu mikrofon / gönder düğmesi.
             Spacer(Modifier.size(8.dp))
             if (input.isBlank()) {
-                FilledIconButton(modifier = Modifier.size(52.dp).tvFocusRing(), onClick = { listen() }, enabled = !busy) {
-                    Icon(Icons.Rounded.Mic, stringResource(R.string.chat_voice))
-                }
+                ChatOrb(Icons.Rounded.Mic, stringResource(R.string.chat_voice), enabled = !busy) { listen() }
             } else {
-                FilledIconButton(modifier = Modifier.size(52.dp).tvFocusRing(), onClick = { send(input) }, enabled = !busy) {
-                    Icon(Icons.AutoMirrored.Rounded.Send, stringResource(R.string.chat_send))
-                }
+                ChatOrb(Icons.AutoMirrored.Rounded.Send, stringResource(R.string.chat_send), enabled = !busy) { send(input) }
             }
         }
+    }
     }
 
     locationFor?.let { retry ->
@@ -315,35 +333,73 @@ fun ChatScreen(onBack: () -> Unit) {
     }
 }
 
+/** Işıklı mikrofon / gönder küresi: camgöbeği-mavi geçişli, dış halesi olan 52dp daire. */
+@Composable
+private fun ChatOrb(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val fill = if (enabled) Brush.linearGradient(listOf(scheme.primary, scheme.secondary)) else Brush.linearGradient(listOf(scheme.surfaceContainerHighest, scheme.surfaceContainerHighest))
+    Box(
+        Modifier
+            .size(52.dp)
+            .tvFocusRing(CircleShape)
+            .drawBehind {
+                if (enabled) {
+                    drawCircle(
+                        brush = Brush.radialGradient(listOf(scheme.primary.copy(alpha = if (dark) 0.42f else 0.26f), Color.Transparent), radius = size.minDimension * 0.95f),
+                        radius = size.minDimension * 0.95f,
+                    )
+                }
+            }
+            .clip(CircleShape)
+            .background(fill, CircleShape)
+            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.50f else 0.34f), Color.Transparent)), CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, tint = if (enabled) scheme.onPrimary else scheme.outline, modifier = Modifier.size(26.dp))
+    }
+}
+
 /** Mesaj balonu: üstte gönderen ve saat, gönderen tarafın köşesi sivri; yanıtta varsa düğme. */
 @Composable
 private fun Bubble(line: ChatLine, onAction: () -> Unit = {}) {
     val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
     val context = LocalContext.current
     val shape = if (line.mine) RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp) else RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (line.mine) Alignment.End else Alignment.Start) {
-        Text(
-            (if (line.mine) stringResource(R.string.chat_you) else stringResource(R.string.app_name)) +
-                " · " + android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(line.at)),
-            style = MaterialTheme.typography.labelSmall,
-            color = scheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-        )
-        Column(
-            Modifier.widthIn(max = 340.dp)
-                .background(if (line.mine) Brand.deep else tileColor(), shape)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-        ) {
+        Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!line.mine) {
+                Icon(Icons.Rounded.AutoAwesome, null, tint = scheme.primary, modifier = Modifier.size(12.dp))
+                Spacer(Modifier.size(4.dp))
+            }
+            Text(
+                (if (line.mine) stringResource(R.string.chat_you) else stringResource(R.string.app_name)) +
+                    " · " + android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(line.at)),
+                style = MaterialTheme.typography.labelSmall.merge(TabularStyle),
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        val bubbleModifier = if (line.mine) {
+            // Kullanıcı balonu: derin petrol geçişi, üstünde beyaz yazı (iki temada da yüksek kontrast).
+            val brush = if (dark) Brush.linearGradient(listOf(Color(0xFF066E6C), Color(0xFF082B47)))
+            else Brush.linearGradient(listOf(Color(0xFF00766A), Color(0xFF054166)))
+            Modifier.widthIn(max = 340.dp).clip(shape).background(brush, shape)
+                .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.Transparent)), shape)
+        } else {
+            Modifier.widthIn(max = 340.dp).nextGlass(shape = shape, fill = LocalNextColors.current.glassElevated)
+        }
+        Column(bubbleModifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Text(
                 line.text,
                 color = if (line.mine) Brand.onActive else scheme.onSurface,
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (line.action == ChatAction.SET_LOCATION) {
-                FilledTonalButton(onClick = onAction, modifier = Modifier.padding(top = 8.dp).tvFocusRing()) {
-                    Icon(Icons.Rounded.Place, null, Modifier.size(18.dp))
-                    Spacer(Modifier.size(8.dp))
-                    Text(stringResource(R.string.chat_set_location))
+                Box(Modifier.padding(top = 8.dp)) {
+                    RuleActionPill(stringResource(R.string.chat_set_location), Icons.Rounded.Place, scheme.primary, onAction)
                 }
             }
         }
@@ -358,7 +414,7 @@ private fun Typing() {
             stringResource(R.string.chat_typing),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.background(tileColor(), RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp))
+            modifier = Modifier.nextGlass(shape = RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp))
                 .padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }

@@ -34,6 +34,7 @@ import com.macerce.switchguard.R
 import com.macerce.switchguard.data.Store
 import java.util.Calendar
 import java.util.TimeZone
+import com.macerce.switchguard.ui.theme.NextSegmentedBar
 
 /** Evde / Dışarıda seçimi; tatildeyse "Tatil · 28 Eki'ye kadar" yazar ve seçim kilitlenir (tatil dışarıda sayılır). */
 @Composable
@@ -55,17 +56,14 @@ fun PresenceCard(store: Store) {
                 }
             } else {
                 val away = awayMode
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    listOf(false, true).forEachIndexed { i, a ->
-                        SegmentedButton(
-                            selected = away == a,
-                            onClick = { Actions.setAway(context, a) },
-                            shape = SegmentedButtonDefaults.itemShape(i, 2),
-                            icon = { Icon(if (a) Icons.AutoMirrored.Rounded.DirectionsWalk else Icons.Rounded.Home, null) },
-                            modifier = Modifier.tvFocusRing(),
-                        ) { Text(stringResource(if (a) R.string.presence_away else R.string.presence_home)) }
-                    }
-                }
+                NextSegmentedBar(
+                    options = listOf(false, true),
+                    selected = away,
+                    onSelect = { a -> Actions.setAway(context, a) },
+                    label = { a -> stringResource(if (a) R.string.presence_away else R.string.presence_home) },
+                    icon = { a -> if (a) Icons.AutoMirrored.Rounded.DirectionsWalk else Icons.Rounded.Home },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             Text(
                 stringResource(if (vacation) R.string.vacation_effect else if (awayMode) R.string.presence_away_desc else R.string.presence_home_desc),

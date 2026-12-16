@@ -5,6 +5,7 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -66,6 +67,12 @@ import com.macerce.switchguard.core.DeviceLayout
 import com.macerce.switchguard.core.DeviceSection
 import com.macerce.switchguard.core.DeviceSnapshot
 import java.util.UUID
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import com.macerce.switchguard.ui.theme.GlassCard
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.NextSectionOverline
+import com.macerce.switchguard.ui.theme.TabularStyle
 
 @Composable
 fun sectionTitle(section: DeviceSection): String = when (section.kind) {
@@ -78,45 +85,66 @@ fun sectionTitle(section: DeviceSection): String = when (section.kind) {
 /** Bölüm başlığı; dokununca bölüm katlanır/açılır. */
 @Composable
 fun LayoutSectionHeader(title: String, count: Int, collapsed: Boolean, onToggle: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).tvFocusRing(RoundedCornerShape(12.dp), inside = true)
-            .clickable(onClick = onToggle).padding(start = 4.dp, end = 4.dp, top = 14.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Küçük, büyük harfli bölüm adı (liste satırlarının üstünde sakin bir ayraç).
-        val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-        Text(title.uppercase(locale), style = MaterialTheme.typography.labelLarge, letterSpacing = 0.8.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("$count", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Icon(
-            Icons.Rounded.ExpandMore,
-            contentDescription = stringResource(if (collapsed) R.string.action_expand else R.string.action_collapse),
-            modifier = Modifier.padding(start = 4.dp).rotate(if (collapsed) 0f else 180f),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    // Işıklı dikey vurgu çubuklu telemetri bölüm başlığı; sağda tabular sayaç ve katla/aç oku.
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    NextSectionOverline(
+        text = title.uppercase(locale),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).tvFocusRing(RoundedCornerShape(12.dp), inside = true)
+            .clickable(onClick = onToggle).padding(start = 4.dp, end = 2.dp, top = 14.dp, bottom = 2.dp),
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "$count",
+                    style = MaterialTheme.typography.labelMedium.merge(TabularStyle),
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.clip(CircleShape)
+                        .background(scheme.onSurfaceVariant.copy(alpha = if (dark) 0.14f else 0.09f), CircleShape)
+                        .padding(horizontal = 8.dp, vertical = 1.dp),
+                )
+                Icon(
+                    Icons.Rounded.ExpandMore,
+                    contentDescription = stringResource(if (collapsed) R.string.action_expand else R.string.action_collapse),
+                    modifier = Modifier.padding(start = 4.dp).rotate(if (collapsed) 0f else 180f),
+                    tint = scheme.onSurfaceVariant,
+                )
+            }
+        },
+    )
 }
 
 /** Düzenleme modunda ekranın üstündeki açıklama ve kategori yönetimi girişi. */
 @Composable
 fun LayoutEditHint(onCategories: () -> Unit, onAddGroup: (() -> Unit)? = null) {
-    Card(
+    GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        shape = RoundedCornerShape(22.dp),
+        accent = MaterialTheme.colorScheme.secondary,
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.layout_hint), style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = onCategories, modifier = Modifier.padding(top = 4.dp).tvFocusRing()) {
-                Icon(Icons.Rounded.MeetingRoom, null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.categories_manage))
-            }
-            if (onAddGroup != null) {
-                TextButton(onClick = onAddGroup, modifier = Modifier.tvFocusRing()) {
-                    Icon(Icons.Rounded.Workspaces, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.group_add))
+            Text(stringResource(R.string.layout_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            FlowRow(
+                Modifier.padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ChoicePill(
+                    text = stringResource(R.string.categories_manage),
+                    selected = false,
+                    onClick = onCategories,
+                    icon = Icons.Rounded.MeetingRoom,
+                    accent = MaterialTheme.colorScheme.secondary,
+                )
+                if (onAddGroup != null) {
+                    ChoicePill(
+                        text = stringResource(R.string.group_add),
+                        selected = false,
+                        onClick = onAddGroup,
+                        icon = Icons.Rounded.Workspaces,
+                        accent = MaterialTheme.colorScheme.secondary,
+                    )
                 }
             }
         }
@@ -188,11 +216,12 @@ fun LayoutEditBar(
         Spacer(Modifier.weight(1f))
         val current = layout.categories.firstOrNull { it.id == layout.categoryOf[id] }
         Column {
-            AssistChip(
+            ChoicePill(
+                text = current?.name ?: stringResource(R.string.category_none),
+                selected = current != null,
                 onClick = { menu = true },
-                label = { Text(current?.name ?: stringResource(R.string.category_none), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(Icons.Rounded.MeetingRoom, null, Modifier.size(18.dp)) },
-                modifier = Modifier.padding(end = 8.dp).widthIn(max = 160.dp).tvFocusRing(RoundedCornerShape(8.dp)),
+                icon = Icons.Rounded.MeetingRoom,
+                modifier = Modifier.padding(end = 8.dp).widthIn(max = 168.dp),
             )
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.category_none)) }, onClick = { onChange(layout.assign(id, null)); menu = false })

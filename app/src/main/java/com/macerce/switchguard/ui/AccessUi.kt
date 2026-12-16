@@ -77,6 +77,15 @@ import com.macerce.switchguard.service.AccessControl
 import com.macerce.switchguard.ui.theme.StatusColors
 import com.macerce.switchguard.ui.theme.tileColor
 import java.util.UUID
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
+import com.macerce.switchguard.ui.theme.GlassCard
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.NextSectionOverline
+import com.macerce.switchguard.ui.theme.TelemetryBeacon
+import com.macerce.switchguard.ui.theme.nextGlass
 
 fun AccessKind.icon(): ImageVector = when (this) {
     AccessKind.DOOR_LOCK -> Icons.Rounded.Lock
@@ -138,39 +147,55 @@ fun AccessControls(a: AccessDevice, devices: Map<String, DeviceSnapshot>) {
     }
     fun request(open: Boolean) { if (a.confirm) ask = open else go(open) }
     val enabled = state != AccessState.OFFLINE
+    val stateColor = when (state) {
+        AccessState.OPEN -> if (a.kind == AccessKind.SHUTTER) MaterialTheme.colorScheme.primary else StatusColors.warning
+        AccessState.MOVING -> MaterialTheme.colorScheme.primary
+        AccessState.OFFLINE -> StatusColors.offline
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(state.label()) + if (a.kind == AccessKind.SHUTTER) " · %${AccessControl.position(context, a)}" else "",
-            style = MaterialTheme.typography.bodySmall,
-            color = when (state) {
-                AccessState.OPEN -> if (a.kind == AccessKind.SHUTTER) MaterialTheme.colorScheme.primary else StatusColors.warning
-                AccessState.OFFLINE -> StatusColors.offline
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TelemetryBeacon(color = stateColor, active = state == AccessState.MOVING || (state == AccessState.OPEN && a.kind != AccessKind.SHUTTER), size = 9.dp)
+            Spacer(Modifier.width(6.dp))
+            Text(
+                stringResource(state.label()) + if (a.kind == AccessKind.SHUTTER) " · %${AccessControl.position(context, a)}" else "",
+                style = MaterialTheme.typography.bodySmall.merge(com.macerce.switchguard.ui.theme.TabularStyle),
+                fontWeight = FontWeight.SemiBold,
+                color = if (state == AccessState.OPEN || state == AccessState.OFFLINE || state == AccessState.MOVING) stateColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         when (a.kind) {
-            AccessKind.DOOR_LOCK -> FilledTonalButton(onClick = { request(true) }, enabled = enabled && !AccessControl.isMoving(a.id), modifier = Modifier.fillMaxWidth().tvFocusRing()) {
-                Icon(Icons.Rounded.LockOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.acc_unlock))
-            }
+            AccessKind.DOOR_LOCK -> AccessButton(
+                stringResource(R.string.acc_unlock), { request(true) }, enabled && !AccessControl.isMoving(a.id),
+                Modifier.fillMaxWidth(), Icons.Rounded.LockOpen,
+            )
             AccessKind.GARAGE_DOOR, AccessKind.GATE -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (a.close == null) FilledTonalButton(onClick = { request(true) }, enabled = enabled, modifier = Modifier.weight(1f).tvFocusRing()) {
-                    Text(stringResource(R.string.acc_toggle), maxLines = 1)
-                } else {
-                    FilledTonalButton(onClick = { request(true) }, enabled = enabled, modifier = Modifier.weight(1f).tvFocusRing()) { Text(stringResource(R.string.acc_open), maxLines = 1) }
-                    FilledTonalButton(onClick = { request(false) }, enabled = enabled, modifier = Modifier.weight(1f).tvFocusRing()) { Text(stringResource(R.string.acc_close), maxLines = 1) }
+                if (a.close == null) AccessButton(stringResource(R.string.acc_toggle), { request(true) }, enabled, Modifier.weight(1f))
+                else {
+                    AccessButton(stringResource(R.string.acc_open), { request(true) }, enabled, Modifier.weight(1f))
+                    AccessButton(stringResource(R.string.acc_close), { request(false) }, enabled, Modifier.weight(1f))
                 }
             }
             AccessKind.SHUTTER -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalIconButton(onClick = { AccessControl.moveTo(context, a, 100, report) }, enabled = enabled, modifier = Modifier.tvFocusRing()) {
-                        Icon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.acc_up))
-                    }
-                    FilledTonalIconButton(onClick = { AccessControl.stop(context, a) }, enabled = enabled, modifier = Modifier.tvFocusRing()) {
-                        Icon(Icons.Rounded.Stop, stringResource(R.string.acc_stop))
-                    }
-                    FilledTonalIconButton(onClick = { AccessControl.moveTo(context, a, 0, report) }, enabled = enabled, modifier = Modifier.tvFocusRing()) {
-                        Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.acc_down))
-                    }
+                    GlassIconButton(
+                        onClick = { AccessControl.moveTo(context, a, 100, report) },
+                        contentDescription = stringResource(R.string.acc_up),
+                        icon = Icons.Rounded.KeyboardArrowUp,
+                        enabled = enabled,
+                    )
+                    GlassIconButton(
+                        onClick = { AccessControl.stop(context, a) },
+                        contentDescription = stringResource(R.string.acc_stop),
+                        icon = Icons.Rounded.Stop,
+                        enabled = enabled,
+                    )
+                    GlassIconButton(
+                        onClick = { AccessControl.moveTo(context, a, 0, report) },
+                        contentDescription = stringResource(R.string.acc_down),
+                        icon = Icons.Rounded.KeyboardArrowDown,
+                        enabled = enabled,
+                    )
                 }
                 var slider by remember(tick) { mutableFloatStateOf(AccessControl.position(context, a).toFloat()) }
                 Slider(slider, { slider = it }, valueRange = 0f..100f, steps = 9, enabled = enabled,
@@ -183,16 +208,54 @@ fun AccessControls(a: AccessDevice, devices: Map<String, DeviceSnapshot>) {
 /** Kapı/panjur kartı (ana ekran ve alan sayfası şeridinde). */
 @Composable
 fun AccessCard(a: AccessDevice, devices: Map<String, DeviceSnapshot>, modifier: Modifier = Modifier, onEdit: () -> Unit) {
-    Card(modifier, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = tileColor())) {
+    GlassCard(modifier, shape = RoundedCornerShape(20.dp)) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(a.kind.icon(), null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp))
-                Text(a.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                IconButton(onClick = onEdit, modifier = Modifier.size(32.dp).tvFocusRing()) { Icon(Icons.Rounded.Edit, stringResource(R.string.acc_edit), Modifier.size(18.dp)) }
+                HueIcon(a.kind.icon(), Hue.TEAL, size = 32.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    a.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                IconButton(onClick = onEdit, modifier = Modifier.size(32.dp).tvFocusRing()) {
+                    Icon(Icons.Rounded.Edit, stringResource(R.string.acc_edit), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
+            Spacer(Modifier.size(8.dp))
             AccessControls(a, devices)
         }
+    }
+}
+
+/** Kapı/panjur kartlarının buzlu cam eylem hapı. */
+@Composable
+private fun AccessButton(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = CircleShape
+    Row(
+        modifier
+            .tvFocusRing(shape)
+            .heightIn(min = 42.dp)
+            .nextGlass(shape = shape, fill = LocalNextColors.current.glassElevated, accentBorder = if (enabled) scheme.primary else null)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) {
+            Icon(icon, null, Modifier.size(18.dp), tint = if (enabled) scheme.primary else scheme.outline)
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = if (enabled) scheme.onSurface else scheme.outline,
+        )
     }
 }
 
@@ -200,8 +263,7 @@ fun AccessCard(a: AccessDevice, devices: Map<String, DeviceSnapshot>, modifier: 
 fun AccessStrip(list: List<AccessDevice>, devices: List<DeviceSnapshot>, onEdit: (AccessDevice) -> Unit) {
     val byId = remember(devices) { devices.associateBy { it.id } }
     Column {
-        Text(stringResource(R.string.acc_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 8.dp))
+        NextSectionOverline(stringResource(R.string.acc_title), modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 10.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for (a in list) AccessCard(a, byId, Modifier.width(240.dp)) { onEdit(a) }
         }
@@ -270,10 +332,15 @@ fun AccessEditDialog(existing: AccessDevice?, onDismiss: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (k in AccessKind.entries) FilterChip(kind == k, {
-                        kind = k
-                        if (existing == null) confirm = k != AccessKind.SHUTTER
-                    }, label = { Text(stringResource(k.label())) }, leadingIcon = { Icon(k.icon(), null, Modifier.size(18.dp)) }, modifier = Modifier.tvFocusRing())
+                    for (k in AccessKind.entries) ChoicePill(
+                        text = stringResource(k.label()),
+                        selected = kind == k,
+                        onClick = {
+                            kind = k
+                            if (existing == null) confirm = k != AccessKind.SHUTTER
+                        },
+                        icon = k.icon(),
+                    )
                 }
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.helper_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text(stringResource(kind.label())) })

@@ -1,5 +1,8 @@
 package com.macerce.switchguard.ui
 
+import com.macerce.switchguard.ui.theme.NextSegmentedBar
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.AmbientBackdrop
 import android.content.Intent
 import android.net.Uri
 import android.text.format.DateUtils
@@ -132,21 +135,31 @@ fun HaPanelDialog(close: () -> Unit) {
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Box(Modifier.fillMaxSize()) {
+            AmbientBackdrop()
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 AppTopBar(stringResource(R.string.ha_panel), navigationIcon = { BackButton(close) }, small = true, actions = {
-                    IconButton(onClick = { reload++ }, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.Refresh, stringResource(R.string.action_refresh)) }
+                    GlassIconButton(
+                        onClick = { reload++ },
+                        contentDescription = stringResource(R.string.action_refresh),
+                        icon = Icons.Rounded.Refresh,
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
                 })
-                TabRow(selectedTabIndex = tab) {
-                    listOf(R.string.ha_tab_devices, R.string.ha_tab_add, R.string.ha_tab_integrations).forEachIndexed { i, res ->
-                        Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(res)) }, modifier = Modifier.tvFocusRing())
-                    }
-                }
+                val tabTitles = listOf(R.string.ha_tab_devices, R.string.ha_tab_add, R.string.ha_tab_integrations)
+                NextSegmentedBar(
+                    options = tabTitles.indices.toList(),
+                    selected = tab,
+                    onSelect = { tab = it },
+                    label = { stringResource(tabTitles[it]) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                )
                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 error?.let { e ->
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.ha_error, e), color = StatusColors.warning)
                         if (e.startsWith("401") || e.contains("unauthorized", ignoreCase = true)) Text(stringResource(R.string.ha_needs_admin), style = MaterialTheme.typography.bodySmall)
-                        OutlinedButton(onClick = { reload++ }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.ha_retry)) }
+                        ChoicePill(stringResource(R.string.ha_retry), selected = false, onClick = { reload++ })
                     }
                 }
                 val d = data
@@ -155,6 +168,7 @@ fun HaPanelDialog(close: () -> Unit) {
                     1 -> HaAddTab(d, lang) { reload++ }
                     else -> HaEntriesTab(lang)
                 }
+            }
             }
         }
     }

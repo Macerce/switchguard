@@ -1,5 +1,7 @@
 package com.macerce.switchguard.ui
 
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.GlassCard
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -150,9 +152,9 @@ fun NewSiteDialog(onDismiss: () -> Unit, onCreated: (String) -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (k in SiteKind.entries) FilterChip(
-                        selected = kind == k, onClick = { kind = k }, modifier = Modifier.tvFocusRing(),
-                        label = { Text(stringResource(k.label())) }, leadingIcon = { Icon(k.icon(), null, Modifier.size(18.dp)) },
+                    for (k in SiteKind.entries) ChoicePill(
+                        stringResource(k.label()), selected = kind == k, onClick = { kind = k }, icon = k.icon(),
+                        modifier = Modifier.padding(end = 6.dp, bottom = 6.dp),
                     )
                 }
                 OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.site_name)) },
@@ -293,18 +295,26 @@ fun SiteScreen(
             navigationIcon = { BackButton { if (editing) { editing = false; selected = null; mode = PlanMode.ISO } else onBack() } },
             actions = {
                 if (!editing) {
-                    IconButton(onClick = { mode = if (mode == PlanMode.ISO) PlanMode.TOP else PlanMode.ISO }, modifier = Modifier.tvFocusRing()) {
-                        Icon(if (mode == PlanMode.ISO) Icons.Rounded.GridOn else Icons.Rounded.ViewInAr,
-                            stringResource(if (mode == PlanMode.ISO) R.string.site_view_2d else R.string.site_view_3d))
-                    }
-                    if (mode == PlanMode.ISO) IconButton(onClick = { rotation = (rotation + 1) % 4 }, modifier = Modifier.tvFocusRing()) {
-                        Icon(Icons.AutoMirrored.Rounded.RotateRight, stringResource(R.string.site_rotate))
-                    }
-                    IconButton(onClick = { editing = true; selected = null; focus = null }, modifier = Modifier.tvFocusRing()) {
-                        Icon(Icons.Rounded.Edit, stringResource(R.string.site_edit))
-                    }
-                    Box {
-                        IconButton(onClick = { menu = true }, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.action_more)) }
+                    GlassIconButton(
+                        onClick = { mode = if (mode == PlanMode.ISO) PlanMode.TOP else PlanMode.ISO },
+                        contentDescription = stringResource(if (mode == PlanMode.ISO) R.string.site_view_2d else R.string.site_view_3d),
+                        icon = if (mode == PlanMode.ISO) Icons.Rounded.GridOn else Icons.Rounded.ViewInAr,
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                    if (mode == PlanMode.ISO) GlassIconButton(
+                        onClick = { rotation = (rotation + 1) % 4 },
+                        contentDescription = stringResource(R.string.site_rotate),
+                        icon = Icons.AutoMirrored.Rounded.RotateRight,
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                    GlassIconButton(
+                        onClick = { editing = true; selected = null; focus = null },
+                        contentDescription = stringResource(R.string.site_edit),
+                        icon = Icons.Rounded.Edit,
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                    Box(Modifier.padding(start = 2.dp, end = 8.dp)) {
+                        GlassIconButton(onClick = { menu = true }, contentDescription = stringResource(R.string.action_more), icon = Icons.Rounded.MoreVert)
                         DropdownMenu(menu, { menu = false }) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.action_rename)) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) },
                                 onClick = { menu = false; rename = true })
@@ -401,7 +411,7 @@ fun SiteScreen(
                         live[id]?.status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                     TextButton(onClick = { focus = null }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.site_zoom_out)) }
-                    androidx.compose.material3.FilledTonalButton(onClick = { onOpenArea(id) }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.site_open_area)) }
+                    ChoicePill(stringResource(R.string.site_open_area), selected = true, onClick = { onOpenArea(id) })
                 }
             }
             RoomChips(site, names, live, focus) { id -> if (id == focus) onOpenArea(id) else focus = id }
@@ -415,8 +425,10 @@ private fun RoomChips(site: Site, names: Map<String, String>, live: Map<String, 
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (r in site.rooms.sortedBy { names[it.areaId].orEmpty().lowercase() }) {
             val l = live[r.areaId]
-            Card(onClick = { onOpen(r.areaId) }, modifier = Modifier.tvFocusRing(), shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = if (r.areaId == focus) MaterialTheme.colorScheme.primaryContainer else tileColor())) {
+            GlassCard(
+                onClick = { onOpen(r.areaId) }, shape = RoundedCornerShape(14.dp),
+                accent = if (r.areaId == focus) MaterialTheme.colorScheme.primary else if (l?.alert == true) MaterialTheme.colorScheme.error else null,
+            ) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).width(IntrinsicWidthCap)) {
                     Text(names[r.areaId].orEmpty(), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         color = if (l?.alert == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
@@ -447,8 +459,7 @@ private fun EditorBar(
                 IconButton(onClick = onRemoveRoom, modifier = Modifier.tvFocusRing()) { Icon(Icons.Rounded.Delete, stringResource(R.string.site_room_remove)) }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (s in RoomStyle.entries) FilterChip(selected = room.style == s, onClick = { onStyle(s) }, modifier = Modifier.tvFocusRing(),
-                    label = { Text(stringResource(s.label())) })
+                for (s in RoomStyle.entries) ChoicePill(stringResource(s.label()), selected = room.style == s, onClick = { onStyle(s) })
             }
             HorizontalDivider()
         } else if (pin != null) {
@@ -459,16 +470,9 @@ private fun EditorBar(
             HorizontalDivider()
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onAddRoom, modifier = Modifier.weight(1f).tvFocusRing(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
-                Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.site_add_room), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            FilterChip(selected = doorMode, onClick = onDoor, modifier = Modifier.tvFocusRing(),
-                label = { Text(stringResource(R.string.site_door)) }, leadingIcon = { Icon(Icons.Rounded.DoorFront, null, Modifier.size(18.dp)) })
-            OutlinedButton(onClick = onPlace, modifier = Modifier.weight(1f).tvFocusRing(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
-                Icon(Icons.Rounded.PinDrop, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.site_place_device), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            ChoicePill(stringResource(R.string.site_add_room), selected = false, onClick = onAddRoom, icon = Icons.Rounded.Add, modifier = Modifier.weight(1f))
+            ChoicePill(stringResource(R.string.site_door), selected = doorMode, onClick = onDoor, icon = Icons.Rounded.DoorFront)
+            ChoicePill(stringResource(R.string.site_place_device), selected = false, onClick = onPlace, icon = Icons.Rounded.PinDrop, modifier = Modifier.weight(1f))
         }
     }
 }

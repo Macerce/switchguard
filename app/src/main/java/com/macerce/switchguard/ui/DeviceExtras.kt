@@ -5,6 +5,24 @@ import androidx.compose.material.icons.rounded.Bolt
 import com.macerce.switchguard.ui.theme.Brand
 import com.macerce.switchguard.ui.theme.LocalDarkTheme
 import com.macerce.switchguard.ui.theme.tileColor
+import com.macerce.switchguard.ui.theme.GlassCard
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.NextSegmentedBar
+import com.macerce.switchguard.ui.theme.TabularStyle
+import com.macerce.switchguard.ui.theme.TelemetryBeacon
+import com.macerce.switchguard.ui.theme.nextGlass
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.text.format.DateFormat as AndroidDateFormat
@@ -144,7 +162,7 @@ fun EnergySection(device: DeviceSnapshot) {
     // Tanıtım videosundaki düzen: üstte büyük "Anlık güç" kartı, altında 2x2 değer kutucukları.
     // Çevrimdışıyken son ölçüm anlık değer gibi gösterilmez.
     val live = device.online
-    PowerHero(device.power?.takeIf { live }?.let(::formatWatts) ?: "–")
+    PowerHero(device.power?.takeIf { live }?.let(::formatWatts) ?: "–", live = live)
     Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile(stringResource(R.string.energy_voltage), device.voltage?.takeIf { live }?.let { String.format(Locale.getDefault(), "%.0f V", it) } ?: "–", Modifier.weight(1f))
@@ -186,11 +204,11 @@ fun EnergySection(device: DeviceSnapshot) {
 @Composable
 internal fun Metric(label: String, value: String, big: Boolean = false) {
     Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             value,
-            style = if (big) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = (if (big) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium).merge(TabularStyle),
+            fontWeight = if (big) FontWeight.Bold else FontWeight.SemiBold,
             color = if (big) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         )
     }
@@ -198,18 +216,59 @@ internal fun Metric(label: String, value: String, big: Boolean = false) {
 
 /** Büyük anlık güç kartı: marka geçişli zemin, solda etiket ve kocaman değer, sağda şimşek. */
 @Composable
-private fun PowerHero(value: String) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(22.dp)).background(Brand.active(LocalDarkTheme.current))
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun PowerHero(value: String, live: Boolean = true) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(24.dp),
+        accent = if (live) scheme.primary else null,
+        fill = next.glassElevated,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.energy_live_power), style = MaterialTheme.typography.labelLarge, color = Brand.onActive.copy(alpha = 0.85f))
-            Text(value, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = Brand.onActive, maxLines = 1)
+        Row(
+            Modifier.fillMaxWidth()
+                .drawBehind {
+                    // Sağdaki şimşeğin arkasında camgöbeği-zümrüt telemetri parıltısı.
+                    val r = size.height * 1.3f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(next.glowPrimary.copy(alpha = if (dark) 0.22f else 0.12f), Color.Transparent),
+                            center = Offset(size.width - size.height * 0.6f, size.height / 2), radius = r,
+                        ),
+                        radius = r, center = Offset(size.width - size.height * 0.6f, size.height / 2),
+                    )
+                }
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TelemetryBeacon(color = if (live) scheme.primary else scheme.outline, active = live, size = 10.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.energy_live_power).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    value,
+                    style = MaterialTheme.typography.displaySmall.merge(TabularStyle),
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                )
+            }
+            Box(
+                Modifier.size(52.dp).clip(CircleShape)
+                    .background(scheme.primary.copy(alpha = if (dark) 0.18f else 0.12f), CircleShape)
+                    .border(1.dp, Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.6f), scheme.primary.copy(alpha = 0.15f))), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Bolt, null, tint = scheme.primary, modifier = Modifier.size(30.dp))
+            }
         }
-        Icon(Icons.Rounded.Bolt, null, tint = Brand.onActive, modifier = Modifier.size(40.dp))
     }
 }
 
@@ -217,10 +276,17 @@ private fun PowerHero(value: String) {
 @Composable
 internal fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(tileColor()).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.nextGlass(shape = RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(
+            label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            value, style = MaterialTheme.typography.titleLarge.merge(TabularStyle), fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
+        )
     }
 }
 
@@ -287,39 +353,32 @@ private fun EnergyHistory(device: DeviceSnapshot, metricsVersion: Int, meter: St
     val csvSaver = saver(EnergyExport.Format.CSV)
 
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            val periods = EnergyPeriod.entries
-            periods.forEachIndexed { i, p ->
-                SegmentedButton(
-                    selected = period == p,
-                    onClick = { period = p },
-                    shape = SegmentedButtonDefaults.itemShape(i, periods.size),
-                ) {
-                    Text(stringResource(when (p) {
-                        EnergyPeriod.DAY -> R.string.energy_period_day
-                        EnergyPeriod.MONTH -> R.string.energy_period_month
-                        EnergyPeriod.YEAR -> R.string.energy_period_year
-                    }))
-                }
-            }
-        }
+        NextSegmentedBar(
+            options = EnergyPeriod.entries,
+            selected = period,
+            onSelect = { period = it },
+            label = { p -> energyPeriodLabel(p) },
+            modifier = Modifier.fillMaxWidth(),
+        )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(
+            GlassIconButton(
                 onClick = { anchor = EnergyReport.shift(period, anchor, -1) },
+                contentDescription = stringResource(R.string.energy_prev),
+                icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                 enabled = first != null && first < start,
-                modifier = Modifier.tvFocusRing(),
-            ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.energy_prev)) }
+            )
             Text(
                 EnergyFormat.periodLabel(period, start, locale),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall.merge(TabularStyle),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(
+            GlassIconButton(
                 onClick = { anchor = EnergyReport.shift(period, anchor, 1) },
+                contentDescription = stringResource(R.string.energy_next),
+                icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 enabled = !isCurrent && start < now,
-                modifier = Modifier.tvFocusRing(),
-            ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.energy_next)) }
+            )
         }
 
         val s = summary
@@ -476,42 +535,84 @@ private fun EnergyHistory(device: DeviceSnapshot, metricsVersion: Int, meter: St
 
 private fun formatPrice(v: Double): String = java.math.BigDecimal.valueOf(v).stripTrailingZeros().toPlainString()
 
-/** Dönemin dilimleri dikey çubuklarla; dokunulan çubuk vurgulanır. */
+/** Gün / Ay / Yıl dönem adı (cihaz ve ev enerjisi seçicilerinde ortak). */
+@Composable
+internal fun energyPeriodLabel(p: EnergyPeriod): String = stringResource(
+    when (p) {
+        EnergyPeriod.DAY -> R.string.energy_period_day
+        EnergyPeriod.MONTH -> R.string.energy_period_month
+        EnergyPeriod.YEAR -> R.string.energy_period_year
+    },
+)
+
+/**
+ * Dönemin dilimleri dikey çubuklarla: camgöbeği → zümrüt geçişli dolgu, ince cam ızgara çizgileri; dokunulan çubuk
+ * vurgulanır, diğerleri söner.
+ */
 @Composable
 internal fun PeriodBars(summary: EnergySummary, selected: Int?, locale: Locale, onSelect: (Int) -> Unit) {
     val buckets = summary.buckets
     val max = buckets.maxOf { it.kwh }.takeIf { it > 0 } ?: 1.0
     val every = when (summary.period) { EnergyPeriod.DAY -> 3; EnergyPeriod.MONTH -> 5; EnergyPeriod.YEAR -> 1 }
-    val primary = MaterialTheme.colorScheme.primary
-    val dim = primary.copy(alpha = 0.35f)
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val top = next.glowPrimary
+    val bottom = if (dark) Color(0xFF19C37D) else Color(0xFF0E9E68)
+    val grid = next.subtleDivider
     Column {
         Text(
             if (buckets.any { it.kwh > 0 }) DailySummary.formatKwh(max) else "",
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.merge(TabularStyle),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(Modifier.fillMaxWidth().height(120.dp), verticalAlignment = Alignment.Bottom) {
-            buckets.forEachIndexed { i, b ->
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().clickable { onSelect(i) },
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
+        Box(Modifier.fillMaxWidth().height(120.dp)) {
+            // Izgara: üst, orta ve taban çizgileri (kesikli orta çizgi).
+            Canvas(Modifier.matchParentSize()) {
+                val stroke = 1.dp.toPx()
+                drawLine(grid, Offset(0f, stroke / 2), Offset(size.width, stroke / 2), strokeWidth = stroke)
+                drawLine(
+                    grid, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), strokeWidth = stroke,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
+                )
+                drawLine(grid, Offset(0f, size.height - stroke / 2), Offset(size.width, size.height - stroke / 2), strokeWidth = stroke)
+            }
+            Row(Modifier.matchParentSize(), verticalAlignment = Alignment.Bottom) {
+                buckets.forEachIndexed { i, b ->
+                    val lit = selected == null || selected == i
                     Box(
-                        Modifier.fillMaxWidth(0.7f)
-                            .fillMaxHeight((b.kwh / max).toFloat().coerceIn(if (b.kwh > 0) 0.02f else 0.005f, 1f))
-                            .background(
-                                if (selected == null || selected == i) primary else dim,
-                                RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp),
-                            )
-                    )
+                        Modifier.weight(1f).fillMaxHeight().clickable { onSelect(i) },
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        val frac = (b.kwh / max).toFloat().coerceIn(if (b.kwh > 0) 0.02f else 0.005f, 1f)
+                        Box(
+                            Modifier.fillMaxWidth(0.68f)
+                                .fillMaxHeight(frac)
+                                .drawBehind {
+                                    val alpha = if (lit) 1f else 0.30f
+                                    drawRoundRect(
+                                        brush = Brush.verticalGradient(listOf(top.copy(alpha = alpha), bottom.copy(alpha = alpha * 0.75f))),
+                                        cornerRadius = CornerRadius(minOf(3.dp.toPx(), size.width / 2)),
+                                        size = Size(size.width, size.height),
+                                    )
+                                    if (selected == i) {
+                                        drawRoundRect(
+                                            color = Color.White.copy(alpha = if (dark) 0.55f else 0.85f),
+                                            cornerRadius = CornerRadius(minOf(3.dp.toPx(), size.width / 2)),
+                                            size = Size(size.width, size.height),
+                                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                                        )
+                                    }
+                                },
+                        )
+                    }
                 }
             }
         }
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
             buckets.forEachIndexed { i, b ->
                 Text(
                     if (i % every == 0) EnergyFormat.axisLabel(summary.period, b.start, locale) else "",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.merge(TabularStyle),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     softWrap = false,
@@ -659,25 +760,23 @@ private fun TimerDialog(
                     Icons.Rounded.Schedule, timeTitle, formatMinute(context, t.hour * 60 + t.minute),
                     Modifier.clickable { time.pick(timeTitle, t.hour * 60 + t.minute) { m -> t = t.copy(hour = m / 60, minute = m % 60) } },
                 )
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    listOf(true, false).forEachIndexed { i, on ->
-                        SegmentedButton(
-                            selected = t.on == on,
-                            onClick = { t = t.copy(on = on) },
-                            shape = SegmentedButtonDefaults.itemShape(i, 2),
-                        ) { Text(stringResource(if (on) R.string.auto_action_turn_on else R.string.auto_action_turn_off)) }
-                    }
-                }
+                CapsulePicker(
+                    options = listOf(true, false),
+                    current = t.on,
+                    onChange = { on -> t = t.copy(on = on) },
+                    label = { on -> stringResource(if (on) R.string.auto_action_turn_on else R.string.auto_action_turn_off) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 if (device.isMultiChannel) {
                     Picker(stringResource(R.string.automation_channel), device.switches.keys.sorted(), t.channel,
                         { channelName(device, it) }) { t = t.copy(channel = it) }
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     WEEK_ORDER.forEach { d ->
-                        FilterChip(
+                        ChoicePill(
+                            text = dayName(d).take(2),
                             selected = d in t.days,
                             onClick = { t = t.copy(days = if (d in t.days) t.days - d else t.days + d) },
-                            label = { Text(dayName(d).take(2)) },
                         )
                     }
                 }

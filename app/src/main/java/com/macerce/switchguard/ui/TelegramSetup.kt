@@ -132,10 +132,11 @@ fun TelegramDialog(store: Store, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp).tvTextField(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(
-                        onClick = verify, enabled = !busy && Escalation.isTokenFormat(token),
-                        modifier = Modifier.padding(top = 8.dp).tvFocusRing(),
-                    ) { Text(stringResource(R.string.tg_verify)) }
+                    ChoicePill(
+                        stringResource(R.string.tg_verify), selected = false, onClick = verify,
+                        enabled = !busy && Escalation.isTokenFormat(token),
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
                     bot?.let {
                         Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 12.dp, top = 8.dp).size(20.dp))
                         Text("@$it", modifier = Modifier.padding(start = 6.dp, top = 8.dp), fontWeight = FontWeight.SemiBold)
@@ -150,15 +151,15 @@ fun TelegramDialog(store: Store, onDismiss: () -> Unit) {
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                     if (bot != null && !LocalIsTv.current) {
-                        OutlinedButton(onClick = {
+                        ChoicePill(stringResource(R.string.tg_share), selected = false, onClick = {
                             val share = Intent(Intent.ACTION_SEND).setType("text/plain")
                                 .putExtra(Intent.EXTRA_TEXT, resources.getString(R.string.tg_share_text, "https://t.me/$bot"))
                             runCatching { context.startActivity(Intent.createChooser(share, null)) }
-                        }) { Text(stringResource(R.string.tg_share)) }
+                        })
                     }
-                    OutlinedButton(
+                    ChoicePill(
+                        stringResource(R.string.tg_find), selected = false,
                         enabled = !busy && bot != null,
-                        modifier = Modifier.tvFocusRing(),
                         onClick = {
                             launchTask(Section.PEOPLE) {
                                 val chats = withContext(Dispatchers.IO) { TelegramClient.findChats(token) }
@@ -171,7 +172,7 @@ fun TelegramDialog(store: Store, onDismiss: () -> Unit) {
                                 else resources.getQuantityString(R.plurals.tg_found, chats.size, chats.size)
                             }
                         },
-                    ) { Text(stringResource(R.string.tg_find)) }
+                    )
                 }
                 Status(busy, message, error, here = messageAt == Section.PEOPLE)
                 found.forEach { r ->
@@ -195,18 +196,18 @@ fun TelegramDialog(store: Store, onDismiss: () -> Unit) {
                 Step(stringResource(R.string.tg_step_when))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Escalation.DELAYS.forEach { m ->
-                        FilterChip(
+                        ChoicePill(
+                            if (m == Escalation.NOW) stringResource(R.string.stages_now) else stringResource(R.string.dur_minutes, m),
                             selected = delay == m, onClick = { delay = m },
-                            label = { Text(if (m == Escalation.NOW) stringResource(R.string.stages_now) else stringResource(R.string.dur_minutes, m)) },
-                            modifier = Modifier.tvFocusRing(RoundedCornerShape(8.dp)),
                         )
                     }
                 }
                 Text(if (delay == Escalation.NOW) stringResource(R.string.tg_when_desc_now) else stringResource(R.string.tg_when_desc, delay), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
 
-                OutlinedButton(
+                ChoicePill(
+                    stringResource(R.string.tg_test), selected = false,
                     enabled = !busy && bot != null && selected.isNotEmpty(),
-                    modifier = Modifier.padding(top = 12.dp).tvFocusRing(),
+                    modifier = Modifier.padding(top = 12.dp),
                     onClick = {
                         launchTask(Section.TEST) {
                             val text = if (delay == Escalation.NOW) resources.getString(R.string.tg_test_message_now)
@@ -215,7 +216,7 @@ fun TelegramDialog(store: Store, onDismiss: () -> Unit) {
                             resources.getString(R.string.tg_test_sent)
                         }
                     },
-                ) { Text(stringResource(R.string.tg_test)) }
+                )
                 Status(busy, message, error, here = messageAt == Section.TEST)
             }
         },
@@ -274,7 +275,7 @@ private fun Status(busy: Boolean, message: String?, error: Boolean, here: Boolea
 
 @Composable
 private fun Step(title: String) =
-    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+    com.macerce.switchguard.ui.theme.NextSectionOverline(title, Modifier.padding(top = 18.dp, bottom = 6.dp))
 
 private const val DEFAULT_DELAY = 5
 

@@ -32,6 +32,9 @@ import com.macerce.switchguard.core.DeviceSnapshot
 import com.macerce.switchguard.data.Store
 import com.macerce.switchguard.ui.theme.StatusColors
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import com.macerce.switchguard.ui.theme.TelemetryBeacon
 
 /**
  * Cihaz detayında "Bağlantı yolu": eWeLink cihazının yerel ağdan mı, buluttan mı, yoksa ikisinden (önce yerel ağ)
@@ -56,14 +59,25 @@ fun RouteCard(device: DeviceSnapshot) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HueIcon(if (entry != null) Icons.Rounded.Router else Icons.Rounded.Cloud, if (entry != null) Hue.TEAL else Hue.BLUE, size = 32.dp)
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                    Text(
-                        when {
-                            !lanOn -> stringResource(R.string.route_lan_disabled)
-                            entry != null -> stringResource(R.string.route_seen, entry.host)
-                            else -> stringResource(R.string.route_not_seen)
-                        },
-                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Yerel ağda görülüyorsa sakin nefes alan yeşil LED; görülmüyorsa sönük.
+                        if (lanOn) {
+                            TelemetryBeacon(
+                                color = if (entry != null) StatusColors.online else MaterialTheme.colorScheme.outline,
+                                active = entry != null,
+                                size = 9.dp,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        Text(
+                            when {
+                                !lanOn -> stringResource(R.string.route_lan_disabled)
+                                entry != null -> stringResource(R.string.route_seen, entry.host)
+                                else -> stringResource(R.string.route_not_seen)
+                            },
+                            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium,
+                        )
+                    }
                     Text(
                         stringResource(
                             when (if (lanOn) route else ControlRoute.CLOUD) {

@@ -72,14 +72,14 @@ internal fun FollowRuleDialog(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 if (onDelete != null) TextButton(modifier = Modifier.tvFocusRing(), onClick = onDelete) { Text(stringResource(R.string.action_delete)) }
                 Spacer(Modifier.weight(1f))
-                Button(
+                PillButton(
+                    stringResource(R.string.action_save),
                     enabled = spec.valid && src != null && tgt != null,
-                    modifier = Modifier.tvFocusRing(),
                     onClick = {
                         val name = initial?.name ?: autoName
                         onSave(FollowRule.build(spec, initial?.id ?: UUID.randomUUID().toString(), name, initial?.enabled ?: true))
                     },
-                ) { Text(stringResource(R.string.action_save)) }
+                )
             }
         },
     ) {

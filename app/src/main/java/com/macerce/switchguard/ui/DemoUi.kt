@@ -62,5 +62,5 @@ fun DemoSection(device: DeviceSnapshot) {
 
 @Composable
 private fun DemoButton(text: String, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().tvFocusRing()) { Text(text) }
+    PillButton(text = text, onClick = onClick, style = PillStyle.TONAL, modifier = Modifier.fillMaxWidth())
 }

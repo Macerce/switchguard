@@ -46,6 +46,12 @@ import com.macerce.switchguard.core.DeviceSnapshot
 import com.macerce.switchguard.core.Reach
 import com.macerce.switchguard.data.Store
 import com.macerce.switchguard.ui.theme.tileColor
+import com.macerce.switchguard.ui.theme.AmbientBackdrop
+import com.macerce.switchguard.ui.theme.GlassCard
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.nextGlass
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 
 fun Reach.icon(): ImageVector = when (this) {
     Reach.LOCAL -> Icons.Rounded.Home
@@ -101,7 +107,10 @@ fun ReachCard(device: DeviceSnapshot) {
     var guide by remember { mutableStateOf(false) }
     SectionTitle(stringResource(R.string.reach_section))
     SectionCard {
-        Column(Modifier.clickable { guide = true }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            Modifier.tvFocusRing(RoundedCornerShape(20.dp), inside = true).clickable { guide = true }.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HueIcon(reach.icon(), reach.hue(), size = 32.dp)
                 Text(
@@ -128,15 +137,26 @@ fun LocalAwayNote(devices: List<DeviceSnapshot>) {
     val locals = devices.filter { store.reachOf(it) == Reach.LOCAL }
     if (locals.isEmpty() || locals.any { it.online }) return
     var guide by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(18.dp)
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(tileColor()).clickable { guide = true }.padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    // Bilgi notu (uyarı değil): azur kenarlı cam kart; dokununca rehber.
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        shape = RoundedCornerShape(20.dp),
+        accent = LocalNextColors.current.glowAzure,
+        onClick = { guide = true },
     ) {
-        HueIcon(Icons.Rounded.Home, Hue.TEAL, size = 32.dp)
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.reach_away_title, locals.size), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.reach_away_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HueIcon(Icons.Rounded.Home, Hue.BLUE, size = 34.dp)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.reach_away_title, locals.size), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(R.string.reach_away_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight, null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            )
         }
     }
     if (guide) ReachGuideDialog { guide = false }
@@ -204,7 +224,7 @@ fun ReachGuideDialog(close: () -> Unit) {
 private fun GuideTile(icon: ImageVector, hue: Hue, title: String, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(tileColor()).padding(16.dp),
+        Modifier.fillMaxWidth().nextGlass(shape = shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

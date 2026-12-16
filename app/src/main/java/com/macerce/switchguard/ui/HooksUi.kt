@@ -86,9 +86,10 @@ fun HeartbeatDialog(store: Store, onDismiss: () -> Unit) {
                     }
                 }
                 Text(stringResource(R.string.hb_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
-                TextButton(
+                ChoicePill(
+                    stringResource(R.string.action_try), selected = false,
                     enabled = Heartbeat.isValidUrl(url),
-                    modifier = Modifier.padding(top = 4.dp).tvFocusRing(),
+                    modifier = Modifier.padding(top = 8.dp),
                     onClick = {
                         scope.launch {
                             result = withContext(Dispatchers.IO) {
@@ -99,7 +100,7 @@ fun HeartbeatDialog(store: Store, onDismiss: () -> Unit) {
                             }
                         }
                     },
-                ) { Text(stringResource(R.string.action_try)) }
+                )
                 TryResult(result)
             }
         },
@@ -147,9 +148,10 @@ fun HooksDialog(store: Store, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp).tvTextField(),
                 )
                 Text(stringResource(R.string.hooks_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
-                TextButton(
+                ChoicePill(
+                    stringResource(R.string.action_try), selected = false,
                     enabled = (Heartbeat.isValidUrl(ntfy) || Heartbeat.isValidUrl(hook)) && ntfyOk && hookOk,
-                    modifier = Modifier.padding(top = 4.dp).tvFocusRing(),
+                    modifier = Modifier.padding(top = 8.dp),
                     onClick = {
                         val text = res.getString(R.string.hooks_test_text)
                         val device = android.os.Build.MODEL
@@ -165,7 +167,7 @@ fun HooksDialog(store: Store, onDismiss: () -> Unit) {
                             }
                         }
                     },
-                ) { Text(stringResource(R.string.action_try)) }
+                )
                 TryResult(result)
             }
         },

@@ -48,6 +48,17 @@ import com.macerce.switchguard.core.ReadinessInput
 import com.macerce.switchguard.core.ReadinessIssue
 import com.macerce.switchguard.data.Store
 import com.macerce.switchguard.service.Notifier
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
+import com.macerce.switchguard.ui.theme.Brand
+import com.macerce.switchguard.ui.theme.GlassCard
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.TelemetryBeacon
 
 /** Telefonun alarmla ilgili ayarlarını okur (bkz. [com.macerce.switchguard.core.Readiness]). */
 fun readinessInput(context: Context, store: Store): ReadinessInput {
@@ -83,24 +94,33 @@ fun ReadinessCard(issues: List<ReadinessIssue>, modifier: Modifier = Modifier) {
     if (issues.isEmpty()) return
     val context = LocalContext.current
     val store = Store.get(context)
-    Card(
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    // Kızıl cam uyarı kartı: koyuda derin kızıl-obsidiyen, açıkta mercan; yazı onErrorContainer (yüksek kontrast).
+    val fill = scheme.errorContainer.copy(alpha = if (dark) 0.55f else 0.85f).compositeOver(next.glassElevated)
+    val fg = scheme.onErrorContainer
+    GlassCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        ),
+        accent = next.glowAlarm,
+        fill = fill,
     ) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.WarningAmber, null, modifier = Modifier.size(28.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.ready_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                TelemetryBeacon(color = next.glowAmber, active = true, size = 12.dp)
+                Spacer(Modifier.width(10.dp))
+                Icon(Icons.Rounded.WarningAmber, null, tint = fg, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    stringResource(R.string.ready_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    color = fg, modifier = Modifier.weight(1f),
+                )
             }
             Spacer(Modifier.padding(top = 6.dp))
-            Text(stringResource(R.string.ready_body), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ready_body), style = MaterialTheme.typography.bodyMedium, color = fg.copy(alpha = 0.9f))
             issues.forEach { issue ->
-                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.15f))
+                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = fg.copy(alpha = 0.15f))
                 IssueRow(issue, context, store)
             }
         }
@@ -134,19 +154,28 @@ private fun IssueRow(issue: ReadinessIssue, context: Context, store: Store) {
         ReadinessIssue.AUTOSTART_UNCONFIRMED ->
             Triple(Icons.Rounded.RestartAlt, stringResource(R.string.perm_autostart, oem?.label.orEmpty()), oem?.let { stringResource(it.hint) }.orEmpty())
     }
+    val fg = MaterialTheme.colorScheme.onErrorContainer
     Row(verticalAlignment = Alignment.Top) {
-        Icon(icon, null, modifier = Modifier.padding(top = 2.dp).size(22.dp))
+        Box(
+            Modifier.size(34.dp).clip(CircleShape)
+                .background(Brand.alarm.copy(alpha = if (LocalDarkTheme.current) 0.20f else 0.12f), CircleShape)
+                .border(1.dp, Brand.alarm.copy(alpha = 0.40f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = fg, modifier = Modifier.size(19.dp))
+        }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(desc, style = MaterialTheme.typography.bodySmall)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = fg)
+            Text(desc, style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = 0.88f))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 Button(
                     onClick = { fix(issue, context, store) },
                     modifier = Modifier.tvFocusRing(),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
+                        containerColor = Brand.alarm,
+                        contentColor = Brand.onAlarm,
                     ),
                 ) {
                     Text(

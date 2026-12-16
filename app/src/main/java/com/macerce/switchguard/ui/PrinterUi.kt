@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -80,6 +81,18 @@ import com.macerce.switchguard.ui.theme.tileColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import com.macerce.switchguard.ui.theme.FuturisticStatPod
+import com.macerce.switchguard.ui.theme.GlassCard
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.TabularStyle
+import com.macerce.switchguard.ui.theme.TelemetryBeacon
+import com.macerce.switchguard.ui.theme.nextGlass
 
 fun PrintState.label(): Int = when (this) {
     PrintState.IDLE -> R.string.print_state_idle
@@ -143,12 +156,29 @@ fun PrinterPanel(device: DeviceSnapshot, local: LocalDevice) {
     }
     fun allowed(c: PrinterControl) = p != null && c in p.controls && device.online
 
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val printing = p != null && p.state.active
+    val stateAccent = when {
+        p == null -> next.glowAlarm
+        p.state == PrintState.FAILED -> next.glowAlarm
+        p.state == PrintState.PAUSED -> next.glowAmber
+        printing -> MaterialTheme.colorScheme.primary
+        else -> null
+    }
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(26.dp),
+        accent = stateAccent,
+        fill = next.glassElevated,
+    ) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(22.dp)).background(tileColor()).padding(20.dp),
+        Modifier.fillMaxWidth().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            TelemetryBeacon(color = stateAccent ?: MaterialTheme.colorScheme.outline, active = printing, size = 12.dp)
+            Spacer(Modifier.width(10.dp))
             DeviceGlyph(device, false, size = 40)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -186,14 +216,33 @@ fun PrinterPanel(device: DeviceSnapshot, local: LocalDevice) {
             if (p.state.active || p.state == PrintState.FINISHED) {
                 val pct = (p.progress ?: 0.0).coerceIn(0.0, 100.0)
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text("${pct.toInt()} %", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "${pct.toInt()} %", style = MaterialTheme.typography.displaySmall.merge(TabularStyle), fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                     Spacer(Modifier.weight(1f))
                     if (p.layer != null && p.totalLayers != null) Text(
-                        stringResource(R.string.print_layer, p.layer, p.totalLayers), style = MaterialTheme.typography.bodyMedium,
+                        stringResource(R.string.print_layer, p.layer, p.totalLayers), style = MaterialTheme.typography.bodyMedium.merge(TabularStyle),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                LinearProgressIndicator(progress = { (pct / 100).toFloat() }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)))
+                // İlerleme HUD'u: gömülü cam kanal + camgöbeği → zümrüt ışıklı dolgu.
+                val trackColor = if (dark) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerHigh
+                val barShape = RoundedCornerShape(5.dp)
+                Box(
+                    Modifier.fillMaxWidth().height(10.dp).clip(barShape).background(trackColor, barShape)
+                        .border(1.dp, next.glassBorderBottom, barShape),
+                ) {
+                    Box(
+                        Modifier.fillMaxHeight().fillMaxWidth((pct / 100).toFloat().coerceIn(0f, 1f)).clip(barShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(next.glowPrimary, if (dark) Color(0xFF19C37D) else Color(0xFF0E9E68)),
+                                ),
+                                barShape,
+                            ),
+                    )
+                }
                 Row(Modifier.fillMaxWidth()) {
                     Stat(stringResource(R.string.print_elapsed), p.elapsedSec?.let { PrintLog.formatDuration(context, it) } ?: "—", Modifier.weight(1f))
                     Stat(stringResource(R.string.print_remaining), p.remainingSec?.let { PrintLog.formatDuration(context, it) } ?: "—", Modifier.weight(1f))
@@ -241,18 +290,25 @@ fun PrinterPanel(device: DeviceSnapshot, local: LocalDevice) {
             // Baskı kontrolleri.
             if (p.state.active) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (p.state == PrintState.PAUSED) {
-                    if (allowed(PrinterControl.RESUME)) FilledTonalButton(onClick = { run(PrinterCommand(PrinterControl.RESUME)) }, enabled = !busy, modifier = Modifier.weight(1f).tvFocusRing()) {
-                        Icon(Icons.Rounded.PlayArrow, null); Text(stringResource(R.string.print_resume), Modifier.padding(start = 6.dp))
-                    }
-                } else if (allowed(PrinterControl.PAUSE)) FilledTonalButton(onClick = { run(PrinterCommand(PrinterControl.PAUSE)) }, enabled = !busy, modifier = Modifier.weight(1f).tvFocusRing()) {
-                    Icon(Icons.Rounded.Pause, null); Text(stringResource(R.string.print_pause), Modifier.padding(start = 6.dp))
-                }
-                if (allowed(PrinterControl.STOP)) OutlinedButton(onClick = { confirmStop = true }, enabled = !busy, modifier = Modifier.weight(1f).tvFocusRing()) {
+                    if (allowed(PrinterControl.RESUME)) PillButton(
+                        text = stringResource(R.string.print_resume), onClick = { run(PrinterCommand(PrinterControl.RESUME)) },
+                        icon = Icons.Rounded.PlayArrow, enabled = !busy, modifier = Modifier.weight(1f),
+                    )
+                } else if (allowed(PrinterControl.PAUSE)) PillButton(
+                    text = stringResource(R.string.print_pause), onClick = { run(PrinterCommand(PrinterControl.PAUSE)) },
+                    style = PillStyle.TONAL, icon = Icons.Rounded.Pause, enabled = !busy, modifier = Modifier.weight(1f),
+                )
+                if (allowed(PrinterControl.STOP)) OutlinedButton(
+                    onClick = { confirmStop = true }, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 54.dp).tvFocusRing(),
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    border = androidx.compose.foundation.BorderStroke(1.25.dp, StatusColors.offline.copy(alpha = 0.7f)),
+                ) {
                     Icon(Icons.Rounded.Stop, null, tint = StatusColors.offline); Text(stringResource(R.string.print_stop), Modifier.padding(start = 6.dp), color = StatusColors.offline)
                 }
             }
         }
         RemoteAddressRow(local)
+    }
     }
 
     if (confirmStop) AlertDialog(
@@ -283,19 +339,22 @@ private fun speedLevelLabel(level: Int): Int = when (level) {
 
 @Composable
 private fun Stat(label: String, value: String, modifier: Modifier) {
-    Column(modifier) {
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    FuturisticStatPod(value = value, label = label, modifier = modifier)
 }
 
 @Composable
 private fun TempTile(label: String, value: Double?, target: Double?, modifier: Modifier, editable: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Column(
-        modifier.clip(shape).background(raisedOnTile()).tvFocusRing(shape).clickable(enabled = editable, onClick = onClick).padding(10.dp),
+        modifier.tvFocusRing(shape)
+            .nextGlass(shape = shape, fill = raisedOnTile(), accentBorder = if (editable) MaterialTheme.colorScheme.primary else null)
+            .clickable(enabled = editable, onClick = onClick).padding(10.dp),
     ) {
-        Text(value?.let { formatNumber(PrinterInfo.round1(it)) + " °C" } ?: "—", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(
+            value?.let { formatNumber(PrinterInfo.round1(it)) + " °C" } ?: "—",
+            style = MaterialTheme.typography.titleMedium.merge(TabularStyle), fontWeight = FontWeight.Bold, maxLines = 1,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
         Text(
             label + (target?.takeIf { it > 0 }?.let { " → " + formatNumber(PrinterInfo.round1(it)) + "°" } ?: ""),
             style = MaterialTheme.typography.labelSmall, color = if (editable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -318,7 +377,7 @@ private fun TempDialog(control: PrinterControl, current: Double?, onDismiss: () 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (if (nozzle) listOf(200, 220, 250) else listOf(55, 60, 70, 90)).forEach { t ->
-                        FilterChip(selected = v == t, onClick = { text = t.toString() }, label = { Text("$t °C") })
+                        ChoicePill(text = "$t °C", selected = v == t, onClick = { text = t.toString() })
                     }
                 }
                 OutlinedTextField(

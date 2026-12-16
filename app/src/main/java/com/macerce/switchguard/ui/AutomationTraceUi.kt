@@ -1,5 +1,10 @@
 package com.macerce.switchguard.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import com.macerce.switchguard.ui.theme.NextSectionOverline
+import com.macerce.switchguard.ui.theme.nextGlass
+import com.macerce.switchguard.ui.theme.TabularStyle
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
@@ -88,6 +93,7 @@ internal fun AdaptiveSheet(title: String, onDismiss: () -> Unit, footer: (@Compo
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
@@ -143,12 +149,17 @@ internal fun LastRunLine(automationId: String) {
     remember { TraceLog.init(context); true }
     val all by TraceLog.flow.collectAsState()
     val last = remember(all, automationId) { all.lastOrNull { it.automationId == automationId } } ?: return
-    Spacer(Modifier.height(4.dp))
-    Text(
-        stringResource(R.string.trace_last, clock(last.lastAt), stringResource(last.outcome.label())),
-        style = MaterialTheme.typography.labelMedium,
-        color = last.outcome.color(last.failed()),
-    )
+    Spacer(Modifier.height(6.dp))
+    val tone = last.outcome.color(last.failed())
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(7.dp).background(tone, CircleShape))
+        Spacer(Modifier.width(7.dp))
+        Text(
+            stringResource(R.string.trace_last, clock(last.lastAt), stringResource(last.outcome.label())),
+            style = MaterialTheme.typography.labelMedium.merge(TabularStyle),
+            color = tone,
+        )
+    }
 }
 
 /** Kuralın çalışma geçmişi: her tetiklenişte ne oldu, hangi koşul tuttu/tutmadı, eylemlerin sonucu. */
@@ -181,7 +192,7 @@ internal fun TraceSheet(a: Automation, devices: List<DeviceSnapshot>, onDismiss:
 private fun TraceCard(a: Automation, e: TraceEntry, devices: List<DeviceSnapshot>) {
     val color = e.outcome.color(e.failed())
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(tileColor()).padding(14.dp),
+        Modifier.fillMaxWidth().nextGlass(shape = RoundedCornerShape(16.dp), accentBorder = color).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -197,7 +208,7 @@ private fun TraceCard(a: Automation, e: TraceEntry, devices: List<DeviceSnapshot
             Spacer(Modifier.width(8.dp))
             val by = if (a.extraTriggers.isNotEmpty() && e.outcome != TraceOutcome.MANUAL) " · " + stringResource(R.string.cond_trigger_n, e.trigger + 1) else ""
             Text(stringResource(e.outcome.label()) + by, style = MaterialTheme.typography.titleSmall, color = color, modifier = Modifier.weight(1f))
-            Text(clock(e.at), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(clock(e.at), style = MaterialTheme.typography.labelMedium.merge(TabularStyle), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (e.count > 1) {
             Text(stringResource(R.string.trace_repeated, e.count, clock(e.lastAt)), style = MaterialTheme.typography.bodySmall,
@@ -308,8 +319,7 @@ internal fun TemplatePicker(devices: List<DeviceSnapshot>, onDismiss: () -> Unit
             TemplateRow(Icons.Rounded.Link, Hue.TEAL, stringResource(R.string.follow_title), stringResource(R.string.follow_desc), onFollow)
         }
         if (available.isNotEmpty()) {
-            Text(stringResource(R.string.template_section), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+            NextSectionOverline(stringResource(R.string.template_section), Modifier.padding(top = 18.dp, bottom = 6.dp))
         }
         available.forEach { t ->
             val (icon, hue) = t.icon()
@@ -322,7 +332,7 @@ internal fun TemplatePicker(devices: List<DeviceSnapshot>, onDismiss: () -> Unit
 private fun TemplateRow(icon: ImageVector, hue: Hue, title: String, desc: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).tvFocusRing(shape).clip(shape).background(tileColor()).clickable(onClick = onClick).padding(12.dp),
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).tvFocusRing(shape).nextGlass(shape = shape).clickable(onClick = onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HueIcon(icon, hue, size = 36.dp)

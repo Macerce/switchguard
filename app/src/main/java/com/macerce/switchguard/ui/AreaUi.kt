@@ -95,6 +95,11 @@ import com.macerce.switchguard.ui.theme.Brand
 import com.macerce.switchguard.ui.theme.LocalDarkTheme
 import com.macerce.switchguard.ui.theme.raisedOnTile
 import com.macerce.switchguard.ui.theme.tileColor
+import com.macerce.switchguard.ui.theme.GlassCard
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.TabularStyle
+import com.macerce.switchguard.ui.theme.nextGlass
 import java.util.UUID
 
 fun AreaIcon.vector(): ImageVector = when (this) {
@@ -146,11 +151,12 @@ fun AreaEditBar(area: Category, layout: DeviceLayout, canBack: Boolean, canForwa
             Icon(Icons.Rounded.ArrowDownward, stringResource(R.string.layout_move_down))
         }
         Box {
-            AssistChip(
+            ChoicePill(
+                text = stringResource(R.string.area_icon),
+                selected = false,
                 onClick = { iconMenu = true },
-                label = { Text(stringResource(R.string.area_icon), maxLines = 1) },
-                leadingIcon = { Icon(area.iconKind.vector(), null, Modifier.size(18.dp)) },
-                modifier = Modifier.padding(horizontal = 4.dp).tvFocusRing(RoundedCornerShape(8.dp)),
+                icon = area.iconKind.vector(),
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
         Spacer(Modifier.weight(1f))
@@ -178,6 +184,11 @@ fun AreaEditBar(area: Category, layout: DeviceLayout, canBack: Boolean, canForwa
                     Box(
                         Modifier.size(52.dp).tvFocusRing(shape).clip(shape)
                             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else raisedOnTile(), shape)
+                            .border(
+                                1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else LocalNextColors.current.glassBorderBottom,
+                                shape,
+                            )
                             .clickable { onChange(layout.setAreaIcon(area.id, icon)); iconMenu = false },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -217,23 +228,41 @@ fun AreaHeader(
     onExclude: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(tileColor())
-            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 12.dp),
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val accent = if (summary.offline > 0) Brand.alarm else scheme.primary
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        accent = accent,
+        fill = next.glassElevated,
     ) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-                Text(area.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            HueIcon(area.iconKind.vector(), if (summary.offline > 0) Hue.RED else Hue.TEAL, size = 42.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f).padding(vertical = 2.dp)) {
+                Text(
+                    area.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
                 val status = areaStatusText(summary)
                 val extra = if (excluded > 0 && summary.switchesTotal > 0) stringResource(R.string.area_excluded_count, excluded) else ""
-                Text(listOf(status, extra).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                    color = if (summary.offline > 0) Brand.alarm else scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOf(status, extra).filter { it.isNotEmpty() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall.merge(TabularStyle),
+                    color = if (summary.offline > 0) (if (dark) scheme.error else Brand.alarm) else scheme.onSurfaceVariant,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
             }
             var menu by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { menu = true }, modifier = Modifier.tvFocusRing()) {
-                    Icon(Icons.Rounded.MoreHoriz, stringResource(R.string.action_more))
-                }
+                GlassIconButton(
+                    onClick = { menu = true },
+                    contentDescription = stringResource(R.string.action_more),
+                    icon = Icons.Rounded.MoreHoriz,
+                    active = menu,
+                )
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.area_choose_devices)) }, leadingIcon = { Icon(Icons.Rounded.Add, null) },
                         modifier = Modifier.tvFocusRing(), onClick = { menu = false; onMembers() })
@@ -246,32 +275,39 @@ fun AreaHeader(
         }
         if (summary.devices == 0) {
             // Boş alan: cihaz seçmek ⋯ menüsünde gizli kalmasın.
-            FilledTonalButton(onClick = onMembers, modifier = Modifier.padding(top = 6.dp, end = 12.dp).fillMaxWidth().tvFocusRing()) {
-                Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.area_choose_devices), maxLines = 1)
-            }
+            PillButton(
+                text = stringResource(R.string.area_choose_devices),
+                onClick = onMembers,
+                style = PillStyle.TONAL,
+                icon = Icons.Rounded.Add,
+                modifier = Modifier.padding(top = 12.dp, end = 6.dp).fillMaxWidth(),
+            )
         } else if (summary.switchesTotal > 0) {
-            Row(Modifier.padding(top = 6.dp, end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = { onAll(true) }, modifier = Modifier.weight(1f).tvFocusRing()) {
-                    Icon(Icons.Rounded.PowerSettingsNew, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.area_all_on), maxLines = 1)
-                }
-                OutlinedButton(onClick = { onAll(false) }, modifier = Modifier.weight(1f).tvFocusRing()) {
-                    Text(stringResource(R.string.area_all_off), maxLines = 1)
-                }
+            Row(Modifier.padding(top = 12.dp, end = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton(
+                    text = stringResource(R.string.area_all_on),
+                    onClick = { onAll(true) },
+                    icon = Icons.Rounded.PowerSettingsNew,
+                    modifier = Modifier.weight(1f),
+                )
+                PillButton(
+                    text = stringResource(R.string.area_all_off),
+                    onClick = { onAll(false) },
+                    style = PillStyle.OUTLINED,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
+    }
     }
 }
 
 /** Düzenleme modunda bir alan: simge, ad, özet ve altında [editBar] (sıra, simge, gizle, yeniden adlandır, sil). */
 @Composable
 fun AreaEditRow(area: Category, summary: AreaSummary, hidden: Boolean, editBar: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(tileColor())) {
+    Column(Modifier.fillMaxWidth().nextGlass(shape = RoundedCornerShape(18.dp))) {
         Row(Modifier.alpha(if (hidden) 0.5f else 1f).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(area.iconKind.vector(), MaterialTheme.colorScheme.onSurfaceVariant, raisedOnTile(), 40)
+            HueIcon(area.iconKind.vector(), Hue.SLATE, size = 40.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(area.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

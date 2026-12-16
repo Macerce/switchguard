@@ -27,7 +27,12 @@ internal fun DimmerPanel(device: DeviceSnapshot, on: Boolean, toggle: () -> Unit
     BrightnessPanel(
         level = level, on = on, enabled = device.online, label = stringResource(R.string.dimmer_brightness),
         onToggle = toggle,
-        trackColor = if (on && device.online) androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.22f) else null,
+        // Cam kahraman kartının üstünde: koyuda gömülü obsidiyen kanal, açıkta porselen kanal (her iki temada okunur).
+        trackColor = if (com.macerce.switchguard.ui.theme.LocalDarkTheme.current) {
+            androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f)
+        } else {
+            androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer
+        },
         onLevel = { pct ->
             val before = level
             level = pct

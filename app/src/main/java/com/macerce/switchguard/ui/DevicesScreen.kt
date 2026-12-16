@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Check
 import com.macerce.switchguard.core.Cloud
 import android.text.format.DateUtils
 import android.widget.Toast
@@ -139,6 +140,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -163,6 +165,26 @@ import com.macerce.switchguard.ui.theme.LocalDarkTheme
 import com.macerce.switchguard.ui.theme.StatusColors
 import com.macerce.switchguard.ui.theme.raisedOnTile
 import com.macerce.switchguard.ui.theme.tileColor
+import com.macerce.switchguard.ui.theme.AmbientBackdrop
+import com.macerce.switchguard.ui.theme.FLOATING_DOCK_CLEARANCE
+import com.macerce.switchguard.ui.theme.FuturisticStatPod
+import com.macerce.switchguard.ui.theme.GlassCard
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.LocalNextColors
+import com.macerce.switchguard.ui.theme.TabularStyle
+import com.macerce.switchguard.ui.theme.TelemetryBeacon
+import com.macerce.switchguard.ui.theme.nextGlass
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
@@ -360,7 +382,23 @@ fun DevicesScreen(
         }
     }
 
-    Column(modifier.fillMaxSize()) {
+    // Ekran arkasındaki telemetri parıltısı: alarm kızıl, bağlantı sorunu amber, canlı izleme marka camgöbeği.
+    val next = LocalNextColors.current
+    val plateProblem = loggedIn && monitoring && connection.state in setOf(ConnState.NO_INTERNET, ConnState.AUTH_ERROR, ConnState.ERROR)
+    val plateLive = loggedIn && monitoring && connection.state != ConnState.STOPPED && !plateProblem
+    val backdropAccent = when {
+        alarm.isNotEmpty() -> next.glowAlarm
+        plateProblem -> next.glowAmber
+        plateLive -> MaterialTheme.colorScheme.primary
+        else -> next.glowAzure
+    }
+
+    Box(modifier.fillMaxSize()) {
+    val shownAccent by androidx.compose.animation.animateColorAsState(
+        backdropAccent, androidx.compose.animation.core.tween(700), label = "devicesBackdrop",
+    )
+    if (!inSheet) AmbientBackdrop(accent = shownAccent)
+    Column(Modifier.fillMaxSize()) {
         AppTopBar(
             // Ana ekranda alan seçimi çiplerle yapılır: başlık uygulamanın adı kalır. Alt sayfada (mekân planından açılan alan) alanın adı.
             title = if (editMode) stringResource(R.string.action_edit_layout) else if (inSheet) openArea?.name.orEmpty() else stringResource(R.string.app_name),
@@ -373,32 +411,50 @@ fun DevicesScreen(
                 } else if (editMode) {
                     val doneFocus = remember { FocusRequester() }
                     LaunchedEffect(Unit) { if (tv) runCatching { doneFocus.requestFocus() } }
-                    TextButton(onClick = { editMode = false }, modifier = Modifier.focusRequester(doneFocus).tvFocusRing()) {
-                        Text(stringResource(R.string.action_done))
-                    }
+                    ChoicePill(
+                        text = stringResource(R.string.action_done),
+                        selected = true,
+                        onClick = { editMode = false },
+                        icon = Icons.Rounded.Check,
+                        modifier = Modifier.padding(end = 12.dp).focusRequester(doneFocus),
+                    )
                 } else {
+                    // Buzlu cam simge düğmeleri (TV odak halkası GlassIconButton'ın içinde).
                     val homeCtx = LocalContext.current
+                    val actionGap = Modifier.padding(horizontal = 3.dp)
                     if (remember { com.macerce.switchguard.core.HomeLauncher.isDefault(homeCtx) }) {
-                        IconButton(modifier = Modifier.tvFocusRing(), onClick = { com.macerce.switchguard.core.HomeLauncher.returnToSystemHome(homeCtx) }) {
-                            Icon(Icons.Rounded.Apps, stringResource(R.string.board_system_home))
-                        }
+                        GlassIconButton(
+                            onClick = { com.macerce.switchguard.core.HomeLauncher.returnToSystemHome(homeCtx) },
+                            contentDescription = stringResource(R.string.board_system_home),
+                            icon = Icons.Rounded.Apps,
+                            modifier = actionGap,
+                        )
                     }
                     if (devices.isNotEmpty()) {
                         val ctx = LocalContext.current
-                        IconButton(modifier = Modifier.tvFocusRing(), onClick = { StandbyActivity.start(ctx) }) {
-                            Icon(Icons.Rounded.Nightlight, stringResource(R.string.board_menu))
-                        }
+                        GlassIconButton(
+                            onClick = { StandbyActivity.start(ctx) },
+                            contentDescription = stringResource(R.string.board_menu),
+                            icon = Icons.Rounded.Nightlight,
+                            modifier = actionGap,
+                        )
                     }
                     if (devices.isNotEmpty()) {
-                        IconButton(modifier = Modifier.tvFocusRing(), onClick = onOpenChat) {
-                            Icon(Icons.Rounded.Mic, stringResource(R.string.chat_voice))
-                        }
+                        GlassIconButton(
+                            onClick = onOpenChat,
+                            contentDescription = stringResource(R.string.chat_voice),
+                            icon = Icons.Rounded.Mic,
+                            modifier = actionGap,
+                        )
                     }
                     // Seyrek kullanılanlar ⋮ menüsünde: üst çubuk telefonda kalabalık olmasın.
-                    Box {
-                        IconButton(modifier = Modifier.tvFocusRing(), onClick = { menuOpen = true }) {
-                            Icon(Icons.Rounded.MoreVert, stringResource(R.string.action_more))
-                        }
+                    Box(Modifier.padding(start = 3.dp, end = 10.dp)) {
+                        GlassIconButton(
+                            onClick = { menuOpen = true },
+                            contentDescription = stringResource(R.string.action_more),
+                            icon = Icons.Rounded.MoreVert,
+                            active = menuOpen,
+                        )
                         androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             MenuEntry(Icons.Rounded.Refresh, R.string.action_refresh, enabled = loggedIn) { menuOpen = false; doRefresh() }
                             if (devices.isNotEmpty()) MenuEntry(Icons.Rounded.Tune, R.string.action_edit_layout) {
@@ -431,6 +487,9 @@ fun DevicesScreen(
             onFocusRestored()
         }
         val wide = isWideScreen()
+        // Telefonda sekme ekranı yüzen cam menünün altına akar: son kart/kısayol menünün üstünde kalsın.
+        val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val gridBottom: Dp = if (!inSheet && !wide && !tv) navBottom + FLOATING_DOCK_CLEARANCE else 24.dp
         val list: @Composable () -> Unit = {
             // Cihazlar sade liste satırları; bilgi kartları ve bölüm başlıkları tam satır.
             val full: (LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
@@ -446,8 +505,8 @@ fun DevicesScreen(
                 state = gridState,
                 // Cihazlar liste satırı: telefonda tek sütun, geniş ekranda yan yana satırlar.
                 columns = GridCells.Adaptive(minSize = if (wide) 340.dp else 280.dp),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = gridBottom),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -531,8 +590,10 @@ fun DevicesScreen(
                 // Düzenlemede alanlar satır satır: sıra, simge, ana ekranda gizle, yeniden adlandır, sil.
                 if (editMode && !inSheet && layout.categories.isNotEmpty()) {
                     item(key = "areas-title", span = full) {
-                        Text(stringResource(R.string.areas_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+                        com.macerce.switchguard.ui.theme.NextSectionOverline(
+                            stringResource(R.string.areas_title),
+                            modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp),
+                        )
                     }
                     itemsIndexed(layout.categories, key = { _, area -> AREA_KEY + area.id }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { i, area ->
                         AreaEditRow(area, areaSummaries[area.id] ?: AreaSummary.of(emptyList()), hidden = area.id in layout.hidden) {
@@ -667,10 +728,8 @@ fun DevicesScreen(
                     val known = devices.map { it.id }.toSet() + layout.categories.map { it.id } + groups.map { it.deviceId }
                     val hiddenCount = layout.hidden.count { it in known }
                     if (hiddenCount > 0) item(key = "hidden-hint", span = full) {
-                        TextButton(onClick = { editMode = true }, modifier = Modifier.tvFocusRing()) {
-                            Icon(Icons.Rounded.VisibilityOff, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.hidden_items, hiddenCount))
+                        Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.CenterStart) {
+                            GlassChip(stringResource(R.string.hidden_items, hiddenCount), Icons.Rounded.VisibilityOff) { editMode = true }
                         }
                     }
                 }
@@ -690,47 +749,77 @@ fun DevicesScreen(
         if (tv) Box(Modifier.fillMaxSize()) { list() }
         else PullToRefreshBox(isRefreshing = refreshing, onRefresh = doRefresh, modifier = Modifier.fillMaxSize()) { list() }
     }
+    }
 }
 
 @Composable
 private fun AlarmBanner(lines: List<String>, onDismiss: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    // Kızıl cam: koyuda derin kızıl-obsidiyen, açıkta yumuşak mercan; yazı her iki temada yüksek kontrastlı.
+    val fill = scheme.errorContainer.copy(alpha = if (dark) 0.62f else 0.88f).compositeOver(next.glassElevated)
+    val fg = scheme.onErrorContainer
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).accentRail(next.glowAlarm, next.glowAlarm.copy(alpha = 0.6f), glow = true),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        ),
+        accent = next.glowAlarm,
+        fill = fill,
     ) {
-        Column(Modifier.padding(20.dp)) {
+        Column(Modifier.padding(start = 22.dp, end = 18.dp, top = 18.dp, bottom = 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Alarm, null, modifier = Modifier.size(28.dp))
+                TelemetryBeacon(color = next.glowAlarm, active = true, size = 14.dp)
                 Spacer(Modifier.width(12.dp))
+                Icon(Icons.Rounded.Alarm, null, tint = fg, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(10.dp))
                 Text(
                     pluralStringResource(R.plurals.alarm_banner_title, lines.size, lines.size),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleLarge.merge(TabularStyle),
                     fontWeight = FontWeight.Bold,
+                    color = fg,
+                    modifier = Modifier.weight(1f),
                 )
             }
             Spacer(Modifier.height(12.dp))
+            HairlineDivider(fg.copy(alpha = 0.22f))
+            Spacer(Modifier.height(10.dp))
             lines.reversed().take(6).forEach {
-                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp))
+                Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(5.dp).clip(CircleShape).background(next.glowAlarm))
+                    Spacer(Modifier.width(10.dp))
+                    Text(it, style = MaterialTheme.typography.bodyMedium.merge(TabularStyle), color = fg)
+                }
             }
             if (lines.size > 6) {
-                Text(stringResource(R.string.alarm_banner_more, lines.size - 6), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.alarm_banner_more, lines.size - 6),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = fg.copy(alpha = 0.8f),
+                    modifier = Modifier.padding(start = 15.dp, top = 2.dp),
+                )
             }
             Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth().height(56.dp).tvFocusRing(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
+            val shape = CircleShape
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .tvFocusRing(shape)
+                    .height(54.dp)
+                    .clip(shape)
+                    .background(Brush.horizontalGradient(listOf(Brand.alarm, Color(0xFFC21A33))), shape)
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), Color.Transparent)), shape)
+                    .clickable(role = Role.Button, onClick = onDismiss),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(Icons.Rounded.AlarmOff, null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.action_dismiss_alarm), style = MaterialTheme.typography.titleMedium)
+                Icon(Icons.Rounded.AlarmOff, null, tint = Brand.onAlarm)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    stringResource(R.string.action_dismiss_alarm),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Brand.onAlarm,
+                )
             }
         }
     }
@@ -750,24 +839,55 @@ private fun StatusPlate(
     val now by produceState(System.currentTimeMillis()) {
         while (true) { delay(30_000); value = System.currentTimeMillis() }
     }
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
     val shown = if (monitoring) state else ConnState.STOPPED
     val problem = shown in setOf(ConnState.NO_INTERNET, ConnState.AUTH_ERROR, ConnState.ERROR)
     val live = shown != ConnState.STOPPED && !problem
-    val background = if (problem) scheme.errorContainer else tileColor()
-    val content = if (problem) scheme.onErrorContainer else scheme.onSurface
-    val muted = if (problem) scheme.onErrorContainer.copy(alpha = 0.8f) else scheme.onSurfaceVariant
+    val polling = shown == ConnState.POLLING || shown == ConnState.CONNECTING
+    // Sorun varken cam hafif kızıl tonlanır; yazılar her iki temada da onSurface (yüksek kontrast).
+    val fill = if (problem) scheme.errorContainer.copy(alpha = if (dark) 0.46f else 0.62f).compositeOver(next.glassElevated) else next.glassFill
+    val content = scheme.onSurface
+    val muted = scheme.onSurfaceVariant
     val accent = when {
-        problem -> scheme.error
+        problem -> next.glowAlarm
+        polling -> next.glowAmber
         live -> scheme.primary
         else -> scheme.outline
     }
 
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(background).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 12.dp)) {
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        accent = if (problem || live) accent else null,
+        fill = fill,
+    ) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(9.dp).background(accent, CircleShape))
+            TelemetryBeacon(color = accent, active = live || problem, size = 14.dp)
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-                Text(stringResource(connTitle(shown)), style = MaterialTheme.typography.titleSmall, color = if (live) scheme.primary else content, maxLines = 1)
+            Column(Modifier.weight(1f).padding(vertical = 2.dp)) {
+                // Net durum hapı: "CANLI İZLEME" / "BAĞLANTI YOK".
+                val pillText = when {
+                    problem -> if (dark) scheme.onSurface else scheme.error
+                    live && !dark -> scheme.primary
+                    live -> scheme.onSurface
+                    else -> muted
+                }
+                Text(
+                    stringResource(connTitle(shown)).uppercase(),
+                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.06.em),
+                    fontWeight = FontWeight.Bold,
+                    color = pillText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(accent.copy(alpha = if (dark) 0.16f else 0.11f), CircleShape)
+                        .border(1.dp, accent.copy(alpha = if (dark) 0.48f else 0.36f), CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                )
+                Spacer(Modifier.height(5.dp))
                 val sub = when {
                     !monitoring -> stringResource(R.string.monitoring_off_hint)
                     detail.isNotEmpty() -> detail
@@ -778,58 +898,123 @@ private fun StatusPlate(
                     )
                     else -> stringResource(R.string.guard_ready)
                 }
-                Text(sub, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(sub, style = MaterialTheme.typography.bodySmall.merge(TabularStyle), color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             // İzleme açıkken etiketli "Durdur" (en az 48 dp); sonucu açıklayan pencereyi açar, doğrudan durdurmaz.
             if (monitoring) {
                 var askStop by remember { mutableStateOf(false) }
-                TextButton(
-                    onClick = { askStop = true },
-                    modifier = Modifier.heightIn(min = 48.dp).tvFocusRing(),
-                    colors = ButtonDefaults.textButtonColors(contentColor = muted),
+                val stopShape = CircleShape
+                Row(
+                    Modifier
+                        .tvFocusRing(stopShape)
+                        .heightIn(min = 48.dp)
+                        .padding(vertical = 4.dp)
+                        .nextGlass(shape = stopShape, fill = next.glassElevated)
+                        .clickable(role = Role.Button) { askStop = true }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.Stop, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.action_stop_short), style = MaterialTheme.typography.labelLarge)
+                    Icon(Icons.Rounded.Stop, null, tint = muted, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.action_stop_short), style = MaterialTheme.typography.labelLarge, color = content)
                 }
                 if (askStop) StopMonitoringDialog(onDismiss = { askStop = false })
             }
         }
         if (devices.isNotEmpty()) {
-            HorizontalDivider(Modifier.padding(top = 6.dp, bottom = 10.dp, end = 10.dp), color = muted.copy(alpha = 0.25f))
+            Spacer(Modifier.height(12.dp))
+            HairlineDivider(next.subtleDivider)
+            Spacer(Modifier.height(12.dp))
             val real = devices.filterNot { DeviceGroup.isGroup(it.id) }
             val on = real.count { DeviceFilter.ON.matches(it) }
             val offline = real.count { DeviceFilter.OFFLINE.matches(it) }
-            Row(Modifier.fillMaxWidth().padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (devices.any { it.hasEnergy }) {
                     // Ev toplamı: ana sayaç varsa sayaç, yoksa ölçen cihazlar (Ev enerjisi ile aynı hesap).
                     val power = com.macerce.switchguard.core.HomeEnergy.livePower(devices) ?: 0.0
                     val fromMeter = com.macerce.switchguard.core.HomeEnergy.meterIds(devices).isNotEmpty()
-                    val shape = RoundedCornerShape(12.dp)
-                    Column(Modifier.weight(1f).clip(shape).tvFocusRing(shape).clickable(onClick = onEnergy).padding(vertical = 2.dp)) {
-                        Text(stringResource(if (fromMeter) R.string.stat_power_meter else R.string.stat_power), style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1)
-                        Text(formatWatts(power), style = MaterialTheme.typography.headlineMedium, color = content, maxLines = 1)
+                    val shape = RoundedCornerShape(14.dp)
+                    Column(
+                        Modifier.weight(1f).tvFocusRing(shape).clip(shape).clickable(role = Role.Button, onClick = onEnergy)
+                            .padding(start = 2.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Bolt, null, tint = scheme.primary, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                stringResource(if (fromMeter) R.string.stat_power_meter else R.string.stat_power).uppercase(),
+                                style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Text(
+                            formatWatts(power),
+                            style = MaterialTheme.typography.headlineMedium.merge(TabularStyle),
+                            fontWeight = FontWeight.Bold,
+                            color = content,
+                            maxLines = 1,
+                        )
                     }
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
-                Stat(real.size.toString(), stringResource(R.string.stat_devices), content, muted)
-                Stat(on.toString(), stringResource(R.string.stat_on), content, muted)
-                Stat(
-                    offline.toString(), stringResource(R.string.stat_offline),
-                    if (offline > 0 && !problem) (if (LocalDarkTheme.current) scheme.error else StatusColors.offline) else content, muted,
+                FuturisticStatPod(real.size.toString(), stringResource(R.string.stat_devices), Modifier.padding(start = 12.dp), valueColor = content, alignEnd = true)
+                FuturisticStatPod(
+                    on.toString(), stringResource(R.string.stat_on), Modifier.padding(start = 14.dp),
+                    valueColor = if (on > 0) scheme.primary else content, alignEnd = true,
+                )
+                FuturisticStatPod(
+                    offline.toString(), stringResource(R.string.stat_offline), Modifier.padding(start = 14.dp),
+                    valueColor = if (offline > 0) (if (dark) scheme.error else StatusColors.offline) else content, alignEnd = true,
                 )
             }
         }
         if (!monitoring) {
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = { Actions.startMonitoring(context) }, modifier = Modifier.fillMaxWidth().padding(end = 10.dp).height(46.dp).tvFocusRing()) {
-                Icon(Icons.Rounded.PlayArrow, null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.action_start_monitoring), style = MaterialTheme.typography.titleSmall)
-            }
+            Spacer(Modifier.height(14.dp))
+            PillButton(
+                text = stringResource(R.string.action_start_monitoring),
+                onClick = { Actions.startMonitoring(context) },
+                icon = Icons.Rounded.PlayArrow,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
+    }
+}
+
+/** Kenarlara doğru sönen 1dp cam ayraç. */
+@Composable
+private fun HairlineDivider(color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(Brush.horizontalGradient(listOf(Color.Transparent, color, color, Color.Transparent))),
+    )
+}
+
+/**
+ * Kartın sol kenarında 3dp ışıklı dikey ray (cihaz durumu, uyarı şeridi). Düzeni değiştirmez; yalnız çizer.
+ * [glow] açıkken rayın sağına doğru yumuşak bir parıltı düşer.
+ */
+private fun Modifier.accentRail(top: Color, bottom: Color = top, glow: Boolean = true, inset: Dp = 14.dp): Modifier = drawWithContent {
+    drawContent()
+    val w = 3.dp.toPx()
+    val y0 = inset.toPx()
+    val h = size.height - 2 * y0
+    if (h <= 0f) return@drawWithContent
+    if (glow) {
+        drawRect(
+            brush = Brush.horizontalGradient(listOf(top.copy(alpha = 0.26f), Color.Transparent), startX = 0f, endX = w * 7),
+            topLeft = Offset(0f, y0),
+            size = Size(w * 7, h),
+        )
+    }
+    drawRoundRect(
+        brush = Brush.verticalGradient(listOf(top, bottom), startY = y0, endY = y0 + h),
+        topLeft = Offset(0f, y0),
+        size = Size(w, h),
+        cornerRadius = CornerRadius(w / 2, w / 2),
+    )
 }
 
 /**
@@ -883,50 +1068,73 @@ private fun OfflineStrip(devices: List<DeviceSnapshot>, onClick: () -> Unit) {
         while (true) { delay(30_000); value = System.currentTimeMillis() }
     }
     val since = remember(offline.map { it.id }) { com.macerce.switchguard.data.RuntimeState.get(context).offlineSince }
+    val next = LocalNextColors.current
     val fg = Brand.onWarnContainer(dark)
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(18.dp)
+    // Yüksek görünürlüklü amber-kızıl cam kapsül + solda ışıklı 3dp uyarı rayı.
     Row(
-        Modifier.fillMaxWidth().clip(shape).tvFocusRing(shape).background(Brand.warnContainer(dark)).clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier
+            .fillMaxWidth()
+            .tvFocusRing(shape)
+            .nextGlass(shape = shape, fill = Brand.warnContainer(dark).copy(alpha = if (dark) 0.94f else 0.97f), accentBorder = next.glowAmber)
+            .accentRail(next.glowAmber, next.glowAlarm, glow = true, inset = 10.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 18.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.CloudOff, null, tint = fg, modifier = Modifier.size(20.dp))
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(next.glowAmber.copy(alpha = if (dark) 0.18f else 0.16f))
+                .border(1.dp, next.glowAmber.copy(alpha = 0.45f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.CloudOff, null, tint = fg, modifier = Modifier.size(18.dp))
+        }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             val title = if (offline.size == 1) stringResource(R.string.offline_notice_one, offline[0].name)
             else stringResource(R.string.offline_notice_many, offline.size)
-            Text(title, style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val at = offline.mapNotNull { since[it.id] }.minOrNull()
             if (at != null) {
                 val clock = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(at))
                 val ago = DateUtils.getRelativeTimeSpanString(at, maxOf(now, at), DateUtils.MINUTE_IN_MILLIS).toString()
-                Text(stringResource(R.string.offline_notice_since, clock, ago), style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.offline_notice_since, clock, ago),
+                    style = MaterialTheme.typography.bodySmall.merge(TabularStyle),
+                    color = fg.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun Stat(value: String, label: String, color: Color, muted: Color, modifier: Modifier = Modifier) {
-    Column(modifier.padding(start = 14.dp), horizontalAlignment = Alignment.End) {
-        Text(value, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "${offline.size}",
+            style = MaterialTheme.typography.titleMedium.merge(TabularStyle),
+            fontWeight = FontWeight.Bold,
+            color = Brand.onAlarm,
+            modifier = Modifier
+                .widthIn(min = 30.dp)
+                .clip(CircleShape)
+                .background(Brand.alarm, CircleShape)
+                .padding(horizontal = 9.dp, vertical = 2.dp),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
 @Composable
 private fun LoginPromptCard(sessionLost: Boolean) {
     val context = LocalContext.current
-    SectionCard(horizontalPadding = 0) {
+    val next = LocalNextColors.current
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        accent = if (sessionLost) next.glowAlarm else MaterialTheme.colorScheme.primary,
+    ) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (sessionLost) {
-                    IconBadge(Icons.Rounded.Key, MaterialTheme.colorScheme.onErrorContainer, MaterialTheme.colorScheme.errorContainer)
-                } else {
-                    IconBadge(Icons.Rounded.Key, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
-                }
+                HueIcon(Icons.Rounded.Key, if (sessionLost) Hue.RED else Hue.TEAL, size = 44.dp)
                 Spacer(Modifier.width(16.dp))
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(if (sessionLost) R.string.session_lost_title else R.string.login_needed_title),
                         style = MaterialTheme.typography.titleMedium,
@@ -943,31 +1151,42 @@ private fun LoginPromptCard(sessionLost: Boolean) {
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.session_lost_tip), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = { LoginActivity.start(context) }, modifier = Modifier.fillMaxWidth().tvFocusRing()) {
-                Text(stringResource(if (sessionLost) R.string.action_relogin else R.string.action_login))
-            }
+            Spacer(Modifier.height(16.dp))
+            PillButton(
+                text = stringResource(if (sessionLost) R.string.action_relogin else R.string.action_login),
+                onClick = { LoginActivity.start(context) },
+                icon = Icons.Rounded.Key,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
 
 @Composable
 private fun EmptyDevices(showTuyaHint: Boolean) {
-    Column(
-        Modifier.fillMaxWidth().padding(40.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(Icons.Rounded.CloudOff, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.no_devices), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (showTuyaHint) {
-            Spacer(Modifier.height(8.dp))
+    val scheme = MaterialTheme.colorScheme
+    GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(24.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            HaloIcon(Icons.Rounded.CloudOff, size = 84.dp, color = scheme.primary, tint = scheme.onPrimary)
+            Spacer(Modifier.height(16.dp))
             Text(
-                stringResource(R.string.tuya_shared_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                stringResource(R.string.no_devices),
+                style = MaterialTheme.typography.titleMedium,
+                color = scheme.onSurface,
                 textAlign = TextAlign.Center,
             )
+            if (showTuyaHint) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.tuya_shared_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
@@ -1000,17 +1219,36 @@ private fun DeviceTile(
 ) {
     val tv = LocalIsTv.current
     val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
     val shape = RoundedCornerShape(18.dp)
     // Çevrimdışı cihaz (grup değilse) kırmızımsı zeminle öne çıkar.
     val warn = !device.online && groupCounts == null
     val controls = editBar == null
+    val kind = remember(device.name, device.isMultiChannel, device.hasEnergy, device.cloud, device.sensorOnly, SensorKind.DOOR in device.sensors) {
+        DeviceKinds.of(device)
+    }
+    val anyOn = device.online && device.switches.values.any { it }
+    // Sol ışıklı ray: açıkken türünün rengi, çevrimdışıyken alarm kızılı, kapalıyken ince cam çizgisi.
+    val railColor = when {
+        warn -> Brand.alarm
+        anyOn -> kind.onColor()
+        else -> next.glassBorderTop
+    }
 
     Column(
         modifier
             .fillMaxWidth()
             .then(if (tv && controls) Modifier.tvFocusRing(shape).focusGroup() else Modifier)
-            .clip(shape)
-            .background(if (warn) Brand.warnTile(dark) else tileColor()),
+            .nextGlass(
+                shape = shape,
+                fill = if (warn) Brand.warnTile(dark).copy(alpha = if (dark) 0.92f else 0.96f) else next.glassFill,
+                accentBorder = when {
+                    warn -> Brand.alarm
+                    anyOn -> kind.onColor()
+                    else -> null
+                },
+            )
+            .accentRail(railColor, railColor.copy(alpha = if (warn || anyOn) 0.55f else 0.35f), glow = warn || anyOn),
     ) {
         Box {
             // Zemin: dokununca detay. İçerik onun üstündedir; düğmeler kendi dokunuşlarını alır.
@@ -1029,7 +1267,7 @@ private fun DeviceTile(
             }
             if (moveArrows != null) MoveArrowsOverlay(moveArrows, shape)
         }
-        if (pending != null && controls) PendingBadge(device, pending, Modifier.padding(start = 64.dp, end = 12.dp, bottom = 10.dp))
+        if (pending != null && controls) PendingBadge(device, pending, Modifier.padding(start = 68.dp, end = 12.dp, bottom = 10.dp))
         editBar?.invoke()
     }
 }
@@ -1048,13 +1286,20 @@ private fun PendingBadge(device: DeviceSnapshot, change: com.macerce.switchguard
         append(stringResource(if (change.on) R.string.pending_on_in else R.string.pending_off_in, time))
     }
     val color = if (change.on) MaterialTheme.colorScheme.primary else if (LocalDarkTheme.current) Brand.amber else Color(0xFFB26A00)
+    val shape = CircleShape
     Row(
-        modifier.clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.12f)).padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier
+            .clip(shape)
+            .background(color.copy(alpha = 0.11f), shape)
+            .border(1.dp, Brush.verticalGradient(listOf(color.copy(alpha = 0.50f), color.copy(alpha = 0.18f))), shape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        TelemetryBeacon(color = color, active = true, size = 8.dp)
+        Spacer(Modifier.width(6.dp))
         Icon(Icons.Rounded.Timer, null, tint = color, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(4.dp))
-        Text(text, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = MaterialTheme.typography.labelMedium.merge(TabularStyle), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1063,17 +1308,53 @@ private fun PendingBadge(device: DeviceSnapshot, change: com.macerce.switchguard
 fun DeviceGlyph(device: DeviceSnapshot, active: Boolean, size: Int = 42) {
     val scheme = MaterialTheme.colorScheme
     val kind = remember(device.name, device.isMultiChannel, device.hasEnergy, device.cloud, device.sensorOnly, SensorKind.DOOR in device.sensors) { DeviceKinds.of(device) }
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
     val anyOn = device.switches.values.any { it }
     val raised = raisedOnTile()
     val (bg, tint) = when {
-        !device.online -> raised to Brand.alarm
+        !device.online -> Brand.alarm.copy(alpha = if (dark) 0.16f else 0.10f).compositeOver(raised) to Brand.alarm
         active -> Color.White.copy(alpha = 0.2f) to Color.White
-        // Açık: türünün renginde dolu daire (bekleme panosundaki gibi); çok kanallıda kanal düğmeleri gösterir.
+        // Açık: türünün renginde dolu ışıklı küre (bekleme panosundaki gibi); çok kanallıda kanal düğmeleri gösterir.
         anyOn && !device.isMultiChannel -> kind.onColor() to Color(0xFF1C1C1C)
         anyOn -> scheme.primaryContainer to scheme.onPrimaryContainer
         else -> raised to scheme.onSurfaceVariant
     }
-    IconBadge(kind.icon(), tint, bg, size)
+    val glow: Color? = when {
+        !device.online -> null
+        active -> Color.White
+        anyOn && !device.isMultiChannel -> kind.onColor()
+        anyOn -> scheme.primary
+        else -> null
+    }
+    val edge = when {
+        !device.online -> Brush.verticalGradient(listOf(Brand.alarm.copy(alpha = 0.60f), Brand.alarm.copy(alpha = 0.20f)))
+        glow != null -> Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.55f else 0.70f), glow.copy(alpha = 0.30f)))
+        else -> Brush.verticalGradient(listOf(next.glassBorderTop, next.glassBorderBottom))
+    }
+    val d = size.dp
+    Box(
+        Modifier
+            .size(d)
+            .drawBehind {
+                if (glow != null) {
+                    val r = this.size.minDimension * 0.78f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(glow.copy(alpha = if (dark) 0.42f else 0.26f), Color.Transparent),
+                            center = center, radius = r,
+                        ),
+                        radius = r, center = center,
+                    )
+                }
+            }
+            .clip(CircleShape)
+            .background(bg, CircleShape)
+            .border(1.dp, edge, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(kind.icon(), contentDescription = null, tint = tint, modifier = Modifier.size(d * 0.54f))
+    }
 }
 
 /**
@@ -1105,6 +1386,7 @@ private fun TileStatus(device: DeviceSnapshot, active: Boolean, monitored: Boole
             com.macerce.switchguard.data.Store.get(hubContext).snapshots.count { it.parentId == device.id }
         } else 0
         val hubText = if (device.isHub) stringResource(R.string.hub_subs_short, subCount) else ""
+        val scheme = MaterialTheme.colorScheme
         val text = buildString {
             append(
                 when {
@@ -1119,20 +1401,33 @@ private fun TileStatus(device: DeviceSnapshot, active: Boolean, monitored: Boole
                     else -> stringResource(R.string.state_off_title)
                 }
             )
-            // Güç yalnız gerçekten çekiyorsa: kapalı prizde "Kapalı · 0 W" kalabalık.
-            device.power?.takeIf { device.online && device.hasEnergy && it >= 1 && !(device.sensorOnly && sensorText.isEmpty()) }?.let { append(" · ").append(formatWatts(it)) }
-            // Röleli sensörlü cihaz (TH16, THR320): "Açık · 23,5 °C".
-            if (device.online && !device.sensorOnly && sensorText.isNotEmpty()) append(" · ").append(sensorText)
             if (stale && device.online) append(" · ").append(lastKnown)
         }
+        // Güç yalnız gerçekten çekiyorsa: kapalı prizde "Kapalı · 0 W" kalabalık.
+        val watts = device.power?.takeIf { device.online && device.hasEnergy && it >= 1 && !(device.sensorOnly && sensorText.isEmpty()) }
+        // Röleli sensörlü cihaz (TH16, THR320): "Açık" + "23,5 °C" telemetri hapı.
+        val sensorPill = sensorText.takeIf { device.online && !device.sensorOnly && it.isNotEmpty() }
         Text(
             text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (!device.online) Brand.alarm else muted,
+            style = MaterialTheme.typography.bodyMedium.merge(TabularStyle),
+            color = when {
+                !device.online -> Brand.alarm
+                !active && onCount > 0 && !device.sensorOnly && !device.isHub -> scheme.onSurface
+                else -> muted
+            },
+            fontWeight = if (!device.online) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
+        if (watts != null) {
+            Spacer(Modifier.width(6.dp))
+            TelemetryPill(formatWatts(watts), if (active) Brand.onActive else scheme.primary)
+        }
+        if (sensorPill != null) {
+            Spacer(Modifier.width(6.dp))
+            TelemetryPill(sensorPill, if (active) Brand.onActive else scheme.secondary)
+        }
         // Grup izlenmez (üyeleri izlenir): zil simgesi yok.
         if (groupCounts != null) return@Row
         Spacer(Modifier.width(6.dp))
@@ -1173,7 +1468,7 @@ private fun TileName(device: DeviceSnapshot, priority: Boolean) {
 
 @Composable
 private fun DeviceRowContent(device: DeviceSnapshot, monitored: Boolean, priority: Boolean, controls: Boolean, groupCounts: Pair<Int, Int>?) {
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 10.dp, top = 10.dp, bottom = 10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 11.dp, bottom = 11.dp)) {
         Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
             DeviceGlyph(device, active = false, size = 40)
             Spacer(Modifier.width(12.dp))
@@ -1200,32 +1495,82 @@ private fun DeviceRowContent(device: DeviceSnapshot, monitored: Boolean, priorit
 private fun ChannelLine(device: DeviceSnapshot, channel: Int, on: Boolean) {
     val control = rememberSwitchControl(device, channel, on)
     val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
     val shown = control.shown && device.online
-    HorizontalDivider(Modifier.padding(start = 52.dp, top = 8.dp), color = scheme.outlineVariant.copy(alpha = 0.5f))
+    Spacer(Modifier.height(8.dp))
+    HairlineDivider(next.subtleDivider, Modifier.padding(start = 52.dp))
     Row(Modifier.padding(top = 8.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.width(52.dp))
+        // Kanal rozeti: açıkken ışıklı marka camı, kapalıyken nötr cam.
+        val badgeShape = RoundedCornerShape(8.dp)
         Box(
-            Modifier.clip(RoundedCornerShape(6.dp)).background(if (shown) scheme.primaryContainer else raisedOnTile())
+            Modifier
+                .widthIn(min = 28.dp)
+                .clip(badgeShape)
+                .background(if (shown) scheme.primary.copy(alpha = if (dark) 0.22f else 0.14f) else raisedOnTile(), badgeShape)
+                .border(
+                    1.dp,
+                    if (shown) scheme.primary.copy(alpha = if (dark) 0.60f else 0.45f) else next.glassBorderBottom,
+                    badgeShape,
+                )
                 .padding(horizontal = 7.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Text("${channel + 1}", style = MaterialTheme.typography.labelLarge,
-                color = if (shown) scheme.onPrimaryContainer else scheme.onSurfaceVariant)
+            Text(
+                "${channel + 1}",
+                style = MaterialTheme.typography.labelLarge.merge(TabularStyle),
+                fontWeight = FontWeight.Bold,
+                color = if (shown) (if (dark) scheme.onSurface else scheme.primary) else scheme.onSurfaceVariant,
+            )
         }
         Spacer(Modifier.width(10.dp))
         Text(
             device.channelNames[channel].orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
-        val state = buildString {
-            append(stringResource(if (shown) R.string.state_on_title else R.string.state_off_title))
-            device.channelPower[channel]?.takeIf { device.online && it >= 1 }?.let { append(" · ").append(formatWatts(it)) }
-        }
         if (device.online) {
-            Text(state, style = MaterialTheme.typography.bodySmall, color = if (shown) scheme.primary else scheme.onSurfaceVariant, maxLines = 1)
+            val watts = device.channelPower[channel]?.takeIf { it >= 1 }
+            if (watts != null) {
+                Text(
+                    formatWatts(watts),
+                    style = MaterialTheme.typography.labelLarge.merge(TabularStyle),
+                    fontWeight = FontWeight.Bold,
+                    color = if (shown) scheme.primary else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            } else {
+                Text(
+                    stringResource(if (shown) R.string.state_on_title else R.string.state_off_title),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (shown) scheme.primary else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
             Spacer(Modifier.width(10.dp))
         }
         PowerButton(control.shown, control.busy, device.online, control.toggle, size = 40.dp, label = channelName(device, channel))
     }
+}
+
+/** Kart durum satırındaki tabular telemetri hapı (watt, sıcaklık). */
+@Composable
+private fun TelemetryPill(text: String, color: Color) {
+    val shape = RoundedCornerShape(8.dp)
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium.merge(TabularStyle),
+        fontWeight = FontWeight.Bold,
+        color = color,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .widthIn(max = 132.dp)
+            .clip(shape)
+            .background(color.copy(alpha = 0.11f), shape)
+            .border(1.dp, color.copy(alpha = 0.28f), shape)
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+    )
 }
 
 /** Bir kanalın anahtar durumu: istek sürerken hedef değer gösterilir ve anahtar kilitlenir. */
@@ -1373,12 +1718,8 @@ private fun FilterBar(
     onNewArea: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val colors = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = scheme.primary,
-        selectedLabelColor = scheme.onPrimary,
-        selectedLeadingIconColor = scheme.onPrimary,
-    )
-    val chipMod = Modifier.tvFocusRing(RoundedCornerShape(8.dp))
+    val dark = LocalDarkTheme.current
+    val offlineAccent = if (dark) scheme.error else StatusColors.offline
     // Çipler ekran kenarına kadar kayar: ızgaranın yan boşluğu dışarı taşınır, ilk çip hizada kalır.
     LazyRow(
         Modifier.fillMaxWidth().layout { measurable, constraints ->
@@ -1391,32 +1732,139 @@ private fun FilterBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         item(key = "all") {
-            FilterChip(selected = selectedArea == null && filter == null, onClick = onAll, colors = colors, modifier = chipMod,
-                label = { Text(stringResource(R.string.filter_all) + " · " + total, maxLines = 1) })
+            FilterPill(stringResource(R.string.filter_all), total, selected = selectedArea == null && filter == null, onClick = onAll)
         }
         items(areas, key = { "a-" + it.first.id }) { (area, count) ->
-            FilterChip(selected = selectedArea == area.id, onClick = { onArea(area.id) }, colors = colors, modifier = chipMod,
-                leadingIcon = { Icon(area.iconKind.vector(), null, Modifier.size(18.dp)) },
-                label = { Text(area.name + " · " + count, maxLines = 1) })
+            FilterPill(area.name, count, selected = selectedArea == area.id, onClick = { onArea(area.id) }, icon = area.iconKind.vector())
         }
         item(key = "on") {
-            FilterChip(selected = filter == DeviceFilter.ON, onClick = { onFilter(DeviceFilter.ON) }, colors = colors, modifier = chipMod,
-                label = { Text(stringResource(R.string.stat_on) + " · " + onCount, maxLines = 1) })
+            FilterPill(
+                stringResource(R.string.stat_on), onCount, selected = filter == DeviceFilter.ON,
+                onClick = { onFilter(DeviceFilter.ON) }, icon = Icons.Rounded.PowerSettingsNew,
+            )
         }
         if (offlineCount > 0) item(key = "off") {
-            FilterChip(
-                selected = filter == DeviceFilter.OFFLINE, onClick = { onFilter(DeviceFilter.OFFLINE) }, modifier = chipMod,
-                colors = FilterChipDefaults.filterChipColors(
-                    labelColor = scheme.error, selectedContainerColor = scheme.error, selectedLabelColor = scheme.onError,
-                ),
-                label = { Text(stringResource(R.string.stat_offline) + " · " + offlineCount, maxLines = 1) },
+            FilterPill(
+                stringResource(R.string.stat_offline), offlineCount, selected = filter == DeviceFilter.OFFLINE,
+                onClick = { onFilter(DeviceFilter.OFFLINE) }, accent = offlineAccent, icon = Icons.Rounded.CloudOff, alert = true,
             )
         }
         item(key = "new") {
-            AssistChip(onClick = onNewArea, modifier = chipMod,
-                leadingIcon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)) },
-                label = { Text(stringResource(R.string.area_new), maxLines = 1) })
+            GlassChip(stringResource(R.string.area_new), Icons.Rounded.Add, onClick = onNewArea)
         }
+    }
+}
+
+/**
+ * Süzgeç hapı: seçiliyken vurgu renginde ışıklı cam dolgu ve kenar, yanında tabular sayaç rozeti.
+ * [alert] seçili değilken bile yazıyı vurgu renginde tutar (Çevrimdışı).
+ */
+@Composable
+private fun FilterPill(
+    text: String,
+    count: Int?,
+    selected: Boolean,
+    onClick: () -> Unit,
+    accent: Color = MaterialTheme.colorScheme.primary,
+    icon: ImageVector? = null,
+    alert: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val shape = CircleShape
+    val fill by androidx.compose.animation.animateColorAsState(
+        if (selected) accent.copy(alpha = if (dark) 0.22f else 0.13f) else next.glassFill,
+        label = "filterFill",
+    )
+    val border = if (selected) {
+        Brush.verticalGradient(listOf(accent.copy(alpha = if (dark) 0.90f else 0.75f), accent.copy(alpha = if (dark) 0.38f else 0.30f)))
+    } else if (alert) {
+        Brush.verticalGradient(listOf(accent.copy(alpha = 0.50f), accent.copy(alpha = 0.18f)))
+    } else {
+        Brush.verticalGradient(listOf(next.glassBorderTop, next.glassBorderBottom))
+    }
+    val fg = when {
+        selected && dark -> scheme.onSurface
+        selected || alert -> accent
+        else -> scheme.onSurfaceVariant
+    }
+    Row(
+        Modifier
+            .tvFocusRing(shape)
+            .heightIn(min = 38.dp)
+            .drawBehind {
+                if (selected && dark) {
+                    drawRoundRect(
+                        color = accent.copy(alpha = 0.16f),
+                        topLeft = Offset(-3.dp.toPx(), -3.dp.toPx()),
+                        size = Size(size.width + 6.dp.toPx(), size.height + 6.dp.toPx()),
+                        cornerRadius = CornerRadius(size.height),
+                    )
+                }
+            }
+            .clip(shape)
+            .background(fill, shape)
+            .border(if (selected) 1.25.dp else 1.dp, border, shape)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(start = if (icon != null) 10.dp else 14.dp, end = if (count != null) 6.dp else 14.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, null, tint = if (selected || alert) accent else scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = fg,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 168.dp),
+        )
+        if (count != null) {
+            Spacer(Modifier.width(7.dp))
+            Text(
+                "$count",
+                style = MaterialTheme.typography.labelMedium.merge(TabularStyle),
+                fontWeight = FontWeight.Bold,
+                color = if (selected) (if (dark) scheme.onSurface else accent) else if (alert) accent else scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                modifier = Modifier
+                    .widthIn(min = 22.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (selected) accent.copy(alpha = if (dark) 0.30f else 0.16f) else scheme.onSurfaceVariant.copy(alpha = if (dark) 0.14f else 0.09f),
+                        CircleShape,
+                    )
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
+            )
+        }
+    }
+}
+
+/** Buzlu cam eylem hapı (yeni alan, gizlenenler, mekân kısayolu). */
+@Composable
+private fun GlassChip(text: String, icon: ImageVector?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val next = LocalNextColors.current
+    val shape = CircleShape
+    Row(
+        modifier
+            .tvFocusRing(shape)
+            .heightIn(min = 38.dp)
+            .nextGlass(shape = shape, fill = next.glassElevated)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, null, tint = scheme.primary, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(7.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1424,16 +1872,18 @@ private fun FilterBar(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ShortcutRow(sites: List<com.macerce.switchguard.core.Site>, onSite: (String) -> Unit) {
-    FlowRow(
-        Modifier.fillMaxWidth().padding(top = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        for (s in sites) {
-            FilledTonalButton(onClick = { onSite(s.id) }, modifier = Modifier.tvFocusRing()) {
-                Icon(s.kind.icon(), null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(s.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        com.macerce.switchguard.ui.theme.NextSectionOverline(
+            stringResource(R.string.site_title),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (s in sites) {
+                GlassChip(s.name, s.kind.icon()) { onSite(s.id) }
             }
         }
     }

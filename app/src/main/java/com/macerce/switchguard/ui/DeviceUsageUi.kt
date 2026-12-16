@@ -2,6 +2,7 @@ package com.macerce.switchguard.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,6 +55,9 @@ import com.macerce.switchguard.core.TimerEntry
 import com.macerce.switchguard.data.Store
 import android.widget.Toast
 import kotlinx.coroutines.launch
+import com.macerce.switchguard.ui.theme.AmbientBackdrop
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.LocalNextColors
 
 /** Cihaz sayfasındaki "Bu cihazı neler kontrol ediyor?" satırı; dokununca sorgu sayfası açılır. */
 @Composable
@@ -65,7 +69,7 @@ fun DeviceUsageRow(device: DeviceSnapshot, onClosed: () -> Unit = {}) {
             stringResource(R.string.usage_title),
             stringResource(R.string.usage_desc),
             Modifier.clickable { open = true },
-        ) { Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        ) { Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = MaterialTheme.colorScheme.primary) }
     }
     if (open) DeviceUsageDialog(device) { open = false; onClosed() }
 }
@@ -130,14 +134,20 @@ fun DeviceUsageDialog(device: DeviceSnapshot, onDismiss: () -> Unit) {
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Box(Modifier.fillMaxSize()) {
+            AmbientBackdrop(accent = LocalNextColors.current.glowAzure)
             Column(Modifier.fillMaxSize()) {
                 AppTopBar(stringResource(R.string.usage_title), navigationIcon = { BackButton(onDismiss) }, small = true)
                 Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
-                    Text(
-                        device.name,
-                        Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+                    Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        DeviceGlyph(device, active = false, size = 36)
+                        Text(
+                            device.name,
+                            Modifier.padding(start = 12.dp),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
 
                     // ---- Cihazın kendisinde (telefon kapalıyken de çalışır)
                     SectionTitle(stringResource(R.string.usage_device_timers))
@@ -177,9 +187,13 @@ fun DeviceUsageDialog(device: DeviceSnapshot, onDismiss: () -> Unit) {
                                         what + off,
                                         days + "\n" + source,
                                     ) {
-                                        IconButton(enabled = !busy, modifier = Modifier.tvFocusRing(), onClick = { confirm = id to "$what · $days" }) {
-                                            Icon(Icons.Rounded.Delete, stringResource(R.string.action_delete), tint = MaterialTheme.colorScheme.error)
-                                        }
+                                        GlassIconButton(
+                                            onClick = { confirm = id to "$what · $days" },
+                                            contentDescription = stringResource(R.string.action_delete),
+                                            icon = Icons.Rounded.Delete,
+                                            tint = MaterialTheme.colorScheme.error,
+                                            enabled = !busy,
+                                        )
                                     }
                                 }
                             }
@@ -250,6 +264,7 @@ fun DeviceUsageDialog(device: DeviceSnapshot, onDismiss: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
             }
         }
     }

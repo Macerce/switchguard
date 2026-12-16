@@ -76,6 +76,10 @@ import com.macerce.switchguard.core.TextTemplate
 import com.macerce.switchguard.data.Store
 import com.macerce.switchguard.service.HelperControl
 import com.macerce.switchguard.ui.theme.raisedOnTile
+import com.macerce.switchguard.ui.theme.GlassIconButton
+import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.TabularStyle
+import com.macerce.switchguard.ui.theme.nextGlass
 import com.macerce.switchguard.ui.theme.tileColor
 import java.util.UUID
 
@@ -286,8 +290,9 @@ internal fun StepEditor(
             Stepper(stringResource(R.string.rule_action_wait), x.waitMinutes, DELAY_STEPS, zeroLabel = stringResource(R.string.automation_now)) { onChange(x.copy(waitMinutes = it)) }
         }
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(modifier = Modifier.tvFocusRing(), onClick = { onMove(-1) }) { Icon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.step_move_up)) }
-            IconButton(modifier = Modifier.tvFocusRing(), onClick = { onMove(1) }) { Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.step_move_down)) }
+            GlassIconButton(onClick = { onMove(-1) }, contentDescription = stringResource(R.string.step_move_up), icon = Icons.Rounded.KeyboardArrowUp)
+            Spacer(Modifier.width(8.dp))
+            GlassIconButton(onClick = { onMove(1) }, contentDescription = stringResource(R.string.step_move_down), icon = Icons.Rounded.KeyboardArrowDown)
             Spacer(Modifier.weight(1f))
             TextButton(modifier = Modifier.tvFocusRing(), onClick = onDelete) {
                 Icon(Icons.Rounded.Delete, null, tint = MaterialTheme.colorScheme.error)
@@ -392,7 +397,7 @@ private fun MessageField(text: String, onChange: (String) -> Unit) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(start = 8.dp)) {
             items(TextTemplate.TOKENS) { t ->
                 Box(
-                    Modifier.clip(RoundedCornerShape(10.dp)).background(raisedOnTile()).tvFocusRing(RoundedCornerShape(10.dp))
+                    Modifier.tvFocusRing(RoundedCornerShape(10.dp)).nextGlass(shape = RoundedCornerShape(10.dp), fill = raisedOnTile())
                         .clickable { onChange(if (text.isEmpty() || text.endsWith(" ")) text + t else "$text $t") }
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                 ) { Text(t, style = MaterialTheme.typography.labelMedium) }
@@ -503,15 +508,20 @@ internal fun HelpersStrip(helpers: List<Helper>, onEdit: (String) -> Unit) {
         items(helpers, key = { it.id }) { h ->
             val shape = RoundedCornerShape(20.dp)
             Column(
-                Modifier.width(160.dp).clip(shape).background(tileColor()).tvFocusRing(shape)
+                Modifier.width(160.dp).tvFocusRing(shape)
+                    .nextGlass(shape = shape, accentBorder = Hue.INDIGO.let { if (LocalDarkTheme.current) it.dark else it.light })
                     .padding(start = 14.dp, top = 12.dp, bottom = 8.dp, end = 4.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     HueIcon(h.kind.icon(), if (h.kind == HelperKind.COUNTER) Hue.ORANGE else Hue.INDIGO, size = 30.dp)
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { onEdit(h.id) }, modifier = Modifier.tvFocusRing()) {
-                        Icon(Icons.Rounded.Edit, stringResource(R.string.helper_edit), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    GlassIconButton(
+                        onClick = { onEdit(h.id) },
+                        contentDescription = stringResource(R.string.helper_edit),
+                        icon = Icons.Rounded.Edit,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
                 }
                 Text(h.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 when (h.kind) {
@@ -530,7 +540,7 @@ internal fun HelpersStrip(helpers: List<Helper>, onEdit: (String) -> Unit) {
                     }
                     HelperKind.COUNTER -> Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(modifier = Modifier.tvFocusRing(), onClick = { HelperControl.count(context, h.deviceId, add = -1) }) { Icon(Icons.Rounded.Remove, null) }
-                        Text(h.value.toString(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Text(h.value.toString(), style = MaterialTheme.typography.titleMedium.merge(TabularStyle), textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f))
                         IconButton(modifier = Modifier.tvFocusRing(), onClick = { HelperControl.count(context, h.deviceId, add = 1) }) { Icon(Icons.Rounded.Add, null) }
                     }
                 }
@@ -539,7 +549,8 @@ internal fun HelpersStrip(helpers: List<Helper>, onEdit: (String) -> Unit) {
         item {
             val shape = RoundedCornerShape(20.dp)
             Box(
-                Modifier.width(120.dp).heightIn(min = 104.dp).clip(shape).background(tileColor()).tvFocusRing(shape)
+                Modifier.width(120.dp).heightIn(min = 104.dp).tvFocusRing(shape)
+                    .nextGlass(shape = shape, accentBorder = MaterialTheme.colorScheme.primary)
                     .clickable { onEdit(NEW_AUTOMATION) },
                 contentAlignment = Alignment.Center,
             ) {

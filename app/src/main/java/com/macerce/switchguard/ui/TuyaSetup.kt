@@ -1,5 +1,6 @@
 package com.macerce.switchguard.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -82,14 +83,10 @@ fun TuyaDialog(store: Store, onDismiss: () -> Unit) {
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp).tvTextField(),
                 )
-                Text(stringResource(R.string.tuya_region), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
-                TuyaClient.REGIONS.forEach { r ->
-                    Row(
-                        Modifier.fillMaxWidth().tvFocusRing(RoundedCornerShape(12.dp), inside = true).selectable(selected = r == region, onClick = { region = r }).padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = r == region, onClick = null)
-                        Text(regionLabel(r), modifier = Modifier.padding(start = 8.dp))
+                com.macerce.switchguard.ui.theme.NextSectionOverline(stringResource(R.string.tuya_region), Modifier.padding(top = 16.dp))
+                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TuyaClient.REGIONS.forEach { r ->
+                        ChoicePill(regionLabel(r), selected = r == region, onClick = { region = r }, modifier = Modifier.fillMaxWidth())
                     }
                 }
                 if (busy) {
