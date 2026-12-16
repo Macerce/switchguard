@@ -485,6 +485,15 @@ fun FloatingNavDock(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Transparent,
+                        scheme.background.copy(alpha = 0.72f),
+                        scheme.background.copy(alpha = 0.94f),
+                    ),
+                ),
+            )
             .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,

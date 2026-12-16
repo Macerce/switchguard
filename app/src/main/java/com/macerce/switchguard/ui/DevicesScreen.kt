@@ -1000,22 +1000,24 @@ private fun HairlineDivider(color: Color, modifier: Modifier = Modifier) {
  * Kartın sol kenarında 3dp ışıklı dikey ray (cihaz durumu, uyarı şeridi). Düzeni değiştirmez; yalnız çizer.
  * [glow] açıkken rayın sağına doğru yumuşak bir parıltı düşer.
  */
-private fun Modifier.accentRail(top: Color, bottom: Color = top, glow: Boolean = true, inset: Dp = 14.dp): Modifier = drawWithContent {
+private fun Modifier.accentRail(top: Color, bottom: Color = top, glow: Boolean = true, inset: Dp = 16.dp): Modifier = drawWithContent {
     drawContent()
     val w = 3.dp.toPx()
+    val x0 = 2.dp.toPx()
     val y0 = inset.toPx()
     val h = size.height - 2 * y0
     if (h <= 0f) return@drawWithContent
     if (glow) {
-        drawRect(
-            brush = Brush.horizontalGradient(listOf(top.copy(alpha = 0.26f), Color.Transparent), startX = 0f, endX = w * 7),
-            topLeft = Offset(0f, y0),
+        drawRoundRect(
+            brush = Brush.horizontalGradient(listOf(top.copy(alpha = 0.24f), Color.Transparent), startX = x0, endX = x0 + w * 7),
+            topLeft = Offset(x0, y0),
             size = Size(w * 7, h),
+            cornerRadius = CornerRadius(w * 3, w * 3),
         )
     }
     drawRoundRect(
         brush = Brush.verticalGradient(listOf(top, bottom), startY = y0, endY = y0 + h),
-        topLeft = Offset(0f, y0),
+        topLeft = Offset(x0, y0),
         size = Size(w, h),
         cornerRadius = CornerRadius(w / 2, w / 2),
     )
