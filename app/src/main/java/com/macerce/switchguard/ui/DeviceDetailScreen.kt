@@ -98,7 +98,7 @@ import com.macerce.switchguard.ui.theme.GlassCard
 import com.macerce.switchguard.ui.theme.LocalNextColors
 import com.macerce.switchguard.ui.theme.TabularStyle
 import com.macerce.switchguard.ui.theme.TelemetryBeacon
-import java.util.Locale
+import androidx.compose.ui.platform.LocalLocale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -516,17 +516,18 @@ private fun ControlHero(device: DeviceSnapshot, monitored: Boolean) {
                 }
             }
             // Canlı telemetri hücreleri: yalnız cihazın gerçekten bildirdiği değerler (çevrimdışıyken gösterilmez).
+            val locale = LocalLocale.current.platformLocale
             val pods = buildList<Triple<String, String, String>> {
                 if (device.online && device.hasEnergy) {
                     val w = device.power ?: 0.0
-                    if (w >= 1000) add(Triple(String.format(Locale.getDefault(), "%.2f", w / 1000), "kW", stringResource(R.string.energy_power)))
-                    else add(Triple(String.format(Locale.getDefault(), "%.0f", w), "W", stringResource(R.string.energy_power)))
+                    if (w >= 1000) add(Triple(String.format(locale, "%.2f", w / 1000), "kW", stringResource(R.string.energy_power)))
+                    else add(Triple(String.format(locale, "%.0f", w), "W", stringResource(R.string.energy_power)))
                 }
                 device.voltage?.takeIf { device.online }?.let {
-                    add(Triple(String.format(Locale.getDefault(), "%.0f", it), "V", stringResource(R.string.energy_voltage)))
+                    add(Triple(String.format(locale, "%.0f", it), "V", stringResource(R.string.energy_voltage)))
                 }
                 device.current?.takeIf { device.online }?.let {
-                    add(Triple(String.format(Locale.getDefault(), "%.2f", it), "A", stringResource(R.string.energy_current)))
+                    add(Triple(String.format(locale, "%.2f", it), "A", stringResource(R.string.energy_current)))
                 }
                 device.rssi?.takeIf { device.online }?.let { add(Triple(it.toString(), "dBm", "Wi-Fi")) }
             }
