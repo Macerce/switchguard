@@ -29,6 +29,7 @@ object AppUpdate {
 
     /** Uygulama öne geldiğinde çağrılır. */
     fun onOpen(activity: Activity) {
+        if (BuildConfig.APPLICATION_ID != "com.macerce.switchguard") return
         runCatching {
             val prefs = prefs(activity)
             val now = System.currentTimeMillis()

@@ -37,7 +37,6 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PinDrop
 import androidx.compose.material.icons.rounded.ViewInAr
-import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -191,7 +190,7 @@ fun NewSiteDialog(onDismiss: () -> Unit, onCreated: (String) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SiteScreen(
-    siteId: String, onBack: () -> Unit, onOpenArea: (String) -> Unit, onOpenDevice: (String) -> Unit, onOpenCamera: (String) -> Unit = {},
+    siteId: String, onBack: () -> Unit, onOpenArea: (String) -> Unit, onOpenDevice: (String) -> Unit,
     /** Açılırken yakınlaşılacak alan (bekleme ekranından gelince). */
     initialFocus: String? = null,
 ) {
@@ -278,12 +277,12 @@ fun SiteScreen(
         selected = areaId
     }
     val accessList = remember(version) { store.accessDevices }
-    val cameraDevices = remember(version) {
-        store.cameras.map { DeviceSnapshot(it.deviceId, it.name, true, emptyMap()) } + accessList.map { DeviceSnapshot(it.deviceId, it.name, true, emptyMap()) }
+    val accessSnapshots = remember(version) {
+        accessList.map { DeviceSnapshot(it.deviceId, it.name, true, emptyMap()) }
     }
     var accessOpen by rememberSaveable { mutableStateOf<String?>(null) }
     accessOpen?.let { id -> accessList.firstOrNull { it.deviceId == id }?.let { a -> AccessDialog(a, byId) { accessOpen = null } } ?: run { accessOpen = null } }
-    if (pickDevice) DevicePickDialog(site, devices + cameraDevices, layout.categoryOf, names, onDismiss = { pickDevice = false }) {
+    if (pickDevice) DevicePickDialog(site, devices + accessSnapshots, layout.categoryOf, names, onDismiss = { pickDevice = false }) {
         placing = it; doorMode = false; selected = null
     }
 
@@ -323,7 +322,7 @@ fun SiteScreen(
             },
         )
         val hint = when {
-            placing != null -> stringResource(R.string.site_hint_place, (byId[placing] ?: cameraDevices.firstOrNull { it.id == placing })?.name.orEmpty())
+            placing != null -> stringResource(R.string.site_hint_place, (byId[placing] ?: accessSnapshots.firstOrNull { it.id == placing })?.name.orEmpty())
             doorMode -> stringResource(R.string.site_hint_door)
             editing -> stringResource(R.string.site_hint_edit)
             site.rooms.isEmpty() -> stringResource(R.string.site_empty)
@@ -345,14 +344,12 @@ fun SiteScreen(
                     }
                 },
                 onPin = { id ->
-                    if (com.macerce.switchguard.core.CameraConfig.isCamera(id)) { onOpenCamera(id.removePrefix(com.macerce.switchguard.core.CameraConfig.PREFIX)); return@Plan3D }
                     if (com.macerce.switchguard.core.AccessDevice.isAccess(id)) { accessOpen = id; return@Plan3D }
                     val d = byId[id]
                     if (d == null || d.switches.isEmpty() || DeviceGroup.isGroup(id)) onOpenDevice(id) else toggle(d)
                 },
                 onPinLong = { id ->
-                    if (com.macerce.switchguard.core.CameraConfig.isCamera(id)) onOpenCamera(id.removePrefix(com.macerce.switchguard.core.CameraConfig.PREFIX))
-                    else if (com.macerce.switchguard.core.AccessDevice.isAccess(id)) accessOpen = id else onOpenDevice(id)
+                    if (com.macerce.switchguard.core.AccessDevice.isAccess(id)) accessOpen = id else onOpenDevice(id)
                 },
             ) else PlanView(
                 site, names, byId, live, if (editing) PlanMode.TOP else mode, if (editing) 0 else rotation,
@@ -376,14 +373,12 @@ fun SiteScreen(
                 },
                 focusRoom = if (editing) null else focus,
                 onPin = { id ->
-                    if (com.macerce.switchguard.core.CameraConfig.isCamera(id)) { onOpenCamera(id.removePrefix(com.macerce.switchguard.core.CameraConfig.PREFIX)); return@PlanView }
                     if (com.macerce.switchguard.core.AccessDevice.isAccess(id)) { accessOpen = id; return@PlanView }
                     val d = byId[id]
                     if (d == null || d.switches.isEmpty() || DeviceGroup.isGroup(id)) onOpenDevice(id) else toggle(d)
                 },
                 onPinLong = { id ->
-                    if (com.macerce.switchguard.core.CameraConfig.isCamera(id)) onOpenCamera(id.removePrefix(com.macerce.switchguard.core.CameraConfig.PREFIX))
-                    else if (com.macerce.switchguard.core.AccessDevice.isAccess(id)) accessOpen = id else onOpenDevice(id)
+                    if (com.macerce.switchguard.core.AccessDevice.isAccess(id)) accessOpen = id else onOpenDevice(id)
                 },
             )
         }
@@ -543,8 +538,7 @@ private fun DevicePickDialog(
             if (unplaced.isEmpty()) Text(stringResource(R.string.site_devices_none))
             else LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 items(unplaced, key = { it.id }) { d ->
-                    val look = if (com.macerce.switchguard.core.CameraConfig.isCamera(d.id)) PinLook(androidx.compose.material.icons.Icons.Rounded.Videocam, PinState.INFO)
-                        else if (com.macerce.switchguard.core.AccessDevice.isAccess(d.id)) PinLook(androidx.compose.material.icons.Icons.Rounded.Lock, PinState.INFO) else pinLook(d)
+                    val look = if (com.macerce.switchguard.core.AccessDevice.isAccess(d.id)) PinLook(androidx.compose.material.icons.Icons.Rounded.Lock, PinState.INFO) else pinLook(d)
                     DropdownMenuItem(
                         text = {
                             Column {

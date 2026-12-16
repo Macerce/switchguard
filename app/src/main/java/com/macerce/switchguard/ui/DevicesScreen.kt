@@ -63,7 +63,6 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.AlarmOff
 import androidx.compose.material.icons.rounded.CloudOff
@@ -295,24 +294,14 @@ fun DevicesScreen(
     var newSite by remember { mutableStateOf(false) }
     if (newSite) NewSiteDialog(onDismiss = { newSite = false }) { openSiteId = it }
     val sites = remember(version) { store.sites }
-    // Kameralar sayfası; [openCamId] doluysa doğrudan o kameranın canlı görüntüsü.
-    var showCameras by rememberSaveable { mutableStateOf(false) }
-    var openCamId by rememberSaveable { mutableStateOf<String?>(null) }
-    var camStart by rememberSaveable { mutableStateOf(CamStart.LIST) }
-    var camTop by remember { mutableStateOf(store.camCardPos == "top") }
-    val cameras = remember(version) { store.cameras }
     val accessList = remember(version) { store.accessDevices }
     var accessEdit by remember { mutableStateOf<com.macerce.switchguard.core.AccessDevice?>(null) }
     var accessNew by remember { mutableStateOf(false) }
     accessEdit?.let { a -> AccessEditDialog(a) { accessEdit = null } }
     if (accessNew) AccessEditDialog(null) { accessNew = false }
-    if (showCameras || openCamId != null) {
-        Box(modifier) { CamerasScreen(onBack = { showCameras = false; openCamId = null; camStart = CamStart.LIST }, initialOpen = openCamId, start = camStart) }
-        return
-    }
     openSiteId?.let { sid ->
         if (openArea == null && !editMode) {
-            Box(modifier) { SiteScreen(sid, onBack = { openSiteId = null; siteFocus = null }, onOpenArea = { siteFocus = it; openAreaFn(it) }, onOpenDevice = onOpenDevice, onOpenCamera = { openCamId = it }, initialFocus = siteFocus) }
+            Box(modifier) { SiteScreen(sid, onBack = { openSiteId = null; siteFocus = null }, onOpenArea = { siteFocus = it; openAreaFn(it) }, onOpenDevice = onOpenDevice, initialFocus = siteFocus) }
             return
         }
     }
@@ -418,7 +407,6 @@ fun DevicesScreen(
                             if (devices.any { it.hasEnergy }) MenuEntry(Icons.Rounded.Bolt, R.string.home_energy) { menuOpen = false; homeEnergy = true }
                             if (loggedIn) MenuEntry(Icons.Rounded.Add, R.string.area_new) { menuOpen = false; newArea = true }
                             if (loggedIn) MenuEntry(Icons.Rounded.Home, R.string.site_new) { menuOpen = false; newSite = true }
-                            MenuEntry(Icons.Rounded.Videocam, R.string.cam_title) { menuOpen = false; showCameras = true }
                             if (loggedIn) MenuEntry(Icons.Rounded.Lock, R.string.acc_add) { menuOpen = false; accessNew = true }
                             if (loggedIn) MenuEntry(Icons.Rounded.Router, R.string.lan_add) { menuOpen = false; lanAdd = true }
                             if (store.haServer != null) MenuEntry(Icons.Rounded.Home, R.string.ha_panel) { menuOpen = false; haPanel = true }
@@ -468,20 +456,6 @@ fun DevicesScreen(
                         AlarmBanner(alarm) { Actions.dismissAlarm(context) }
                     }
                 }
-                // Kameralar kutucuğu: canlı izleme, tek kamera ya da kayıt cihazının (NVR/DVR) tüm kanallarını ekleme.
-                // Yeri kartın menüsünden: durum plakasının altı ya da listenin sonu.
-                val camShown = !editMode && openArea == null && filter == null && !inSheet && (cameras.isNotEmpty() || devices.isNotEmpty() || !loggedIn)
-                fun camerasItem() { if (camShown) item(key = "cameras", span = full) {
-                    CamerasDeviceCard(
-                        cameras,
-                        onOpen = { camStart = CamStart.LIST; showCameras = true },
-                        onWall = { camStart = CamStart.WALL; showCameras = true },
-                        onAddSingle = { camStart = CamStart.ADD_SINGLE; showCameras = true },
-                        onAddBulk = { camStart = CamStart.ADD_BULK; showCameras = true },
-                        atTop = camTop,
-                        onMove = { top -> store.camCardPos = if (top) "top" else "bottom"; camTop = top },
-                    )
-                } }
                 // Üstte tek durum plakası: izleme, ev gücü, sayılar. Alan seçiliyken de kalır; alt sayfada (mekân planından) yok.
                 if (!editMode && !inSheet) {
                     item(key = "plate", span = full) {
@@ -512,7 +486,6 @@ fun DevicesScreen(
                         LayoutEditHint(onCategories = { showCategories = true }, onAddGroup = { editingGroup = NEW_AUTOMATION })
                     }
                 }
-                if (camTop) camerasItem()
                 // Alanlar ve süzgeçler tek satırlık çipler: dokununca liste o alana ya da duruma daralır, yeniden dokununca Tümü.
                 if (!editMode && !inSheet && loggedIn && devices.isNotEmpty()) item(key = "chips", span = full) {
                     val home = shown.filterNot { it.id in layout.hidden }
@@ -547,10 +520,6 @@ fun DevicesScreen(
                     val areaAccess = accessList.filter { layout.categoryOf[it.deviceId] == openArea.id }
                     if (areaAccess.isNotEmpty()) item(key = "area-access", span = full) {
                         AccessStrip(areaAccess, devices) { accessEdit = it }
-                    }
-                    val areaCams = cameras.filter { layout.categoryOf[it.deviceId] == openArea.id }
-                    if (areaCams.isNotEmpty()) item(key = "area-cams", span = full) {
-                        CamerasStrip(areaCams, stringResource(R.string.cam_title)) { openCamId = it }
                     }
                     if (sections.first().devices.isEmpty()) {
                         item(key = "area-empty", span = full) {
@@ -705,13 +674,12 @@ fun DevicesScreen(
                         }
                     }
                 }
-                // Mekânlar, kameralar ve kapılar cihazların önüne geçmez: listenin sonunda tek satır (yalnız varsa).
+                // Mekânlar ve kapılar cihazların önüne geçmez: listenin sonunda tek satır (yalnız varsa).
                 if (!editMode && openArea == null && filter == null && !inSheet) {
                     val showSites = loggedIn && devices.isNotEmpty() && sites.isNotEmpty()
                     if (showSites) item(key = "shortcuts", span = full) {
-                        ShortcutRow(sites, 0, onSite = { openSiteId = it }, onCameras = { showCameras = true })
+                        ShortcutRow(sites, onSite = { openSiteId = it })
                     }
-                    if (!camTop) camerasItem()
                     if (accessList.isNotEmpty()) item(key = "access", span = full) {
                         AccessStrip(accessList, devices) { accessEdit = it }
                     }
@@ -1452,10 +1420,10 @@ private fun FilterBar(
     }
 }
 
-/** Listenin sonundaki kısayollar: her mekân (planı açar) ve kameralar. */
+/** Listenin sonundaki kısayollar: her mekân (planı açar). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ShortcutRow(sites: List<com.macerce.switchguard.core.Site>, cameraCount: Int, onSite: (String) -> Unit, onCameras: () -> Unit) {
+private fun ShortcutRow(sites: List<com.macerce.switchguard.core.Site>, onSite: (String) -> Unit) {
     FlowRow(
         Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1467,11 +1435,6 @@ private fun ShortcutRow(sites: List<com.macerce.switchguard.core.Site>, cameraCo
                 Spacer(Modifier.width(8.dp))
                 Text(s.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-        }
-        if (cameraCount > 0) FilledTonalButton(onClick = onCameras, modifier = Modifier.tvFocusRing()) {
-            Icon(Icons.Rounded.Videocam, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.cam_title) + " · " + cameraCount, maxLines = 1)
         }
     }
 }

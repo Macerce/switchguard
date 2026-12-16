@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<lint>
-    <!-- media3-exoplayer-rtsp kaynak olarak gömülü (Apache 2.0, androidx paketi): kendi içinde UnstableApi kullanır, lint dışı. -->
-    <issue id="all">
-        <ignore path="src/main/java/androidx/**" />
-    </issue>
-</lint>

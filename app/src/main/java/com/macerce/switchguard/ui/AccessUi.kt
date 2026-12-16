@@ -275,7 +275,7 @@ fun AccessEditDialog(existing: AccessDevice?, onDismiss: () -> Unit) {
                         if (existing == null) confirm = k != AccessKind.SHUTTER
                     }, label = { Text(stringResource(k.label())) }, leadingIcon = { Icon(k.icon(), null, Modifier.size(18.dp)) }, modifier = Modifier.tvFocusRing())
                 }
-                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.cam_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.helper_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text(stringResource(kind.label())) })
                 if (relays.isEmpty()) Text(stringResource(R.string.acc_no_relays), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 RelayPicker(stringResource(if (shutter) R.string.acc_relay_up else if (kind == AccessKind.DOOR_LOCK) R.string.acc_relay_lock else R.string.acc_relay_open),

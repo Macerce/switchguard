@@ -16,11 +16,11 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.macerce.switchguard"
+        applicationId = "com.macerce.switchguard.next"
         minSdk = 26
         targetSdk = 37
-        versionCode = 159
-        versionName = "2.85.2"
+        versionCode = 160
+        versionName = "3.0.0-next"
         // Cihaz üstü testler (Keystore, bildirimler, ses): ./gradlew connectedDebugAndroidTest
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -101,13 +101,6 @@ dependencies {
     implementation("com.google.android.play:app-update:2.1.0")
     // Bölge otomasyonları: alana giriş/çıkış bildirimi (pil dostu, sistem izler).
     implementation("com.google.android.gms:play-services-location:21.3.0")
-    // Kameralar: RTSP canlı izleme (ExoPlayer; TCP üzerinden RTP, H.264/H.265 cihaz çözücüsüyle).
-    implementation("androidx.media3:media3-exoplayer:1.8.0")
-    // media3-exoplayer-rtsp 1.8.0 kaynak olarak app/src/main/java/androidx/media3/exoplayer/rtsp altında (Apache 2.0).
-    // Değişiklik: RtspSessionTiming esnek (Uniview "npt=0Z-" gibi standart dışı Range değerleri).
-    compileOnly("org.checkerframework:checker-qual:3.49.0")
-    compileOnly("com.google.errorprone:error_prone_annotations:2.36.0")
-    implementation("androidx.media3:media3-ui:1.8.0")
     // Gerçek 3B ev görünümü (Filament: ışık, gölge, ortam kapatması).
     implementation("io.github.sceneview:sceneview:4.79.0")
 

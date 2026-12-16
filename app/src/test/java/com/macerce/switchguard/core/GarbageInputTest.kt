@@ -168,13 +168,6 @@ class GarbageInputTest {
     private val creality = """{"nozzleTemp":"210","bedTemp0":"60","printProgress":40,"state":1,"printFileName":"a.gcode",
         "printLeftTime":600,"model":"K1"}"""
 
-    private val onvifProbe = """<?xml version="1.0"?><s:Envelope><s:Body><d:ProbeMatches><d:ProbeMatch>
-        <a:EndpointReference><a:Address>urn:uuid:1</a:Address></a:EndpointReference>
-        <d:Scopes>onvif://www.onvif.org/name/Cam onvif://www.onvif.org/hardware/X</d:Scopes>
-        <d:XAddrs>http://192.168.1.10/onvif/device_service</d:XAddrs></d:ProbeMatch></d:ProbeMatches></s:Body></s:Envelope>"""
-    private val onvifProfiles = """<trt:GetProfilesResponse><trt:Profiles token="p1"><tt:Name>Main</tt:Name>
-        <tt:Resolution><tt:Width>1920</tt:Width><tt:Height>1080</tt:Height></tt:Resolution></trt:Profiles></trt:GetProfilesResponse>"""
-
     // ---------- Testler ----------
 
     @Test fun ewelinkCloudAndLan() {
@@ -224,7 +217,6 @@ class GarbageInputTest {
         }
         for (s in hostile + listOf("Digest realm=\"a\", nonce=\"b\", algorithm=SHA-256", "Basic realm=x")) {
             check("ShellyAuth.parseChallenge", s) { ShellyAuth.parseChallenge(s) }
-            check("HttpDigest.parse", s) { HttpDigest.parse(s) }
         }
         for (s in inputsFrom(tasmota)) {
             check("TasmotaProtocol.parseInfo", s) { TasmotaProtocol.parseInfo(s) }
@@ -319,7 +311,7 @@ class GarbageInputTest {
         report()
     }
 
-    @Test fun printersCamerasTelegramAndOthers() {
+    @Test fun printersTelegramAndOthers() {
         val bambuState = JSONObject()
         for (o in objects(bambuReport)) {
             check("BambuProtocol.merge", o) { BambuProtocol.merge(bambuState, o) }
@@ -347,15 +339,6 @@ class GarbageInputTest {
         for (s in inputsFrom(sdcp)) check("SdcpProtocol.status", s) { SdcpProtocol.status(s)?.let { SdcpProtocol.info(it) } }
         for (o in objects(sdcp)) check("SdcpProtocol.info", o) { SdcpProtocol.info(o) }
         for (o in objects(creality)) check("CrealityProtocol.info", o) { CrealityProtocol.info(o) }
-
-        for (s in hostile + onvifProbe + onvifProfiles + onvifProbe.take(120) + onvifProfiles.take(90)) {
-            check("Onvif.parseProbeMatch", s) { Onvif.parseProbeMatch(s) }
-            check("Onvif.parseInfo", s) { Onvif.parseInfo(s) }
-            check("Onvif.parseCaps", s) { Onvif.parseCaps(s) }
-            check("Onvif.parseProfiles", s) { Onvif.parseProfiles(s) }
-            check("Onvif.parseUri", s) { Onvif.parseUri(s) }
-            check("Onvif.parseFault", s) { Onvif.parseFault(s) }
-        }
 
         for (s in inputsFrom(telegram).filter(::isJsonObject)) check("TelegramBot.parseUpdates", s) { TelegramBot.parseUpdates(s) }
         for (s in hostile + listOf("/durum", "/ac Havuz", "/kapat", "ack:x:1", "ack::", "ack:a:b")) {

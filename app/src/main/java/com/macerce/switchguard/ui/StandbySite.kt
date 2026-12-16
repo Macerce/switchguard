@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.macerce.switchguard.R
 import com.macerce.switchguard.core.AccessDevice
-import com.macerce.switchguard.core.CameraConfig
 import com.macerce.switchguard.core.DeviceGroup
 import com.macerce.switchguard.core.DeviceSnapshot
 import com.macerce.switchguard.core.Site
@@ -87,8 +86,8 @@ fun StandbySiteWidget(
             onPin = { id ->
                 val d = byId[id]
                 when {
-                    CameraConfig.isCamera(id) || AccessDevice.isAccess(id) -> onOpenApp?.let { open ->
-                        // Kamera/kapı uygulamada açılır: önce bulunduğu alana odaklanmış mekân.
+                    AccessDevice.isAccess(id) -> onOpenApp?.let { open ->
+                        // Kapı uygulamada açılır: önce bulunduğu alana odaklanmış mekân.
                         PendingSiteNav.target.value = site.id to (store.deviceLayout.categoryOf[id] ?: focus)
                         open(focusRect?.translate(origin))
                     }

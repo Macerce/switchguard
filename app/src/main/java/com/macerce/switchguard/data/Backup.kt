@@ -39,8 +39,8 @@ object Backup {
     /** Sürüm 7'de eklenenler: Tuya prizlerinin arandığı Wi-Fi ağı ve sabit IP'si (yerel cihazlarınki kendi kaydında). */
     val KEYS_V7: Set<String> = setOf("devicePins")
 
-    /** Sürüm 8'de eklenenler: mekânlar (ev/iş yeri kat planı) ve kameralar (parolalar şifreli yedekte). */
-    val KEYS_V8: Set<String> = setOf("sites", "cameras", "cameraPass", "access")
+    /** Sürüm 8'de eklenenler: mekânlar (ev/iş yeri kat planı) ve erişim cihazları. */
+    val KEYS_V8: Set<String> = setOf("sites", "access")
 
     /** Sürüm 9'da eklenenler: kanal adları (SPM/çok röleli cihazlarda "Havuz motoru 1" gibi). */
     val KEYS_V9: Set<String> = setOf("channelNames")
@@ -79,7 +79,6 @@ object Backup {
         "onboardingDone" to "geri yüklemede ayrıca yazılır",
         "wdMode" to "bekçi kipi bu cihaza özel",
         "standbyOnBoot" to "açılışta bekleme ekranı bu cihazın kullanımına özel (duvar panosu)",
-        "camCardPos" to "Cihazlar sayfasında kamera kartının yeri bu cihazın ekranına özel",
         "standbyIdleDim" to "bekleme ekranını kısma bu cihazın ekranına özel",
         "standbyControl" to "bekleme ekranında kart dokunuş kilidi bu cihazın kullanımına özel (duvar panosu)",
         "standbyBootSeen" to "bu cihazın açılış sayacı",

@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.android.filament.LightManager
 import com.google.android.filament.MaterialInstance
-import com.macerce.switchguard.core.CameraConfig
 import com.macerce.switchguard.core.DeviceSnapshot
 import com.macerce.switchguard.core.PlanRoom
 import com.macerce.switchguard.core.RoomStyle
@@ -297,7 +294,7 @@ private fun Plan3DScene(
             if (focusRoom != null && site.roomAt(pin.x, pin.y)?.areaId != focusRoom) continue
             val p = marks[pin.deviceId] ?: continue
             val look = extraLooks[pin.deviceId]
-                ?: if (CameraConfig.isCamera(pin.deviceId)) PinLook(Icons.Rounded.Videocam, PinState.INFO) else pinLook(devices[pin.deviceId])
+                ?: pinLook(devices[pin.deviceId])
             Anchored(p) { PinBadge(look, onTap = { onPin(pin.deviceId) }, onLong = { onPinLong(pin.deviceId) }) }
         }
     }

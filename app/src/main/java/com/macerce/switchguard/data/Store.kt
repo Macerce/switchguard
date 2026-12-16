@@ -604,11 +604,6 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
         set(v) = put { putBoolean("standbyDim", v) }
 
     /** Bekleme ekranı uzun süre dokunulmayınca gündüz de kısılsın. */
-    /** Cihazlar sayfasında Kameralar kartının yeri: "top" (durum plakasının altı, cihazların üstü) ya da "bottom" (en alt). */
-    var camCardPos: String
-        get() = prefs.getString("camCardPos", "bottom") ?: "bottom"
-        set(v) = put { putString("camCardPos", v) }
-
     var standbyIdleDim: Boolean
         get() = prefs.getBoolean("standbyIdleDim", true)
         set(v) = put { putBoolean("standbyIdleDim", v) }
@@ -768,31 +763,6 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
         }
         set(v) = put { putString("sites", com.macerce.switchguard.core.Site.listToJson(v)) }
 
-    /** Kameralar (RTSP/ONVIF); parolaları ayrı ve şifreli ([cameraPass]). */
-    var cameras: List<com.macerce.switchguard.core.CameraConfig>
-        get() = parsed.get("cameras", prefs.getString("cameras", null)) { com.macerce.switchguard.core.CameraConfig.listFromJson(it) }
-        set(v) = put { putString("cameras", com.macerce.switchguard.core.CameraConfig.listToJson(v)) }
-
-    /** Kamera kimliği → parola (gizli). */
-    var cameraPass: Map<String, String>
-        get() = secret("cameraPass").takeIf { it.isNotEmpty() }?.let { text ->
-            runCatching { org.json.JSONObject(text).let { o -> o.keys().asSequence().associateWith { o.getString(it) } } }.getOrNull()
-        }.orEmpty()
-        set(v) = putSecret("cameraPass", if (v.isEmpty()) "" else org.json.JSONObject(v).toString())
-
-    fun saveCamera(c: com.macerce.switchguard.core.CameraConfig, pass: String?) {
-        val list = cameras
-        val i = list.indexOfFirst { it.id == c.id }
-        cameras = if (i < 0) list + c else list.toMutableList().also { it[i] = c }
-        if (pass != null) cameraPass = cameraPass + (c.id to pass)
-    }
-
-    fun deleteCamera(id: String) {
-        cameras = cameras.filterNot { it.id == id }
-        cameraPass = cameraPass - id
-        sites = sites.map { it.removePin(com.macerce.switchguard.core.CameraConfig.PREFIX + id) }
-    }
-
     /** Kilitler, garaj kapıları, bahçe kapıları ve panjurlar (rölelere bağlı roller). */
     var accessDevices: List<com.macerce.switchguard.core.AccessDevice>
         get() = parsed.get("access", prefs.getString("access", null)) { com.macerce.switchguard.core.AccessDevice.listFromJson(it) }
@@ -913,7 +883,7 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
         /** Yalnız ölçüm değişen canlı durumun diske yazılma aralığı. */
         const val SNAPSHOT_WRITE_MS = 30_000L
         /** Keystore ile şifreli saklanan anahtarlar. */
-        val SECRET_KEYS = setOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer", "tuyaLocalKeys", "cameraPass")
+        val SECRET_KEYS = setOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer", "tuyaLocalKeys")
         const val MIN_POLL = 15
         const val MAX_ALARM_LINES = 20
         const val WATCHDOG_OFF = 0
