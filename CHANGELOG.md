@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.85.2 — 2026-12-16
+**Changed**
+- Every location permission window now lists all the ways SwitchGuard uses location (sun and temperature rules, background zone automations, map), whichever feature asks for it.
+
 ## 2.85.1 — 2026-12-16
 **New**
 - Cameras follow the network: on the home Wi-Fi they connect to the local address, and when Wi-Fi drops they reconnect through the remote address by themselves. For Synology, enter the NAS's local IP as the address and your QuickConnect ID as the remote address.

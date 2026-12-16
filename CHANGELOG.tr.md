@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.85.2 — 2026-12-16
+**Değişti**
+- Konum izni penceresi, hangi özellik isterse istesin, SwitchGuard'ın konumu kullandığı tüm yerleri (güneş ve sıcaklık kuralları, arka planda bölge otomasyonları, harita) birlikte gösterir.
+
 ## 2.85.1 — 2026-12-16
 **Yeni**
 - Kameralar ağı takip eder: ev Wi-Fi'ındayken yerel adresten bağlanır, Wi-Fi kopunca kendiliğinden uzak adresten yeniden bağlanır. Synology için adres olarak NAS'ın yerel IP'sini, uzak adres olarak QuickConnect kimliğinizi yazın.

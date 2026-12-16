@@ -1562,6 +1562,8 @@
     <string name="loc_consent_zone">SwitchGuard は、ゾーン自動化（選んだゾーンに入ったとき、または出たときにデバイスをオン／オフする機能）を有効にするため、アプリを閉じているときや使用していないときにも位置情報を収集します。位置情報はこのスマートフォン内にとどまり、サーバーに送信されたり、誰かと共有されたりすることはありません。</string>
     <string name="loc_consent_weather">SwitchGuard は、日の出・日の入り・外気温のルールを有効にするため、おおよその位置情報を収集します。位置情報は今 1 回だけ読み取られ、このデバイスに保存されます。気温の取得には、約 100 m に丸めた位置が Open-Meteo に送信されます。</string>
     <string name="loc_consent_map">SwitchGuard は、ゾーンを選ぶときに地図を現在地に移動するため、位置情報を使用します。位置情報は今 1 回だけ、地図を移動するためにのみ読み取られます。</string>
+    <string name="loc_consent_all_title">SwitchGuard が位置情報を使う場面</string>
+    <string name="loc_consent_all">• 日の出・日の入り・気温ルール：おおよその位置情報をボタンをタップしたときに1回だけ読み取り、この端末に保存します。気温のために約100 mに丸めて Open-Meteo に送信します。\n• ゾーン自動化：ゾーンを追加した場合のみ、ゾーンへの到着・出発時にデバイスを切り替えるため、アプリを閉じているときや使用していないときもバックグラウンドで位置情報を収集します。データはこのスマートフォンに保存されます。\n• 地図：ゾーンを選ぶ際に地図を中央に合わせるため1回だけ読み取ります。\n位置情報が広告に使われたり、販売されたり、第三者と共有されたりすることはありません。</string>
     <string name="loc_consent_agree">同意する</string>
     <string name="loc_consent_deny">いいえ</string>
     <string name="trigger_sensor_above">センサー値が次を上回ったとき</string>
