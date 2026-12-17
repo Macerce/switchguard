@@ -90,6 +90,12 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.unit.em
 import com.macerce.switchguard.core.DeviceKinds
 import com.macerce.switchguard.ui.theme.AmbientBackdrop
@@ -441,19 +447,55 @@ private fun ControlHero(device: DeviceSnapshot, monitored: Boolean) {
         anyOn -> scheme.primary
         else -> null
     }
-    val glowColor = heroAccent ?: scheme.primary
-    val glowAlpha = when {
-        heroAccent == null -> if (dark) 0.07f else 0.05f
-        dark -> 0.24f
-        else -> 0.13f
-    }
+    // Kadife ipek radyal aurora: durum değişince renk ve yoğunluk 400 ms'de yumuşakça akar.
+    val heroSpec = tween<Color>(durationMillis = 400, easing = FastOutSlowInEasing)
+    val glowColor by animateColorAsState(heroAccent ?: scheme.primary, heroSpec, label = "heroGlow")
+    val glowAlpha by animateFloatAsState(
+        targetValue = when {
+            heroAccent == null -> if (dark) 0.06f else 0.045f
+            dark -> 0.20f
+            else -> 0.12f
+        },
+        animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
+        label = "heroGlowAlpha",
+    )
+    val silk = Brush.verticalGradient(listOf(next.glassElevated, next.glassFill))
     GlassCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(26.dp),
-        accent = heroAccent,
-        fill = next.glassElevated,
+        shape = RoundedCornerShape(28.dp),
+        brush = silk,
     ) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    // Üstten yayılan geniş aurora bulutu + sağ altta yumuşak gökyüzü sisi: sert kenar bırakmaz.
+                    val w = size.width
+                    drawRect(
+                        Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.0f to glowColor.copy(alpha = glowAlpha * 0.85f),
+                                0.45f to glowColor.copy(alpha = glowAlpha * 0.32f),
+                                1.0f to Color.Transparent,
+                            ),
+                            center = Offset(w * 0.5f, size.height * 0.36f),
+                            radius = w * 0.85f,
+                        ),
+                    )
+                    drawRect(
+                        Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.0f to next.glowAzure.copy(alpha = if (dark) 0.06f else 0.045f),
+                                1.0f to Color.Transparent,
+                            ),
+                            center = Offset(w * 0.92f, size.height * 0.95f),
+                            radius = w * 0.7f,
+                        ),
+                    )
+                }
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TelemetryBeacon(
                     color = if (device.online) StatusColors.online else StatusColors.offline,
@@ -480,10 +522,15 @@ private fun ControlHero(device: DeviceSnapshot, monitored: Boolean) {
             // Kontrol merkezi: arkasında yumuşak radyal telemetri parıltısı.
             Box(
                 Modifier.fillMaxWidth().drawBehind {
-                    val r = size.minDimension * 0.62f
+                    val r = size.minDimension * 0.70f
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(glowColor.copy(alpha = glowAlpha), glowColor.copy(alpha = glowAlpha * 0.3f), Color.Transparent),
+                            colorStops = arrayOf(
+                                0.0f to glowColor.copy(alpha = glowAlpha),
+                                0.40f to glowColor.copy(alpha = glowAlpha * 0.45f),
+                                0.75f to glowColor.copy(alpha = glowAlpha * 0.12f),
+                                1.0f to Color.Transparent,
+                            ),
                             center = center, radius = r,
                         ),
                         radius = r, center = center,
@@ -545,11 +592,26 @@ private fun ControlHero(device: DeviceSnapshot, monitored: Boolean) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             row.forEach { (i, triple) ->
                                 val (value, unit, label) = triple
+                                val podShape = RoundedCornerShape(18.dp)
                                 FuturisticStatPod(
                                     value = value,
                                     label = label,
                                     unit = unit,
-                                    modifier = Modifier.weight(1f),
+                                    // Yumuşak ipek hücre: çok hafif deniz köpüğü → sis geçişi, fısıltı kenar.
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(podShape)
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(
+                                                    scheme.primary.copy(alpha = if (dark) 0.08f else 0.06f),
+                                                    next.glowAzure.copy(alpha = if (dark) 0.04f else 0.03f),
+                                                ),
+                                            ),
+                                            podShape,
+                                        )
+                                        .border(0.8.dp, next.subtleDivider, podShape)
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
                                     valueColor = if (i == 0 && device.hasEnergy && anyOn) scheme.primary else scheme.onSurface,
                                 )
                             }
@@ -581,18 +643,21 @@ private fun ChannelList(device: DeviceSnapshot) {
             val label = channelName(device, channel)
             val named = channel in device.channelNames
             val state = stringResource(if (shown) R.string.state_on_title else R.string.state_off_title)
-            val rowFill = if (lit) scheme.primary.copy(alpha = if (dark) 0.16f else 0.09f).compositeOver(next.glassFill) else next.glassFill
-            val rowEdge = if (lit) {
-                Brush.verticalGradient(listOf(scheme.primary.copy(alpha = if (dark) 0.62f else 0.48f), scheme.primary.copy(alpha = 0.16f)))
-            } else {
-                Brush.verticalGradient(listOf(next.glassBorderTop, next.glassBorderBottom))
-            }
+            val rowSpec = tween<Color>(durationMillis = 320, easing = FastOutSlowInEasing)
+            val rowFill by animateColorAsState(
+                if (lit) scheme.primary.copy(alpha = if (dark) 0.13f else 0.08f).compositeOver(next.glassFill) else next.glassFill,
+                rowSpec, label = "channelRowFill",
+            )
+            val rowEdgeTop by animateColorAsState(
+                if (lit) scheme.primary.copy(alpha = if (dark) 0.26f else 0.22f) else next.glassBorderTop,
+                rowSpec, label = "channelRowEdge",
+            )
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 58.dp)
                     .tvFocusRing(shape)
                     .clip(shape)
-                    .background(rowFill, shape)
-                    .border(1.dp, rowEdge, shape)
+                    .background(Brush.horizontalGradient(listOf(rowFill, next.glassFill)), shape)
+                    .border(0.85.dp, Brush.verticalGradient(listOf(rowEdgeTop, next.glassBorderBottom)), shape)
                     .clickable(enabled = enabled, role = Role.Switch) { if (!control.busy) control.toggle(!shown) }
                     .semantics(mergeDescendants = true) { contentDescription = "$label, $state" }
                     .padding(horizontal = 14.dp),
@@ -601,11 +666,21 @@ private fun ChannelList(device: DeviceSnapshot) {
                 Box(
                     Modifier.size(32.dp)
                         .drawBehind {
-                            if (lit) drawCircle(scheme.primary.copy(alpha = if (dark) 0.30f else 0.18f), radius = size.minDimension * 0.75f, center = center)
+                            if (lit) drawCircle(
+                                Brush.radialGradient(
+                                    listOf(scheme.primary.copy(alpha = if (dark) 0.24f else 0.14f), Color.Transparent),
+                                    center = center, radius = size.minDimension * 0.85f,
+                                ),
+                                radius = size.minDimension * 0.85f, center = center,
+                            )
                         }
                         .clip(CircleShape)
-                        .background(if (lit) scheme.primary else raisedOnTile(), CircleShape)
-                        .border(1.dp, if (lit) Color.White.copy(alpha = 0.35f) else next.glassBorderBottom, CircleShape),
+                        .background(
+                            if (lit) Brush.linearGradient(listOf(scheme.primary, lerp(scheme.primary, scheme.secondary, 0.30f)))
+                            else Brush.verticalGradient(listOf(raisedOnTile(), raisedOnTile())),
+                            CircleShape,
+                        )
+                        .border(0.85.dp, if (lit) Color.White.copy(alpha = 0.22f) else next.glassBorderBottom, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (control.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = if (lit) scheme.onPrimary else scheme.primary)

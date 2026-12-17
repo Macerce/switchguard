@@ -26,10 +26,6 @@ import androidx.compose.material.icons.rounded.NotificationsPaused
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +49,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import com.macerce.switchguard.ui.theme.Brand
 import com.macerce.switchguard.ui.theme.GlassCard
 import com.macerce.switchguard.ui.theme.LocalDarkTheme
@@ -97,14 +97,18 @@ fun ReadinessCard(issues: List<ReadinessIssue>, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
-    // Kızıl cam uyarı kartı: koyuda derin kızıl-obsidiyen, açıkta mercan; yazı onErrorContainer (yüksek kontrast).
-    val fill = scheme.errorContainer.copy(alpha = if (dark) 0.55f else 0.85f).compositeOver(next.glassElevated)
+    // İpeksi gül-allık çapraz geçiş kartı: koyuda kadife gül-alacakaranlık, açıkta pastel allık sisi;
+    // fısıltı gül kenar. Yazı onErrorContainer: her iki temada WCAG-AA'nın çok üstünde kontrast.
+    val silk = Brush.linearGradient(
+        if (dark) listOf(Color(0xFF2D1E27), Color(0xFF261D28), Color(0xFF1D1B28))
+        else listOf(Color(0xFFFDF0F2), Color(0xFFFBF1F4), Color(0xFFF8F2F7)),
+    )
     val fg = scheme.onErrorContainer
     GlassCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        accent = next.glowAlarm,
-        fill = fill,
+        shape = RoundedCornerShape(26.dp),
+        accent = SoftRose,
+        brush = silk,
     ) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -120,7 +124,7 @@ fun ReadinessCard(issues: List<ReadinessIssue>, modifier: Modifier = Modifier) {
             Spacer(Modifier.padding(top = 6.dp))
             Text(stringResource(R.string.ready_body), style = MaterialTheme.typography.bodyMedium, color = fg.copy(alpha = 0.9f))
             issues.forEach { issue ->
-                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = fg.copy(alpha = 0.15f))
+                HorizontalDivider(Modifier.padding(vertical = 12.dp), thickness = 0.8.dp, color = fg.copy(alpha = 0.10f))
                 IssueRow(issue, context, store)
             }
         }
@@ -155,11 +159,15 @@ private fun IssueRow(issue: ReadinessIssue, context: Context, store: Store) {
             Triple(Icons.Rounded.RestartAlt, stringResource(R.string.perm_autostart, oem?.label.orEmpty()), oem?.let { stringResource(it.hint) }.orEmpty())
     }
     val fg = MaterialTheme.colorScheme.onErrorContainer
+    val dark = LocalDarkTheme.current
     Row(verticalAlignment = Alignment.Top) {
         Box(
             Modifier.size(34.dp).clip(CircleShape)
-                .background(Brand.alarm.copy(alpha = if (LocalDarkTheme.current) 0.20f else 0.12f), CircleShape)
-                .border(1.dp, Brand.alarm.copy(alpha = 0.40f), CircleShape),
+                .background(
+                    Brush.radialGradient(listOf(SoftRose.copy(alpha = if (dark) 0.22f else 0.16f), SoftRose.copy(alpha = if (dark) 0.10f else 0.06f))),
+                    CircleShape,
+                )
+                .border(0.85.dp, SoftRose.copy(alpha = 0.22f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, null, tint = fg, modifier = Modifier.size(19.dp))
@@ -169,14 +177,18 @@ private fun IssueRow(issue: ReadinessIssue, context: Context, store: Store) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = fg)
             Text(desc, style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = 0.88f))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                Button(
-                    onClick = { fix(issue, context, store) },
-                    modifier = Modifier.tvFocusRing(),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Brand.alarm,
-                        contentColor = Brand.onAlarm,
-                    ),
+                // Yumuşak mercan-gül geçişli "Düzelt" hapı: beyaz yazı her iki uçta ≥ 4.5:1 kontrastlı (WCAG-AA).
+                val pill = CircleShape
+                Row(
+                    Modifier
+                        .tvFocusRing(pill)
+                        .heightIn(min = 48.dp)
+                        .clip(pill)
+                        .background(Brush.horizontalGradient(listOf(Color(0xFFC24A5E), Color(0xFFB0475E))), pill)
+                        .border(0.85.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.24f), Color.Transparent)), pill)
+                        .clickable(role = Role.Button) { fix(issue, context, store) }
+                        .padding(horizontal = 22.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         stringResource(
@@ -185,7 +197,9 @@ private fun IssueRow(issue: ReadinessIssue, context: Context, store: Store) {
                                 ReadinessIssue.AUTOSTART_UNCONFIRMED, ReadinessIssue.TWIN_OTHER_COPY -> R.string.action_open_settings
                                 else -> R.string.ready_fix
                             }
-                        )
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Brand.onAlarm,
                     )
                 }
                 // Üretici ayarının durumu okunamıyorsa kullanıcı yaptığını onaylar (Xiaomi'de okunur, onay gerekmez).
@@ -204,6 +218,9 @@ private fun IssueRow(issue: ReadinessIssue, context: Context, store: Store) {
         }
     }
 }
+
+/** Kart kenarı ve simge küresi için yumuşak gül tonu. */
+private val SoftRose = Color(0xFFE38A96)
 
 private fun fix(issue: ReadinessIssue, context: Context, store: Store) {
     when (issue) {

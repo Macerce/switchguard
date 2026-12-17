@@ -259,7 +259,7 @@ fun HistoryScreen(modifier: Modifier) {
                     HistoryRange.entries.forEach { r -> ChoicePill(rangeLabel(r), exportRange == r, { exportRange = r }) }
                 }
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 14.dp).nextGlass(shape = RoundedCornerShape(16.dp), accentBorder = MaterialTheme.colorScheme.primary)
+                    Modifier.fillMaxWidth().padding(top = 14.dp).nextGlass(shape = RoundedCornerShape(18.dp), brush = pastelTileWash(MaterialTheme.colorScheme.primary, 0.8f))
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -379,11 +379,12 @@ fun EventRow(e: LoggedEvent, showDevice: Boolean, first: Boolean = true, last: B
     val action = runCatching { AlertAction.valueOf(e.action) }.getOrNull()
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
-    val connector = LocalNextColors.current.glassBorderTop
-    // Küre rengi olayın sonucunu söyler: alarm kırmızı, bildirim camgöbeği, diğerleri sade.
+    val next = LocalNextColors.current
+    val connector = next.glassBorderTop
+    // Küre rengi olayın sonucunu söyler: alarm dingin gül-mercan, bildirim deniz köpüğü, diğerleri sade.
     val (bg, fg) = when (action) {
-        AlertAction.ALARM -> Brand.alarm.copy(alpha = if (dark) 0.20f else 0.14f) to (if (dark) Color(0xFFFF5468) else Brand.alarm)
-        AlertAction.NOTIFY -> scheme.primary.copy(alpha = if (dark) 0.20f else 0.14f) to scheme.primary
+        AlertAction.ALARM -> next.glowAlarm.copy(alpha = if (dark) 0.16f else 0.12f) to (if (dark) next.glowAlarm else Hue.RED.light)
+        AlertAction.NOTIFY -> scheme.primary.copy(alpha = if (dark) 0.15f else 0.11f) to scheme.primary
         else -> raisedOnTile() to scheme.onSurfaceVariant
     }
     val halo = action == AlertAction.ALARM || action == AlertAction.NOTIFY
@@ -392,16 +393,34 @@ fun EventRow(e: LoggedEvent, showDevice: Boolean, first: Boolean = true, last: B
             .drawBehind {
                 val x = 16.dp.toPx() + 20.dp.toPx()
                 val mid = size.height / 2f
-                val w = 2.dp.toPx()
+                val w = 1.5.dp.toPx()
                 // Dikey zaman çizgisi: ilk satırda yalnız küreden aşağı, son satırda yalnız küreye kadar.
+                // Uçlara doğru yumuşakça söner; sert çizgi bırakmaz.
                 if (!(first && last)) {
                     val top = if (first) mid else 0f
                     val bottom = if (last) mid else size.height
-                    drawLine(connector, Offset(x, top), Offset(x, bottom), strokeWidth = w)
+                    drawLine(
+                        Brush.verticalGradient(
+                            listOf(
+                                connector.copy(alpha = connector.alpha * (if (first) 0.9f else 0.6f)),
+                                connector,
+                                connector.copy(alpha = connector.alpha * (if (last) 0.9f else 0.6f)),
+                            ),
+                            startY = top, endY = bottom,
+                        ),
+                        Offset(x, top), Offset(x, bottom), strokeWidth = w, cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    )
                 }
                 if (halo) {
                     drawCircle(
-                        brush = Brush.radialGradient(listOf(fg.copy(alpha = if (dark) 0.34f else 0.22f), Color.Transparent), center = Offset(x, mid), radius = 30.dp.toPx()),
+                        brush = Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.0f to fg.copy(alpha = if (dark) 0.22f else 0.14f),
+                                0.55f to fg.copy(alpha = if (dark) 0.07f else 0.04f),
+                                1.0f to Color.Transparent,
+                            ),
+                            center = Offset(x, mid), radius = 30.dp.toPx(),
+                        ),
                         radius = 30.dp.toPx(),
                         center = Offset(x, mid),
                     )

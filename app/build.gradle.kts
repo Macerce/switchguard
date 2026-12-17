@@ -19,8 +19,8 @@ android {
         applicationId = "com.macerce.switchguard.next"
         minSdk = 26
         targetSdk = 37
-        versionCode = 160
-        versionName = "3.0.0-next"
+        versionCode = 161
+        versionName = "3.0.1-next"
         // Cihaz üstü testler (Keystore, bildirimler, ses): ./gradlew connectedDebugAndroidTest
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

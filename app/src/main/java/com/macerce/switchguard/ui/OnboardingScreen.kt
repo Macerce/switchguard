@@ -34,6 +34,12 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -134,6 +140,20 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     BackHandler(enabled = step > 0) { step-- }
 
     Box(Modifier.fillMaxSize()) {
+    // Karşılama zemini: tepeden nane sisine, tabanda lavanta bulutuna sönen ipeksi dikey yıkama + pastel aurora.
+    val onbDark = LocalDarkTheme.current
+    val onbNext = LocalNextColors.current
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.0f to MaterialTheme.colorScheme.primary.copy(alpha = if (onbDark) 0.06f else 0.05f),
+                    0.45f to Color.Transparent,
+                    1.0f to onbNext.glowViolet.copy(alpha = if (onbDark) 0.07f else 0.05f),
+                ),
+            ),
+        ),
+    )
     AmbientBackdrop()
     Column(Modifier.fillMaxSize().safeDrawingPadding().readableWidth(760.dp)) {
         // Karşılamada ilerleme çubuğu yok (yalnızca logo ve platform kartları).
@@ -146,8 +166,12 @@ fun OnboardingScreen(onFinished: () -> Unit) {
         AnimatedContent(
             targetState = step,
             transitionSpec = {
+                // Yumuşak adım geçişi: kısa kayma + çapraz solma, 320 ms FastOutSlowIn (sert tam ekran kayması yok).
                 val dir = if (targetState > initialState) 1 else -1
-                slideInHorizontally { it * dir } togetherWith slideOutHorizontally { -it * dir }
+                val slide = tween<IntOffset>(durationMillis = 320, easing = FastOutSlowInEasing)
+                val fade = tween<Float>(durationMillis = 320, easing = FastOutSlowInEasing)
+                (slideInHorizontally(slide) { it / 5 * dir } + fadeIn(fade)) togetherWith
+                    (slideOutHorizontally(slide) { -it / 5 * dir } + fadeOut(fade))
             },
             modifier = Modifier.weight(1f),
             label = "step",
@@ -211,20 +235,27 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 private fun GlowProgress(fraction: Float, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
-    val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), label = "onbProgress")
+    val animated by animateFloatAsState(
+        fraction.coerceIn(0f, 1f),
+        tween(durationMillis = 500, easing = FastOutSlowInEasing),
+        label = "onbProgress",
+    )
     Box(
         modifier
             .height(8.dp)
             .clip(CircleShape)
-            .background(scheme.surfaceContainerHighest.copy(alpha = if (dark) 0.8f else 1f), CircleShape)
-            .border(1.dp, LocalNextColors.current.glassBorderBottom, CircleShape),
+            .background(scheme.surfaceContainerHighest.copy(alpha = if (dark) 0.6f else 0.7f), CircleShape)
+            .border(0.8.dp, LocalNextColors.current.glassBorderBottom, CircleShape),
     ) {
         Box(
             Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(animated)
                 .clip(CircleShape)
-                .background(Brush.horizontalGradient(listOf(scheme.primary, scheme.secondary)), CircleShape),
+                .background(
+                    Brush.horizontalGradient(listOf(scheme.primary.copy(alpha = 0.90f), scheme.secondary.copy(alpha = 0.75f))),
+                    CircleShape,
+                ),
         )
     }
 }
@@ -320,11 +351,22 @@ private fun WelcomeHero(showSkip: Boolean, onSkip: () -> Unit, onPick: (Platform
 @Composable
 private fun PlatformCard(title: String, icon: ImageVector, hue: Hue, emphasized: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    // İpeksi pastel yıkama: kartın renginden soldan sağa söner; ana yol (emphasized) biraz daha belirgin.
+    val tint = if (dark) hue.dark else hue.light
+    val k = if (emphasized) 1f else 0.6f
+    val silk = Brush.horizontalGradient(
+        listOf(
+            tint.copy(alpha = (if (dark) 0.14f else 0.10f) * k).compositeOver(next.glassElevated),
+            tint.copy(alpha = (if (dark) 0.04f else 0.025f) * k).compositeOver(next.glassElevated),
+            next.glassFill,
+        ),
+    )
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        accent = if (emphasized) scheme.primary else null,
-        fill = if (emphasized) LocalNextColors.current.glassElevated else null,
+        shape = RoundedCornerShape(22.dp),
+        brush = silk,
         onClick = onClick,
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -347,7 +389,15 @@ private fun NumberedStep(n: Int, text: String) {
     val scheme = MaterialTheme.colorScheme
     Row(Modifier.padding(vertical = 6.dp)) {
         Box(
-            Modifier.size(30.dp).nextGlass(shape = CircleShape, accentBorder = scheme.primary),
+            Modifier.size(30.dp).nextGlass(
+                shape = CircleShape,
+                brush = Brush.radialGradient(
+                    listOf(
+                        scheme.primary.copy(alpha = if (LocalDarkTheme.current) 0.20f else 0.14f),
+                        scheme.primary.copy(alpha = if (LocalDarkTheme.current) 0.08f else 0.05f),
+                    ),
+                ),
+            ),
             contentAlignment = Alignment.Center,
         ) {
             Text("$n", style = MaterialTheme.typography.labelLarge.merge(TabularStyle), color = scheme.primary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)

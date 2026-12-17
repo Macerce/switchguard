@@ -230,12 +230,23 @@ fun AreaHeader(
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
-    val accent = if (summary.offline > 0) Brand.alarm else scheme.primary
+    // İpeksi çapraz yıkama: sorunsuzken deniz köpüğü sisi, çevrimdışı varsa pastel gül; geçiş yumuşakça akar.
+    val accent by androidx.compose.animation.animateColorAsState(
+        if (summary.offline > 0) Brand.alarm else scheme.primary,
+        androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "areaAccent",
+    )
+    val silk = androidx.compose.ui.graphics.Brush.linearGradient(
+        listOf(
+            accent.copy(alpha = if (dark) 0.12f else 0.08f).compositeOver(next.glassElevated),
+            accent.copy(alpha = if (dark) 0.04f else 0.02f).compositeOver(next.glassElevated),
+            next.glassElevated,
+        ),
+    )
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        accent = accent,
-        fill = next.glassElevated,
+        shape = RoundedCornerShape(26.dp),
+        brush = silk,
     ) {
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

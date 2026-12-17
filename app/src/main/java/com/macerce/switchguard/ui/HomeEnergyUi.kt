@@ -259,14 +259,19 @@ private fun ShareRow(
                 color = if (muted) scheme.onSurfaceVariant else scheme.onSurface,
             )
         }
-        // Pay çubuğu: gömülü cam kanal içinde camgöbeği → zümrüt geçişli dolgu.
-        val track = if (dark) scheme.surfaceContainerLowest else scheme.surfaceContainerHigh
-        Box(Modifier.padding(top = 7.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(track)) {
+        // Pay çubuğu: yumuşak sis kanalı içinde ipeksi deniz köpüğü → sis mavisi dolgu; değişince akarak büyür.
+        val track = if (dark) scheme.surfaceContainerLowest.copy(alpha = 0.8f) else scheme.surfaceContainerHigh.copy(alpha = 0.7f)
+        val shown by androidx.compose.animation.core.animateFloatAsState(
+            share.toFloat().coerceIn(0.01f, 1f),
+            androidx.compose.animation.core.tween(500, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            label = "shareBar",
+        )
+        Box(Modifier.padding(top = 7.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).background(track)) {
             Box(
-                Modifier.fillMaxWidth(share.toFloat().coerceIn(0.01f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp))
+                Modifier.fillMaxWidth(shown).height(6.dp).clip(RoundedCornerShape(50))
                     .background(
-                        if (muted) Brush.horizontalGradient(listOf(scheme.outline, scheme.outline.copy(alpha = 0.6f)))
-                        else Brush.horizontalGradient(listOf(next.glowPrimary, if (dark) Color(0xFF19C37D) else Color(0xFF0E9E68))),
+                        if (muted) Brush.horizontalGradient(listOf(scheme.outline.copy(alpha = 0.7f), scheme.outline.copy(alpha = 0.4f)))
+                        else Brush.horizontalGradient(listOf(next.glowPrimary.copy(alpha = 0.92f), next.glowAzure.copy(alpha = if (dark) 0.75f else 0.70f))),
                     ),
             )
         }

@@ -145,10 +145,10 @@ private fun SensorChart(s: SensorStats, kind: SensorKind, range: SensorRange, lo
     val primary = MaterialTheme.colorScheme.primary
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
-    // Camgöbeği → zümrüt: çizgi marka rengi, bant ve altındaki dolgu yukarıdan aşağı sönen geçiş.
-    val emerald = if (dark) Color(0xFF19C37D) else Color(0xFF0E9E68)
-    val band = primary.copy(alpha = if (dark) 0.22f else 0.16f)
-    val grid = next.subtleDivider
+    // İpeksi deniz köpüğü → sis mavisi: çizgi yumuşak geçişli, bant ve altındaki dolgu yukarıdan aşağı söner.
+    val mist = next.glowAzure
+    val band = primary.copy(alpha = if (dark) 0.15f else 0.11f)
+    val grid = next.subtleDivider.copy(alpha = next.subtleDivider.alpha * 0.75f)
     val n = s.points.size
     // Düz çizgi görünmesin: değer aralığı en az türün bir adımı kadar.
     val lo0 = s.min.value
@@ -168,7 +168,7 @@ private fun SensorChart(s: SensorStats, kind: SensorKind, range: SensorRange, lo
             val h = size.height
             fun x(i: Int) = (i + 0.5f) / n * w
             fun y(v: Double) = (h - ((v - lo) / (hi - lo)) * h).toFloat()
-            val hair = 1.dp.toPx()
+            val hair = 0.8.dp.toPx()
             val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
             drawLine(grid, Offset(0f, y(hi0)), Offset(w, y(hi0)), strokeWidth = hair)
             drawLine(grid, Offset(0f, (y(hi0) + y(lo0)) / 2), Offset(w, (y(hi0) + y(lo0)) / 2), strokeWidth = hair, pathEffect = dash)
@@ -196,7 +196,7 @@ private fun SensorChart(s: SensorStats, kind: SensorKind, range: SensorRange, lo
                     drawPath(
                         under,
                         Brush.verticalGradient(
-                            listOf(primary.copy(alpha = if (dark) 0.26f else 0.16f), emerald.copy(alpha = 0.04f), Color.Transparent),
+                            listOf(primary.copy(alpha = if (dark) 0.20f else 0.13f), mist.copy(alpha = 0.05f), Color.Transparent),
                             startY = 0f, endY = h,
                         ),
                     )
@@ -210,15 +210,18 @@ private fun SensorChart(s: SensorStats, kind: SensorKind, range: SensorRange, lo
                     }
                     drawPath(
                         line,
-                        Brush.horizontalGradient(listOf(primary, emerald)),
-                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                        Brush.horizontalGradient(listOf(primary, mist)),
+                        style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                     )
                 }
                 i = j + 1
             }
             selected?.let { sel ->
-                drawLine(primary.copy(alpha = 0.5f), Offset(x(sel), 0f), Offset(x(sel), h), strokeWidth = 1.dp.toPx())
-                s.points.getOrNull(sel)?.let { drawCircle(primary, 4.dp.toPx(), Offset(x(sel), y(it.avg))) }
+                drawLine(primary.copy(alpha = 0.30f), Offset(x(sel), 0f), Offset(x(sel), h), strokeWidth = 0.8.dp.toPx())
+                s.points.getOrNull(sel)?.let {
+                    drawCircle(primary.copy(alpha = 0.18f), 8.dp.toPx(), Offset(x(sel), y(it.avg)))
+                    drawCircle(primary, 4.dp.toPx(), Offset(x(sel), y(it.avg)))
+                }
             }
         }
         Text(formatSensor(kind, round1(lo0)), style = MaterialTheme.typography.labelSmall.merge(TabularStyle), color = MaterialTheme.colorScheme.onSurfaceVariant)

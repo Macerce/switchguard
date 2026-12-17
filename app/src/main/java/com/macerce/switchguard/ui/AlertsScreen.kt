@@ -67,6 +67,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -412,11 +416,27 @@ private fun AlertStatusCard(monitoring: Boolean, hasAccount: Boolean, issues: In
     val next = LocalNextColors.current
     val problem = monitoring && issues > 0
     // Durum rengi: kapalı nötr, sorun kehribar, hazır camgöbeği-zümrüt (tek bakışta okunur).
-    val accent = when {
-        !monitoring -> scheme.outline
-        problem -> next.glowAmber
-        else -> scheme.primary
+    val spec = tween<Color>(durationMillis = 380, easing = FastOutSlowInEasing)
+    val accent by animateColorAsState(
+        when {
+            !monitoring -> scheme.outline
+            problem -> next.glowAmber
+            else -> scheme.primary
+        },
+        spec, label = "alertAccent",
+    )
+    // İpeksi durum geçişi: sorun varken bal sisi, hazırken deniz köpüğü sisi, kapalıyken dingin bulut.
+    val silkTargets = when {
+        problem -> if (dark) listOf(Color(0xFF2F2920), Color(0xFF26252C), Color(0xFF1E2332))
+        else listOf(Color(0xFFFDF3E2), Color(0xFFFAF6EF), Color(0xFFF2F5FA))
+        monitoring -> if (dark) listOf(Color(0xFF1B3036), Color(0xFF1A2733), Color(0xFF1E2438))
+        else listOf(Color(0xFFE5F6F0), Color(0xFFF0F8FA), Color(0xFFEEF2FB))
+        else -> if (dark) listOf(Color(0xFF1F2633), Color(0xFF1B2230), Color(0xFF1C2132))
+        else listOf(Color(0xFFFFFFFF), Color(0xFFF6F8FB), Color(0xFFF1F4F9))
     }
+    val s0 by animateColorAsState(silkTargets[0], spec, label = "alertSilk0")
+    val s1 by animateColorAsState(silkTargets[1], spec, label = "alertSilk1")
+    val s2 by animateColorAsState(silkTargets[2], spec, label = "alertSilk2")
     val beaconColor = when {
         !monitoring -> scheme.outline
         problem -> StatusColors.warning
@@ -427,13 +447,12 @@ private fun AlertStatusCard(monitoring: Boolean, hasAccount: Boolean, issues: In
         problem -> stringResource(R.string.ready_title) to pluralStringResource(R.plurals.alerts_issues_n, issues, issues)
         else -> stringResource(R.string.alerts_ready) to stringResource(R.string.alerts_ready_desc)
     }
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(26.dp)
 
     GlassCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         shape = shape,
-        accent = accent,
-        fill = next.glassElevated,
+        brush = Brush.linearGradient(colorStops = arrayOf(0f to s0, 0.55f to s1, 1f to s2)),
     ) {
         Column(
             Modifier
@@ -441,7 +460,11 @@ private fun AlertStatusCard(monitoring: Boolean, hasAccount: Boolean, issues: In
                     // Sağ üst köşeden akan ince durum ışığı: kartın canlılığını gösterir, yazının arkasında kontrastı bozmaz.
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(accent.copy(alpha = if (dark) 0.22f else 0.11f), Color.Transparent),
+                            colorStops = arrayOf(
+                                0.0f to accent.copy(alpha = if (dark) 0.14f else 0.09f),
+                                0.5f to accent.copy(alpha = if (dark) 0.05f else 0.03f),
+                                1.0f to Color.Transparent,
+                            ),
                             center = Offset(size.width * 0.86f, 0f),
                             radius = size.width * 0.62f,
                         ),
@@ -456,9 +479,16 @@ private fun AlertStatusCard(monitoring: Boolean, hasAccount: Boolean, issues: In
                 Box(
                     Modifier.size(60.dp).drawBehind {
                         val r = size.minDimension / 2
-                        drawCircle(accent.copy(alpha = if (dark) 0.16f else 0.10f), radius = r)
-                        drawCircle(accent.copy(alpha = 0.34f), radius = r * 0.98f, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-                        drawCircle(accent.copy(alpha = 0.20f), radius = r * 0.78f, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                        // Dağınık pastel küre: sert halkalar yerine fısıltı kadar ince iki iz.
+                        drawCircle(
+                            Brush.radialGradient(
+                                listOf(accent.copy(alpha = if (dark) 0.20f else 0.14f), accent.copy(alpha = if (dark) 0.06f else 0.04f)),
+                                center = center, radius = r,
+                            ),
+                            radius = r,
+                        )
+                        drawCircle(accent.copy(alpha = 0.16f), radius = r * 0.98f, style = androidx.compose.ui.graphics.drawscope.Stroke(0.8.dp.toPx()))
+                        drawCircle(accent.copy(alpha = 0.09f), radius = r * 0.78f, style = androidx.compose.ui.graphics.drawscope.Stroke(0.8.dp.toPx()))
                     },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -479,8 +509,8 @@ private fun AlertStatusCard(monitoring: Boolean, hasAccount: Boolean, issues: In
                     Row(
                         Modifier
                             .clip(CircleShape)
-                            .background(accent.copy(alpha = if (dark) 0.16f else 0.10f), CircleShape)
-                            .border(1.dp, accent.copy(alpha = if (dark) 0.50f else 0.42f), CircleShape)
+                            .background(accent.copy(alpha = if (dark) 0.13f else 0.09f), CircleShape)
+                            .border(0.85.dp, accent.copy(alpha = if (dark) 0.22f else 0.18f), CircleShape)
                             .padding(start = 8.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -542,14 +572,17 @@ private fun HudPill(text: String, icon: androidx.compose.ui.graphics.vector.Imag
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
     val shape = CircleShape
-    val fg = if (filled) scheme.onPrimary else scheme.onSurface
+    val fg = if (filled) (if (dark) scheme.onPrimary else Color.White) else scheme.onSurface
+    // Yumuşak hap: dolu stilde ipeksi deniz köpüğü → gökyüzü geçişi (yazı kontrastı her iki temada ≥ 4.5:1),
+    // çerçeveli stilde buzlu cam ve fısıltı kenar.
     val look = if (filled) {
-        val brush = if (dark) Brush.horizontalGradient(listOf(Color(0xFF2CF5D2), Color(0xFF14CBB9)))
-        else Brush.horizontalGradient(listOf(Color(0xFF008F82), Color(0xFF006D77)))
-        Modifier.background(brush, shape).border(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.22f), shape)
+        val brush = if (dark) Brush.horizontalGradient(listOf(scheme.primary, lerp(scheme.primary, scheme.secondary, 0.38f)))
+        else Brush.horizontalGradient(listOf(Color(0xFF237B70), Color(0xFF2E6F86)))
+        Modifier.background(brush, shape)
+            .border(0.85.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.26f else 0.22f), Color.Transparent)), shape)
     } else {
-        Modifier.background(next.glassElevated, shape)
-            .border(1.dp, Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.7f), scheme.primary.copy(alpha = 0.28f))), shape)
+        Modifier.background(Brush.verticalGradient(listOf(next.glassElevated, next.glassFill)), shape)
+            .border(0.85.dp, Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.30f), scheme.primary.copy(alpha = 0.10f))), shape)
     }
     Row(
         modifier

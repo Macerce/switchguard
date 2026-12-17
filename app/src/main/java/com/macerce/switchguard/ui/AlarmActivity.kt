@@ -46,6 +46,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
@@ -211,16 +212,16 @@ class AlarmActivity : ComponentActivity() {
     }
 }
 
-/** Tam ekran alarmın sabit paleti: tema ne olursa olsun obsidiyen-kızıl zemin, beyaz ve ışıklı kırmızı vurgu. */
-private val AlarmCrimson = Color(0xFFFF5468)
-private val AlarmDeep = Color(0xFF12030A)
+/** Tam ekran alarmın sabit paleti: tema ne olursa olsun kadife erik-kızıl zemin, beyaz yazı ve yumuşak gül-kızıl vurgu. */
+private val AlarmCrimson = Color(0xFFF2788A)
+private val AlarmDeep = Color(0xFF1C0811)
 
 @Composable
 private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: () -> Unit) {
     val tv = LocalIsTv.current
     val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
         initialValue = 1f, targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulse",
+        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse",
     )
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -238,10 +239,14 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
         Modifier.fillMaxSize()
             .background(AlarmDeep)
             .drawBehind {
-                // Radyal obsidiyen-kızıl zemin: üstte sıcak kızıl çekirdek, kenarlara doğru derin siyaha iner.
+                // Zengin kadife erik-kızıl radyal zemin: üstte sıcak gül-kızıl çekirdek, kenarlara doğru derin eriğe yumuşakça iner.
                 drawRect(
                     Brush.radialGradient(
-                        colors = listOf(Color(0xFF8E1226), Color(0xFF4A0814), AlarmDeep),
+                        colorStops = arrayOf(
+                            0.0f to Color(0xFF8C2538),
+                            0.48f to Color(0xFF5A1627),
+                            1.0f to AlarmDeep,
+                        ),
                         center = Offset(size.width / 2f, size.height * 0.28f),
                         radius = size.maxDimension * 0.85f,
                     ),
@@ -287,7 +292,7 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
                                 brush = Brush.sweepGradient(
                                     0.0f to Color.Transparent,
                                     0.78f to Color.Transparent,
-                                    1.0f to AlarmCrimson.copy(alpha = 0.42f),
+                                    1.0f to AlarmCrimson.copy(alpha = 0.34f),
                                     center = center,
                                 ),
                                 radius = r,
@@ -296,18 +301,18 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
                         }
                         // Sabit halkalar + çapraz ölçek çizgileri.
                         for (k in 1..4) {
-                            drawCircle(Color.White.copy(alpha = 0.08f + 0.03f * k), radius = r * k / 4f, style = Stroke(width = line))
+                            drawCircle(Color.White.copy(alpha = 0.05f + 0.025f * k), radius = r * k / 4f, style = Stroke(width = line * 0.8f))
                         }
-                        drawLine(Color.White.copy(alpha = 0.10f), Offset(center.x - r, center.y), Offset(center.x + r, center.y), strokeWidth = line)
-                        drawLine(Color.White.copy(alpha = 0.10f), Offset(center.x, center.y - r), Offset(center.x, center.y + r), strokeWidth = line)
+                        drawLine(Color.White.copy(alpha = 0.07f), Offset(center.x - r, center.y), Offset(center.x + r, center.y), strokeWidth = line * 0.8f)
+                        drawLine(Color.White.copy(alpha = 0.07f), Offset(center.x, center.y - r), Offset(center.x, center.y + r), strokeWidth = line * 0.8f)
                         // Dışa yayılan nabız dalgaları.
                         val base = r * 0.42f
                         for (k in 0..2) {
                             val t = (wave + k / 3f) % 1f
                             drawCircle(
-                                AlarmCrimson.copy(alpha = 0.55f * (1f - t)),
+                                AlarmCrimson.copy(alpha = 0.45f * (1f - t) * (1f - t * 0.3f)),
                                 radius = base + (r - base) * t,
-                                style = Stroke(width = 2.5.dp.toPx()),
+                                style = Stroke(width = 2.dp.toPx()),
                             )
                         }
                     },
@@ -317,13 +322,20 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
                         Modifier.size(coreSize).graphicsLayer { scaleX = pulse; scaleY = pulse }
                             .drawBehind {
                                 drawCircle(
-                                    Brush.radialGradient(listOf(AlarmCrimson.copy(alpha = 0.55f), Color.Transparent), radius = size.minDimension * 0.82f),
-                                    radius = size.minDimension * 0.82f,
+                                    Brush.radialGradient(
+                                        colorStops = arrayOf(
+                                            0.0f to AlarmCrimson.copy(alpha = 0.46f),
+                                            0.55f to AlarmCrimson.copy(alpha = 0.16f),
+                                            1.0f to Color.Transparent,
+                                        ),
+                                        radius = size.minDimension * 0.90f,
+                                    ),
+                                    radius = size.minDimension * 0.90f,
                                 )
                             }
                             .clip(CircleShape)
-                            .background(Brush.verticalGradient(listOf(Color(0xFFE62E45), Color(0xFFA3132A))), CircleShape)
-                            .border(1.5.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.7f), Color.White.copy(alpha = 0.1f))), CircleShape),
+                            .background(Brush.linearGradient(listOf(Color(0xFFE0566C), Color(0xFFB83450), Color(0xFF962841))), CircleShape)
+                            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.06f))), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(Icons.Rounded.NotificationsActive, null, tint = Color.White, modifier = Modifier.size(iconSize))
@@ -343,10 +355,10 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
                         .heightIn(min = 96.dp)
                         .fillMaxWidth()
                         .clip(cardShape)
-                        .background(Color(0xCC1B060D), cardShape)
+                        .background(Brush.verticalGradient(listOf(Color(0xC72A0C18), Color(0xD11C0811))), cardShape)
                         .border(
-                            1.dp,
-                            Brush.verticalGradient(listOf(AlarmCrimson.copy(alpha = 0.7f), Color.White.copy(alpha = 0.12f))),
+                            0.85.dp,
+                            Brush.verticalGradient(listOf(AlarmCrimson.copy(alpha = 0.36f), Color.White.copy(alpha = 0.06f))),
                             cardShape,
                         )
                         .padding(horizontal = 18.dp, vertical = 14.dp),
@@ -380,8 +392,8 @@ private fun AlarmScreen(lines: List<String>, onDismiss: () -> Unit, onOpenApp: (
                 // "Sessiz modda bile çalar" hapı: alarm, alarm ses kanalından çalar.
                 Row(
                     Modifier
-                        .background(Color.White.copy(alpha = 0.10f), CircleShape)
-                        .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                        .background(Color.White.copy(alpha = 0.09f), CircleShape)
+                        .border(0.85.dp, Color.White.copy(alpha = 0.14f), CircleShape)
                         .padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -431,10 +443,10 @@ private fun SwipeToDismiss(onDismiss: () -> Unit) {
             .widthIn(max = 420.dp)
             .height(68.dp)
             .clip(railShape)
-            .background(Color(0x66000000), railShape)
+            .background(Brush.verticalGradient(listOf(Color(0x521C0811), Color(0x701C0811))), railShape)
             .border(
-                1.dp,
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), AlarmCrimson.copy(alpha = 0.35f))),
+                0.85.dp,
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), AlarmCrimson.copy(alpha = 0.18f))),
                 railShape,
             )
             .semantics(mergeDescendants = true) {
@@ -501,7 +513,7 @@ private fun SwipeToDismiss(onDismiss: () -> Unit) {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Close, null, tint = Color(0xFFC62830), modifier = Modifier.size(28.dp))
+            Icon(Icons.Rounded.Close, null, tint = Color(0xFFA82C45), modifier = Modifier.size(28.dp))
         }
     }
 }

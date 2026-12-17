@@ -407,23 +407,42 @@ private fun AppCard() {
     val version by store.version.collectAsStateWithLifecycle()
     val monitoring = remember(version) { store.monitoringEnabled }
     val ledColor = if (monitoring) StatusColors.online else scheme.outline
+    val next = LocalNextColors.current
+    // Kadife aurora-ipek afiş: deniz köpüğü → gökyüzü sisi → lavanta çapraz geçiş, üstünde üç yumuşak bulut.
+    val silk = if (dark) {
+        Brush.linearGradient(listOf(Color(0xFF1B3036), Color(0xFF1A2836), Color(0xFF221F3A)))
+    } else {
+        Brush.linearGradient(listOf(Color(0xFFE4F6F0), Color(0xFFEDF4FC), Color(0xFFF1EEFC)))
+    }
     GlassCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(26.dp),
-        accent = scheme.primary,
-        fill = LocalNextColors.current.glassElevated,
+        shape = RoundedCornerShape(28.dp),
+        brush = silk,
     ) {
         Row(
             Modifier
                 .drawBehind {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(scheme.primary.copy(alpha = if (dark) 0.22f else 0.10f), Color.Transparent),
-                            center = Offset(size.width * 0.12f, size.height * 0.2f),
-                            radius = size.width * 0.7f,
+                    val w = size.width
+                    drawRect(
+                        Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.0f to scheme.primary.copy(alpha = if (dark) 0.16f else 0.10f),
+                                0.5f to scheme.primary.copy(alpha = if (dark) 0.05f else 0.03f),
+                                1.0f to Color.Transparent,
+                            ),
+                            center = Offset(w * 0.10f, size.height * 0.15f),
+                            radius = w * 0.75f,
                         ),
-                        radius = size.width * 0.7f,
-                        center = Offset(size.width * 0.12f, size.height * 0.2f),
+                    )
+                    drawRect(
+                        Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.0f to next.glowViolet.copy(alpha = if (dark) 0.10f else 0.07f),
+                                1.0f to Color.Transparent,
+                            ),
+                            center = Offset(w * 0.95f, size.height * 0.9f),
+                            radius = w * 0.6f,
+                        ),
                     )
                 }
                 .padding(18.dp),
@@ -433,17 +452,17 @@ private fun AppCard() {
             Box(
                 Modifier
                     .size(64.dp)
-                    .clip(RoundedCornerShape(21.dp))
+                    .clip(RoundedCornerShape(22.dp))
                     .background(Brand.guard(dark))
                     .border(
-                        1.25.dp,
-                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), scheme.primary.copy(alpha = 0.18f))),
-                        RoundedCornerShape(21.dp),
+                        0.85.dp,
+                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.04f))),
+                        RoundedCornerShape(22.dp),
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    Modifier.size(46.dp).border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape),
+                    Modifier.size(46.dp).border(0.8.dp, Color.White.copy(alpha = 0.12f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Rounded.Shield, null, tint = Color.White, modifier = Modifier.size(30.dp))
@@ -462,8 +481,13 @@ private fun AppCard() {
                         maxLines = 1,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(scheme.primary.copy(alpha = if (dark) 0.16f else 0.10f), CircleShape)
-                            .border(1.dp, scheme.primary.copy(alpha = if (dark) 0.46f else 0.38f), CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(scheme.primary.copy(alpha = if (dark) 0.15f else 0.11f), next.glowViolet.copy(alpha = if (dark) 0.10f else 0.07f)),
+                                ),
+                                CircleShape,
+                            )
+                            .border(0.85.dp, scheme.primary.copy(alpha = if (dark) 0.20f else 0.16f), CircleShape)
                             .padding(horizontal = 10.dp, vertical = 3.dp),
                     )
                     // Canlı izleme göstergesi.

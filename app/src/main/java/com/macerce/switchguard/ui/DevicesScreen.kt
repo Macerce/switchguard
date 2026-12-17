@@ -22,7 +22,10 @@ import com.macerce.switchguard.core.Cloud
 import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
@@ -119,6 +122,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -180,10 +184,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -761,16 +762,19 @@ private fun AlarmBanner(lines: List<String>, onDismiss: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
-    // Kızıl cam: koyuda derin kızıl-obsidiyen, açıkta yumuşak mercan; yazı her iki temada yüksek kontrastlı.
-    val fill = scheme.errorContainer.copy(alpha = if (dark) 0.62f else 0.88f).compositeOver(next.glassElevated)
+    // İpeksi gül-kızıl çapraz geçiş: koyuda kadife gül-alacakaranlık, açıkta pastel gül sisi; yazı yüksek kontrastlı.
+    val silk = if (dark) {
+        Brush.linearGradient(listOf(Color(0xFF3A2230), Color(0xFF2E1E2A), Color(0xFF221D2B)))
+    } else {
+        Brush.linearGradient(listOf(Color(0xFFFCE6EA), Color(0xFFFBEEF1), Color(0xFFF7F1F7)))
+    }
     val fg = scheme.onErrorContainer
     GlassCard(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).accentRail(next.glowAlarm, next.glowAlarm.copy(alpha = 0.6f), glow = true),
-        shape = RoundedCornerShape(24.dp),
-        accent = next.glowAlarm,
-        fill = fill,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        shape = RoundedCornerShape(26.dp),
+        brush = silk,
     ) {
-        Column(Modifier.padding(start = 22.dp, end = 18.dp, top = 18.dp, bottom = 18.dp)) {
+        Column(Modifier.padding(start = 20.dp, end = 18.dp, top = 18.dp, bottom = 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TelemetryBeacon(color = next.glowAlarm, active = true, size = 14.dp)
                 Spacer(Modifier.width(12.dp))
@@ -785,11 +789,11 @@ private fun AlarmBanner(lines: List<String>, onDismiss: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(12.dp))
-            HairlineDivider(fg.copy(alpha = 0.22f))
+            HairlineDivider(fg.copy(alpha = 0.14f))
             Spacer(Modifier.height(10.dp))
             lines.reversed().take(6).forEach {
                 Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(5.dp).clip(CircleShape).background(next.glowAlarm))
+                    Box(Modifier.size(5.dp).clip(CircleShape).background(next.glowAlarm.copy(alpha = 0.85f)))
                     Spacer(Modifier.width(10.dp))
                     Text(it, style = MaterialTheme.typography.bodyMedium.merge(TabularStyle), color = fg)
                 }
@@ -810,8 +814,8 @@ private fun AlarmBanner(lines: List<String>, onDismiss: () -> Unit) {
                     .tvFocusRing(shape)
                     .height(54.dp)
                     .clip(shape)
-                    .background(Brush.horizontalGradient(listOf(Brand.alarm, Color(0xFFC21A33))), shape)
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), Color.Transparent)), shape)
+                    .background(Brush.horizontalGradient(listOf(Brand.alarm, Color(0xFFC94A5E))), shape)
+                    .border(0.85.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.Transparent)), shape)
                     .clickable(role = Role.Button, onClick = onDismiss),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
@@ -849,35 +853,52 @@ private fun StatusPlate(
     val problem = shown in setOf(ConnState.NO_INTERNET, ConnState.AUTH_ERROR, ConnState.ERROR)
     val live = shown != ConnState.STOPPED && !problem
     val polling = shown == ConnState.POLLING || shown == ConnState.CONNECTING
-    // Sorun varken cam hafif kızıl tonlanır; yazılar her iki temada da onSurface (yüksek kontrast).
-    val fill = if (problem) scheme.errorContainer.copy(alpha = if (dark) 0.46f else 0.62f).compositeOver(next.glassElevated) else next.glassFill
+    // Kadife çok duraklı ipek geçiş: canlıyken koyuda alacakaranlık-deniz köpüğü sisi, açıkta nane-bulut ipeği;
+    // sorun varken pastel gül, bağlanırken bal sisi. Renkler durum değişince yumuşakça akar; yazılar onSurface.
     val content = scheme.onSurface
     val muted = scheme.onSurfaceVariant
-    val accent = when {
+    val accentTarget = when {
         problem -> next.glowAlarm
         polling -> next.glowAmber
         live -> scheme.primary
         else -> scheme.outline
     }
+    val silkStops: List<Color> = when {
+        problem -> if (dark) listOf(Color(0xFF34222B), Color(0xFF2A1F2A), Color(0xFF221E2C))
+        else listOf(Color(0xFFFCEDEF), Color(0xFFFBF3F5), Color(0xFFF6F2F9))
+        polling -> if (dark) listOf(Color(0xFF2E2A21), Color(0xFF25252E), Color(0xFF1E2333))
+        else listOf(Color(0xFFFDF4E5), Color(0xFFF9F7F2), Color(0xFFF1F5FA))
+        live -> if (dark) listOf(Color(0xFF1B3036), Color(0xFF1A2733), Color(0xFF1F2339))
+        else listOf(Color(0xFFE5F6F0), Color(0xFFF0F8FA), Color(0xFFEEF1FB))
+        else -> if (dark) listOf(Color(0xFF1F2633), Color(0xFF1B2230), Color(0xFF1C2132))
+        else listOf(Color(0xFFFFFFFF), Color(0xFFF6F8FB), Color(0xFFF1F4F9))
+    }
+    val silkSpec = tween<Color>(durationMillis = 380, easing = FastOutSlowInEasing)
+    val s0 by animateColorAsState(silkStops[0], silkSpec, label = "plateSilk0")
+    val s1 by animateColorAsState(silkStops[1], silkSpec, label = "plateSilk1")
+    val s2 by animateColorAsState(silkStops[2], silkSpec, label = "plateSilk2")
+    val accent by animateColorAsState(accentTarget, silkSpec, label = "plateAccent")
+    val silk = Brush.linearGradient(colorStops = arrayOf(0f to s0, 0.55f to s1, 1f to s2))
 
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        accent = if (problem || live) accent else null,
-        fill = fill,
+        shape = RoundedCornerShape(26.dp),
+        brush = silk,
     ) {
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TelemetryBeacon(color = accent, active = live || problem, size = 14.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f).padding(vertical = 2.dp)) {
-                // Net durum hapı: "CANLI İZLEME" / "BAĞLANTI YOK".
-                val pillText = when {
-                    problem -> if (dark) scheme.onSurface else scheme.error
-                    live && !dark -> scheme.primary
+                // Net durum hapı: "CANLI İZLEME" / "BAĞLANTI YOK" — yarı saydam yumuşak dolgu, fısıltı kenar.
+                // Açık temada yazı koyu tonda: pastel zeminde WCAG-AA okunurluk korunur.
+                val pillTextTarget = when {
+                    problem -> if (dark) scheme.onSurface else scheme.onErrorContainer
+                    live && !dark -> Brand.deep
                     live -> scheme.onSurface
                     else -> muted
                 }
+                val pillText by animateColorAsState(pillTextTarget, silkSpec, label = "platePillText")
                 Text(
                     stringResource(connTitle(shown)).uppercase(),
                     style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.06.em),
@@ -887,8 +908,13 @@ private fun StatusPlate(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(accent.copy(alpha = if (dark) 0.16f else 0.11f), CircleShape)
-                        .border(1.dp, accent.copy(alpha = if (dark) 0.48f else 0.36f), CircleShape)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(accent.copy(alpha = if (dark) 0.15f else 0.12f), accent.copy(alpha = if (dark) 0.07f else 0.05f)),
+                            ),
+                            CircleShape,
+                        )
+                        .border(0.85.dp, accent.copy(alpha = if (dark) 0.22f else 0.18f), CircleShape)
                         .padding(horizontal = 10.dp, vertical = 3.dp),
                 )
                 Spacer(Modifier.height(5.dp))
@@ -997,33 +1023,6 @@ private fun HairlineDivider(color: Color, modifier: Modifier = Modifier) {
 }
 
 /**
- * Kartın sol kenarında 3dp ışıklı dikey ray (cihaz durumu, uyarı şeridi). Düzeni değiştirmez; yalnız çizer.
- * [glow] açıkken rayın sağına doğru yumuşak bir parıltı düşer.
- */
-private fun Modifier.accentRail(top: Color, bottom: Color = top, glow: Boolean = true, inset: Dp = 16.dp): Modifier = drawWithContent {
-    drawContent()
-    val w = 3.dp.toPx()
-    val x0 = 2.dp.toPx()
-    val y0 = inset.toPx()
-    val h = size.height - 2 * y0
-    if (h <= 0f) return@drawWithContent
-    if (glow) {
-        drawRoundRect(
-            brush = Brush.horizontalGradient(listOf(top.copy(alpha = 0.24f), Color.Transparent), startX = x0, endX = x0 + w * 7),
-            topLeft = Offset(x0, y0),
-            size = Size(w * 7, h),
-            cornerRadius = CornerRadius(w * 3, w * 3),
-        )
-    }
-    drawRoundRect(
-        brush = Brush.verticalGradient(listOf(top, bottom), startY = y0, endY = y0 + h),
-        topLeft = Offset(x0, y0),
-        size = Size(w, h),
-        cornerRadius = CornerRadius(w / 2, w / 2),
-    )
-}
-
-/**
  * İzlemeyi durdurma penceresi: durunca bu telefondaki kuralların ve alarm takibinin duracağını söyler. Etkin alarm
  * varsa "Yalnız sesi sustur" ayrı seçenektir (izleme sürer); Vazgeç'te hiçbir şey değişmez.
  */
@@ -1076,21 +1075,31 @@ private fun OfflineStrip(devices: List<DeviceSnapshot>, onClick: () -> Unit) {
     val since = remember(offline.map { it.id }) { com.macerce.switchguard.data.RuntimeState.get(context).offlineSince }
     val next = LocalNextColors.current
     val fg = Brand.onWarnContainer(dark)
-    val shape = RoundedCornerShape(18.dp)
-    // Yüksek görünürlüklü amber-kızıl cam kapsül + solda ışıklı 3dp uyarı rayı.
+    val shape = RoundedCornerShape(24.dp)
+    // Yumuşak bal-kayısı yatay ipek kapsül: keskin ray ya da neon kenar yok, yalnız fısıltı kenar.
+    val honeySilk = if (dark) {
+        Brush.horizontalGradient(listOf(Color(0xFF3A2E1F), Color(0xFF342620), Color(0xFF282028)))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFFFEF0DA), Color(0xFFFDEDE3), Color(0xFFFCF6F0)))
+    }
     Row(
         Modifier
             .fillMaxWidth()
             .tvFocusRing(shape)
-            .nextGlass(shape = shape, fill = Brand.warnContainer(dark).copy(alpha = if (dark) 0.94f else 0.97f), accentBorder = next.glowAmber)
-            .accentRail(next.glowAmber, next.glowAlarm, glow = true, inset = 10.dp)
+            .nextGlass(shape = shape, brush = honeySilk)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 18.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(32.dp).clip(CircleShape).background(next.glowAmber.copy(alpha = if (dark) 0.18f else 0.16f))
-                .border(1.dp, next.glowAmber.copy(alpha = 0.45f), CircleShape),
+            Modifier.size(32.dp).clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        listOf(next.glowAmber.copy(alpha = if (dark) 0.24f else 0.22f), next.glowAmber.copy(alpha = if (dark) 0.10f else 0.08f)),
+                    ),
+                    CircleShape,
+                )
+                .border(0.85.dp, next.glowAmber.copy(alpha = 0.22f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Rounded.CloudOff, null, tint = fg, modifier = Modifier.size(18.dp))
@@ -1120,7 +1129,7 @@ private fun OfflineStrip(devices: List<DeviceSnapshot>, onClick: () -> Unit) {
             modifier = Modifier
                 .widthIn(min = 30.dp)
                 .clip(CircleShape)
-                .background(Brand.alarm, CircleShape)
+                .background(Brush.horizontalGradient(listOf(Brand.alarm, Color(0xFFD46A5A))), CircleShape)
                 .padding(horizontal = 9.dp, vertical = 2.dp),
             textAlign = TextAlign.Center,
         )
@@ -1130,11 +1139,18 @@ private fun OfflineStrip(devices: List<DeviceSnapshot>, onClick: () -> Unit) {
 @Composable
 private fun LoginPromptCard(sessionLost: Boolean) {
     val context = LocalContext.current
-    val next = LocalNextColors.current
+    val dark = LocalDarkTheme.current
+    // İpeksi çapraz geçiş: oturum düştüyse pastel gül sisi, değilse nane-gökyüzü bulutu.
+    val silk = when {
+        sessionLost && dark -> Brush.linearGradient(listOf(Color(0xFF33222B), Color(0xFF281F2A), Color(0xFF1F1E2B)))
+        sessionLost -> Brush.linearGradient(listOf(Color(0xFFFCEDEF), Color(0xFFFBF3F5), Color(0xFFF7F3F9)))
+        dark -> Brush.linearGradient(listOf(Color(0xFF1B3036), Color(0xFF1A2733), Color(0xFF1E2438)))
+        else -> Brush.linearGradient(listOf(Color(0xFFE6F6F1), Color(0xFFF1F8FA), Color(0xFFEFF2FB)))
+    }
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        accent = if (sessionLost) next.glowAlarm else MaterialTheme.colorScheme.primary,
+        shape = RoundedCornerShape(26.dp),
+        brush = silk,
     ) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1171,7 +1187,14 @@ private fun LoginPromptCard(sessionLost: Boolean) {
 @Composable
 private fun EmptyDevices(showTuyaHint: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(24.dp)) {
+    val dark = LocalDarkTheme.current
+    // Dingin bulut ipeği: deniz köpüğünden lavanta sisine çok hafif dikey geçiş.
+    val silk = if (dark) {
+        Brush.verticalGradient(listOf(Color(0xFF1C2B34), Color(0xFF1A2230), Color(0xFF1D2034)))
+    } else {
+        Brush.verticalGradient(listOf(Color(0xFFEEF8F5), Color(0xFFF7FAFC), Color(0xFFF3F2FB)))
+    }
+    GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(26.dp), brush = silk) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1234,12 +1257,24 @@ private fun DeviceTile(
         DeviceKinds.of(device)
     }
     val anyOn = device.online && device.switches.values.any { it }
-    // Sol ışıklı ray: açıkken türünün rengi, çevrimdışıyken alarm kızılı, kapalıyken ince cam çizgisi.
-    val railColor = when {
-        warn -> Brand.alarm
-        anyOn -> kind.onColor()
-        else -> next.glassBorderTop
-    }
+    // Keskin yan ray yerine kart boyunca soldan sağa sönen ipeksi pastel yıkama: açıkken türünün rengi,
+    // çevrimdışıyken yumuşak mercan-gül; kapalıyken yıkama yok. Durum değişince renk ve yoğunluk yumuşakça akar.
+    val washSpec = tween<Color>(durationMillis = 380, easing = FastOutSlowInEasing)
+    val washColor by animateColorAsState(
+        targetValue = if (warn) SoftCoralRose else kind.onColor(),
+        animationSpec = washSpec,
+        label = "tileWashColor",
+    )
+    val washStrength by animateFloatAsState(
+        targetValue = if (warn || anyOn) 1f else 0f,
+        animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing),
+        label = "tileWashStrength",
+    )
+    val tileFill by animateColorAsState(
+        targetValue = if (warn) Brand.warnTile(dark).copy(alpha = if (dark) 0.92f else 0.96f) else next.glassFill,
+        animationSpec = washSpec,
+        label = "tileFill",
+    )
 
     Column(
         modifier
@@ -1247,14 +1282,23 @@ private fun DeviceTile(
             .then(if (tv && controls) Modifier.tvFocusRing(shape).focusGroup() else Modifier)
             .nextGlass(
                 shape = shape,
-                fill = if (warn) Brand.warnTile(dark).copy(alpha = if (dark) 0.92f else 0.96f) else next.glassFill,
-                accentBorder = when {
-                    warn -> Brand.alarm
-                    anyOn -> kind.onColor()
-                    else -> null
-                },
+                fill = tileFill,
+                // Açık kartlarda kenar vurgusu yok; yalnız çevrimdışında fısıltı gül kenar.
+                accentBorder = if (warn) SoftCoralRose else null,
             )
-            .accentRail(railColor, railColor.copy(alpha = if (warn || anyOn) 0.55f else 0.35f), glow = warn || anyOn),
+            .drawBehind {
+                if (washStrength > 0.005f) {
+                    drawRect(
+                        Brush.horizontalGradient(
+                            listOf(
+                                washColor.copy(alpha = (if (dark) 0.14f else 0.09f) * washStrength),
+                                washColor.copy(alpha = (if (dark) 0.04f else 0.02f) * washStrength),
+                                Color.Transparent,
+                            ),
+                        ),
+                    )
+                }
+            },
     ) {
         Box {
             // Zemin: dokununca detay. İçerik onun üstündedir; düğmeler kendi dokunuşlarını alır.
@@ -1291,13 +1335,14 @@ private fun PendingBadge(device: DeviceSnapshot, change: com.macerce.switchguard
         if (device.isMultiChannel) append(channelName(device, change.channel)).append(" · ")
         append(stringResource(if (change.on) R.string.pending_on_in else R.string.pending_off_in, time))
     }
-    val color = if (change.on) MaterialTheme.colorScheme.primary else if (LocalDarkTheme.current) Brand.amber else Color(0xFFB26A00)
+    val dark = LocalDarkTheme.current
+    val color = if (change.on) (if (dark) MaterialTheme.colorScheme.primary else Brand.deep) else if (dark) Brand.amber else Color(0xFF9A5E1F)
     val shape = CircleShape
     Row(
         modifier
             .clip(shape)
-            .background(color.copy(alpha = 0.11f), shape)
-            .border(1.dp, Brush.verticalGradient(listOf(color.copy(alpha = 0.50f), color.copy(alpha = 0.18f))), shape)
+            .background(Brush.horizontalGradient(listOf(color.copy(alpha = if (dark) 0.14f else 0.10f), color.copy(alpha = 0.04f))), shape)
+            .border(0.85.dp, Brush.verticalGradient(listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0.06f))), shape)
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1318,13 +1363,20 @@ fun DeviceGlyph(device: DeviceSnapshot, active: Boolean, size: Int = 42) {
     val next = LocalNextColors.current
     val anyOn = device.switches.values.any { it }
     val raised = raisedOnTile()
-    val (bg, tint) = when {
-        !device.online -> Brand.alarm.copy(alpha = if (dark) 0.16f else 0.10f).compositeOver(raised) to Brand.alarm
-        active -> Color.White.copy(alpha = 0.2f) to Color.White
-        // Açık: türünün renginde dolu ışıklı küre (bekleme panosundaki gibi); çok kanallıda kanal düğmeleri gösterir.
-        anyOn && !device.isMultiChannel -> kind.onColor() to Color(0xFF1C1C1C)
-        anyOn -> scheme.primaryContainer to scheme.onPrimaryContainer
-        else -> raised to scheme.onSurfaceVariant
+    // Dağınık pastel küre: çekirdekten kenara doğru yumuşayan radyal geçiş; simge her durumda net kontrastlı.
+    val (orb, tint) = when {
+        !device.online -> {
+            val rose = SoftCoralRose.copy(alpha = if (dark) 0.18f else 0.12f).compositeOver(raised)
+            listOf(rose, SoftCoralRose.copy(alpha = if (dark) 0.10f else 0.06f).compositeOver(raised)) to Brand.alarm
+        }
+        active -> listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.14f)) to Color.White
+        // Açık: türünün renginde ipeksi pastel küre (bekleme panosundaki gibi); çok kanallıda kanal düğmeleri gösterir.
+        anyOn && !device.isMultiChannel -> {
+            val c = kind.onColor()
+            listOf(lerp(c, Color.White, 0.34f), c) to Color(0xFF2A2622)
+        }
+        anyOn -> listOf(lerp(scheme.primaryContainer, Color.White, if (dark) 0.06f else 0.40f), scheme.primaryContainer) to scheme.onPrimaryContainer
+        else -> listOf(lerp(raised, Color.White, if (dark) 0.04f else 0.45f), raised) to scheme.onSurfaceVariant
     }
     val glow: Color? = when {
         !device.online -> null
@@ -1334,8 +1386,8 @@ fun DeviceGlyph(device: DeviceSnapshot, active: Boolean, size: Int = 42) {
         else -> null
     }
     val edge = when {
-        !device.online -> Brush.verticalGradient(listOf(Brand.alarm.copy(alpha = 0.60f), Brand.alarm.copy(alpha = 0.20f)))
-        glow != null -> Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.55f else 0.70f), glow.copy(alpha = 0.30f)))
+        !device.online -> Brush.verticalGradient(listOf(SoftCoralRose.copy(alpha = 0.30f), SoftCoralRose.copy(alpha = 0.08f)))
+        glow != null -> Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.30f else 0.50f), glow.copy(alpha = 0.10f)))
         else -> Brush.verticalGradient(listOf(next.glassBorderTop, next.glassBorderBottom))
     }
     val d = size.dp
@@ -1344,10 +1396,14 @@ fun DeviceGlyph(device: DeviceSnapshot, active: Boolean, size: Int = 42) {
             .size(d)
             .drawBehind {
                 if (glow != null) {
-                    val r = this.size.minDimension * 0.78f
+                    val r = this.size.minDimension * 0.86f
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(glow.copy(alpha = if (dark) 0.42f else 0.26f), Color.Transparent),
+                            colorStops = arrayOf(
+                                0.0f to glow.copy(alpha = if (dark) 0.30f else 0.18f),
+                                0.55f to glow.copy(alpha = if (dark) 0.11f else 0.06f),
+                                1.0f to Color.Transparent,
+                            ),
                             center = center, radius = r,
                         ),
                         radius = r, center = center,
@@ -1355,8 +1411,16 @@ fun DeviceGlyph(device: DeviceSnapshot, active: Boolean, size: Int = 42) {
                 }
             }
             .clip(CircleShape)
-            .background(bg, CircleShape)
-            .border(1.dp, edge, CircleShape),
+            .drawBehind {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        orb,
+                        center = Offset(this.size.width * 0.36f, this.size.height * 0.32f),
+                        radius = this.size.minDimension * 0.78f,
+                    ),
+                )
+            }
+            .border(0.85.dp, edge, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(kind.icon(), contentDescription = null, tint = tint, modifier = Modifier.size(d * 0.54f))
@@ -1508,18 +1572,27 @@ private fun ChannelLine(device: DeviceSnapshot, channel: Int, on: Boolean) {
     HairlineDivider(next.subtleDivider, Modifier.padding(start = 52.dp))
     Row(Modifier.padding(top = 8.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.width(52.dp))
-        // Kanal rozeti: açıkken ışıklı marka camı, kapalıyken nötr cam.
-        val badgeShape = RoundedCornerShape(8.dp)
+        // Kanal rozeti: açıkken yarı saydam pastel marka çipi, kapalıyken nötr cam; geçiş yumuşak.
+        val badgeShape = RoundedCornerShape(10.dp)
+        val badgeSpec = tween<Color>(durationMillis = 300, easing = FastOutSlowInEasing)
+        val badgeFill by animateColorAsState(
+            if (shown) scheme.primary.copy(alpha = if (dark) 0.16f else 0.11f) else raisedOnTile().copy(alpha = 0.70f),
+            badgeSpec, label = "channelBadgeFill",
+        )
+        val badgeEdge by animateColorAsState(
+            if (shown) scheme.primary.copy(alpha = if (dark) 0.22f else 0.18f) else next.glassBorderBottom,
+            badgeSpec, label = "channelBadgeEdge",
+        )
+        val badgeText by animateColorAsState(
+            if (shown) (if (dark) scheme.onSurface else Brand.deep) else scheme.onSurfaceVariant,
+            badgeSpec, label = "channelBadgeText",
+        )
         Box(
             Modifier
                 .widthIn(min = 28.dp)
                 .clip(badgeShape)
-                .background(if (shown) scheme.primary.copy(alpha = if (dark) 0.22f else 0.14f) else raisedOnTile(), badgeShape)
-                .border(
-                    1.dp,
-                    if (shown) scheme.primary.copy(alpha = if (dark) 0.60f else 0.45f) else next.glassBorderBottom,
-                    badgeShape,
-                )
+                .background(badgeFill, badgeShape)
+                .border(0.85.dp, badgeEdge, badgeShape)
                 .padding(horizontal = 7.dp, vertical = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -1527,7 +1600,7 @@ private fun ChannelLine(device: DeviceSnapshot, channel: Int, on: Boolean) {
                 "${channel + 1}",
                 style = MaterialTheme.typography.labelLarge.merge(TabularStyle),
                 fontWeight = FontWeight.Bold,
-                color = if (shown) (if (dark) scheme.onSurface else scheme.primary) else scheme.onSurfaceVariant,
+                color = badgeText,
             )
         }
         Spacer(Modifier.width(10.dp))
@@ -1562,7 +1635,7 @@ private fun ChannelLine(device: DeviceSnapshot, channel: Int, on: Boolean) {
 /** Kart durum satırındaki tabular telemetri hapı (watt, sıcaklık). */
 @Composable
 private fun TelemetryPill(text: String, color: Color) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(10.dp)
     Text(
         text,
         style = MaterialTheme.typography.labelMedium.merge(TabularStyle),
@@ -1573,8 +1646,8 @@ private fun TelemetryPill(text: String, color: Color) {
         modifier = Modifier
             .widthIn(max = 132.dp)
             .clip(shape)
-            .background(color.copy(alpha = 0.11f), shape)
-            .border(1.dp, color.copy(alpha = 0.28f), shape)
+            .background(color.copy(alpha = 0.10f), shape)
+            .border(0.85.dp, color.copy(alpha = 0.16f), shape)
             .padding(horizontal = 7.dp, vertical = 2.dp),
     )
 }
@@ -1689,6 +1762,9 @@ private fun MenuEntry(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
     )
 }
 
+/** Çevrimdışı kart yıkaması ve küresi için yumuşak mercan-gül. */
+private val SoftCoralRose = Color(0xFFE7848C)
+
 /** Bağlantı yokken kart içeriğine "son bilinen" bilgisini taşır. */
 private val LocalStale = androidx.compose.runtime.staticCompositionLocalOf { false }
 
@@ -1779,45 +1855,57 @@ private fun FilterPill(
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
     val shape = CircleShape
-    val fill by androidx.compose.animation.animateColorAsState(
-        if (selected) accent.copy(alpha = if (dark) 0.22f else 0.13f) else next.glassFill,
-        label = "filterFill",
+    // Yastık gibi yumuşak pastel hap: seçilince dolgu, fısıltı kenar ve yazı rengi 300 ms'de akarak değişir.
+    val spec = tween<Color>(durationMillis = 300, easing = FastOutSlowInEasing)
+    val fillTop by animateColorAsState(
+        if (selected) accent.copy(alpha = if (dark) 0.20f else 0.14f) else next.glassElevated,
+        spec, label = "filterFillTop",
     )
-    val border = if (selected) {
-        Brush.verticalGradient(listOf(accent.copy(alpha = if (dark) 0.90f else 0.75f), accent.copy(alpha = if (dark) 0.38f else 0.30f)))
-    } else if (alert) {
-        Brush.verticalGradient(listOf(accent.copy(alpha = 0.50f), accent.copy(alpha = 0.18f)))
-    } else {
-        Brush.verticalGradient(listOf(next.glassBorderTop, next.glassBorderBottom))
-    }
-    val fg = when {
-        selected && dark -> scheme.onSurface
-        selected || alert -> accent
-        else -> scheme.onSurfaceVariant
-    }
+    val fillBottom by animateColorAsState(
+        if (selected) accent.copy(alpha = if (dark) 0.10f else 0.07f) else next.glassFill,
+        spec, label = "filterFillBottom",
+    )
+    val borderTop by animateColorAsState(
+        when {
+            selected -> accent.copy(alpha = if (dark) 0.30f else 0.24f)
+            alert -> accent.copy(alpha = 0.22f)
+            else -> next.glassBorderTop
+        },
+        spec, label = "filterBorderTop",
+    )
+    val borderBottom by animateColorAsState(
+        when {
+            selected -> accent.copy(alpha = if (dark) 0.10f else 0.08f)
+            alert -> accent.copy(alpha = 0.06f)
+            else -> next.glassBorderBottom
+        },
+        spec, label = "filterBorderBottom",
+    )
+    val fg by animateColorAsState(
+        when {
+            selected && dark -> scheme.onSurface
+            selected || alert -> accent
+            else -> scheme.onSurfaceVariant
+        },
+        spec, label = "filterFg",
+    )
+    val iconTint by animateColorAsState(
+        if (selected || alert) accent else scheme.onSurfaceVariant,
+        spec, label = "filterIcon",
+    )
     Row(
         Modifier
             .tvFocusRing(shape)
             .heightIn(min = 38.dp)
-            .drawBehind {
-                if (selected && dark) {
-                    drawRoundRect(
-                        color = accent.copy(alpha = 0.16f),
-                        topLeft = Offset(-3.dp.toPx(), -3.dp.toPx()),
-                        size = Size(size.width + 6.dp.toPx(), size.height + 6.dp.toPx()),
-                        cornerRadius = CornerRadius(size.height),
-                    )
-                }
-            }
             .clip(shape)
-            .background(fill, shape)
-            .border(if (selected) 1.25.dp else 1.dp, border, shape)
+            .background(Brush.verticalGradient(listOf(fillTop, fillBottom)), shape)
+            .border(0.85.dp, Brush.verticalGradient(listOf(borderTop, borderBottom)), shape)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(start = if (icon != null) 10.dp else 14.dp, end = if (count != null) 6.dp else 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = if (selected || alert) accent else scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            Icon(icon, null, tint = iconTint, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
         }
         Text(
@@ -1842,7 +1930,7 @@ private fun FilterPill(
                     .widthIn(min = 22.dp)
                     .clip(CircleShape)
                     .background(
-                        if (selected) accent.copy(alpha = if (dark) 0.30f else 0.16f) else scheme.onSurfaceVariant.copy(alpha = if (dark) 0.14f else 0.09f),
+                        if (selected) accent.copy(alpha = if (dark) 0.22f else 0.13f) else scheme.onSurfaceVariant.copy(alpha = if (dark) 0.11f else 0.07f),
                         CircleShape,
                     )
                     .padding(horizontal = 6.dp, vertical = 1.dp),
@@ -1851,17 +1939,23 @@ private fun FilterPill(
     }
 }
 
-/** Buzlu cam eylem hapı (yeni alan, gizlenenler, mekân kısayolu). */
+/** İpeksi cam eylem hapı (yeni alan, gizlenenler, mekân kısayolu): çok hafif deniz köpüğü yıkamalı. */
 @Composable
 private fun GlassChip(text: String, icon: ImageVector?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val next = LocalNextColors.current
+    val dark = LocalDarkTheme.current
     val shape = CircleShape
     Row(
         modifier
             .tvFocusRing(shape)
             .heightIn(min = 38.dp)
-            .nextGlass(shape = shape, fill = next.glassElevated)
+            .nextGlass(
+                shape = shape,
+                brush = Brush.horizontalGradient(
+                    listOf(scheme.primary.copy(alpha = if (dark) 0.10f else 0.06f).compositeOver(next.glassElevated), next.glassElevated),
+                ),
+            )
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1882,6 +1976,7 @@ private fun ShortcutRow(sites: List<com.macerce.switchguard.core.Site>, onSite: 
         com.macerce.switchguard.ui.theme.NextSectionOverline(
             stringResource(R.string.site_title),
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+            accent = LocalNextColors.current.glowAzure,
         )
         FlowRow(
             Modifier.fillMaxWidth(),

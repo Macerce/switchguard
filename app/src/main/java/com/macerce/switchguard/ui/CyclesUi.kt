@@ -181,10 +181,17 @@ fun CyclesStrip(cycles: List<Cycle>, runs: Map<String, CycleRun>, onEdit: (Strin
             Column(
                 Modifier.width(184.dp)
                     .tvFocusRing(shape)
+                    // Çalışan döngü: ipeksi deniz köpüğü yıkaması yumuşakça belirir; durunca bal sisi tonuna söner.
                     .nextGlass(
                         shape = shape,
-                        fill = if (run != null) scheme.primary.copy(alpha = 0.14f).compositeOver(LocalNextColors.current.glassFill) else LocalNextColors.current.glassFill,
-                        accentBorder = if (run != null) scheme.primary else null,
+                        brush = pastelTileWash(
+                            if (run != null) scheme.primary else LocalNextColors.current.glowAmber,
+                            androidx.compose.animation.core.animateFloatAsState(
+                                if (run != null) 1f else 0.45f,
+                                androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                                label = "cycleWash",
+                            ).value,
+                        ),
                     )
                     .clickable { onEdit(c.id) }
                     .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
@@ -247,7 +254,7 @@ fun CyclesStrip(cycles: List<Cycle>, runs: Map<String, CycleRun>, onEdit: (Strin
             val shape = RoundedCornerShape(20.dp)
             Box(
                 Modifier.width(120.dp).heightIn(min = 112.dp).tvFocusRing(shape)
-                    .nextGlass(shape = shape, accentBorder = MaterialTheme.colorScheme.primary)
+                    .nextGlass(shape = shape, brush = pastelTileWash(MaterialTheme.colorScheme.primary, 0.7f))
                     .clickable { onEdit(NEW_AUTOMATION) },
                 contentAlignment = Alignment.Center,
             ) {

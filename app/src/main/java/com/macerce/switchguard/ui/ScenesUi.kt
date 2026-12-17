@@ -77,7 +77,7 @@ fun ScenesStrip(scenes: List<Scene>, onEdit: (String) -> Unit) {
         items(scenes, key = { it.id }) { s ->
             val shape = RoundedCornerShape(20.dp)
             Column(
-                Modifier.width(150.dp).tvFocusRing(shape).nextGlass(shape = shape, accentBorder = Hue.PURPLE.let { if (LocalDarkTheme.current) it.dark else it.light })
+                Modifier.width(150.dp).tvFocusRing(shape).nextGlass(shape = shape, brush = pastelTileWash(Hue.PURPLE.let { if (LocalDarkTheme.current) it.dark else it.light }))
                     .clickable {
                         scope.launch {
                             val (ok, failed) = Actions.runScene(context, s)
@@ -108,7 +108,7 @@ fun ScenesStrip(scenes: List<Scene>, onEdit: (String) -> Unit) {
         item {
             val shape = RoundedCornerShape(20.dp)
             Box(
-                Modifier.width(120.dp).heightIn(min = 104.dp).tvFocusRing(shape).nextGlass(shape = shape, accentBorder = MaterialTheme.colorScheme.primary)
+                Modifier.width(120.dp).heightIn(min = 104.dp).tvFocusRing(shape).nextGlass(shape = shape, brush = pastelTileWash(MaterialTheme.colorScheme.primary, 0.7f))
                     .clickable { onEdit(NEW_AUTOMATION) },
                 contentAlignment = Alignment.Center,
             ) {

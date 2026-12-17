@@ -509,7 +509,7 @@ internal fun HelpersStrip(helpers: List<Helper>, onEdit: (String) -> Unit) {
             val shape = RoundedCornerShape(20.dp)
             Column(
                 Modifier.width(160.dp).tvFocusRing(shape)
-                    .nextGlass(shape = shape, accentBorder = Hue.INDIGO.let { if (LocalDarkTheme.current) it.dark else it.light })
+                    .nextGlass(shape = shape, brush = pastelTileWash(Hue.INDIGO.let { if (LocalDarkTheme.current) it.dark else it.light }))
                     .padding(start = 14.dp, top = 12.dp, bottom = 8.dp, end = 4.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -550,7 +550,7 @@ internal fun HelpersStrip(helpers: List<Helper>, onEdit: (String) -> Unit) {
             val shape = RoundedCornerShape(20.dp)
             Box(
                 Modifier.width(120.dp).heightIn(min = 104.dp).tvFocusRing(shape)
-                    .nextGlass(shape = shape, accentBorder = MaterialTheme.colorScheme.primary)
+                    .nextGlass(shape = shape, brush = pastelTileWash(MaterialTheme.colorScheme.primary, 0.7f))
                     .clickable { onEdit(NEW_AUTOMATION) },
                 contentAlignment = Alignment.Center,
             ) {

@@ -69,7 +69,7 @@ fun GroupsStrip(groups: List<DeviceGroup>, devices: List<DeviceSnapshot>, onEdit
             val (on, total) = g.counts(byId)
             Column(
                 Modifier.width(150.dp).heightIn(min = 104.dp).tvFocusRing(shape)
-                    .nextGlass(shape = shape, accentBorder = Hue.BLUE.let { if (LocalDarkTheme.current) it.dark else it.light })
+                    .nextGlass(shape = shape, brush = pastelTileWash(Hue.BLUE.let { if (LocalDarkTheme.current) it.dark else it.light }))
                     .clickable { onEdit(g.id) }
                     .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 14.dp),
             ) {

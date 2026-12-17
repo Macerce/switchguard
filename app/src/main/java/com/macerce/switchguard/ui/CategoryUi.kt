@@ -43,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.macerce.switchguard.R
-import com.macerce.switchguard.ui.theme.Brand
 import com.macerce.switchguard.core.DeviceCategory
 import com.macerce.switchguard.core.DeviceRules
 import com.macerce.switchguard.core.DeviceSnapshot
@@ -88,7 +87,22 @@ fun DeviceCategory.hue(): Hue? = when (this) {
 fun automationDevices(snapshotsWithGroups: List<DeviceSnapshot>, res: Resources): List<DeviceSnapshot> =
     snapshotsWithGroups + DeviceCategory.snapshots { res.getString(it.anyTitle()) }
 
-/** Kategorinin küçük ışıklı cam rozeti (Uyarılar'daki cihaz satırında); normal kategoride çizilmez. */
+/**
+ * Kategori hap rengi: pastel ve WCAG-AA okunur (açık temada kehribar #A86A28, kırmızı #CC4B5C; koyuda pastel tonlar).
+ * Normal kategori marka rengini kullanır.
+ */
+@Composable
+@androidx.compose.runtime.ReadOnlyComposable
+private fun categoryAccent(c: DeviceCategory?): Color {
+    val dark = LocalDarkTheme.current
+    return when (c) {
+        DeviceCategory.CRITICAL -> if (dark) Hue.RED.dark else Hue.RED.light
+        DeviceCategory.IMPORTANT -> if (dark) Hue.AMBER.dark else Hue.AMBER.light
+        else -> MaterialTheme.colorScheme.primary
+    }
+}
+
+/** Kategorinin küçük yarı saydam pastel rozeti (Uyarılar'daki cihaz satırında); normal kategoride çizilmez. */
 @Composable
 fun CategoryBadge(category: DeviceCategory, modifier: Modifier = Modifier) {
     val hue = category.hue() ?: return
@@ -101,8 +115,13 @@ fun CategoryBadge(category: DeviceCategory, modifier: Modifier = Modifier) {
         maxLines = 1,
         modifier = modifier
             .clip(CircleShape)
-            .background(tint.copy(alpha = if (dark) 0.18f else 0.12f), CircleShape)
-            .border(1.dp, tint.copy(alpha = if (dark) 0.50f else 0.38f), CircleShape)
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(tint.copy(alpha = if (dark) 0.15f else 0.11f), tint.copy(alpha = if (dark) 0.08f else 0.05f)),
+                ),
+                CircleShape,
+            )
+            .border(0.8.dp, tint.copy(alpha = if (dark) 0.18f else 0.14f), CircleShape)
             .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
@@ -110,7 +129,6 @@ fun CategoryBadge(category: DeviceCategory, modifier: Modifier = Modifier) {
 /** Uyarılar'daki cihaz listesinin kategori süzgeci: Tümü + her kategori (sayısıyla); dar ekranda yatay kayar. */
 @Composable
 fun CategoryFilter(counts: Map<DeviceCategory, Int>, selected: DeviceCategory?, onSelect: (DeviceCategory?) -> Unit) {
-    val amberAccent = if (LocalDarkTheme.current) Brand.amber else Color(0xFFB45309)
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -125,11 +143,7 @@ fun CategoryFilter(counts: Map<DeviceCategory, Int>, selected: DeviceCategory?, 
                 text = stringResource(c.title()) + " (" + (counts[c] ?: 0) + ")",
                 selected = selected == c,
                 onClick = { onSelect(if (selected == c) null else c) },
-                accent = when (c) {
-                    DeviceCategory.CRITICAL -> Brand.alarm
-                    DeviceCategory.IMPORTANT -> amberAccent
-                    else -> MaterialTheme.colorScheme.primary
-                },
+                accent = categoryAccent(c),
             )
         }
     }
@@ -157,8 +171,7 @@ fun CategoryRow(rules: DeviceRules, onChange: (DeviceCategory?) -> Unit) {
             }
         }
         Spacer(Modifier.height(10.dp))
-        // Videodaki gibi hap çipler; her kategori kendi renginde (Kritik kırmızı, Önemli kehribar).
-        val amberAccent = if (LocalDarkTheme.current) Brand.amber else Color(0xFFB45309)
+        // Yumuşak pastel hap çipler; her kategori kendi renginde (Kritik gül-kırmızı, Önemli kehribar).
         val options = listOf<DeviceCategory?>(null) + DeviceCategory.entries
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { c ->
@@ -166,11 +179,7 @@ fun CategoryRow(rules: DeviceRules, onChange: (DeviceCategory?) -> Unit) {
                     stringResource(c?.title() ?: R.string.category_auto),
                     selected = rules.category == c,
                     onClick = { onChange(c) },
-                    accent = when (c) {
-                        DeviceCategory.CRITICAL -> Brand.alarm
-                        DeviceCategory.IMPORTANT -> amberAccent
-                        else -> MaterialTheme.colorScheme.primary
-                    },
+                    accent = categoryAccent(c),
                 )
             }
         }

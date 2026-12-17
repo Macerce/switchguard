@@ -71,6 +71,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.draw.shadow
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextField
 import androidx.compose.material.icons.rounded.TimerOff
@@ -141,7 +148,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -353,14 +359,16 @@ fun AutomationsScreen(modifier: Modifier) {
             ) {
                 if (!monitoring && automations.isNotEmpty()) {
                     item {
-                        val warn = StatusColors.warning
+                        val warnDark = LocalDarkTheme.current
+                        val honey = if (warnDark) Brush.horizontalGradient(listOf(Color(0xFF342A1E), Color(0xFF2A2427), Color(0xFF1F2230)))
+                        else Brush.horizontalGradient(listOf(Color(0xFFFEF1DC), Color(0xFFFCF4EC), Color(0xFFF5F6FA)))
                         Text(
                             stringResource(R.string.automations_need_monitoring),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .nextGlass(shape = RoundedCornerShape(16.dp), accentBorder = warn)
+                                .nextGlass(shape = RoundedCornerShape(20.dp), brush = honey)
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                         )
                     }
@@ -387,24 +395,46 @@ fun AutomationsScreen(modifier: Modifier) {
             }
         }
         // Telefonda yüzen alt menünün üstünde durur: asla menüyle çakışmaz.
-        ExtendedFloatingActionButton(
-            onClick = { pickTemplate = true },
-            icon = { Icon(Icons.Rounded.Add, null) },
-            text = { Text(stringResource(R.string.automation_add)) },
-            shape = CircleShape,
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier
+        // İpeksi deniz köpüğü → gökyüzü geçişli "Ekle" hapı: yumuşak dağınık gölge, fısıltı kenar; yazı ≥ 4.5:1 kontrastlı.
+        val fabDark = LocalDarkTheme.current
+        val fabScheme = MaterialTheme.colorScheme
+        val fabFg = if (fabDark) fabScheme.onPrimary else Color.White
+        Row(
+            Modifier
                 .align(Alignment.BottomEnd)
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (phone) clearance else 16.dp)
-                .tvFocusRing(CircleShape),
-        )
+                .tvFocusRing(CircleShape)
+                .heightIn(min = 56.dp)
+                .shadow(
+                    elevation = if (fabDark) 12.dp else 10.dp,
+                    shape = CircleShape,
+                    ambientColor = (if (fabDark) Color(0xFF060A10) else Color(0xFF1C3554)).copy(alpha = if (fabDark) 0.40f else 0.12f),
+                    spotColor = (if (fabDark) Color(0xFF060A10) else Color(0xFF1C3554)).copy(alpha = if (fabDark) 0.40f else 0.12f),
+                )
+                .clip(CircleShape)
+                .background(
+                    if (fabDark) Brush.horizontalGradient(listOf(fabScheme.primary, lerp(fabScheme.primary, fabScheme.secondary, 0.45f)))
+                    else Brush.horizontalGradient(listOf(Color(0xFF237B70), Color(0xFF2E6F86))),
+                    CircleShape,
+                )
+                .border(0.85.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.Transparent)), CircleShape)
+                .clickable(role = Role.Button) { pickTemplate = true }
+                .padding(start = 18.dp, end = 22.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.Add, null, tint = fabFg)
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(R.string.automation_add), style = MaterialTheme.typography.labelLarge, color = fabFg)
+        }
     }
 }
 
 @Composable
 private fun EmptyAutomations() {
-    GlassCard(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    val dark = LocalDarkTheme.current
+    val silk = if (dark) Brush.verticalGradient(listOf(Color(0xFF1C2B34), Color(0xFF1A2230), Color(0xFF1F1F36)))
+    else Brush.verticalGradient(listOf(Color(0xFFEEF8F5), Color(0xFFF7FAFC), Color(0xFFF3F1FB)))
+    GlassCard(Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = RoundedCornerShape(26.dp), brush = silk) {
         Column(Modifier.fillMaxWidth().padding(vertical = 28.dp, horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             HueIcon(Icons.Rounded.AutoMode, Hue.TEAL, size = 52.dp)
             Spacer(Modifier.height(14.dp))
@@ -447,10 +477,25 @@ fun AutomationCard(
     val shape = RoundedCornerShape(24.dp)
     var showTrace by remember { mutableStateOf(false) }
     if (showTrace) TraceSheet(a, devices) { showTrace = false }
+    // Etkinken kart boyunca çok hafif deniz köpüğü → lavanta yıkaması; açıp kapatınca yumuşakça belirir/söner.
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val wash by animateFloatAsState(
+        if (a.enabled) 1f else 0f,
+        tween(durationMillis = 380, easing = FastOutSlowInEasing),
+        label = "ruleWash",
+    )
+    val silk = Brush.linearGradient(
+        listOf(
+            scheme.primary.copy(alpha = (if (dark) 0.10f else 0.07f) * wash).compositeOver(next.glassElevated),
+            scheme.tertiary.copy(alpha = (if (dark) 0.04f else 0.03f) * wash).compositeOver(next.glassElevated),
+            next.glassFill,
+        ),
+    )
     GlassCard(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        accent = if (a.enabled) scheme.primary else null,
+        brush = silk,
         onClick = onClick,
     ) {
         Row(Modifier.padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.Top) {
@@ -491,6 +536,23 @@ fun AutomationCard(
     }
 }
 
+/**
+ * Sahne / grup / döngü / yardımcı kutucuklarının ipeksi pastel yıkaması: köşeden çaprazlama sönen çok hafif renk,
+ * keskin neon kenar yerine (kenar fısıltı cam çizgisi kalır).
+ */
+@Composable
+internal fun pastelTileWash(tint: Color, strength: Float = 1f): Brush {
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    return Brush.linearGradient(
+        listOf(
+            tint.copy(alpha = (if (dark) 0.13f else 0.09f) * strength).compositeOver(next.glassElevated),
+            tint.copy(alpha = (if (dark) 0.04f else 0.025f) * strength).compositeOver(next.glassElevated),
+            next.glassFill,
+        ),
+    )
+}
+
 /** Akış satırı: renkli hap rozet (EĞER / YALNIZCA / O ZAMAN) + açıklama metni. */
 @Composable
 private fun FlowLine(label: String, badge: Color, onBadge: Color, text: String) {
@@ -514,7 +576,15 @@ internal fun RuleActionPill(text: String, icon: ImageVector, tint: Color, onClic
         Modifier
             .tvFocusRing(shape)
             .heightIn(min = 36.dp)
-            .nextGlass(shape = shape, fill = LocalNextColors.current.glassElevated, accentBorder = tint)
+            .nextGlass(
+                shape = shape,
+                brush = Brush.horizontalGradient(
+                    listOf(
+                        tint.copy(alpha = if (LocalDarkTheme.current) 0.10f else 0.06f).compositeOver(LocalNextColors.current.glassElevated),
+                        LocalNextColors.current.glassElevated,
+                    ),
+                ),
+            )
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2556,7 +2626,13 @@ internal fun ChoiceSummary(text: String, icon: ImageVector, color: Color, onClic
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp)
             .tvFocusRing(shape)
-            .nextGlass(shape = shape, fill = color.copy(alpha = if (LocalDarkTheme.current) 0.14f else 0.10f), accentBorder = color, borderWidth = 1.5.dp)
+            .nextGlass(
+                shape = shape,
+                brush = Brush.horizontalGradient(
+                    listOf(color.copy(alpha = if (LocalDarkTheme.current) 0.14f else 0.10f), color.copy(alpha = if (LocalDarkTheme.current) 0.05f else 0.03f)),
+                ),
+                accentBorder = color,
+            )
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

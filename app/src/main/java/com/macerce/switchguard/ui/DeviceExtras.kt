@@ -22,6 +22,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.graphics.PathEffect
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -220,23 +224,40 @@ private fun PowerHero(value: String, live: Boolean = true) {
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
+    // İpeksi deniz köpüğü → sis mavisi çapraz geçiş; canlıyken yoğunluk yumuşakça artar.
+    val liveMix by animateFloatAsState(
+        if (live) 1f else 0.4f,
+        tween(durationMillis = 400, easing = FastOutSlowInEasing),
+        label = "powerHeroLive",
+    )
+    val silk = Brush.linearGradient(
+        listOf(
+            next.glowPrimary.copy(alpha = (if (dark) 0.13f else 0.09f) * liveMix).compositeOver(next.glassElevated),
+            next.glowAzure.copy(alpha = (if (dark) 0.07f else 0.05f) * liveMix).compositeOver(next.glassElevated),
+            next.glassFill,
+        ),
+    )
     GlassCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(24.dp),
-        accent = if (live) scheme.primary else null,
-        fill = next.glassElevated,
+        shape = RoundedCornerShape(26.dp),
+        brush = silk,
     ) {
         Row(
             Modifier.fillMaxWidth()
                 .drawBehind {
-                    // Sağdaki şimşeğin arkasında camgöbeği-zümrüt telemetri parıltısı.
-                    val r = size.height * 1.3f
+                    // Sağdaki şimşeğin arkasında dağınık deniz köpüğü parıltısı.
+                    val c = Offset(size.width - size.height * 0.6f, size.height / 2)
+                    val r = size.height * 1.4f
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(next.glowPrimary.copy(alpha = if (dark) 0.22f else 0.12f), Color.Transparent),
-                            center = Offset(size.width - size.height * 0.6f, size.height / 2), radius = r,
+                            colorStops = arrayOf(
+                                0.0f to next.glowPrimary.copy(alpha = (if (dark) 0.18f else 0.11f) * liveMix),
+                                0.5f to next.glowAzure.copy(alpha = (if (dark) 0.06f else 0.04f) * liveMix),
+                                1.0f to Color.Transparent,
+                            ),
+                            center = c, radius = r,
                         ),
-                        radius = r, center = Offset(size.width - size.height * 0.6f, size.height / 2),
+                        radius = r, center = c,
                     )
                 }
                 .padding(horizontal = 20.dp, vertical = 18.dp),
@@ -262,8 +283,13 @@ private fun PowerHero(value: String, live: Boolean = true) {
             }
             Box(
                 Modifier.size(52.dp).clip(CircleShape)
-                    .background(scheme.primary.copy(alpha = if (dark) 0.18f else 0.12f), CircleShape)
-                    .border(1.dp, Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.6f), scheme.primary.copy(alpha = 0.15f))), CircleShape),
+                    .background(
+                        Brush.radialGradient(
+                            listOf(scheme.primary.copy(alpha = if (dark) 0.22f else 0.15f), next.glowAzure.copy(alpha = if (dark) 0.10f else 0.07f)),
+                        ),
+                        CircleShape,
+                    )
+                    .border(0.85.dp, Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.24f), scheme.primary.copy(alpha = 0.06f))), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Rounded.Bolt, null, tint = scheme.primary, modifier = Modifier.size(30.dp))
@@ -275,8 +301,17 @@ private fun PowerHero(value: String, live: Boolean = true) {
 /** Küçük değer kutucuğu (Gerilim, Akım, Bugün, Bu ay). */
 @Composable
 internal fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    // Yumuşak ipek değer hücresi: çok hafif deniz köpüğü → sis mavisi yıkama.
+    val silk = Brush.linearGradient(
+        listOf(
+            next.glowPrimary.copy(alpha = if (dark) 0.08f else 0.05f).compositeOver(next.glassElevated),
+            next.glowAzure.copy(alpha = if (dark) 0.04f else 0.03f).compositeOver(next.glassFill),
+        ),
+    )
     Column(
-        modifier.nextGlass(shape = RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.nextGlass(shape = RoundedCornerShape(20.dp), brush = silk).padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(
             label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -556,9 +591,10 @@ internal fun PeriodBars(summary: EnergySummary, selected: Int?, locale: Locale, 
     val every = when (summary.period) { EnergyPeriod.DAY -> 3; EnergyPeriod.MONTH -> 5; EnergyPeriod.YEAR -> 1 }
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
+    // İpeksi deniz köpüğü → sis mavisi çubuklar; ızgara fısıltı kadar ince.
     val top = next.glowPrimary
-    val bottom = if (dark) Color(0xFF19C37D) else Color(0xFF0E9E68)
-    val grid = next.subtleDivider
+    val bottom = next.glowAzure
+    val grid = next.subtleDivider.copy(alpha = next.subtleDivider.alpha * 0.75f)
     Column {
         Text(
             if (buckets.any { it.kwh > 0 }) DailySummary.formatKwh(max) else "",
@@ -568,7 +604,7 @@ internal fun PeriodBars(summary: EnergySummary, selected: Int?, locale: Locale, 
         Box(Modifier.fillMaxWidth().height(120.dp)) {
             // Izgara: üst, orta ve taban çizgileri (kesikli orta çizgi).
             Canvas(Modifier.matchParentSize()) {
-                val stroke = 1.dp.toPx()
+                val stroke = 0.8.dp.toPx()
                 drawLine(grid, Offset(0f, stroke / 2), Offset(size.width, stroke / 2), strokeWidth = stroke)
                 drawLine(
                     grid, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), strokeWidth = stroke,
@@ -579,6 +615,11 @@ internal fun PeriodBars(summary: EnergySummary, selected: Int?, locale: Locale, 
             Row(Modifier.matchParentSize(), verticalAlignment = Alignment.Bottom) {
                 buckets.forEachIndexed { i, b ->
                     val lit = selected == null || selected == i
+                    val litAlpha by animateFloatAsState(
+                        if (lit) 1f else 0.30f,
+                        tween(durationMillis = 300, easing = FastOutSlowInEasing),
+                        label = "barAlpha",
+                    )
                     Box(
                         Modifier.weight(1f).fillMaxHeight().clickable { onSelect(i) },
                         contentAlignment = Alignment.BottomCenter,
@@ -588,18 +629,21 @@ internal fun PeriodBars(summary: EnergySummary, selected: Int?, locale: Locale, 
                             Modifier.fillMaxWidth(0.68f)
                                 .fillMaxHeight(frac)
                                 .drawBehind {
-                                    val alpha = if (lit) 1f else 0.30f
+                                    val alpha = litAlpha
+                                    val corner = CornerRadius(minOf(5.dp.toPx(), size.width / 2))
                                     drawRoundRect(
-                                        brush = Brush.verticalGradient(listOf(top.copy(alpha = alpha), bottom.copy(alpha = alpha * 0.75f))),
-                                        cornerRadius = CornerRadius(minOf(3.dp.toPx(), size.width / 2)),
+                                        brush = Brush.verticalGradient(
+                                            listOf(top.copy(alpha = alpha * 0.92f), bottom.copy(alpha = alpha * 0.55f)),
+                                        ),
+                                        cornerRadius = corner,
                                         size = Size(size.width, size.height),
                                     )
                                     if (selected == i) {
                                         drawRoundRect(
-                                            color = Color.White.copy(alpha = if (dark) 0.55f else 0.85f),
-                                            cornerRadius = CornerRadius(minOf(3.dp.toPx(), size.width / 2)),
+                                            color = Color.White.copy(alpha = if (dark) 0.32f else 0.60f),
+                                            cornerRadius = corner,
                                             size = Size(size.width, size.height),
-                                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.8.dp.toPx()),
                                         )
                                     }
                                 },
