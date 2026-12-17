@@ -7,7 +7,14 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 ---
 
 ## 2.86.1 — 2026-12-17
+**New**
+- Voice and typed commands understand chained, conditional and event-based sentences: "turn on the light in 5 minutes, then turn it off 20 minutes later", "at 18:30 turn on the garden", "turn on the living room if the pump is on", "when the door turns on, turn on the hall light", "every day at 7:00 turn on the boiler", "at sunset turn on the garden". Event-based ones are added as rules in the Automation tab; pending ones stop with "cancel timers".
+
 **Changed**
+- On the Devices screen every card (multi-channel relay cards included) can be held and dragged, also into another area. If a card is released without moving, the screen says what to do.
+- The standby screen uses the same spacious, glass-like design as the Devices screen.
+- The door, lock, garage and shutter window is now full screen with numbered steps: each step says what to choose, and anything missing is shown above Save.
+- 3D printer support and the 3D house view were removed (the floor plan keeps its top view).
 - Location permission windows: the background location use (zone automations, even when the app is closed) is shown first, in bold, in a highlighted box.
 
 ## 2.86.0 — 2026-12-17
