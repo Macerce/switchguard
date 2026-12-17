@@ -12,8 +12,6 @@ enum class DeviceKind { LIGHT, WATER, COLD, AIR, HEAT, DOOR, PLUG, RELAYS, SWITC
     CATEGORY,
     /** Rölesi olmayan sıcaklık/nem/hareket/su sensörü ([DeviceSnapshot.sensorOnly]). */
     SENSOR,
-    /** 3D yazıcı ([DeviceSnapshot.printer]). */
-    PRINTER,
     /** Alt cihazları yöneten ana birim ([DeviceSnapshot.isHub]: SPM-Main, Zigbee köprüsü). */
     HUB }
 
@@ -38,7 +36,6 @@ object DeviceKinds {
     fun of(device: DeviceSnapshot): DeviceKind {
         if (DeviceGroup.isGroup(device.id)) return DeviceKind.GROUP
         if (DeviceCategory.isCategory(device.id)) return DeviceKind.CATEGORY
-        if (device.printer != null || SensorKind.PRINTING in device.sensors) return DeviceKind.PRINTER
         if (device.isHub) return DeviceKind.HUB
         // Yalnız sensör: addan bağımsız, ne ölçtüğüne göre ("Salon ışığı sensörü" lamba görünmesin).
         if (device.sensorOnly) return if (SensorKind.DOOR in device.sensors) DeviceKind.DOOR else DeviceKind.SENSOR

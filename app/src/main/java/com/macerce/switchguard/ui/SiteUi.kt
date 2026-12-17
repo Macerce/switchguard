@@ -32,13 +32,11 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DoorFront
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PinDrop
-import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -208,8 +206,6 @@ fun SiteScreen(
     val byId = remember(devices) { devices.associateBy { it.id } }
     val names = remember(layout) { layout.categories.associate { it.id to it.name } }
     var editing by rememberSaveable { mutableStateOf(false) }
-    var mode by rememberSaveable { mutableStateOf(PlanMode.ISO) }
-    var rotation by rememberSaveable { mutableStateOf(0) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     // Görüntülemede odaklanılan alan: ilk dokunuş yakınlaştırır, ikincisi alanın sayfasını açar.
     var focus by rememberSaveable(siteId) { mutableStateOf(initialFocus) }
@@ -229,7 +225,7 @@ fun SiteScreen(
         when {
             placing != null -> placing = null
             doorMode -> doorMode = false
-            editing -> { editing = false; selected = null; selectedPin = null; mode = PlanMode.ISO }
+            editing -> { editing = false; selected = null; selectedPin = null }
             focus != null -> focus = null
             else -> onBack()
         }
@@ -293,21 +289,9 @@ fun SiteScreen(
         AppTopBar(
             title = if (editing) stringResource(R.string.site_edit) else site.name,
             small = true,
-            navigationIcon = { BackButton { if (editing) { editing = false; selected = null; mode = PlanMode.ISO } else onBack() } },
+            navigationIcon = { BackButton { if (editing) { editing = false; selected = null } else onBack() } },
             actions = {
                 if (!editing) {
-                    GlassIconButton(
-                        onClick = { mode = if (mode == PlanMode.ISO) PlanMode.TOP else PlanMode.ISO },
-                        contentDescription = stringResource(if (mode == PlanMode.ISO) R.string.site_view_2d else R.string.site_view_3d),
-                        icon = if (mode == PlanMode.ISO) Icons.Rounded.GridOn else Icons.Rounded.ViewInAr,
-                        modifier = Modifier.padding(horizontal = 2.dp),
-                    )
-                    if (mode == PlanMode.ISO) GlassIconButton(
-                        onClick = { rotation = (rotation + 1) % 4 },
-                        contentDescription = stringResource(R.string.site_rotate),
-                        icon = Icons.AutoMirrored.Rounded.RotateRight,
-                        modifier = Modifier.padding(horizontal = 2.dp),
-                    )
                     GlassIconButton(
                         onClick = { editing = true; selected = null; focus = null },
                         contentDescription = stringResource(R.string.site_edit),
@@ -326,7 +310,7 @@ fun SiteScreen(
                         }
                     }
                 } else {
-                    TextButton(onClick = { editing = false; selected = null; selectedPin = null; placing = null; doorMode = false; mode = PlanMode.ISO }, modifier = Modifier.tvFocusRing()) {
+                    TextButton(onClick = { editing = false; selected = null; selectedPin = null; placing = null; doorMode = false }, modifier = Modifier.tvFocusRing()) {
                         Text(stringResource(R.string.action_done))
                     }
                 }
@@ -344,26 +328,8 @@ fun SiteScreen(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         val live = roomLive(site, store, devices)
         Surface(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), shape = RoundedCornerShape(16.dp), color = tileColor()) {
-            if (!editing && mode == PlanMode.ISO) Plan3D(
-                site, names, byId, live, Modifier.fillMaxSize(), rotation = rotation, focusRoom = focus,
-                extraLooks = accessList.associate { it.deviceId to accessPinLook(it, byId) },
-                onRoom = { id ->
-                    when {
-                        id == null -> focus = null
-                        id == focus -> onOpenArea(id)
-                        else -> focus = id
-                    }
-                },
-                onPin = { id ->
-                    if (com.macerce.switchguard.core.AccessDevice.isAccess(id)) { accessOpen = id; return@Plan3D }
-                    val d = byId[id]
-                    if (d == null || d.switches.isEmpty() || DeviceGroup.isGroup(id)) onOpenDevice(id) else toggle(d)
-                },
-                onPinLong = { id ->
-                    if (com.macerce.switchguard.core.AccessDevice.isAccess(id)) accessOpen = id else onOpenDevice(id)
-                },
-            ) else PlanView(
-                site, names, byId, live, if (editing) PlanMode.TOP else mode, if (editing) 0 else rotation,
+            PlanView(
+                site, names, byId, live, PlanMode.TOP, 0,
                 Modifier.fillMaxSize(),
                 extraLooks = accessList.associate { it.deviceId to accessPinLook(it, byId) },
                 selectedRoom = selected,

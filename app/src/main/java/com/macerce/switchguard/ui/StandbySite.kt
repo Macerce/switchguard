@@ -68,8 +68,8 @@ fun StandbySiteWidget(
     val access = remember(ver) { store.accessDevices }
     val live = roomLive(site, store, snapshots)
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Color(0x14FFFFFF)).onGloballyPositioned { origin = it.positionInWindow() }) {
-        Plan3D(
-            site, names, byId, live, Modifier.fillMaxSize(),
+        PlanView(
+            site, names, byId, live, PlanMode.TOP, 0, Modifier.fillMaxSize(),
             extraLooks = access.associate { it.deviceId to accessPinLook(it, byId) },
             focusRoom = focus,
             onFocusRect = { focusRect = it },

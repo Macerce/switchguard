@@ -329,7 +329,6 @@ fun DeviceKind.icon(): ImageVector = when (this) {
     DeviceKind.GROUP -> Icons.Rounded.Workspaces
     DeviceKind.CATEGORY -> Icons.AutoMirrored.Rounded.Label
     DeviceKind.SENSOR -> Icons.Rounded.Thermostat
-    DeviceKind.PRINTER -> Icons.Rounded.Print
     DeviceKind.HUB -> Icons.Rounded.Router
 }
 

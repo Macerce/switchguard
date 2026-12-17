@@ -77,6 +77,18 @@ import com.macerce.switchguard.service.AccessControl
 import com.macerce.switchguard.ui.theme.StatusColors
 import com.macerce.switchguard.ui.theme.tileColor
 import java.util.UUID
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.macerce.switchguard.ui.theme.nextGlass
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.Role
@@ -282,17 +294,63 @@ fun AccessDialog(a: AccessDevice, devices: Map<String, DeviceSnapshot>, onDismis
     )
 }
 
+/** Türün kısa açıklaması: seçim kartında ne olduğunu anlatır. */
+private fun AccessKind.description(): Int = when (this) {
+    AccessKind.DOOR_LOCK -> R.string.acc_kind_lock_desc
+    AccessKind.GARAGE_DOOR -> R.string.acc_kind_garage_desc
+    AccessKind.GATE -> R.string.acc_kind_gate_desc
+    AccessKind.SHUTTER -> R.string.acc_kind_shutter_desc
+}
+
+/** Numaralı adım başlığı ve altında ne yapılacağını anlatan kısa yazı. */
+@Composable
+private fun AccessStep(number: Int, title: Int, help: String? = null, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(26.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(number.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            }
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 10.dp))
+        }
+        if (help != null) Text(help, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        content()
+    }
+}
+
+/** Seçim satırı: başlık, seçilen değer (yoksa "Seçin") ve açılır liste oku. */
+@Composable
+private fun PickRow(label: String, value: String?, placeholder: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier.fillMaxWidth().tvFocusRing(shape).nextGlass(shape = shape).clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                value ?: placeholder, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (value == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                fontWeight = if (value == null) FontWeight.Medium else FontWeight.Normal,
+            )
+        }
+        Icon(Icons.Rounded.KeyboardArrowDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 /** Röle seçici: kanallı cihazlarda her kanal ayrı satır. */
 @Composable
 private fun RelayPicker(label: String, value: RelayRef?, devices: List<DeviceSnapshot>, optional: Boolean, onPick: (RelayRef?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val current = value?.let { v -> devices.firstOrNull { it.id == v.deviceId }?.let { channelLabel(it, v.channel, true) } ?: v.deviceId }
     Box {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().tvFocusRing()) {
-            Text("$label: " + (current ?: "—"), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        PickRow(label, current, stringResource(if (optional) R.string.acc_none else R.string.acc_pick)) { open = true }
         DropdownMenu(open, { open = false }) {
-            if (optional) DropdownMenuItem(text = { Text("—") }, onClick = { open = false; onPick(null) })
+            if (optional) DropdownMenuItem(text = { Text(stringResource(R.string.acc_none)) }, onClick = { open = false; onPick(null) })
             for (d in devices) for (ch in d.switches.keys.sorted()) {
                 DropdownMenuItem(text = { Text(channelLabel(d, ch, true)) }, modifier = Modifier.tvFocusRing(), onClick = { open = false; onPick(RelayRef(d.id, ch)) })
             }
@@ -300,8 +358,10 @@ private fun RelayPicker(label: String, value: RelayRef?, devices: List<DeviceSna
     }
 }
 
-/** Kilit/garaj/bahçe kapısı/panjur ekleme ve düzenleme: hangi röle(ler), darbe süresi, yol süresi, kapı sensörü. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Kilit/garaj/bahçe kapısı/panjur ekleme ve düzenleme: tam ekran, numaralı adımlarla (tür → ad → röle(ler) → süre →
+ * isteğe bağlı güvenlik). Her adım ne yapılacağını söyler; kaydedilemiyorsa nedeni kaydet düğmesinin üstünde yazar.
+ */
 @Composable
 fun AccessEditDialog(existing: AccessDevice?, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -326,68 +386,145 @@ fun AccessEditDialog(existing: AccessDevice?, onDismiss: () -> Unit) {
         dismissButton = { TextButton(onClick = { delete = false }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_cancel)) } },
     )
     val shutter = kind == AccessKind.SHUTTER
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (existing == null) R.string.acc_add else R.string.acc_edit)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (k in AccessKind.entries) ChoicePill(
-                        text = stringResource(k.label()),
-                        selected = kind == k,
-                        onClick = {
-                            kind = k
-                            if (existing == null) confirm = k != AccessKind.SHUTTER
-                        },
-                        icon = k.icon(),
-                    )
-                }
-                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.helper_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(kind.label())) })
-                if (relays.isEmpty()) Text(stringResource(R.string.acc_no_relays), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                RelayPicker(stringResource(if (shutter) R.string.acc_relay_up else if (kind == AccessKind.DOOR_LOCK) R.string.acc_relay_lock else R.string.acc_relay_open),
-                    open, relays, optional = false) { open = it }
-                if (kind != AccessKind.DOOR_LOCK) RelayPicker(stringResource(if (shutter) R.string.acc_relay_down else R.string.acc_relay_close), close, relays, optional = !shutter) { close = it }
-                if (!shutter) {
-                    OutlinedTextField(pulse, { pulse = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text(stringResource(R.string.acc_pulse)) },
-                        supportingText = { Text(stringResource(R.string.acc_pulse_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                } else {
-                    OutlinedTextField(travel, { travel = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.acc_travel)) },
-                        supportingText = { Text(stringResource(R.string.acc_travel_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                }
-                if (!shutter) Box {
-                    OutlinedButton(onClick = { sensorMenu = true }, modifier = Modifier.fillMaxWidth().tvFocusRing()) {
-                        Text(stringResource(R.string.acc_sensor) + ": " + (sensor?.let { s -> devices.firstOrNull { it.id == s }?.name } ?: "—"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // Kaydedilemiyorsa nedeni (düğme sessizce gri kalmasın).
+    val problem: Int? = when {
+        relays.isEmpty() -> R.string.acc_no_relays
+        open == null -> R.string.acc_need_open
+        shutter && close == null -> R.string.acc_need_close
+        shutter && close == open -> R.string.acc_need_different
+        else -> null
+    }
+    val save = {
+        store.saveAccess(AccessDevice(
+            id = existing?.id ?: UUID.randomUUID().toString(), name = name.trim().ifEmpty { res.getString(kind.label()) }, kind = kind,
+            open = open, close = if (kind == AccessKind.DOOR_LOCK) null else close,
+            pulseSec = pulse.toFloatOrNull()?.coerceIn(0f, 30f) ?: 1f, travelSec = travel.toIntOrNull()?.coerceIn(3, 300) ?: 25,
+            sensor = if (shutter) null else sensor, confirm = confirm,
+        ))
+        onDismiss()
+    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().imePadding()) {
+                AppTopBar(
+                    stringResource(if (existing == null) R.string.acc_add else R.string.acc_edit),
+                    small = true,
+                    navigationIcon = {
+                        IconButton(modifier = Modifier.tvFocusRing(), onClick = onDismiss) {
+                            Icon(Icons.Rounded.Close, stringResource(R.string.action_cancel))
+                        }
+                    },
+                    actions = {
+                        if (existing != null) IconButton(modifier = Modifier.tvFocusRing(), onClick = { delete = true }) {
+                            Icon(Icons.Rounded.Delete, stringResource(R.string.acc_delete))
+                        }
+                    },
+                )
+                Column(
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(28.dp),
+                ) {
+                    if (relays.isEmpty()) Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.errorContainer) {
+                        Text(stringResource(R.string.acc_no_relays), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodyMedium)
                     }
-                    DropdownMenu(sensorMenu, { sensorMenu = false }) {
-                        DropdownMenuItem(text = { Text("—") }, onClick = { sensorMenu = false; sensor = null })
-                        if (sensors.isEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.acc_no_sensors)) }, onClick = { sensorMenu = false }, enabled = false)
-                        for (s in sensors) DropdownMenuItem(text = { Text(s.name) }, modifier = Modifier.tvFocusRing(), onClick = { sensorMenu = false; sensor = s.id })
+                    AccessStep(1, R.string.acc_step_kind) {
+                        for (k in AccessKind.entries) {
+                            val sel = kind == k
+                            val shape = RoundedCornerShape(16.dp)
+                            Row(
+                                Modifier.fillMaxWidth().tvFocusRing(shape)
+                                    .nextGlass(shape = shape, accentBorder = if (sel) MaterialTheme.colorScheme.primary else null)
+                                    .clickable(role = Role.RadioButton) {
+                                        kind = k
+                                        if (existing == null) confirm = k != AccessKind.SHUTTER
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                HueIcon(k.icon(), if (sel) Hue.TEAL else Hue.SLATE, size = 40.dp)
+                                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                    Text(stringResource(k.label()), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(k.description()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                RadioButton(selected = sel, onClick = null)
+                            }
+                        }
+                    }
+                    AccessStep(2, R.string.acc_step_name) {
+                        OutlinedTextField(
+                            name, { name = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth().tvTextField(),
+                            placeholder = { Text(stringResource(kind.label())) },
+                            keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+                        )
+                    }
+                    AccessStep(
+                        3, R.string.acc_step_relays,
+                        stringResource(
+                            when (kind) {
+                                AccessKind.DOOR_LOCK -> R.string.acc_relays_lock_help
+                                AccessKind.SHUTTER -> R.string.acc_relays_shutter_help
+                                else -> R.string.acc_relays_door_help
+                            },
+                        ),
+                    ) {
+                        RelayPicker(
+                            stringResource(if (shutter) R.string.acc_relay_up else if (kind == AccessKind.DOOR_LOCK) R.string.acc_relay_lock else R.string.acc_relay_open),
+                            open, relays, optional = false,
+                        ) { open = it }
+                        if (kind != AccessKind.DOOR_LOCK) {
+                            RelayPicker(stringResource(if (shutter) R.string.acc_relay_down else R.string.acc_relay_close), close, relays, optional = !shutter) { close = it }
+                        }
+                    }
+                    AccessStep(4, R.string.acc_step_timing, stringResource(if (shutter) R.string.acc_travel_hint else R.string.acc_pulse_hint)) {
+                        if (!shutter) {
+                            OutlinedTextField(pulse, { pulse = it.filter { c -> c.isDigit() || c == '.' }.take(4) }, label = { Text(stringResource(R.string.acc_pulse)) },
+                                singleLine = true, modifier = Modifier.fillMaxWidth().tvTextField(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                        } else {
+                            OutlinedTextField(travel, { travel = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(R.string.acc_travel)) },
+                                singleLine = true, modifier = Modifier.fillMaxWidth().tvTextField(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                        }
+                    }
+                    AccessStep(5, R.string.acc_step_extra) {
+                        if (!shutter) {
+                            Text(stringResource(R.string.acc_sensor_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Box {
+                                PickRow(
+                                    stringResource(R.string.acc_sensor),
+                                    sensor?.let { s -> devices.firstOrNull { it.id == s }?.name },
+                                    stringResource(if (sensors.isEmpty()) R.string.acc_no_sensors else R.string.acc_none),
+                                ) { sensorMenu = true }
+                                DropdownMenu(sensorMenu, { sensorMenu = false }) {
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.acc_none)) }, onClick = { sensorMenu = false; sensor = null })
+                                    if (sensors.isEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.acc_no_sensors)) }, onClick = { sensorMenu = false }, enabled = false)
+                                    for (s in sensors) DropdownMenuItem(text = { Text(s.name) }, modifier = Modifier.tvFocusRing(), onClick = { sensorMenu = false; sensor = s.id })
+                                }
+                            }
+                        }
+                        val shape = RoundedCornerShape(14.dp)
+                        Row(
+                            Modifier.fillMaxWidth().tvFocusRing(shape).nextGlass(shape = shape).clickable(role = Role.Switch) { confirm = !confirm }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.acc_confirm), style = MaterialTheme.typography.bodyLarge)
+                                Text(stringResource(R.string.acc_confirm_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(checked = confirm, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
+                        }
                     }
                 }
-                Row(Modifier.fillMaxWidth().clickable { confirm = !confirm }, verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(confirm, { confirm = it }, Modifier.tvFocusRing())
-                    Text(stringResource(R.string.acc_confirm), style = MaterialTheme.typography.bodyMedium)
-                }
-                if (existing != null) TextButton(onClick = { delete = true }, modifier = Modifier.tvFocusRing()) {
-                    Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.acc_delete))
+                // Alt çubuk: kaydedilemiyorsa nedeni, sonra geniş kaydet düğmesi.
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (problem != null) Text(stringResource(problem), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                    Button(onClick = save, enabled = problem == null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).tvFocusRing()) {
+                        Text(stringResource(R.string.action_save), style = MaterialTheme.typography.titleMedium)
+                    }
                 }
             }
-        },
-        confirmButton = {
-            val valid = open != null && (!shutter || (close != null && close != open))
-            TextButton(enabled = valid, modifier = Modifier.tvFocusRing(), onClick = {
-                store.saveAccess(AccessDevice(
-                    id = existing?.id ?: UUID.randomUUID().toString(), name = name.trim().ifEmpty { res.getString(kind.label()) }, kind = kind,
-                    open = open, close = if (kind == AccessKind.DOOR_LOCK) null else close,
-                    pulseSec = pulse.toFloatOrNull()?.coerceIn(0f, 30f) ?: 1f, travelSec = travel.toIntOrNull()?.coerceIn(3, 300) ?: 25,
-                    sensor = if (shutter) null else sensor, confirm = confirm,
-                ))
-                onDismiss()
-            }) { Text(stringResource(R.string.action_save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_cancel)) } },
-    )
+        }
+    }
 }

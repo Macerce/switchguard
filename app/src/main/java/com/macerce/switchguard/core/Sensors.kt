@@ -20,7 +20,7 @@ enum class SensorKind(val binary: Boolean, val unit: String = "", val hysteresis
     WATER(true),
     /** Yardımcı sayaç değeri ([Helper]); gerçek cihazlar bildirmez. */
     COUNT(false, "", 0.0),
-    /** 3D yazıcı nozül, tabla ve kabin sıcaklığı (bkz. [PrinterInfo]). */
+    /** Nozül, tabla ve kabin sıcaklığı (eski 3D yazıcı desteğinden; kayıtlı kurallar bozulmasın diye durur). */
     NOZZLE_TEMP(false, "°C", 2.0),
     BED_TEMP(false, "°C", 1.0),
     CHAMBER_TEMP(false, "°C", 0.5),

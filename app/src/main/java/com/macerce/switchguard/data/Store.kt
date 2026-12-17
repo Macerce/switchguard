@@ -308,7 +308,6 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
             d, local, routeOf(d.id),
             tuyaLocalKey = d.id in tuyaLocalKeys,
             haRemote = haServer?.remote?.isNotBlank() == true,
-            printerRemote = local?.let { com.macerce.switchguard.api.PrinterLan.remoteOf(it) != null } == true || d.printer?.remote == true,
         )
     }
     /** Home Assistant sunucusu (yerel/dış adres + erişim anahtarı). Gizli; yedeğe ve aktarıma girmez. */

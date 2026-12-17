@@ -101,8 +101,6 @@ dependencies {
     implementation("com.google.android.play:app-update:2.1.0")
     // Bölge otomasyonları: alana giriş/çıkış bildirimi (pil dostu, sistem izler).
     implementation("com.google.android.gms:play-services-location:21.3.0")
-    // Gerçek 3B ev görünümü (Filament: ışık, gölge, ortam kapatması).
-    implementation("io.github.sceneview:sceneview:4.79.0")
 
     testImplementation("junit:junit:4.13.2")
     // android.jar içindeki org.json JVM testlerinde boş stub; gerçeğini ekliyoruz.
