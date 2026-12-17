@@ -330,9 +330,19 @@ fun AutomationsScreen(modifier: Modifier) {
             onAdvanced = existing?.let { { following = null; editing = id } },
         )
     }
+    var powerWarning by rememberSaveable { mutableStateOf(false) }
+    if (powerWarning) {
+        PowerWarningDialog(devices, onDismiss = { powerWarning = false }) { r ->
+            store.saveCycle(r.cycle)
+            r.rules.forEach { store.saveAutomation(it) }
+            powerWarning = false
+            android.widget.Toast.makeText(context, context.getString(R.string.pw_saved), android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     if (pickTemplate) {
         TemplatePicker(devices.filterNot { DeviceCategory.isCategory(it.id) }, onDismiss = { pickTemplate = false },
-            onFollow = { pickTemplate = false; following = NEW_AUTOMATION }) { t ->
+            onFollow = { pickTemplate = false; following = NEW_AUTOMATION },
+            onPowerWarning = { pickTemplate = false; powerWarning = true }) { t ->
             pickTemplate = false
             templateName = t?.name
             editing = NEW_AUTOMATION
