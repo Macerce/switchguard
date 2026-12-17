@@ -6,6 +6,13 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.86.0 — 2026-12-17
+**New — redesigned look**
+- Every screen has a new, softer design: glass-like cards, gentle gradients, a floating bottom bar and smoother transitions, in both dark and light themes. New app icon.
+
+**Removed**
+- Security cameras (live view, multi-view, playback, Synology) have been removed from the app. Switches, sensors, automations, places and everything else work as before.
+
 ## 2.85.2 — 2026-12-16
 **Changed**
 - Every location permission window now lists all the ways SwitchGuard uses location (sun and temperature rules, background zone automations, map), whichever feature asks for it.

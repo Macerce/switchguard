@@ -259,7 +259,7 @@ private fun PasswordDialog(
 }
 
 private fun fileName(context: Context): String =
-    "switchguard-next-" + context.getString(R.string.backup_file_word) + "-" +
+    "switchguard-" + context.getString(R.string.backup_file_word) + "-" +
         SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date()) + ".sgbackup"
 
 /** Dosyayı en fazla [Backup.MAX_BYTES] + 1 bayt okur (büyükse [Backup.read] reddeder). */

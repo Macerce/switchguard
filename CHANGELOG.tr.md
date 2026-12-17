@@ -6,6 +6,13 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.86.0 — 2026-12-17
+**Yeni — yenilenen görünüm**
+- Tüm ekranlar yeni ve daha yumuşak bir tasarımla geldi: cam görünümlü kartlar, hafif renk geçişleri, yüzen alt çubuk ve daha akıcı geçişler; koyu ve açık temada. Yeni uygulama simgesi.
+
+**Kaldırıldı**
+- Güvenlik kameraları (canlı izleme, çoklu izleme, kayıttan izleme, Synology) uygulamadan kaldırıldı. Anahtarlar, sensörler, otomasyonlar, mekanlar ve diğer her şey eskisi gibi çalışır.
+
 ## 2.85.2 — 2026-12-16
 **Değişti**
 - Konum izni penceresi, hangi özellik isterse istesin, SwitchGuard'ın konumu kullandığı tüm yerleri (güneş ve sıcaklık kuralları, arka planda bölge otomasyonları, harita) birlikte gösterir.
