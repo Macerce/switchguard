@@ -173,12 +173,13 @@
     <string name="action_change">Wijzigen</string>
     <string name="action_edit_layout">Apparaten indelen</string>
     <string name="layout_move_hint">Gebruik de pijltjestoetsen om de kaart te verplaatsen, OK om af te ronden</string>
+    <string name="layout_drag_hint">Houd een kaart vast en sleep hem omhoog of omlaag zonder je vinger op te tillen om hem te verplaatsen; je kunt hem ook in een andere ruimte neerzetten. Grootte, verbergen en ruimtes: ⋮ → %1$s.</string>
     <string name="action_close">Sluiten</string>
     <string name="action_done">Klaar</string>
     <string name="action_rename">Hernoemen</string>
     <string name="section_priority">Prioriteit</string>
     <string name="section_other">Overig</string>
-    <string name="layout_hint">Ster = bovenaan houden · pijlen = verplaatsen · label = ruimte. Houd een kaart lang ingedrukt om hier terug te komen.</string>
+    <string name="layout_hint">Ster = bovenaan houden · pijlen = verplaatsen · label = ruimte. Je kunt een kaart ook vasthouden en slepen, zelfs naar een andere ruimte.</string>
     <string name="layout_priority">Als prioriteit markeren</string>
     <string name="layout_unpriority">Prioriteit verwijderen</string>
     <string name="layout_move_up">Omhoog</string>
@@ -1600,6 +1601,7 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="loc_consent_map">SwitchGuard gebruikt je locatie om de kaart te centreren op waar je bent terwijl je een zone kiest. Deze wordt nu één keer gelezen, alleen om de kaart te verplaatsen.</string>
     <string name="loc_consent_all_title">Waarvoor SwitchGuard je locatie gebruikt</string>
     <string name="loc_consent_all">• Regels voor zonsopgang, zonsondergang en temperatuur: geschatte locatie, één keer gelezen als je op de knop tikt en op dit apparaat bewaard. Voor de temperatuur wordt die afgerond op ongeveer 100 m naar Open-Meteo gestuurd.\n• Zone-automatiseringen: alleen als je een zone toevoegt, worden locatiegegevens op de achtergrond verzameld, ook als de app gesloten is of niet wordt gebruikt, om je apparaten te schakelen wanneer je de zone binnenkomt of verlaat. Ze blijven op deze telefoon.\n• Kaart: één keer gelezen om de kaart te centreren terwijl je een zone kiest.\nJe locatie wordt nooit voor advertenties gebruikt, nooit verkocht en met niemand anders gedeeld.</string>
+    <string name="loc_consent_bg">Zone-automatiseringen: alleen als je een zone toevoegt, worden locatiegegevens op de achtergrond verzameld, ook als de app gesloten is of niet wordt gebruikt, om je apparaten te schakelen wanneer je de zone binnenkomt of verlaat. Ze blijven op deze telefoon.</string>
     <string name="loc_consent_agree">Akkoord</string>
     <string name="loc_consent_deny">Nee, bedankt</string>
     <string name="trigger_sensor_above">wanneer de sensorwaarde stijgt boven</string>

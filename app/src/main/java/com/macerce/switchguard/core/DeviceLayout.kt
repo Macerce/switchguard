@@ -130,6 +130,18 @@ data class DeviceLayout(
         return copy(order = full)
     }
 
+    /**
+     * Sürükle-bırakla başka bölüme bırakılan cihazı o bölüme yerleştirir: [sectionKey] bir [DeviceSection.key]'dir.
+     * Öncelikli bölüme bırakılırsa önceliğe eklenir; bir alana bırakılırsa öncelikten çıkar ve o alana atanır;
+     * "Diğer"e bırakılırsa öncelikten ve alandan çıkar. Tek bölümlü listede ("ALL") değişiklik yoktur.
+     */
+    fun placeIn(id: String, sectionKey: String): DeviceLayout = when (sectionKey) {
+        DeviceSection.Kind.PRIORITY.name -> copy(priority = priority + id)
+        DeviceSection.Kind.OTHER.name -> copy(priority = priority - id, categoryOf = categoryOf - id)
+        DeviceSection.Kind.ALL.name -> this
+        else -> if (categories.any { it.id == sectionKey }) copy(priority = priority - id, categoryOf = categoryOf + (id to sectionKey)) else this
+    }
+
     fun togglePriority(id: String) = copy(priority = if (id in priority) priority - id else priority + id)
     fun toggleCompact(id: String) = copy(compact = if (id in compact) compact - id else compact + id)
     fun toggleCollapsed(key: String) = copy(collapsed = if (key in collapsed) collapsed - key else collapsed + key)

@@ -155,12 +155,13 @@
     <string name="action_change">बदलें</string>
     <string name="action_edit_layout">डिवाइस व्यवस्थित करें</string>
     <string name="layout_move_hint">कार्ड को खिसकाने के लिए एरो कुंजियाँ और पूरा होने पर OK दबाएँ</string>
+    <string name="layout_drag_hint">कार्ड हटाने के लिए उसे दबाकर रखें और उंगली उठाए बिना ऊपर या नीचे खींचें; आप उसे किसी दूसरे क्षेत्र में भी छोड़ सकते हैं। आकार, छिपाना और क्षेत्र: ⋮ → %1$s.</string>
     <string name="action_close">बंद करें</string>
     <string name="action_done">हो गया</string>
     <string name="action_rename">नाम बदलें</string>
     <string name="section_priority">प्राथमिकता</string>
     <string name="section_other">अन्य</string>
-    <string name="layout_hint">तारा = सबसे ऊपर रखें · तीर = खिसकाएँ · टैग = क्षेत्र। यहाँ लौटने के लिए किसी कार्ड को देर तक दबाएँ।</string>
+    <string name="layout_hint">तारा = सबसे ऊपर रखें · तीर = खिसकाएँ · टैग = क्षेत्र। आप किसी कार्ड को दबाकर खींच भी सकते हैं, दूसरे क्षेत्र में भी।</string>
     <string name="layout_priority">प्राथमिकता के रूप में चिह्नित करें</string>
     <string name="layout_unpriority">प्राथमिकता हटाएँ</string>
     <string name="layout_move_up">ऊपर खिसकाएँ</string>
@@ -1529,6 +1530,7 @@
     <string name="loc_consent_map">ज़ोन चुनते समय नक्शे को आपकी जगह पर लाने के लिए SwitchGuard आपके स्थान का उपयोग करता है। यह अभी एक बार, केवल नक्शा खिसकाने के लिए पढ़ा जाता है।</string>
     <string name="loc_consent_all_title">SwitchGuard स्थान का उपयोग कहाँ करता है</string>
     <string name="loc_consent_all">• सूर्योदय, सूर्यास्त और तापमान नियम: अनुमानित स्थान, बटन टैप करने पर एक बार पढ़ा जाता है और इसी डिवाइस पर रखा जाता है। तापमान के लिए इसे लगभग 100 मीटर तक गोल करके Open-Meteo को भेजा जाता है।\n• ज़ोन ऑटोमेशन: केवल तभी जब आप कोई ज़ोन जोड़ते हैं, ज़ोन में आने या वहाँ से जाने पर आपके डिवाइस चालू/बंद करने के लिए स्थान डेटा बैकग्राउंड में एकत्र किया जाता है, तब भी जब ऐप बंद हो या उपयोग में न हो। यह इसी फ़ोन पर रहता है।\n• मैप: ज़ोन चुनते समय मैप को बीच में लाने के लिए एक बार पढ़ा जाता है।\nस्थान का उपयोग कभी विज्ञापनों के लिए नहीं होता, इसे कभी बेचा नहीं जाता और किसी और से साझा नहीं किया जाता।</string>
+    <string name="loc_consent_bg">ज़ोन ऑटोमेशन: केवल तभी जब आप कोई ज़ोन जोड़ते हैं, ज़ोन में आने या वहाँ से जाने पर आपके डिवाइस चालू/बंद करने के लिए स्थान डेटा बैकग्राउंड में एकत्र किया जाता है, तब भी जब ऐप बंद हो या उपयोग में न हो। यह इसी फ़ोन पर रहता है।</string>
     <string name="loc_consent_agree">सहमत हूँ</string>
     <string name="loc_consent_deny">नहीं, धन्यवाद</string>
     <string name="trigger_sensor_above">जब सेंसर का मान इससे ऊपर जाए</string>

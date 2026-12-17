@@ -173,12 +173,13 @@
     <string name="action_change">Zmień</string>
     <string name="action_edit_layout">Rozmieść urządzenia</string>
     <string name="layout_move_hint">Przesuń kartę klawiszami strzałek, OK kończy</string>
+    <string name="layout_drag_hint">Aby przenieść kartę, przytrzymaj ją i przeciągnij w górę lub w dół, nie odrywając palca; możesz też upuścić ją w innym obszarze. Rozmiar, ukrywanie i obszary: ⋮ → %1$s.</string>
     <string name="action_close">Zamknij</string>
     <string name="action_done">Gotowe</string>
     <string name="action_rename">Zmień nazwę</string>
     <string name="section_priority">Priorytetowe</string>
     <string name="section_other">Pozostałe</string>
-    <string name="layout_hint">Gwiazdka = trzymaj na górze · strzałki = przesuń · etykieta = strefa. Przytrzymaj kartę, aby tu wrócić.</string>
+    <string name="layout_hint">Gwiazdka = trzymaj na górze · strzałki = przesuń · etykieta = strefa. Możesz też przytrzymać kartę i ją przeciągnąć, nawet do innej strefy.</string>
     <string name="layout_priority">Oznacz jako priorytetowe</string>
     <string name="layout_unpriority">Usuń priorytet</string>
     <string name="layout_move_up">Przesuń w górę</string>
@@ -1674,6 +1675,7 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="loc_consent_map">SwitchGuard używa Twojej lokalizacji, aby wyśrodkować mapę na miejscu, w którym jesteś, gdy wybierasz strefę. Jest odczytywana raz, teraz, tylko po to, aby przesunąć mapę.</string>
     <string name="loc_consent_all_title">Do czego SwitchGuard używa lokalizacji</string>
     <string name="loc_consent_all">• Reguły wschodu, zachodu słońca i temperatury: przybliżona lokalizacja, odczytana raz po dotknięciu przycisku i przechowywana na tym urządzeniu. Dla temperatury jest wysyłana do Open-Meteo zaokrąglona do około 100 m.\n• Automatyzacje stref: tylko jeśli dodasz strefę, dane lokalizacji są zbierane w tle, także gdy aplikacja jest zamknięta lub nieużywana, aby przełączać urządzenia, gdy wchodzisz do strefy lub ją opuszczasz. Zostają na tym telefonie.\n• Mapa: odczytana raz, aby wyśrodkować mapę podczas wybierania strefy.\nLokalizacja nigdy nie jest używana do reklam, nie jest sprzedawana ani udostępniana nikomu innemu.</string>
+    <string name="loc_consent_bg">Automatyzacje stref: tylko jeśli dodasz strefę, dane lokalizacji są zbierane w tle, także gdy aplikacja jest zamknięta lub nieużywana, aby przełączać urządzenia, gdy wchodzisz do strefy lub ją opuszczasz. Zostają na tym telefonie.</string>
     <string name="loc_consent_agree">Zgadzam się</string>
     <string name="loc_consent_deny">Nie, dziękuję</string>
     <string name="trigger_sensor_above">gdy wartość czujnika przekroczy</string>

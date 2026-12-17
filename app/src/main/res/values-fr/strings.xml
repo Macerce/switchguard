@@ -172,12 +172,13 @@
     <string name="action_change">Modifier</string>
     <string name="action_edit_layout">Organiser les appareils</string>
     <string name="layout_move_hint">Utilisez les flèches pour déplacer la carte, OK pour terminer</string>
+    <string name="layout_drag_hint">Pour déplacer une carte, maintenez-la et faites-la glisser vers le haut ou le bas sans lever le doigt ; vous pouvez aussi la déposer dans une autre zone. Taille, masquage et zones : ⋮ → %1$s.</string>
     <string name="action_close">Fermer</string>
     <string name="action_done">Terminé</string>
     <string name="action_rename">Renommer</string>
     <string name="section_priority">Prioritaires</string>
     <string name="section_other">Autres</string>
-    <string name="layout_hint">Étoile = garder en haut · flèches = déplacer · étiquette = pièce. Appui long sur une carte pour revenir ici.</string>
+    <string name="layout_hint">Étoile = garder en haut · flèches = déplacer · étiquette = pièce. Vous pouvez aussi maintenir une carte et la faire glisser, même vers une autre pièce.</string>
     <string name="layout_priority">Marquer comme prioritaire</string>
     <string name="layout_unpriority">Retirer la priorité</string>
     <string name="layout_move_up">Monter</string>
@@ -1635,6 +1636,7 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="loc_consent_map">SwitchGuard utilise votre position pour centrer la carte là où vous êtes pendant que vous choisissez une zone. Elle est lue une seule fois, maintenant, uniquement pour déplacer la carte.</string>
     <string name="loc_consent_all_title">Toutes les utilisations de la position par SwitchGuard</string>
     <string name="loc_consent_all">• Règles de lever, coucher du soleil et température : position approximative, lue une fois quand vous touchez le bouton et conservée sur cet appareil. Pour la température, elle est envoyée à Open-Meteo arrondie à environ 100 m.\n• Automatisations de zone : uniquement si vous ajoutez une zone, des données de position sont collectées en arrière-plan, même lorsque l\'application est fermée ou inutilisée, pour commander vos appareils quand vous entrez dans la zone ou en sortez. Elles restent sur ce téléphone.\n• Carte : lue une fois pour centrer la carte pendant le choix d\'une zone.\nLa position n\'est jamais utilisée pour la publicité, jamais vendue ni partagée avec quiconque.</string>
+    <string name="loc_consent_bg">Automatisations de zone : uniquement si vous ajoutez une zone, des données de position sont collectées en arrière-plan, même lorsque l\'application est fermée ou inutilisée, pour commander vos appareils quand vous entrez dans la zone ou en sortez. Elles restent sur ce téléphone.</string>
     <string name="loc_consent_agree">J\'accepte</string>
     <string name="loc_consent_deny">Non merci</string>
     <string name="trigger_sensor_above">quand la valeur du capteur dépasse</string>

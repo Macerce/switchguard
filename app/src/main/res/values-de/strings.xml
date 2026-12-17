@@ -172,12 +172,13 @@
     <string name="action_change">Ändern</string>
     <string name="action_edit_layout">Geräte anordnen</string>
     <string name="layout_move_hint">Mit den Pfeiltasten die Karte verschieben, mit OK beenden</string>
+    <string name="layout_drag_hint">Um eine Karte zu verschieben, halten Sie sie gedrückt und ziehen Sie sie ohne loszulassen nach oben oder unten; Sie können sie auch in einen anderen Bereich ziehen. Größe, Ausblenden und Bereiche: ⋮ → %1$s.</string>
     <string name="action_close">Schließen</string>
     <string name="action_done">Fertig</string>
     <string name="action_rename">Umbenennen</string>
     <string name="section_priority">Priorität</string>
     <string name="section_other">Sonstige</string>
-    <string name="layout_hint">Stern = oben halten · Pfeile = verschieben · Etikett = Bereich. Lange auf eine Karte drücken, um hierher zurückzukehren.</string>
+    <string name="layout_hint">Stern = oben halten · Pfeile = verschieben · Etikett = Bereich. Sie können eine Karte auch gedrückt halten und ziehen, sogar in einen anderen Bereich.</string>
     <string name="layout_priority">Als Priorität markieren</string>
     <string name="layout_unpriority">Priorität entfernen</string>
     <string name="layout_move_up">Nach oben</string>
@@ -1598,6 +1599,7 @@ Das Ein- und Ausschalten von Geräten und Szenen muss in der App erlaubt sein (W
     <string name="loc_consent_map">SwitchGuard verwendet Ihren Standort, um die Karte beim Auswählen einer Zone auf Ihre Position zu zentrieren. Er wird jetzt einmalig gelesen, nur um die Karte zu verschieben.</string>
     <string name="loc_consent_all_title">Wofür SwitchGuard den Standort verwendet</string>
     <string name="loc_consent_all">• Regeln für Sonnenaufgang, Sonnenuntergang und Temperatur: ungefährer Standort, einmal beim Tippen auf die Schaltfläche gelesen und auf diesem Gerät gespeichert. Für die Temperatur wird er auf etwa 100 m gerundet an Open-Meteo gesendet.\n• Zonen-Automationen: nur wenn Sie eine Zone hinzufügen, werden Standortdaten im Hintergrund erfasst, auch wenn die App geschlossen ist oder nicht verwendet wird, um Ihre Geräte beim Betreten oder Verlassen der Zone zu schalten. Sie bleiben auf diesem Telefon.\n• Karte: einmal gelesen, um die Karte bei der Zonenauswahl zu zentrieren.\nDer Standort wird nie für Werbung verwendet, nie verkauft und mit niemandem sonst geteilt.</string>
+    <string name="loc_consent_bg">Zonen-Automationen: nur wenn Sie eine Zone hinzufügen, werden Standortdaten im Hintergrund erfasst, auch wenn die App geschlossen ist oder nicht verwendet wird, um Ihre Geräte beim Betreten oder Verlassen der Zone zu schalten. Sie bleiben auf diesem Telefon.</string>
     <string name="loc_consent_agree">Zustimmen</string>
     <string name="loc_consent_deny">Nein danke</string>
     <string name="trigger_sensor_above">wenn der Sensorwert steigt über</string>

@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.86.1 — 2026-12-17
+**Changed**
+- Location permission windows: the background location use (zone automations, even when the app is closed) is shown first, in bold, in a highlighted box.
+
 ## 2.86.0 — 2026-12-17
 **New — redesigned look**
 - Every screen has a new, softer design: glass-like cards, gentle gradients, a floating bottom bar and smoother transitions, in both dark and light themes. New app icon.

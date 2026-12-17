@@ -163,12 +163,13 @@
     <string name="action_change">Thay đổi</string>
     <string name="action_edit_layout">Sắp xếp thiết bị</string>
     <string name="layout_move_hint">Dùng phím mũi tên để di chuyển thẻ, OK để hoàn tất</string>
+    <string name="layout_drag_hint">Để di chuyển thẻ, hãy nhấn giữ và kéo lên hoặc xuống mà không nhấc ngón tay; bạn cũng có thể thả thẻ vào khu vực khác. Kích thước, ẩn và khu vực: ⋮ → %1$s.</string>
     <string name="action_close">Đóng</string>
     <string name="action_done">Xong</string>
     <string name="action_rename">Đổi tên</string>
     <string name="section_priority">Ưu tiên</string>
     <string name="section_other">Khác</string>
-    <string name="layout_hint">Ngôi sao = ghim trên cùng · mũi tên = di chuyển · nhãn = khu vực. Nhấn giữ một thẻ để quay lại đây.</string>
+    <string name="layout_hint">Ngôi sao = ghim trên cùng · mũi tên = di chuyển · nhãn = khu vực. Bạn cũng có thể nhấn giữ và kéo thẻ, kể cả sang khu vực khác.</string>
     <string name="layout_priority">Đánh dấu ưu tiên</string>
     <string name="layout_unpriority">Bỏ ưu tiên</string>
     <string name="layout_move_up">Di chuyển lên</string>
@@ -1535,6 +1536,7 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="loc_consent_map">SwitchGuard dùng vị trí của bạn để đưa bản đồ về nơi bạn đang đứng khi bạn chọn vùng. Vị trí được đọc một lần, ngay bây giờ, chỉ để di chuyển bản đồ.</string>
     <string name="loc_consent_all_title">Tất cả cách SwitchGuard sử dụng vị trí</string>
     <string name="loc_consent_all">• Quy tắc bình minh, hoàng hôn và nhiệt độ: vị trí gần đúng, được đọc một lần khi bạn nhấn nút và lưu trên thiết bị này. Để lấy nhiệt độ, vị trí được làm tròn khoảng 100 m rồi gửi tới Open-Meteo.\n• Tự động hóa theo vùng: chỉ khi bạn thêm vùng, dữ liệu vị trí được thu thập ở chế độ nền, kể cả khi ứng dụng đã đóng hoặc không được sử dụng, để bật/tắt thiết bị khi bạn đến hoặc rời vùng. Dữ liệu ở lại trên điện thoại này.\n• Bản đồ: được đọc một lần để căn giữa bản đồ khi bạn chọn vùng.\nVị trí không bao giờ được dùng cho quảng cáo, không bị bán và không chia sẻ với bất kỳ ai khác.</string>
+    <string name="loc_consent_bg">Tự động hóa theo vùng: chỉ khi bạn thêm vùng, dữ liệu vị trí được thu thập ở chế độ nền, kể cả khi ứng dụng đã đóng hoặc không được sử dụng, để bật/tắt thiết bị khi bạn đến hoặc rời vùng. Dữ liệu ở lại trên điện thoại này.</string>
     <string name="loc_consent_agree">Đồng ý</string>
     <string name="loc_consent_deny">Không, cảm ơn</string>
     <string name="trigger_sensor_above">khi giá trị cảm biến vượt quá</string>

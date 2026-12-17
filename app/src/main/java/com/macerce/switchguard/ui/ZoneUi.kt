@@ -206,6 +206,7 @@ fun ZonePermissionCard(modifier: Modifier = Modifier) {
             }
         },
         onDismiss = { consent = false },
+        background = true,
     )
     if (ok && unavailable) {
         Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = scheme.errorContainer) {

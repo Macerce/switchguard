@@ -173,12 +173,13 @@
     <string name="action_change">변경</string>
     <string name="action_edit_layout">기기 정렬</string>
     <string name="layout_move_hint">방향키로 카드를 이동하고, 확인 키로 완료하세요</string>
+    <string name="layout_drag_hint">카드를 옮기려면 길게 누른 채 손가락을 떼지 말고 위아래로 끄세요. 다른 구역에 놓을 수도 있습니다. 크기, 숨기기, 구역: ⋮ → %1$s</string>
     <string name="action_close">닫기</string>
     <string name="action_done">완료</string>
     <string name="action_rename">이름 변경</string>
     <string name="section_priority">우선순위</string>
     <string name="section_other">기타</string>
-    <string name="layout_hint">별 = 맨 위 고정 · 화살표 = 이동 · 태그 = 영역. 카드를 길게 누르면 여기로 돌아옵니다.</string>
+    <string name="layout_hint">별 = 맨 위 고정 · 화살표 = 이동 · 태그 = 영역. 카드를 길게 눌러 끌어서 옮길 수도 있습니다(다른 영역으로도).</string>
     <string name="layout_priority">우선순위로 지정</string>
     <string name="layout_unpriority">우선순위 해제</string>
     <string name="layout_move_up">위로 이동</string>
@@ -1564,6 +1565,7 @@
     <string name="loc_consent_map">SwitchGuard는 구역을 선택할 때 지도를 현재 위치로 옮기기 위해 위치를 사용합니다. 위치는 지금 한 번, 지도를 옮기는 데에만 읽습니다.</string>
     <string name="loc_consent_all_title">SwitchGuard가 위치를 사용하는 모든 경우</string>
     <string name="loc_consent_all">• 일출, 일몰 및 온도 규칙: 대략적인 위치를 버튼을 누를 때 한 번 읽어 이 기기에 저장합니다. 온도를 위해 약 100m로 반올림하여 Open-Meteo로 전송합니다.\n• 구역 자동화: 구역을 추가한 경우에만, 구역에 도착하거나 떠날 때 기기를 켜고 끄기 위해 앱이 닫혀 있거나 사용 중이 아닐 때도 백그라운드에서 위치 데이터를 수집합니다. 데이터는 이 휴대폰에 남습니다.\n• 지도: 구역을 고를 때 지도를 가운데로 맞추기 위해 한 번 읽습니다.\n위치는 광고에 사용되거나 판매되거나 다른 누구와도 공유되지 않습니다.</string>
+    <string name="loc_consent_bg">구역 자동화: 구역을 추가한 경우에만, 구역에 도착하거나 떠날 때 기기를 켜고 끄기 위해 앱이 닫혀 있거나 사용 중이 아닐 때도 백그라운드에서 위치 데이터를 수집합니다. 데이터는 이 휴대폰에 남습니다.</string>
     <string name="loc_consent_agree">동의</string>
     <string name="loc_consent_deny">아니요</string>
     <string name="trigger_sensor_above">센서 값이 다음보다 높아지면</string>

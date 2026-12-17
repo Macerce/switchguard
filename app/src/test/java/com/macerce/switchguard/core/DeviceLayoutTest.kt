@@ -38,6 +38,25 @@ class DeviceLayoutTest {
         assertEquals(listOf("a", "d"), ids(s[3]))
     }
 
+    @Test fun `baska bolume birakilan kart o bolume yerlesir`() {
+        val l = DeviceLayout(
+            order = listOf("a", "b", "c", "d"),
+            priority = setOf("a"),
+            categories = listOf(Category("k1", "Rögarlar"), Category("k2", "Işıklar")),
+            categoryOf = mapOf("b" to "k1", "c" to "k2"),
+        )
+        // Tek başına olan öncelikli kart bir alana taşınabilir.
+        val toArea = l.placeIn("a", "k2")
+        assertEquals(listOf("k1", "k2", "OTHER"), toArea.sections(devices).map { it.key })
+        assertEquals(listOf("a", "c"), ids(toArea.sections(devices)[1]))
+        // Alandaki kart önceliğe çıkar, "Diğer"e bırakılınca alandan çıkar.
+        assertTrue("b" in l.placeIn("b", "PRIORITY").priority)
+        assertEquals(null, l.placeIn("c", "OTHER").categoryOf["c"])
+        // Bilinmeyen bölüm ve tek bölümlü liste düzeni değiştirmez.
+        assertEquals(l, l.placeIn("d", "yok"))
+        assertEquals(l, l.placeIn("d", "ALL"))
+    }
+
     @Test fun `tasima bolum icinde komsuyla yer degistirir, siniri asmaz`() {
         var l = DeviceLayout(order = listOf("a", "b", "c", "d"), categories = listOf(Category("k", "K")), categoryOf = mapOf("a" to "k", "c" to "k"))
         // "k" bölümü: a, c — c yukarı → c, a; aradaki b'ye dokunulmaz.

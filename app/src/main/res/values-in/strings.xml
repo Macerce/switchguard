@@ -155,12 +155,13 @@
     <string name="action_change">Ubah</string>
     <string name="action_edit_layout">Atur perangkat</string>
     <string name="layout_move_hint">Gunakan tombol panah untuk memindahkan kartu, OK untuk selesai</string>
+    <string name="layout_drag_hint">Untuk memindahkan kartu, tahan lalu seret ke atas atau ke bawah tanpa mengangkat jari; Anda juga bisa melepasnya di area lain. Ukuran, sembunyikan, dan area: ⋮ → %1$s.</string>
     <string name="action_close">Tutup</string>
     <string name="action_done">Selesai</string>
     <string name="action_rename">Ganti nama</string>
     <string name="section_priority">Prioritas</string>
     <string name="section_other">Lainnya</string>
-    <string name="layout_hint">Bintang = tetap di atas · panah = pindah · label = area. Tekan lama kartu untuk kembali ke sini.</string>
+    <string name="layout_hint">Bintang = tetap di atas · panah = pindah · label = area. Anda juga bisa menahan kartu dan menyeretnya, bahkan ke area lain.</string>
     <string name="layout_priority">Tandai sebagai prioritas</string>
     <string name="layout_unpriority">Hapus prioritas</string>
     <string name="layout_move_up">Pindah ke atas</string>
@@ -1493,6 +1494,7 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="loc_consent_map">SwitchGuard menggunakan lokasi Anda untuk memusatkan peta di tempat Anda berada saat memilih zona. Lokasi dibaca satu kali, sekarang, hanya untuk menggeser peta.</string>
     <string name="loc_consent_all_title">Semua penggunaan lokasi oleh SwitchGuard</string>
     <string name="loc_consent_all">• Aturan matahari terbit, terbenam, dan suhu: lokasi perkiraan, dibaca sekali saat Anda mengetuk tombol dan disimpan di perangkat ini. Untuk suhu, lokasi dikirim ke Open-Meteo dengan pembulatan sekitar 100 m.\n• Otomatisasi zona: hanya jika Anda menambahkan zona, data lokasi dikumpulkan di latar belakang, bahkan saat aplikasi ditutup atau tidak digunakan, untuk menyalakan atau mematikan perangkat saat Anda masuk atau keluar zona. Data tetap di ponsel ini.\n• Peta: dibaca sekali untuk memusatkan peta saat Anda memilih zona.\nLokasi tidak pernah digunakan untuk iklan, tidak pernah dijual, dan tidak dibagikan kepada siapa pun.</string>
+    <string name="loc_consent_bg">Otomatisasi zona: hanya jika Anda menambahkan zona, data lokasi dikumpulkan di latar belakang, bahkan saat aplikasi ditutup atau tidak digunakan, untuk menyalakan atau mematikan perangkat saat Anda masuk atau keluar zona. Data tetap di ponsel ini.</string>
     <string name="loc_consent_agree">Setuju</string>
     <string name="loc_consent_deny">Tidak, terima kasih</string>
     <string name="trigger_sensor_above">saat nilai sensor naik di atas</string>

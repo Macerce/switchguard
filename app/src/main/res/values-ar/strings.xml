@@ -173,12 +173,13 @@
     <string name="action_change">تغيير</string>
     <string name="action_edit_layout">ترتيب الأجهزة</string>
     <string name="layout_move_hint">استخدم مفاتيح الأسهم لتحريك البطاقة، وOK للإنهاء</string>
+    <string name="layout_drag_hint">لنقل بطاقة، اضغط عليها مطولًا واسحبها لأعلى أو لأسفل دون رفع إصبعك؛ يمكنك أيضًا إفلاتها في منطقة أخرى. الحجم والإخفاء والمناطق: ⋮ ← %1$s.</string>
     <string name="action_close">إغلاق</string>
     <string name="action_done">تم</string>
     <string name="action_rename">إعادة تسمية</string>
     <string name="section_priority">الأولوية</string>
     <string name="section_other">أخرى</string>
-    <string name="layout_hint">النجمة = إبقاء في الأعلى · الأسهم = نقل · الوسم = المنطقة. اضغط مطولًا على بطاقة للعودة هنا.</string>
+    <string name="layout_hint">النجمة = إبقاء في الأعلى · الأسهم = نقل · الوسم = المنطقة. يمكنك أيضًا الضغط مطولًا على بطاقة وسحبها، حتى إلى منطقة أخرى.</string>
     <string name="layout_priority">تحديد كأولوية</string>
     <string name="layout_unpriority">إزالة الأولوية</string>
     <string name="layout_move_up">تحريك لأعلى</string>
@@ -1748,6 +1749,7 @@
     <string name="loc_consent_map">يستخدم SwitchGuard موقعك لتوسيط الخريطة على مكانك أثناء اختيار منطقة. يُقرأ مرة واحدة الآن، فقط لتحريك الخريطة.</string>
     <string name="loc_consent_all_title">كل استخدامات SwitchGuard للموقع</string>
     <string name="loc_consent_all">• قواعد الشروق والغروب ودرجة الحرارة: موقع تقريبي يُقرأ مرة واحدة عند لمس الزر ويُحفظ على هذا الجهاز. ولدرجة الحرارة يُرسل إلى Open-Meteo مقرّبًا إلى نحو 100 م.\n• أتمتة المناطق: فقط إذا أضفت منطقة، تُجمع بيانات الموقع في الخلفية حتى عندما يكون التطبيق مغلقًا أو غير مستخدم، لتشغيل أجهزتك أو إيقافها عند دخولك المنطقة أو مغادرتها. وتبقى على هذا الهاتف.\n• الخريطة: يُقرأ مرة واحدة لتوسيط الخريطة أثناء اختيار منطقة.\nلا يُستخدم الموقع أبدًا للإعلانات ولا يُباع ولا يُشارك مع أي أحد آخر.</string>
+    <string name="loc_consent_bg">أتمتة المناطق: فقط إذا أضفت منطقة، تُجمع بيانات الموقع في الخلفية حتى عندما يكون التطبيق مغلقًا أو غير مستخدم، لتشغيل أجهزتك أو إيقافها عند دخولك المنطقة أو مغادرتها. وتبقى على هذا الهاتف.</string>
     <string name="loc_consent_agree">أوافق</string>
     <string name="loc_consent_deny">لا، شكرًا</string>
     <string name="trigger_sensor_above">عندما ترتفع قيمة المستشعر فوق</string>

@@ -105,6 +105,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -266,7 +267,11 @@ fun DevicesScreen(
     val sortedIds = remember(version) { layout.sorted(shown).map { it.id } }
     val order = remember { DragOrder() }
     LaunchedEffect(sortedIds) { order.show(sortedIds) }
-    val shownLayout = if (order.dragging) layout.copy(order = order.ids) else layout
+    // Sürüklerken başka bölüme (alan, öncelikli, diğer) geçen kartlar: bırakınca o bölüme yerleşir.
+    val dragPlaced = remember { mutableStateMapOf<String, String>() }
+    val shownLayout = if (order.dragging) {
+        dragPlaced.entries.fold(layout.copy(order = order.ids)) { l, (id, key) -> l.placeIn(id, key) }
+    } else layout
     // Alan sayfası (Home Assistant'taki gibi): alan kartına dokununca yalnız o alanın cihazları gösterilir.
     var openAreaId by rememberSaveable { mutableStateOf(sheetArea) }
     val openArea = layout.categories.firstOrNull { it.id == openAreaId }
@@ -499,12 +504,20 @@ fun DevicesScreen(
             // Cihazlar sade liste satırları; bilgi kartları ve bölüm başlıkları tam satır.
             val full: (LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
             val reorder = rememberReorderableLazyGridState(gridState) { from, to ->
-                val a = from.key as? String
-                val b = to.key as? String
-                if (a != null && b != null && currentSectionOf[a] != null && currentSectionOf[a] == currentSectionOf[b]) {
-                    // Bölümler arası taşıma yok: öncelik ve kategori kendi araçlarıyla değişir.
-                    order.move(a, b)
+                // Kanal kartlarının anahtarı "kimlik#chN": sıra cihaz kimliğiyle tutulur.
+                val a = (from.key as? String)?.substringBefore("#ch") ?: return@rememberReorderableLazyGridState
+                val toKey = to.key as? String ?: return@rememberReorderableLazyGridState
+                val fromSection = currentSectionOf[a] ?: return@rememberReorderableLazyGridState
+                // Boş bölümün yer tutucusu ("e-" + bölüm): kart o bölüme geçer.
+                if (toKey.startsWith(EMPTY_SECTION_KEY)) {
+                    dragPlaced[a] = toKey.removePrefix(EMPTY_SECTION_KEY)
+                    return@rememberReorderableLazyGridState
                 }
+                val b = toKey.substringBefore("#ch")
+                val toSection = currentSectionOf[b] ?: return@rememberReorderableLazyGridState
+                // Başka bölüme sürüklenen kart o bölüme geçer (bırakınca alanı/önceliği kaydedilir).
+                if (toSection != fromSection) dragPlaced[a] = toSection
+                if (a != b) order.move(a, b)
             }
             LazyVerticalGrid(
                 state = gridState,
@@ -619,13 +632,16 @@ fun DevicesScreen(
                         }
                     }
                     if (section.devices.isEmpty()) {
-                        item(key = "e-" + section.key, span = full) {
-                            Text(
-                                stringResource(R.string.category_no_devices),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 4.dp),
-                            )
+                        // Sürükleme hedefi: kart boş bölümün üstüne gelince o bölüme geçer.
+                        item(key = EMPTY_SECTION_KEY + section.key, span = full) {
+                            ReorderableItem(reorder, key = EMPTY_SECTION_KEY + section.key) {
+                                Text(
+                                    stringResource(R.string.category_no_devices),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                                )
+                            }
                         }
                     }
                     if (!collapsed) {
@@ -711,14 +727,26 @@ fun DevicesScreen(
                                                 Modifier.longPressDraggableHandle(
                                                     onDragStarted = {
                                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        dragPlaced.clear()
                                                         order.begin(sortedIds)
                                                     },
                                                     onDragStopped = {
-                                                        // Yeni sıra bırakınca bir kez kaydedilir; kart yerinden oynamadıysa
-                                                        // eskisi gibi uzun basma düzenleme modunu açar.
+                                                        // Yeni sıra ve bölüm değişikliği bırakınca bir kez kaydedilir; kart yerinden
+                                                        // oynamadıysa eskisi gibi uzun basma düzenleme modunu açar.
                                                         val ids = order.end()
-                                                        if (ids != null) store.deviceLayout = store.deviceLayout.copy(order = ids)
-                                                        else if (!editMode) editMode = true
+                                                        val placed = dragPlaced.toMap()
+                                                        dragPlaced.clear()
+                                                        if (ids != null || placed.isNotEmpty()) {
+                                                            val base = store.deviceLayout.let { l -> if (ids != null) l.copy(order = ids) else l }
+                                                            saveLayout(placed.entries.fold(base) { l, (id, key) -> l.placeIn(id, key) })
+                                                        } else if (!editMode) {
+                                                            // Kart yerinden oynamadı: sessizce düzenleme moduna geçmek yerine nasıl taşınacağı söylenir.
+                                                            Toast.makeText(
+                                                                context,
+                                                                resources.getString(R.string.layout_drag_hint, resources.getString(R.string.action_edit_layout)),
+                                                                Toast.LENGTH_LONG,
+                                                            ).show()
+                                                        }
                                                     },
                                                 )
                                             },
@@ -1781,6 +1809,9 @@ enum class DeviceFilter(val label: Int) {
 
 /** Alan kartlarının ızgara anahtarı öneki (cihaz kimlikleriyle karışmasın). */
 private const val AREA_KEY = "area-"
+
+/** Boş bölümün yer tutucusunun anahtar öneki (sürükleme hedefi). */
+private const val EMPTY_SECTION_KEY = "empty-section:"
 
 /**
  * Cihazlar ekranındaki tek satırlık süzgeç çipleri: Tümü, alanlar (ana ekranda gizli olanlar hariç), Açık ve

@@ -163,12 +163,13 @@
     <string name="action_change">เปลี่ยน</string>
     <string name="action_edit_layout">จัดเรียงอุปกรณ์</string>
     <string name="layout_move_hint">ใช้ปุ่มลูกศรเพื่อย้ายการ์ด กด OK เมื่อเสร็จ</string>
+    <string name="layout_drag_hint">หากต้องการย้ายการ์ด ให้กดค้างแล้วลากขึ้นหรือลงโดยไม่ยกนิ้ว และยังวางในพื้นที่อื่นได้ด้วย ขนาด การซ่อน และพื้นที่: ⋮ → %1$s</string>
     <string name="action_close">ปิด</string>
     <string name="action_done">เสร็จสิ้น</string>
     <string name="action_rename">เปลี่ยนชื่อ</string>
     <string name="section_priority">สำคัญ</string>
     <string name="section_other">อื่นๆ</string>
-    <string name="layout_hint">ดาว = ปักไว้ด้านบน · ลูกศร = ย้าย · ป้าย = พื้นที่ กดค้างที่การ์ดเพื่อกลับมาที่นี่</string>
+    <string name="layout_hint">ดาว = ปักไว้ด้านบน · ลูกศร = ย้าย · ป้าย = พื้นที่ กดค้างที่การ์ดแล้วลากเพื่อย้ายได้ แม้แต่ไปยังพื้นที่อื่น</string>
     <string name="layout_priority">ทำเครื่องหมายว่าสำคัญ</string>
     <string name="layout_unpriority">ยกเลิกความสำคัญ</string>
     <string name="layout_move_up">เลื่อนขึ้น</string>
@@ -1535,6 +1536,7 @@
     <string name="loc_consent_map">SwitchGuard ใช้ตำแหน่งของคุณเพื่อเลื่อนแผนที่ไปยังจุดที่คุณอยู่ขณะเลือกโซน ตำแหน่งจะถูกอ่านหนึ่งครั้งในตอนนี้ เพื่อเลื่อนแผนที่เท่านั้น</string>
     <string name="loc_consent_all_title">SwitchGuard ใช้ตำแหน่งในกรณีใดบ้าง</string>
     <string name="loc_consent_all">• กฎพระอาทิตย์ขึ้น ตก และอุณหภูมิ: ตำแหน่งโดยประมาณ อ่านครั้งเดียวเมื่อคุณแตะปุ่มและเก็บไว้ในอุปกรณ์นี้ สำหรับอุณหภูมิจะส่งไปยัง Open-Meteo โดยปัดเศษประมาณ 100 ม.\n• การทำงานอัตโนมัติตามโซน: เฉพาะเมื่อคุณเพิ่มโซน ระบบจะเก็บข้อมูลตำแหน่งในเบื้องหลัง แม้ในขณะที่แอปปิดอยู่หรือไม่ได้ใช้งาน เพื่อเปิดหรือปิดอุปกรณ์เมื่อคุณเข้าหรือออกจากโซน ข้อมูลอยู่ในโทรศัพท์เครื่องนี้\n• แผนที่: อ่านครั้งเดียวเพื่อจัดแผนที่ให้อยู่ตรงกลางขณะเลือกโซน\nตำแหน่งจะไม่ถูกใช้เพื่อโฆษณา ไม่ถูกขาย และไม่ถูกแชร์กับผู้อื่น</string>
+    <string name="loc_consent_bg">การทำงานอัตโนมัติตามโซน: เฉพาะเมื่อคุณเพิ่มโซน ระบบจะเก็บข้อมูลตำแหน่งในเบื้องหลัง แม้ในขณะที่แอปปิดอยู่หรือไม่ได้ใช้งาน เพื่อเปิดหรือปิดอุปกรณ์เมื่อคุณเข้าหรือออกจากโซน ข้อมูลอยู่ในโทรศัพท์เครื่องนี้</string>
     <string name="loc_consent_agree">ยอมรับ</string>
     <string name="loc_consent_deny">ไม่ ขอบคุณ</string>
     <string name="trigger_sensor_above">เมื่อค่าเซ็นเซอร์สูงกว่า</string>

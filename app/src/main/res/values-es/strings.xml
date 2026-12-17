@@ -163,12 +163,13 @@
     <string name="action_change">Cambiar</string>
     <string name="action_edit_layout">Organizar dispositivos</string>
     <string name="layout_move_hint">Usa las teclas de flecha para mover la tarjeta, OK para terminar</string>
+    <string name="layout_drag_hint">Para mover una tarjeta, mantenla pulsada y arrástrala arriba o abajo sin levantar el dedo; también puedes soltarla en otra zona. Tamaño, ocultar y zonas: ⋮ → %1$s.</string>
     <string name="action_close">Cerrar</string>
     <string name="action_done">Listo</string>
     <string name="action_rename">Renombrar</string>
     <string name="section_priority">Prioridad</string>
     <string name="section_other">Otros</string>
-    <string name="layout_hint">Estrella = fijar arriba · flechas = mover · etiqueta = área. Mantén pulsada una tarjeta para volver aquí.</string>
+    <string name="layout_hint">Estrella = fijar arriba · flechas = mover · etiqueta = área. También puedes mantener pulsada una tarjeta y arrastrarla, incluso a otra área.</string>
     <string name="layout_priority">Marcar como prioritario</string>
     <string name="layout_unpriority">Quitar prioridad</string>
     <string name="layout_move_up">Subir</string>
@@ -1606,6 +1607,7 @@ Encender y apagar dispositivos y las escenas debe permitirse en la app (Alertas 
     <string name="loc_consent_map">SwitchGuard usa tu ubicación para centrar el mapa donde estás mientras eliges una zona. Se lee una sola vez, ahora, solo para mover el mapa.</string>
     <string name="loc_consent_all_title">Todos los usos de la ubicación en SwitchGuard</string>
     <string name="loc_consent_all">• Reglas de amanecer, atardecer y temperatura: ubicación aproximada, leída una vez al tocar el botón y guardada en este dispositivo. Para la temperatura se envía a Open-Meteo redondeada a unos 100 m.\n• Automatizaciones de zona: solo si añades una zona, se recogen datos de ubicación en segundo plano, incluso con la app cerrada o sin usar, para encender o apagar tus dispositivos al llegar a la zona o salir de ella. Se quedan en este teléfono.\n• Mapa: se lee una vez para centrar el mapa mientras eliges una zona.\nLa ubicación nunca se usa para publicidad, nunca se vende ni se comparte con nadie más.</string>
+    <string name="loc_consent_bg">Automatizaciones de zona: solo si añades una zona, se recogen datos de ubicación en segundo plano, incluso con la app cerrada o sin usar, para encender o apagar tus dispositivos al llegar a la zona o salir de ella. Se quedan en este teléfono.</string>
     <string name="loc_consent_agree">Aceptar</string>
     <string name="loc_consent_deny">No, gracias</string>
     <string name="trigger_sensor_above">cuando el valor del sensor supere</string>

@@ -163,12 +163,13 @@
     <string name="action_change">更改</string>
     <string name="action_edit_layout">排列设备</string>
     <string name="layout_move_hint">使用方向键移动卡片，按“确定”完成</string>
+    <string name="layout_drag_hint">要移动卡片，请长按并在不松开手指的情况下上下拖动；也可以拖到其他区域。大小、隐藏和区域：⋮ → %1$s</string>
     <string name="action_close">关闭</string>
     <string name="action_done">完成</string>
     <string name="action_rename">重命名</string>
     <string name="section_priority">优先</string>
     <string name="section_other">其他</string>
-    <string name="layout_hint">星标 = 置顶 · 箭头 = 移动 · 标签 = 区域。长按卡片可回到这里。</string>
+    <string name="layout_hint">星标 = 置顶 · 箭头 = 移动 · 标签 = 区域。也可以长按卡片并拖动，甚至拖到其他区域。</string>
     <string name="layout_priority">标为优先</string>
     <string name="layout_unpriority">取消优先</string>
     <string name="layout_move_up">上移</string>
@@ -1542,6 +1543,7 @@
     <string name="loc_consent_map">SwitchGuard 会使用您的位置，在您选择区域时将地图移到您所在的位置。位置仅在此刻读取一次，只用于移动地图。</string>
     <string name="loc_consent_all_title">SwitchGuard 使用位置信息的全部场景</string>
     <string name="loc_consent_all">• 日出、日落和温度规则：大致位置，在您点按按钮时读取一次并保存在本设备上。为获取温度，会四舍五入到约 100 米后发送给 Open-Meteo。\n• 区域自动化：仅在您添加区域后，为在您到达或离开区域时开关设备，即使应用已关闭或未在使用，也会在后台收集位置数据。数据保留在这部手机上。\n• 地图：选择区域时读取一次，用于将地图居中。\n位置信息绝不用于广告，绝不出售，也不会与任何其他人共享。</string>
+    <string name="loc_consent_bg">区域自动化：仅在您添加区域后，为在您到达或离开区域时开关设备，即使应用已关闭或未在使用，也会在后台收集位置数据。数据保留在这部手机上。</string>
     <string name="loc_consent_agree">同意</string>
     <string name="loc_consent_deny">不用了</string>
     <string name="trigger_sensor_above">当传感器数值高于</string>

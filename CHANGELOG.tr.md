@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.86.1 — 2026-12-17
+**Değişti**
+- Konum izni pencereleri: arka planda konum kullanımı (bölge otomasyonları, uygulama kapalıyken de) en üstte, kalın ve vurgulu bir kutuda gösterilir.
+
 ## 2.86.0 — 2026-12-17
 **Yeni — yenilenen görünüm**
 - Tüm ekranlar yeni ve daha yumuşak bir tasarımla geldi: cam görünümlü kartlar, hafif renk geçişleri, yüzen alt çubuk ve daha akıcı geçişler; koyu ve açık temada. Yeni uygulama simgesi.

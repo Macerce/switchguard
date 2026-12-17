@@ -274,25 +274,30 @@ fun applyBrightness(window: android.view.Window?, level: Float?) {
 }
 
 // Home Assistant koyu tema: #111111 zemin, #1C1C1C kart, %12 ayırıcı kenar, 12 dp köşe; durum renkleri HA'nınkiler.
-private val Bg = Color(0xFF111111)
-private val Card = Color(0xFF1C1C1C)
-private val Ink = Color(0xFFE1E1E1)
-private val Dim = Color(0xFF9B9B9B)
-private val Faint = Color(0xFF2C2C2C)
-private val Edge = Color(0x1FE1E1E1)
-private val Teal = Color(0xFF03A9F4)
-private val Ok = Color(0xFF43A047)
-private val Amber = Color(0xFFFFA600)
-private val Red = Color(0xFFDB4437)
-private val Inactive = Color(0xFF6F6F6F)
-private val StateIcon = Color(0xFF44739E)
-private val Sheet = Color(0xF5262626)
-private val CardShape = RoundedCornerShape(12.dp)
+// Cihazlar ekranıyla aynı SwitchGuard Next koyu paleti (pano duvarda hep koyu durur: gece göz almasın).
+private val Bg = Color(0xFF10151E)
+private val Card = Color(0xEB1A2230)
+private val CardTop = Color(0xF5212B3C)
+private val Ink = Color(0xFFEEF3F8)
+private val Dim = Color(0xFFA3B3C6)
+private val Faint = Color(0xFF232E3F)
+private val Edge = Color(0x20DFECFA)
+private val EdgeLow = Color(0x08B8D0E8)
+private val Teal = Color(0xFF74D7C5)
+private val Ok = Color(0xFF7FD4A0)
+private val Amber = Color(0xFFE9BA77)
+private val Red = Color(0xFFEE838D)
+private val Inactive = Color(0xFF66788C)
+private val StateIcon = Color(0xFF8AB9EE)
+private val Sheet = Color(0xF7161F2D)
+private val CardShape = RoundedCornerShape(22.dp)
 
 private fun onColor(kind: DeviceKind): Color = kind.onColor()
 
-/** HA kartı (ha-card): düz kart zemini, ince ayırıcı kenar. */
-private fun Modifier.glass(): Modifier = clip(CardShape).background(Card, CardShape).border(1.dp, Edge, CardShape)
+/** Cihazlar ekranındaki ipeksi cam kart: üstten aşağı yumuşak geçiş ve fısıltı kenar. */
+private fun Modifier.glass(): Modifier = clip(CardShape)
+    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(CardTop, Card)), CardShape)
+    .border(0.85.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Edge, EdgeLow)), CardShape)
 
 private data class PowerView(val series: List<Double>, val todayKwh: Double)
 
@@ -302,7 +307,7 @@ class StandbyHost(val listen: () -> Unit, val unlocked: (() -> Unit) -> Unit)
 /** Sütun (~40 dp; telefon dikeyde 8 sütun, cihaz kutusu yarım genişlik) ve HA bölüm ızgarasındaki gibi 56 dp satır, 8 dp aralık. */
 private val CellTarget = 38.dp
 private val RowH = 56.dp
-private val Gap = 8.dp
+private val Gap = 12.dp
 
 private fun channelsOf(d: DeviceSnapshot): List<Int> =
     if (d.isMultiChannel) d.switches.keys.sorted() else listOf(d.switches.keys.minOrNull() ?: 0)
@@ -323,7 +328,11 @@ fun StandbyBoardScreen(
     onBrightness: ((Float?) -> Unit)? = null,
 ) {
     // Home Assistant'ın yazı tipi Roboto; bazı telefonlarda (MIUI) sistem yazısı farklı olduğundan uygulamayla gelir.
-    CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = HaFont)) {
+    CompositionLocalProvider(
+        androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = HaFont),
+        com.macerce.switchguard.ui.theme.LocalNextColors provides com.macerce.switchguard.ui.theme.DarkNextColors,
+        com.macerce.switchguard.ui.theme.LocalDarkTheme provides true,
+    ) {
         StandbyBoard(onOpenApp, onClose, host, heard, onBrightness)
     }
 }
@@ -556,8 +565,10 @@ private fun StandbyBoard(onOpenApp: (() -> Unit)?, onClose: (() -> Unit)?, host:
                 else Modifier
             ),
     ) {
+        // Cihazlar ekranındaki yumuşak pastel aurora; gece kısılınca soluklaşır.
+        com.macerce.switchguard.ui.theme.AmbientBackdrop(accent = Teal, modifier = Modifier.alpha(if (night) 0.4f else 1f))
         BoxWithConstraints(
-            Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp)
+            Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp)
                 .then(if (editing) Modifier else Modifier.offset(sx.dp, sy.dp).alpha(if (night) 0.55f else 1f)),
         ) {
             val cols = maxOf(8, ((maxWidth + Gap) / (CellTarget + Gap)).toInt())
