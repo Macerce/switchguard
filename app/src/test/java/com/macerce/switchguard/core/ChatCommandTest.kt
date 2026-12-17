@@ -81,7 +81,8 @@ class ChatCommandTest {
         assertEquals(ChatCommand.Intent.Timed(true, listOf("pump"), 1200, hold = true), ChatCommand.parse("turn on pump for 20 minutes"))
         assertEquals(ChatCommand.Intent.Timed(false, listOf("heater"), 1800, hold = false), ChatCommand.parse("turn off heater in half an hour"))
         // Süresi olan karışık komut anlaşılmaz sayılır (yanlışlıkla hemen yürütülmesin).
-        assertNull(ChatCommand.parse("mutfağı aç salonu 10 dakika sonra kapat"))
+        // Karışık süreli komut artık sıralı plan.
+        assertTrue(ChatCommand.parse("mutfağı aç salonu 10 dakika sonra kapat") is ChatCommand.Intent.Plan)
 
         assertEquals(ChatCommand.Intent.SwitchAll(false), ChatCommand.parse("hepsini kapat"))
         assertEquals(ChatCommand.Intent.SwitchAll(false), ChatCommand.parse("her şeyi kapat"))
@@ -186,5 +187,40 @@ class ChatCommandTest {
         assertEquals(ChatCommand.Target.NotFound, ChatCommand.resolve("salon hariç her şeyi", devices))
         assertEquals(ChatCommand.Target.NotFound, ChatCommand.resolve("salon hariç ışıkları", devices))
         assertEquals(ChatCommand.Target.NotFound, ChatCommand.resolve("bahçe hariç tüm ışıkları", devices))
+    }
+
+    @Test
+    fun planlarVeKurallar() {
+        val P = ChatCommand::parse
+        fun st(at: Int, on: Boolean, vararg t: String) = ChatCommand.Step(at, on, t.toList())
+        assertEquals(ChatCommand.Intent.Plan(listOf(st(300, true, "salonu"), st(1500, false, "salonu"))),
+            P("salonu 5 dakika sonra aç, sonra 20 dakika sonra kapat"))
+        assertEquals(ChatCommand.Intent.Plan(listOf(st(0, true, "salonu"), st(3600, false, "mutfagi"))),
+            P("salonu aç, mutfağı 1 saat sonra kapat"))
+        assertEquals(ChatCommand.Intent.Plan(listOf(st(0, true, "salonu")), listOf(ChatCommand.Cond("pompa", true))), P("pompa açıksa salonu aç"))
+        assertEquals(ChatCommand.Intent.Plan(listOf(st(600, true, "salonu")), listOf(ChatCommand.Cond("mutfak", true))),
+            P("salonu aç ama mutfak da açıksa 10 dakika sonra aç").let { it }.let { P("mutfak da açıksa salonu 10 dakika sonra aç") })
+        val r = P("kapı açılınca koridoru aç") as ChatCommand.Intent.Rule
+        assertEquals(ChatCommand.When.TurnedOn("kapi"), r.trigger); assertEquals(listOf(st(0, true, "koridoru")), r.steps)
+        val r2 = P("klima kapanınca vantilatörü aç, 30 dakika sonra kapat") as ChatCommand.Intent.Rule
+        assertEquals(ChatCommand.When.TurnedOff("klima"), r2.trigger)
+        assertEquals(listOf(st(0, true, "vantilatoru"), st(1800, false, "vantilatoru")), r2.steps)
+        val r3 = P("her gün saat 7'de kombiyi aç") as ChatCommand.Intent.Rule
+        assertEquals(ChatCommand.When.Clock(420, ActiveWindow.ALL_DAYS), r3.trigger)
+        assertEquals(ChatCommand.When.Clock(450, 0b0011111), (P("hafta içi 07:30'da kombiyi aç") as ChatCommand.Intent.Rule).trigger)
+        assertEquals(ChatCommand.When.Sun(true), (P("gün batınca bahçeyi aç") as ChatCommand.Intent.Rule).trigger)
+        assertEquals(ChatCommand.When.Stayed("salon", true, 120), (P("salon 2 saat açık kalınca kapat") as ChatCommand.Intent.Rule).trigger)
+        assertEquals(ChatCommand.Intent.Plan(listOf(st(0, true, "bahceyi")), atClock = 18 * 60 + 30), P("saat 18:30'da bahçeyi aç"))
+        assertEquals(ChatCommand.Intent.CancelTimers, P("zamanlayıcıları iptal et"))
+        val e = P("when the door turns on, turn on the hall light") as ChatCommand.Intent.Rule
+        assertEquals(ChatCommand.When.TurnedOn("door"), e.trigger); assertEquals(listOf(st(0, true, "hall light")), e.steps)
+        assertEquals(ChatCommand.Intent.Plan(listOf(st(300, true, "light"), st(1500, false, "light"))),
+            P("turn on the light in 5 minutes, then turn it off 20 minutes later"))
+        assertEquals(ChatCommand.Intent.Plan(listOf(st(0, true, "living room")), listOf(ChatCommand.Cond("pump", true))),
+            P("turn on the living room if the pump is on"))
+        // Eski davranış aynı kalmalı.
+        assertEquals(ChatCommand.Intent.Timed(false, listOf("mutfagi"), 600, false), P("mutfağı 10 dakika sonra kapat"))
+        assertEquals(ChatCommand.Intent.Batch(listOf(ChatCommand.Intent.Switch(true, listOf("mutfagi")), ChatCommand.Intent.Switch(false, listOf("salonu")))), P("mutfağı aç salonu kapat"))
+        assertEquals(ChatCommand.Intent.Status("salon"), P("salon açık mı"))
     }
 }

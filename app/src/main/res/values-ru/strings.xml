@@ -1659,6 +1659,15 @@
     <string name="chat_cancelled">Отменено.</string>
     <string name="chat_timer_later">%1$s: %2$s через %3$s.</string>
     <string name="chat_timer_for">%1$s: %2$s на %3$s.</string>
+    <string name="chat_plan_set">План создан (чтобы остановить, напишите «отменить таймеры»):\n%1$s</string>
+    <string name="chat_plan_now">сейчас</string>
+    <string name="chat_plan_after">через %1$s</string>
+    <string name="chat_plan_at">в %1$s</string>
+    <string name="chat_cond_failed">Не выполнено: %1$s сейчас не %2$s.</string>
+    <string name="chat_rule_added">Правило добавлено: «%1$s». Его можно посмотреть и изменить на вкладке «Автоматизация».</string>
+    <string name="chat_rule_need_one">Триггером должно быть одно устройство: «%1$s» подходит к нескольким (%2$s). Напишите полное название.</string>
+    <string name="chat_timers_cancelled">Остановлено ожидающих таймеров: %1$d.</string>
+    <string name="chat_no_timers">Ожидающих таймеров нет.</string>
     <string name="chat_cycle_started">Запущено: %1$s.</string>
     <string name="chat_cycle_stopped">Остановлено: %1$s.</string>
     <string name="chat_cycle_not_found">Нет единственного цикла, подходящего под «%1$s». Циклы: %2$s</string>

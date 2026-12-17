@@ -1733,6 +1733,15 @@
     <string name="chat_cancelled">تم الإلغاء.</string>
     <string name="chat_timer_later">%1$s: %2$s بعد %3$s.</string>
     <string name="chat_timer_for">%1$s: %2$s لمدة %3$s.</string>
+    <string name="chat_plan_set">تم إعداد الخطة (لإيقافها اكتب \"إلغاء المؤقتات\"):\n%1$s</string>
+    <string name="chat_plan_now">الآن</string>
+    <string name="chat_plan_after">بعد %1$s</string>
+    <string name="chat_plan_at">الساعة %1$s</string>
+    <string name="chat_cond_failed">لم يتم: %1$s ليس %2$s الآن.</string>
+    <string name="chat_rule_added">أُضيفت القاعدة: \"%1$s\". يمكنك رؤيتها وتغييرها في تبويب الأتمتة.</string>
+    <string name="chat_rule_need_one">يجب أن يكون المشغّل جهازًا واحدًا: \"%1$s\" يطابق عدة أجهزة (%2$s). اكتب الاسم الكامل.</string>
+    <string name="chat_timers_cancelled">تم إيقاف %1$d مؤقتات منتظرة.</string>
+    <string name="chat_no_timers">لا توجد مؤقتات منتظرة.</string>
     <string name="chat_cycle_started">تم بدء %1$s.</string>
     <string name="chat_cycle_stopped">تم إيقاف %1$s.</string>
     <string name="chat_cycle_not_found">لا توجد دورة واحدة تطابق “%1$s”. الدورات: %2$s</string>

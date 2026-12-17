@@ -1592,6 +1592,15 @@ L\'accensione e lo spegnimento dei dispositivi e le scene devono essere consenti
     <string name="chat_cancelled">Annullato.</string>
     <string name="chat_timer_later">%1$s: %2$s tra %3$s.</string>
     <string name="chat_timer_for">%1$s: %2$s per %3$s.</string>
+    <string name="chat_plan_set">Piano impostato (per fermarlo scrivi \"annulla timer\"):\n%1$s</string>
+    <string name="chat_plan_now">ora</string>
+    <string name="chat_plan_after">tra %1$s</string>
+    <string name="chat_plan_at">alle %1$s</string>
+    <string name="chat_cond_failed">Non eseguito: %1$s ora non è %2$s.</string>
+    <string name="chat_rule_added">Regola aggiunta: \"%1$s\". Puoi vederla e modificarla nella scheda Automazione.</string>
+    <string name="chat_rule_need_one">L\'attivatore deve essere un solo dispositivo: \"%1$s\" corrisponde a più dispositivi (%2$s). Scrivi il nome completo.</string>
+    <string name="chat_timers_cancelled">%1$d timer in attesa fermati.</string>
+    <string name="chat_no_timers">Nessun timer in attesa.</string>
     <string name="chat_cycle_started">%1$s avviato.</string>
     <string name="chat_cycle_stopped">%1$s fermato.</string>
     <string name="chat_cycle_not_found">Nessun ciclo corrisponde in modo univoco a “%1$s”. Cicli: %2$s</string>

@@ -1630,6 +1630,15 @@
     <string name="chat_cancelled">Скасовано.</string>
     <string name="chat_timer_later">%1$s: %2$s через %3$s.</string>
     <string name="chat_timer_for">%1$s: %2$s на %3$s.</string>
+    <string name="chat_plan_set">План створено (щоб зупинити, напишіть «скасувати таймери»):\n%1$s</string>
+    <string name="chat_plan_now">зараз</string>
+    <string name="chat_plan_after">через %1$s</string>
+    <string name="chat_plan_at">о %1$s</string>
+    <string name="chat_cond_failed">Не виконано: %1$s зараз не %2$s.</string>
+    <string name="chat_rule_added">Правило додано: «%1$s». Його можна переглянути й змінити на вкладці «Автоматизація».</string>
+    <string name="chat_rule_need_one">Тригером має бути один пристрій: «%1$s» підходить до кількох (%2$s). Напишіть повну назву.</string>
+    <string name="chat_timers_cancelled">Зупинено очікуваних таймерів: %1$d.</string>
+    <string name="chat_no_timers">Очікуваних таймерів немає.</string>
     <string name="chat_cycle_started">Запущено: %1$s.</string>
     <string name="chat_cycle_stopped">Зупинено: %1$s.</string>
     <string name="chat_cycle_not_found">Немає єдиного циклу, що відповідає “%1$s”. Цикли: %2$s</string>

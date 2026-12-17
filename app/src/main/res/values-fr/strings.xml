@@ -1620,6 +1620,15 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="chat_cancelled">Annulé.</string>
     <string name="chat_timer_later">%1$s : %2$s dans %3$s.</string>
     <string name="chat_timer_for">%1$s : %2$s pendant %3$s.</string>
+    <string name="chat_plan_set">Plan créé (pour l\'arrêter, écrivez « annuler les minuteries ») :\n%1$s</string>
+    <string name="chat_plan_now">maintenant</string>
+    <string name="chat_plan_after">dans %1$s</string>
+    <string name="chat_plan_at">à %1$s</string>
+    <string name="chat_cond_failed">Non fait : %1$s n\'est pas %2$s en ce moment.</string>
+    <string name="chat_rule_added">Règle ajoutée : « %1$s ». Vous pouvez la voir et la modifier dans l\'onglet Automatisation.</string>
+    <string name="chat_rule_need_one">Le déclencheur doit être un seul appareil : « %1$s » correspond à plusieurs (%2$s). Écrivez le nom complet.</string>
+    <string name="chat_timers_cancelled">%1$d minuteries en attente arrêtées.</string>
+    <string name="chat_no_timers">Aucune minuterie en attente.</string>
     <string name="chat_cycle_started">%1$s démarré.</string>
     <string name="chat_cycle_stopped">%1$s arrêté.</string>
     <string name="chat_cycle_not_found">Aucun cycle unique ne correspond à “%1$s”. Cycles : %2$s</string>

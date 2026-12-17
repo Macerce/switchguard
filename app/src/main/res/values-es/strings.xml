@@ -1591,6 +1591,15 @@ Encender y apagar dispositivos y las escenas debe permitirse en la app (Alertas 
     <string name="chat_cancelled">Cancelado.</string>
     <string name="chat_timer_later">%1$s: %2$s en %3$s.</string>
     <string name="chat_timer_for">%1$s: %2$s durante %3$s.</string>
+    <string name="chat_plan_set">Plan creado (para detenerlo, escribe \"cancelar temporizadores\"):\n%1$s</string>
+    <string name="chat_plan_now">ahora</string>
+    <string name="chat_plan_after">en %1$s</string>
+    <string name="chat_plan_at">a las %1$s</string>
+    <string name="chat_cond_failed">No se hizo: %1$s no está %2$s ahora.</string>
+    <string name="chat_rule_added">Regla añadida: \"%1$s\". Puedes verla y cambiarla en la pestaña Automatización.</string>
+    <string name="chat_rule_need_one">El disparador debe ser un solo dispositivo: \"%1$s\" coincide con varios (%2$s). Escribe el nombre completo.</string>
+    <string name="chat_timers_cancelled">%1$d temporizadores pendientes detenidos.</string>
+    <string name="chat_no_timers">No hay temporizadores pendientes.</string>
     <string name="chat_cycle_started">%1$s iniciado.</string>
     <string name="chat_cycle_stopped">%1$s detenido.</string>
     <string name="chat_cycle_not_found">Ningún ciclo coincide de forma única con “%1$s”. Ciclos: %2$s</string>

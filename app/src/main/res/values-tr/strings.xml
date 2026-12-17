@@ -1348,7 +1348,7 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
         <item quantity="other">%d cihaz</item>
     </plurals>
     <string name="chat_not_understood">Bu komutu anlayamadım. Örneğin “Salon ve mutfağı kapat”, “Klima kaç watt?”, “Kaç derece?” ya da “Durum” yazabilirsiniz. Tüm komutlar için “Yardım” yazın.</string>
-    <string name="chat_help">Komutlarınızı serbestçe söyleyebilir ya da yazabilirsiniz. Örnekler:\n• Salonu aç · Mutfak ve bahçeyi kapat\n• Mutfağın ışığını kapat · Bahçeyi aç, garajı kapat\n• Mutfağı 10 dakika sonra kapat · Pompayı 20 dakikalığına aç\n• Tüm ışıkları kapat (adı eşleşen bütün cihazlar) · Hepsini kapat (önce sorar)\n• Sulama döngüsünü başlat · Sulama döngüsünü durdur\n• Salon açık mı? · Neler açık? · Durum\n• Durum özeti (hava, açık cihazlar, yakında çalışacaklar) · Günün özeti\n• Klima kaç watt? · Güç (anlık, bugün ve olağan tüketim)\n• Kaç derece? (dış sıcaklık)\n• Akşam sahnesi · Evdeyim · Dışarıdayım\nÇok kanallı cihazlarda kanal numarasını ekleyin, ör. “Pompa 2 aç” ya da “Pompanın ikinci kanalını aç”.</string>
+    <string name="chat_help">Komutlarınızı serbestçe söyleyebilir ya da yazabilirsiniz. Örnekler:\n• Salonu aç · Mutfak ve bahçeyi kapat\n• Mutfağın ışığını kapat · Bahçeyi aç, garajı kapat\n• Mutfağı 10 dakika sonra kapat · Pompayı 20 dakikalığına aç\n• Işığı 5 dakika sonra aç, sonra 20 dakika sonra kapat · Saat 18:30\'da bahçeyi aç\n• Pompa açıksa salonu aç · Mutfak kapalıysa salonu 10 dakika sonra aç\n• Kapı açılınca koridoru aç · Klima kapanınca vantilatörü aç · Salon 2 saat açık kalınca kapat\n• Her gün saat 7\'de kombiyi aç · Hafta içi 07:30\'da aç · Gün batınca bahçeyi aç\n• Zamanlayıcıları iptal et\n• Tüm ışıkları kapat (adı eşleşen bütün cihazlar) · Hepsini kapat (önce sorar)\n• Sulama döngüsünü başlat · Sulama döngüsünü durdur\n• Salon açık mı? · Neler açık? · Durum\n• Durum özeti (hava, açık cihazlar, yakında çalışacaklar) · Günün özeti\n• Klima kaç watt? · Güç (anlık, bugün ve olağan tüketim)\n• Kaç derece? (dış sıcaklık)\n• Akşam sahnesi · Evdeyim · Dışarıdayım\nÇok kanallı cihazlarda kanal numarasını ekleyin, ör. “Pompa 2 aç” ya da “Pompanın ikinci kanalını aç”.</string>
     <string name="chat_ack_app">Alarm, uygulamadaki alarm ekranından susturulur; “Gördüm” komutu Telegram\'da çalışır.</string>
     <string name="chat_switch_usage">Hangi cihaz? Örneğin “Salonu aç”.</string>
     <string name="chat_need_channel">%1$s %2$d kanallı; kanal numarasını da yazın, ör. “%1$s 1 aç”.</string>
@@ -1582,6 +1582,15 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="chat_cancelled">Vazgeçildi.</string>
     <string name="chat_timer_later">%1$s: %3$s sonra %2$s.</string>
     <string name="chat_timer_for">%1$s: %3$s boyunca %2$s.</string>
+    <string name="chat_plan_set">Plan kuruldu (durdurmak için \"zamanlayıcıları iptal et\" yazın):\n%1$s</string>
+    <string name="chat_plan_now">şimdi</string>
+    <string name="chat_plan_after">%1$s sonra</string>
+    <string name="chat_plan_at">saat %1$s</string>
+    <string name="chat_cond_failed">Yapılmadı: %1$s şu an %2$s değil.</string>
+    <string name="chat_rule_added">Kural eklendi: \"%1$s\". Otomasyon sekmesinde görüp değiştirebilirsiniz.</string>
+    <string name="chat_rule_need_one">Tetikleyici tek bir cihaz olmalı: \"%1$s\" birden çok cihaza uyuyor (%2$s). Tam adını yazın.</string>
+    <string name="chat_timers_cancelled">Bekleyen %1$d zamanlayıcı durduruldu.</string>
+    <string name="chat_no_timers">Bekleyen zamanlayıcı yok.</string>
     <string name="chat_cycle_started">%1$s başlatıldı.</string>
     <string name="chat_cycle_stopped">%1$s durduruldu.</string>
     <string name="chat_cycle_not_found">“%1$s” adına uyan tek bir döngü yok. Döngüler: %2$s</string>

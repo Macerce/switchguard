@@ -1659,6 +1659,15 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="chat_cancelled">Anulowano.</string>
     <string name="chat_timer_later">%1$s: %2$s za %3$s.</string>
     <string name="chat_timer_for">%1$s: %2$s przez %3$s.</string>
+    <string name="chat_plan_set">Plan ustawiony (aby zatrzymać, napisz \"anuluj minutniki\"):\n%1$s</string>
+    <string name="chat_plan_now">teraz</string>
+    <string name="chat_plan_after">za %1$s</string>
+    <string name="chat_plan_at">o %1$s</string>
+    <string name="chat_cond_failed">Nie wykonano: %1$s nie jest teraz %2$s.</string>
+    <string name="chat_rule_added">Dodano regułę: \"%1$s\". Możesz ją zobaczyć i zmienić na karcie Automatyzacja.</string>
+    <string name="chat_rule_need_one">Wyzwalacz musi być jednym urządzeniem: \"%1$s\" pasuje do kilku (%2$s). Wpisz pełną nazwę.</string>
+    <string name="chat_timers_cancelled">Zatrzymano oczekujące minutniki: %1$d.</string>
+    <string name="chat_no_timers">Brak oczekujących minutników.</string>
     <string name="chat_cycle_started">Uruchomiono: %1$s.</string>
     <string name="chat_cycle_stopped">Zatrzymano: %1$s.</string>
     <string name="chat_cycle_not_found">Żaden cykl nie pasuje jednoznacznie do „%1$s”. Cykle: %2$s</string>

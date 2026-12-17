@@ -1549,6 +1549,15 @@
     <string name="chat_cancelled">取り消しました。</string>
     <string name="chat_timer_later">%1$s: %3$s後に%2$s。</string>
     <string name="chat_timer_for">%1$s: %3$sの間%2$s。</string>
+    <string name="chat_plan_set">プランを設定しました（止めるには「タイマーをキャンセル」と入力）：\n%1$s</string>
+    <string name="chat_plan_now">今</string>
+    <string name="chat_plan_after">%1$s後</string>
+    <string name="chat_plan_at">%1$sに</string>
+    <string name="chat_cond_failed">実行しませんでした：%1$sは今%2$sではありません。</string>
+    <string name="chat_rule_added">ルールを追加しました：「%1$s」。オートメーションタブで確認・変更できます。</string>
+    <string name="chat_rule_need_one">トリガーは1台のデバイスにしてください：「%1$s」は複数（%2$s）に一致します。正確な名前を入力してください。</string>
+    <string name="chat_timers_cancelled">待機中のタイマー%1$d件を停止しました。</string>
+    <string name="chat_no_timers">待機中のタイマーはありません。</string>
     <string name="chat_cycle_started">%1$s を開始しました。</string>
     <string name="chat_cycle_stopped">%1$s を停止しました。</string>
     <string name="chat_cycle_not_found">“%1$s” に一致するサイクルが1つに決まりません。サイクル: %2$s</string>

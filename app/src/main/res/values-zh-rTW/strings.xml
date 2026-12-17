@@ -1548,6 +1548,15 @@
     <string name="chat_cancelled">已取消。</string>
     <string name="chat_timer_later">%1$s：%3$s後%2$s。</string>
     <string name="chat_timer_for">%1$s：%2$s，持續%3$s。</string>
+    <string name="chat_plan_set">計畫已設定（要停止，請輸入「取消定時」）：\n%1$s</string>
+    <string name="chat_plan_now">現在</string>
+    <string name="chat_plan_after">%1$s後</string>
+    <string name="chat_plan_at">%1$s</string>
+    <string name="chat_cond_failed">未執行：%1$s 目前不是%2$s。</string>
+    <string name="chat_rule_added">已新增規則：「%1$s」。可在「自動化」分頁中查看和修改。</string>
+    <string name="chat_rule_need_one">觸發器必須是單一裝置：「%1$s」符合多個（%2$s）。請輸入完整名稱。</string>
+    <string name="chat_timers_cancelled">已停止 %1$d 個待執行的定時。</string>
+    <string name="chat_no_timers">沒有待執行的定時。</string>
     <string name="chat_cycle_started">%1$s 已啟動。</string>
     <string name="chat_cycle_stopped">%1$s 已停止。</string>
     <string name="chat_cycle_not_found">沒有唯一符合「%1$s」的循環。循環：%2$s</string>

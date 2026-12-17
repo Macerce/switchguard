@@ -1621,6 +1621,15 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="chat_cancelled">Cancelado.</string>
     <string name="chat_timer_later">%1$s: %2$s em %3$s.</string>
     <string name="chat_timer_for">%1$s: %2$s por %3$s.</string>
+    <string name="chat_plan_set">Plano criado (para parar, escreva \"cancelar timers\"):\n%1$s</string>
+    <string name="chat_plan_now">agora</string>
+    <string name="chat_plan_after">em %1$s</string>
+    <string name="chat_plan_at">às %1$s</string>
+    <string name="chat_cond_failed">Não feito: %1$s não está %2$s agora.</string>
+    <string name="chat_rule_added">Regra adicionada: \"%1$s\". Você pode vê-la e alterá-la na aba Automação.</string>
+    <string name="chat_rule_need_one">O gatilho deve ser um único dispositivo: \"%1$s\" corresponde a vários (%2$s). Escreva o nome completo.</string>
+    <string name="chat_timers_cancelled">%1$d timers pendentes parados.</string>
+    <string name="chat_no_timers">Não há timers pendentes.</string>
     <string name="chat_cycle_started">%1$s iniciado.</string>
     <string name="chat_cycle_stopped">%1$s interrompido.</string>
     <string name="chat_cycle_not_found">Nenhum ciclo corresponde de forma única a “%1$s”. Ciclos: %2$s</string>

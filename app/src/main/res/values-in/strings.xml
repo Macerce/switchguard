@@ -1478,6 +1478,15 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="chat_cancelled">Dibatalkan.</string>
     <string name="chat_timer_later">%1$s: %2$s dalam %3$s.</string>
     <string name="chat_timer_for">%1$s: %2$s selama %3$s.</string>
+    <string name="chat_plan_set">Rencana dibuat (untuk menghentikan, tulis \"batalkan timer\"):\n%1$s</string>
+    <string name="chat_plan_now">sekarang</string>
+    <string name="chat_plan_after">%1$s lagi</string>
+    <string name="chat_plan_at">pukul %1$s</string>
+    <string name="chat_cond_failed">Tidak dilakukan: %1$s sedang tidak %2$s.</string>
+    <string name="chat_rule_added">Aturan ditambahkan: \"%1$s\". Anda dapat melihat dan mengubahnya di tab Otomatisasi.</string>
+    <string name="chat_rule_need_one">Pemicu harus satu perangkat: \"%1$s\" cocok dengan beberapa (%2$s). Tulis nama lengkapnya.</string>
+    <string name="chat_timers_cancelled">%1$d timer tertunda dihentikan.</string>
+    <string name="chat_no_timers">Tidak ada timer tertunda.</string>
     <string name="chat_cycle_started">%1$s dimulai.</string>
     <string name="chat_cycle_stopped">%1$s dihentikan.</string>
     <string name="chat_cycle_not_found">Tidak ada satu siklus yang cocok dengan “%1$s”. Siklus: %2$s</string>

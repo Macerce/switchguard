@@ -1520,6 +1520,15 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="chat_cancelled">Đã hủy.</string>
     <string name="chat_timer_later">%1$s: %2$s sau %3$s.</string>
     <string name="chat_timer_for">%1$s: %2$s trong %3$s.</string>
+    <string name="chat_plan_set">Đã đặt kế hoạch (để dừng, hãy viết \"hủy hẹn giờ\"):\n%1$s</string>
+    <string name="chat_plan_now">bây giờ</string>
+    <string name="chat_plan_after">sau %1$s</string>
+    <string name="chat_plan_at">lúc %1$s</string>
+    <string name="chat_cond_failed">Chưa thực hiện: %1$s hiện không %2$s.</string>
+    <string name="chat_rule_added">Đã thêm quy tắc: \"%1$s\". Bạn có thể xem và sửa trong thẻ Tự động hóa.</string>
+    <string name="chat_rule_need_one">Kích hoạt phải là một thiết bị: \"%1$s\" khớp với nhiều thiết bị (%2$s). Hãy viết tên đầy đủ.</string>
+    <string name="chat_timers_cancelled">Đã dừng %1$d hẹn giờ đang chờ.</string>
+    <string name="chat_no_timers">Không có hẹn giờ nào đang chờ.</string>
     <string name="chat_cycle_started">Đã bắt đầu %1$s.</string>
     <string name="chat_cycle_stopped">Đã dừng %1$s.</string>
     <string name="chat_cycle_not_found">Không có chu trình duy nhất nào khớp với “%1$s”. Chu trình: %2$s</string>

@@ -5,6 +5,13 @@ import com.macerce.switchguard.R
 import com.macerce.switchguard.core.ChatCommand
 import com.macerce.switchguard.core.SensorKind
 import com.macerce.switchguard.core.ChatTemplate
+import com.macerce.switchguard.core.ActionKind
+import com.macerce.switchguard.core.AutoAction
+import com.macerce.switchguard.core.Automation
+import com.macerce.switchguard.core.Condition
+import com.macerce.switchguard.core.ConditionKind
+import com.macerce.switchguard.core.Trigger
+import com.macerce.switchguard.core.TriggerKind
 import com.macerce.switchguard.core.Cycle
 import com.macerce.switchguard.core.CycleEnd
 import com.macerce.switchguard.core.CycleEngine
@@ -123,6 +130,9 @@ object ChatRunner {
                 val (ok, failed) = Actions.runScene(context, scene, by)
                 context.getString(R.string.tg_scene_done, scene.name, ok, failed)
             }
+            is ChatCommand.Intent.Plan -> if (!control) refused else plan(context, intent)
+            is ChatCommand.Intent.Rule -> if (!control) refused else rule(context, intent)
+            ChatCommand.Intent.CancelTimers -> if (!control) refused else cancelTimers(context)
             ChatCommand.Intent.Help -> context.getString(R.string.chat_help)
             ChatCommand.Intent.Ack -> context.getString(R.string.chat_ack_app)
         }
@@ -215,6 +225,158 @@ object ChatRunner {
      * Süreli komut tek kullanımlık döngü olarak kurulur: döngü motoru zamanı tutar, komut gidemezse yeniden dener,
      * Otomasyon sekmesinde geri sayımı görünür ve oradan durdurulabilir; bitince silinir.
      */
+    /** Hedef adını kanal listesine çevirir; bulunamazsa ya da belirsizse kullanıcıya gösterilecek açıklama. */
+    private class Resolved(val targets: List<CycleTarget>, val names: List<String>, val error: String? = null, val single: Boolean = false)
+
+    private fun resolveTargets(context: Context, target: String, devices: List<DeviceSnapshot>): Resolved {
+        val labels = EventLog.strings(context).labels
+        return when (val t = ChatCommand.resolve(target, devices)) {
+            is ChatCommand.Target.One -> Resolved(
+                listOf(CycleTarget(t.device.id, t.channel)),
+                listOf(if (t.device.isMultiChannel) labels.channel(t.device.name, t.channel + 1) else t.device.name), single = true,
+            )
+            is ChatCommand.Target.Many -> Resolved(
+                t.devices.flatMap { d -> (if (DeviceGroup.isGroup(d.id)) listOf(0) else d.switches.keys.sorted()).map { CycleTarget(d.id, it) } },
+                t.devices.map { it.name },
+            )
+            is ChatCommand.Target.NeedChannel -> Resolved(emptyList(), emptyList(), context.getString(R.string.chat_need_channel, t.device.name, t.device.switches.size))
+            is ChatCommand.Target.Ambiguous -> Resolved(emptyList(), emptyList(), context.getString(R.string.tg_ambiguous, t.names.joinToString(", ")))
+            ChatCommand.Target.NotFound -> Resolved(emptyList(), emptyList(), context.getString(R.string.chat_not_found, target))
+        }
+    }
+
+    private fun stateWord(context: Context, on: Boolean): String {
+        val labels = EventLog.strings(context).labels
+        return low(context, if (on) labels.on else labels.off)
+    }
+
+    /** Şartların hepsi şu an sağlanıyor mu; sağlanmayanın açıklaması ya da null. */
+    private fun failedCondition(context: Context, conds: List<ChatCommand.Cond>, devices: List<DeviceSnapshot>): String? {
+        for (c in conds) {
+            val r = resolveTargets(context, c.target, devices)
+            r.error?.let { return it }
+            val byId = devices.associateBy { it.id }
+            val now = r.targets.any { byId[it.deviceId]?.switches?.get(it.channel) == true }
+            if (now != c.on) return context.getString(R.string.chat_cond_failed, r.names.joinToString(", "), stateWord(context, c.on))
+        }
+        return null
+    }
+
+    /** Sıralı plan: tek kullanımlık bir döngü olarak kurulur (uygulama kapansa da servis yürütür). */
+    private fun plan(context: Context, intent: ChatCommand.Intent.Plan): String {
+        val store = Store.get(context)
+        val devices = store.snapshotsWithGroups
+        failedCondition(context, intent.conditions, devices)?.let { return it }
+        val offset = intent.atClock?.let { secondsUntil(it) } ?: 0
+        val resolved = intent.steps.map { step ->
+            val parts = step.targets.map { resolveTargets(context, it, devices) }
+            parts.firstOrNull { it.error != null }?.let { return it.error!! }
+            Triple(step.atSeconds + offset, step.on, parts)
+        }
+        val byTime = resolved.groupBy { it.first }.toSortedMap()
+        val times = byTime.keys.toList()
+        val steps = mutableListOf<CycleStep>()
+        if (times.first() > 0) steps += CycleStep(times.first().coerceIn(Cycle.MIN_STEP_SECONDS, Cycle.MAX_STEP_SECONDS), emptyMap())
+        times.forEachIndexed { i, t ->
+            val states = LinkedHashMap<String, Boolean>()
+            byTime.getValue(t).forEach { (_, on, parts) -> parts.forEach { p -> p.targets.forEach { states[it.key] = on } } }
+            val next = times.getOrNull(i + 1)
+            steps += CycleStep(((next ?: (t + Cycle.MIN_STEP_SECONDS)) - t).coerceIn(Cycle.MIN_STEP_SECONDS, Cycle.MAX_STEP_SECONDS), states)
+        }
+        val targets = resolved.flatMap { r -> r.third.flatMap { it.targets } }.distinctBy { it.key }
+        val names = resolved.flatMap { r -> r.third.flatMap { it.names } }.distinct()
+        val cycle = Cycle(
+            id = ONCE_PREFIX + UUID.randomUUID(), name = names.joinToString(", "), targets = targets, steps = steps, repeat = 1,
+            end = CycleEnd.KEEP, preset = CyclePreset.CUSTOM,
+        )
+        store.saveCycle(cycle)
+        MonitorService.cycle(context, cycle.id, start = true)
+        val durations = EventLog.durations(context)
+        val lines = resolved.map { (at, on, parts) ->
+            val time = when {
+                intent.atClock != null && at == offset -> context.getString(R.string.chat_plan_at, clock(intent.atClock))
+                at == 0 -> context.getString(R.string.chat_plan_now)
+                else -> context.getString(R.string.chat_plan_after, DurationText.format(at * 1000L, durations))
+            }
+            "• $time: ${parts.flatMap { it.names }.joinToString(", ")} ${stateWord(context, on)}"
+        }
+        return "⏱ " + context.getString(R.string.chat_plan_set, lines.joinToString("\n"))
+    }
+
+    private fun clock(minutes: Int) = String.format(Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60)
+
+    /** Bugün (geçtiyse yarın) gece yarısından [minutes] dakikalık vakte kalan saniye. */
+    private fun secondsUntil(minutes: Int): Int {
+        val now = java.util.Calendar.getInstance()
+        val at = (now.clone() as java.util.Calendar).apply {
+            set(java.util.Calendar.HOUR_OF_DAY, minutes / 60); set(java.util.Calendar.MINUTE, minutes % 60)
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+            if (!after(now)) add(java.util.Calendar.DAY_OF_MONTH, 1)
+        }
+        return ((at.timeInMillis - now.timeInMillis) / 1000).toInt()
+    }
+
+    /** Olaya bağlı kural: Otomasyon sekmesine eklenir, kullanıcı orada görür ve değiştirir. */
+    private fun rule(context: Context, intent: ChatCommand.Intent.Rule): String {
+        val store = Store.get(context)
+        val devices = store.snapshotsWithGroups
+        fun one(target: String): Pair<CycleTarget?, String?> {
+            val r = resolveTargets(context, target, devices)
+            return when {
+                r.error != null -> null to r.error
+                !r.single -> null to context.getString(R.string.chat_rule_need_one, target, r.names.joinToString(", "))
+                else -> r.targets.single() to null
+            }
+        }
+        val trigger = when (val w = intent.trigger) {
+            is ChatCommand.When.TurnedOn, is ChatCommand.When.TurnedOff, is ChatCommand.When.Stayed -> {
+                val name = when (w) { is ChatCommand.When.TurnedOn -> w.target; is ChatCommand.When.TurnedOff -> w.target; is ChatCommand.When.Stayed -> w.target; else -> "" }
+                val (t, err) = one(name)
+                if (t == null) return err!!
+                when (w) {
+                    is ChatCommand.When.TurnedOn -> Trigger(TriggerKind.TURNED_ON, t.deviceId, t.channel)
+                    is ChatCommand.When.TurnedOff -> Trigger(TriggerKind.TURNED_OFF, t.deviceId, t.channel)
+                    is ChatCommand.When.Stayed -> Trigger(if (w.on) TriggerKind.STAYED_ON else TriggerKind.STAYED_OFF, t.deviceId, t.channel, minutes = w.minutes)
+                    else -> return context.getString(R.string.chat_nothing_pending)
+                }
+            }
+            is ChatCommand.When.Clock -> Trigger(TriggerKind.TIME, "", minutes = w.minutes, days = w.days)
+            is ChatCommand.When.Sun -> Trigger(if (w.sunset) TriggerKind.SUNSET else TriggerKind.SUNRISE, "")
+        }
+        val conditions = intent.conditions.map { c ->
+            val (t, err) = one(c.target)
+            if (t == null) return err!!
+            Condition(if (c.on) ConditionKind.IS_ON else ConditionKind.IS_OFF, t.deviceId, t.channel)
+        }
+        val actions = mutableListOf<AutoAction>()
+        var at = 0
+        for (step in intent.steps.sortedBy { it.atSeconds }) {
+            if (step.atSeconds > at) { actions += AutoAction(ActionKind.DELAY, seconds = step.atSeconds - at); at = step.atSeconds }
+            for (target in step.targets) {
+                val r = resolveTargets(context, target, devices)
+                r.error?.let { return it }
+                r.targets.forEach { actions += AutoAction(if (step.on) ActionKind.TURN_ON else ActionKind.TURN_OFF, it.deviceId, it.channel) }
+            }
+        }
+        if (actions.isEmpty()) return context.getString(R.string.chat_nothing_pending)
+        val name = intent.source.ifBlank { context.getString(R.string.tab_automations) }
+        store.saveAutomation(
+            Automation(
+                id = UUID.randomUUID().toString(), name = name, enabled = true, trigger = trigger,
+                action = actions.first(), extraActions = actions.drop(1), conditions = conditions,
+            )
+        )
+        return "✅ " + context.getString(R.string.chat_rule_added, name)
+    }
+
+    private fun cancelTimers(context: Context): String {
+        val store = Store.get(context)
+        val once = store.cycles.filter { it.id.startsWith(ONCE_PREFIX) }
+        if (once.isEmpty()) return context.getString(R.string.chat_no_timers)
+        once.forEach { MonitorService.cycle(context, it.id, start = false, delete = true) }
+        return context.getString(R.string.chat_timers_cancelled, once.size)
+    }
+
     private fun timed(context: Context, intent: ChatCommand.Intent.Timed): String {
         val store = Store.get(context)
         val labels = EventLog.strings(context).labels

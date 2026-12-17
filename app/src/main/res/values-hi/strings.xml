@@ -1514,6 +1514,15 @@
     <string name="chat_cancelled">रद्द किया गया।</string>
     <string name="chat_timer_later">%1$s: %3$s बाद %2$s।</string>
     <string name="chat_timer_for">%1$s: %3$s के लिए %2$s।</string>
+    <string name="chat_plan_set">योजना तय हुई (रोकने के लिए \"टाइमर रद्द करें\" लिखें):\n%1$s</string>
+    <string name="chat_plan_now">अभी</string>
+    <string name="chat_plan_after">%1$s बाद</string>
+    <string name="chat_plan_at">%1$s बजे</string>
+    <string name="chat_cond_failed">नहीं किया: %1$s अभी %2$s नहीं है।</string>
+    <string name="chat_rule_added">नियम जोड़ा गया: \"%1$s\"। ऑटोमेशन टैब में इसे देख और बदल सकते हैं।</string>
+    <string name="chat_rule_need_one">ट्रिगर एक ही डिवाइस होना चाहिए: \"%1$s\" कई से मेल खाता है (%2$s)। पूरा नाम लिखें।</string>
+    <string name="chat_timers_cancelled">%1$d प्रतीक्षारत टाइमर रोके गए।</string>
+    <string name="chat_no_timers">कोई प्रतीक्षारत टाइमर नहीं है।</string>
     <string name="chat_cycle_started">%1$s शुरू हुआ।</string>
     <string name="chat_cycle_stopped">%1$s रोका गया।</string>
     <string name="chat_cycle_not_found">“%1$s” से कोई एक साइकल मेल नहीं खाता। साइकल: %2$s</string>

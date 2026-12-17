@@ -1585,6 +1585,15 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="chat_cancelled">Geannuleerd.</string>
     <string name="chat_timer_later">%1$s: %2$s over %3$s.</string>
     <string name="chat_timer_for">%1$s: %2$s gedurende %3$s.</string>
+    <string name="chat_plan_set">Plan ingesteld (schrijf \"timers annuleren\" om te stoppen):\n%1$s</string>
+    <string name="chat_plan_now">nu</string>
+    <string name="chat_plan_after">over %1$s</string>
+    <string name="chat_plan_at">om %1$s</string>
+    <string name="chat_cond_failed">Niet uitgevoerd: %1$s is nu niet %2$s.</string>
+    <string name="chat_rule_added">Regel toegevoegd: \"%1$s\". Je kunt hem bekijken en wijzigen op het tabblad Automatisering.</string>
+    <string name="chat_rule_need_one">De trigger moet één apparaat zijn: \"%1$s\" past bij meerdere (%2$s). Schrijf de volledige naam.</string>
+    <string name="chat_timers_cancelled">%1$d wachtende timers gestopt.</string>
+    <string name="chat_no_timers">Geen wachtende timers.</string>
     <string name="chat_cycle_started">%1$s gestart.</string>
     <string name="chat_cycle_stopped">%1$s gestopt.</string>
     <string name="chat_cycle_not_found">Geen enkele cyclus komt eenduidig overeen met “%1$s”. Cycli: %2$s</string>

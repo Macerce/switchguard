@@ -1520,6 +1520,15 @@
     <string name="chat_cancelled">ยกเลิกแล้ว</string>
     <string name="chat_timer_later">%1$s: %2$s ในอีก %3$s</string>
     <string name="chat_timer_for">%1$s: %2$s เป็นเวลา %3$s</string>
+    <string name="chat_plan_set">ตั้งแผนแล้ว (หากต้องการหยุด พิมพ์ \"ยกเลิกตัวจับเวลา\"):\n%1$s</string>
+    <string name="chat_plan_now">ตอนนี้</string>
+    <string name="chat_plan_after">อีก %1$s</string>
+    <string name="chat_plan_at">เวลา %1$s</string>
+    <string name="chat_cond_failed">ไม่ได้ทำ: %1$s ตอนนี้ไม่%2$s</string>
+    <string name="chat_rule_added">เพิ่มกฎแล้ว: \"%1$s\" ดูและแก้ไขได้ในแท็บระบบอัตโนมัติ</string>
+    <string name="chat_rule_need_one">ตัวกระตุ้นต้องเป็นอุปกรณ์เดียว: \"%1$s\" ตรงกับหลายเครื่อง (%2$s) พิมพ์ชื่อเต็ม</string>
+    <string name="chat_timers_cancelled">หยุดตัวจับเวลาที่รออยู่ %1$d รายการแล้ว</string>
+    <string name="chat_no_timers">ไม่มีตัวจับเวลาที่รออยู่</string>
     <string name="chat_cycle_started">เริ่ม %1$s แล้ว</string>
     <string name="chat_cycle_stopped">หยุด %1$s แล้ว</string>
     <string name="chat_cycle_not_found">ไม่มีรอบการทำงานเดียวที่ตรงกับ “%1$s” รอบการทำงาน: %2$s</string>

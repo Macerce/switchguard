@@ -1583,6 +1583,15 @@ Das Ein- und Ausschalten von Geräten und Szenen muss in der App erlaubt sein (W
     <string name="chat_cancelled">Abgebrochen.</string>
     <string name="chat_timer_later">%1$s: %2$s in %3$s.</string>
     <string name="chat_timer_for">%1$s: %2$s für %3$s.</string>
+    <string name="chat_plan_set">Plan eingerichtet (zum Stoppen \"Timer abbrechen\" schreiben):\n%1$s</string>
+    <string name="chat_plan_now">jetzt</string>
+    <string name="chat_plan_after">in %1$s</string>
+    <string name="chat_plan_at">um %1$s</string>
+    <string name="chat_cond_failed">Nicht ausgeführt: %1$s ist gerade nicht %2$s.</string>
+    <string name="chat_rule_added">Regel hinzugefügt: \"%1$s\". Im Tab Automation können Sie sie ansehen und ändern.</string>
+    <string name="chat_rule_need_one">Der Auslöser muss ein einzelnes Gerät sein: \"%1$s\" passt zu mehreren (%2$s). Schreiben Sie den vollen Namen.</string>
+    <string name="chat_timers_cancelled">%1$d wartende Timer gestoppt.</string>
+    <string name="chat_no_timers">Keine wartenden Timer.</string>
     <string name="chat_cycle_started">%1$s gestartet.</string>
     <string name="chat_cycle_stopped">%1$s gestoppt.</string>
     <string name="chat_cycle_not_found">Kein eindeutiger Zyklus passt zu „%1$s“. Zyklen: %2$s</string>

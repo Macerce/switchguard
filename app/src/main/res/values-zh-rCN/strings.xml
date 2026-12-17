@@ -1527,6 +1527,15 @@
     <string name="chat_cancelled">已取消。</string>
     <string name="chat_timer_later">%1$s：%3$s后%2$s。</string>
     <string name="chat_timer_for">%1$s：%2$s，持续%3$s。</string>
+    <string name="chat_plan_set">计划已设置（要停止，请输入“取消定时”）：\n%1$s</string>
+    <string name="chat_plan_now">现在</string>
+    <string name="chat_plan_after">%1$s后</string>
+    <string name="chat_plan_at">%1$s</string>
+    <string name="chat_cond_failed">未执行：%1$s 当前不是%2$s。</string>
+    <string name="chat_rule_added">已添加规则：“%1$s”。可在“自动化”标签中查看和修改。</string>
+    <string name="chat_rule_need_one">触发器必须是单个设备：“%1$s”匹配多个（%2$s）。请输入完整名称。</string>
+    <string name="chat_timers_cancelled">已停止 %1$d 个待执行的定时。</string>
+    <string name="chat_no_timers">没有待执行的定时。</string>
     <string name="chat_cycle_started">%1$s 已启动。</string>
     <string name="chat_cycle_stopped">%1$s 已停止。</string>
     <string name="chat_cycle_not_found">没有唯一匹配“%1$s”的循环。循环：%2$s</string>
