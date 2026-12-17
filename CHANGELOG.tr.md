@@ -9,6 +9,7 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 ## 2.86.1 — 2026-12-17
 **Yeni**
 - Sesli ve yazılı komutlar zincirleme, şartlı ve olaya bağlı cümleleri anlıyor: "ışığı 5 dakika sonra aç, sonra 20 dakika sonra kapat", "saat 18:30'da bahçeyi aç", "pompa açıksa salonu aç", "kapı açılınca koridoru aç", "salon 2 saat açık kalınca kapat", "her gün saat 7'de kombiyi aç", "gün batınca bahçeyi aç". Olaya bağlı olanlar Otomasyon sekmesine kural olarak eklenir; bekleyenler "zamanlayıcıları iptal et" ile durdurulur.
+- Yeni şablon "Güç uyarı ışığı": bir cihazın gücü eşiği aşınca ya da altına inince alarm çalar ve seçilen ışık yanıp söner; açık/kapalı süreleri, kaç kez yanıp söneceği ve güç normale dönünce durması ayarlanır.
 
 **Değişti**
 - Cihazlar ekranında her kart (çok kanallı röle kartları dahil) basılı tutulup sürüklenerek taşınabilir, başka bir alana da bırakılabilir. Kart taşınmadan bırakılınca ne yapılacağı ekranda yazar.
