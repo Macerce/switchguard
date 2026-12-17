@@ -331,12 +331,13 @@ fun AutomationsScreen(modifier: Modifier) {
         )
     }
     var powerWarning by rememberSaveable { mutableStateOf(false) }
+    val powerWarningSaved = stringResource(R.string.pw_saved)
     if (powerWarning) {
         PowerWarningDialog(devices, onDismiss = { powerWarning = false }) { r ->
             store.saveCycle(r.cycle)
             r.rules.forEach { store.saveAutomation(it) }
             powerWarning = false
-            android.widget.Toast.makeText(context, context.getString(R.string.pw_saved), android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(context, powerWarningSaved, android.widget.Toast.LENGTH_LONG).show()
         }
     }
     if (pickTemplate) {
