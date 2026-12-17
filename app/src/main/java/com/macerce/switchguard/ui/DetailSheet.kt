@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -87,8 +88,8 @@ fun Modifier.behindSheet(vararg states: DetailSheetState): Modifier = graphicsLa
     }
 }
 
-private val EnterSpring = spring<Float>(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)
-private val ExitTween = tween<Float>(durationMillis = 240, easing = CubicBezierEasing(0.4f, 0f, 1f, 1f))
+private val EnterSpring = spring<Float>(dampingRatio = 0.92f, stiffness = Spring.StiffnessLow)
+private val ExitTween = tween<Float>(durationMillis = 260, easing = CubicBezierEasing(0.32f, 0f, 0.67f, 1f))
 
 @Composable
 fun DetailSheet(
@@ -170,14 +171,14 @@ fun DetailSheet(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = state.progress }
-                .background(Color(0xFF02060C).copy(alpha = if (dark) 0.62f else 0.42f))
+                .background(Color(0xFF0A1018).copy(alpha = 0.34f))
                 .pointerInput(Unit) { detectTapGestures { close(userGesture = true) } },
         )
 
-        val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
         val topRim = Brush.verticalGradient(
             colorStops = arrayOf(
-                0.0f to next.dockBorder,
+                0.0f to next.glassBorderTop,
                 0.08f to next.glassBorderBottom,
                 0.22f to Color.Transparent,
             ),
@@ -195,15 +196,15 @@ fun DetailSheet(
                     .readableWidth()
                     .fillMaxSize()
                     .shadow(
-                        elevation = 28.dp,
+                        elevation = if (dark) 22.dp else 18.dp,
                         shape = shape,
                         clip = false,
-                        ambientColor = Color.Black,
-                        spotColor = if (dark) next.glowPrimary.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.35f),
+                        ambientColor = if (dark) Color(0xFF060A10).copy(alpha = 0.50f) else Color(0xFF1C3554).copy(alpha = 0.14f),
+                        spotColor = if (dark) Color(0xFF060A10).copy(alpha = 0.45f) else Color(0xFF1C3554).copy(alpha = 0.12f),
                     )
                     .clip(shape)
                     .background(scheme.background, shape)
-                    .border(1.dp, topRim, shape)
+                    .border(0.85.dp, topRim, shape)
                     // Boş alanlara dokunuş karartmaya düşmesin.
                     .pointerInput(Unit) { detectTapGestures { } }
                     .nestedScroll(nested),
@@ -225,14 +226,14 @@ fun DetailSheet(
                 ) {
                     Box(
                         Modifier
-                            .size(width = 44.dp, height = 4.dp)
-                            .clip(RoundedCornerShape(2.dp))
+                            .size(width = 40.dp, height = 4.dp)
+                            .clip(CircleShape)
                             .background(
                                 Brush.horizontalGradient(
                                     listOf(
-                                        scheme.onSurfaceVariant.copy(alpha = 0.26f),
-                                        scheme.primary.copy(alpha = if (dark) 0.62f else 0.45f),
-                                        scheme.onSurfaceVariant.copy(alpha = 0.26f),
+                                        scheme.onSurfaceVariant.copy(alpha = 0.16f),
+                                        scheme.onSurfaceVariant.copy(alpha = if (dark) 0.40f else 0.32f),
+                                        scheme.onSurfaceVariant.copy(alpha = 0.16f),
                                     ),
                                 ),
                             ),

@@ -65,8 +65,8 @@ const val FLOATING_DOCK_CLEARANCE_DP = 104
 val FLOATING_DOCK_CLEARANCE = FLOATING_DOCK_CLEARANCE_DP.dp
 
 /**
- * Ekranın üst kısmında hafif, GPU dostu radyal telemetri parıltısı.
- * Koyu temada obsidiyene derinlik, açık temada porselene ferahlık katar.
+ * Ekranın üst ~%65'inde geniş, yumuşak dağılımlı 3 bulutlu pastel aurora yıkaması.
+ * Sert ışık halkası bırakmadan koyuda alacakaranlık derinliği, açıkta ipeksi bulut ferahlığı verir.
  */
 @Composable
 fun AmbientBackdrop(
@@ -75,65 +75,120 @@ fun AmbientBackdrop(
 ) {
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
-    val primaryAlpha = if (dark) 0.14f else 0.07f
-    val secondaryAlpha = if (dark) 0.07f else 0.04f
+    val primaryAlpha = if (dark) 0.15f else 0.10f
+    val azureAlpha = if (dark) 0.09f else 0.07f
+    val violetAlpha = if (dark) 0.06f else 0.05f
+    val washAlpha = if (dark) 0.05f else 0.04f
     Canvas(modifier.fillMaxSize()) {
-        val primaryRadius = size.width.coerceAtLeast(1f) * 0.92f
+        val w = size.width.coerceAtLeast(1f)
+        val h = size.height.coerceAtLeast(1f)
+        // Yumuşak üst dikey tuval geçişi (üst %65 boyunca sıfıra sönümlenir).
         drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    accent.copy(alpha = primaryAlpha),
-                    accent.copy(alpha = primaryAlpha * 0.35f),
-                    Color.Transparent,
+            brush = Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.0f to accent.copy(alpha = washAlpha),
+                    0.34f to next.glowAzure.copy(alpha = washAlpha * 0.55f),
+                    0.65f to Color.Transparent,
                 ),
-                center = Offset(size.width * 0.22f, -size.width * 0.08f),
-                radius = primaryRadius,
+                startY = 0f,
+                endY = h,
             ),
         )
-        val secondaryRadius = size.width.coerceAtLeast(1f) * 0.78f
+        // Bulut 1: ana pastel vurgu (sol üst)
+        val r1 = w * 1.25f
         drawRect(
             brush = Brush.radialGradient(
-                colors = listOf(
-                    next.glowAzure.copy(alpha = secondaryAlpha),
-                    Color.Transparent,
+                colorStops = arrayOf(
+                    0.0f to accent.copy(alpha = primaryAlpha),
+                    0.42f to accent.copy(alpha = primaryAlpha * 0.48f),
+                    0.76f to accent.copy(alpha = primaryAlpha * 0.12f),
+                    1.0f to Color.Transparent,
                 ),
-                center = Offset(size.width * 0.88f, size.width * 0.12f),
-                radius = secondaryRadius,
+                center = Offset(w * 0.16f, -w * 0.12f),
+                radius = r1,
+            ),
+        )
+        // Bulut 2: yumuşak gökyüzü sisi (sağ üst)
+        val r2 = w * 1.15f
+        drawRect(
+            brush = Brush.radialGradient(
+                colorStops = arrayOf(
+                    0.0f to next.glowAzure.copy(alpha = azureAlpha),
+                    0.45f to next.glowAzure.copy(alpha = azureAlpha * 0.44f),
+                    0.78f to next.glowAzure.copy(alpha = azureAlpha * 0.10f),
+                    1.0f to Color.Transparent,
+                ),
+                center = Offset(w * 0.90f, h * 0.12f),
+                radius = r2,
+            ),
+        )
+        // Bulut 3: yumuşak lavanta sisi (orta-üst)
+        val r3 = w * 1.10f
+        drawRect(
+            brush = Brush.radialGradient(
+                colorStops = arrayOf(
+                    0.0f to next.glowViolet.copy(alpha = violetAlpha),
+                    0.46f to next.glowViolet.copy(alpha = violetAlpha * 0.42f),
+                    0.80f to next.glowViolet.copy(alpha = violetAlpha * 0.10f),
+                    1.0f to Color.Transparent,
+                ),
+                center = Offset(w * 0.52f, h * 0.30f),
+                radius = r3,
             ),
         )
     }
 }
 
 /**
- * Yarı saydam buzlu zemin + üstten alta ışıklı 1dp kenar çizgisi (obsidiyen / porselen cam dili).
+ * İpeksi cam zemin (dikey yumuşak geçiş) + 0.85dp fısıltı kenar çizgisi + açık temada hafif dağınık gölge.
  */
 @Composable
 fun Modifier.nextGlass(
     shape: Shape = RoundedCornerShape(22.dp),
     fill: Color = LocalNextColors.current.glassFill,
     accentBorder: Color? = null,
-    borderWidth: Dp = 1.dp,
+    borderWidth: Dp = 0.85.dp,
+    brush: Brush? = null,
 ): Modifier {
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
     val borderBrush = if (accentBorder != null) {
         Brush.verticalGradient(
             listOf(
-                accentBorder.copy(alpha = if (dark) 0.58f else 0.46f),
-                accentBorder.copy(alpha = if (dark) 0.16f else 0.14f),
+                accentBorder.copy(alpha = if (dark) 0.28f else 0.24f),
+                accentBorder.copy(alpha = if (dark) 0.08f else 0.06f),
             ),
         )
     } else {
         Brush.verticalGradient(listOf(next.glassBorderTop, next.glassBorderBottom))
     }
+    val elevationMod = if (!dark) {
+        Modifier.shadow(
+            elevation = 8.dp,
+            shape = shape,
+            ambientColor = Color(0xFF1C3554).copy(alpha = 0.08f),
+            spotColor = Color(0xFF1C3554).copy(alpha = 0.07f),
+        )
+    } else {
+        Modifier
+    }
+    val surfaceMod = when {
+        brush != null -> Modifier.background(brush, shape)
+        fill == next.glassFill -> Modifier.background(
+            Brush.verticalGradient(listOf(next.glassElevated, fill)),
+            shape,
+        )
+        else -> Modifier.background(fill, shape)
+    }
     return this
+        .then(elevationMod)
         .clip(shape)
-        .background(fill, shape)
+        .then(surfaceMod)
         .border(borderWidth, borderBrush, shape)
 }
 
 /**
- * SwitchGuard Next cam kartı. [accent] verildiğinde ince kenar çizgisi o vurgu renginde ışıldar.
+ * SwitchGuard Next ipeksi cam kartı. [accent] verildiğinde keskin neon kenar yerine yumuşak çapraz pastel yıkama eklenir.
  */
 @Composable
 fun GlassCard(
@@ -142,20 +197,39 @@ fun GlassCard(
     accent: Color? = null,
     fill: Color? = null,
     onClick: (() -> Unit)? = null,
+    brush: Brush? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
     val base = if (onClick != null) modifier.tvFocusRing(shape) else modifier
+    val pastelWash = if (accent != null && brush == null) {
+        Brush.linearGradient(
+            listOf(
+                accent.copy(alpha = if (dark) 0.12f else 0.08f),
+                accent.copy(alpha = if (dark) 0.04f else 0.02f),
+                Color.Transparent,
+            ),
+        )
+    } else {
+        null
+    }
     Column(
         modifier = base
-            .nextGlass(shape = shape, fill = fill ?: next.glassFill, accentBorder = accent)
+            .nextGlass(
+                shape = shape,
+                fill = fill ?: next.glassFill,
+                accentBorder = accent,
+                brush = brush,
+            )
+            .let { if (pastelWash != null) it.background(pastelWash, shape) else it }
             .let { if (onClick != null) it.clickable(onClick = onClick, role = Role.Button) else it },
         content = content,
     )
 }
 
 /**
- * Hassas LED çekirdek + dış hale göstergesi. Yalnızca [active] true iken sakin bir nefes alma efekti çalışır.
+ * Yumuşak inci parıltılı durum göstergesi. Yalnızca [active] true iken 2400ms sakin nefes alma halesi çalışır.
  */
 @Composable
 fun TelemetryBeacon(
@@ -170,7 +244,7 @@ fun TelemetryBeacon(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+                animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse,
             ),
             label = "beaconPulse",
@@ -185,11 +259,15 @@ fun TelemetryBeacon(
             .size(size)
             .drawBehind {
                 val r = this.size.minDimension / 2f
-                val haloScale = if (active) 1.35f + 0.55f * pulse else 1.25f
-                val haloAlpha = if (active) (if (dark) 0.36f else 0.28f) * (0.55f + 0.45f * pulse) else 0.16f
+                val haloScale = if (active) 1.40f + 0.55f * pulse else 1.22f
+                val haloAlpha = if (active) (if (dark) 0.28f else 0.22f) * (0.50f + 0.50f * pulse) else 0.12f
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(color.copy(alpha = haloAlpha), Color.Transparent),
+                        colorStops = arrayOf(
+                            0.0f to color.copy(alpha = haloAlpha),
+                            0.55f to color.copy(alpha = haloAlpha * 0.42f),
+                            1.0f to Color.Transparent,
+                        ),
                         center = center,
                         radius = r * haloScale,
                     ),
@@ -198,12 +276,12 @@ fun TelemetryBeacon(
                 )
                 drawCircle(
                     color = color,
-                    radius = r * 0.64f,
+                    radius = r * 0.62f,
                     center = center,
                 )
                 if (active) {
                     drawCircle(
-                        color = Color.White.copy(alpha = if (dark) 0.55f else 0.42f),
+                        color = Color.White.copy(alpha = if (dark) 0.50f else 0.44f),
                         radius = r * 0.24f,
                         center = Offset(center.x - r * 0.14f, center.y - r * 0.14f),
                     )
@@ -213,7 +291,7 @@ fun TelemetryBeacon(
 }
 
 /**
- * 40dp buzlu dairesel cam simge düğmesi (TV odak halkası ve erişilebilirlik dahil).
+ * 40dp yumuşak buzlu dairesel cam simge düğmesi (TV odak halkası ve erişilebilirlik dahil).
  */
 @Composable
 fun GlassIconButton(
@@ -228,19 +306,25 @@ fun GlassIconButton(
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
+    val animSpec = tween<Color>(durationMillis = 280, easing = FastOutSlowInEasing)
     val fill by animateColorAsState(
         targetValue = when {
-            !enabled -> next.glassFill.copy(alpha = 0.45f)
-            active -> scheme.primary.copy(alpha = if (dark) 0.22f else 0.14f)
+            !enabled -> next.glassFill.copy(alpha = 0.50f)
+            active -> scheme.primary.copy(alpha = if (dark) 0.18f else 0.12f)
             else -> next.glassElevated
         },
+        animationSpec = animSpec,
         label = "glassIconFill",
     )
-    val iconTint = when {
-        !enabled -> scheme.outline
-        active -> scheme.primary
-        else -> tint
-    }
+    val iconTint by animateColorAsState(
+        targetValue = when {
+            !enabled -> scheme.outline
+            active -> scheme.primary
+            else -> tint
+        },
+        animationSpec = animSpec,
+        label = "glassIconTint",
+    )
     Box(
         modifier = modifier
             .tvFocusRing(CircleShape)
@@ -308,7 +392,7 @@ fun FuturisticStatPod(
 }
 
 /**
- * 3dp x 14dp ışıklı dikey vurgu çubuğu + aralıklı büyük harf bölüm başlığı.
+ * 4dp x 12dp yumuşak pastel hap çubuğu + dingin bölüm başlığı.
  */
 @Composable
 fun NextSectionOverline(
@@ -324,24 +408,14 @@ fun NextSectionOverline(
     ) {
         Box(
             Modifier
-                .size(width = 3.dp, height = 14.dp)
-                .drawBehind {
-                    if (dark) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(accent.copy(alpha = 0.42f), Color.Transparent),
-                                center = center,
-                                radius = size.height * 0.9f,
-                            ),
-                            radius = size.height * 0.9f,
-                            center = center,
-                        )
-                    }
-                }
-                .clip(RoundedCornerShape(2.dp))
+                .size(width = 4.dp, height = 12.dp)
+                .clip(CircleShape)
                 .background(
                     Brush.verticalGradient(
-                        listOf(accent, accent.copy(alpha = if (dark) 0.48f else 0.65f)),
+                        listOf(
+                            accent.copy(alpha = if (dark) 0.82f else 0.78f),
+                            accent.copy(alpha = if (dark) 0.36f else 0.40f),
+                        ),
                     ),
                 ),
         )
@@ -350,10 +424,10 @@ fun NextSectionOverline(
             text = text.uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontSize = 11.5.sp,
-                letterSpacing = 0.08.em,
-                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.06.em,
+                fontWeight = FontWeight.SemiBold,
             ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.90f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -366,7 +440,7 @@ fun NextSectionOverline(
 }
 
 /**
- * Ekranlarda ham Material3 SegmentedButton yerine geçen fütüristik cam hap seçici.
+ * Ekranlarda ham Material3 SegmentedButton yerine geçen ipeksi pastel cam hap seçici.
  */
 @Composable
 fun <T> NextSegmentedBar(
@@ -382,15 +456,16 @@ fun <T> NextSegmentedBar(
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
-    val trackFill = if (dark) scheme.surfaceContainerLowest.copy(alpha = 0.88f) else scheme.surfaceContainer.copy(alpha = 0.88f)
+    val trackFill = if (dark) scheme.surfaceContainerLow.copy(alpha = 0.92f) else scheme.surfaceContainer.copy(alpha = 0.86f)
     val trackBorder = Brush.verticalGradient(listOf(next.glassBorderBottom, next.glassBorderTop))
+    val animSpec = tween<Color>(durationMillis = 320, easing = FastOutSlowInEasing)
     Row(
         modifier = modifier
             .heightIn(min = 42.dp)
             .height(42.dp)
             .clip(CircleShape)
             .background(trackFill, CircleShape)
-            .border(1.dp, trackBorder, CircleShape)
+            .border(0.85.dp, trackBorder, CircleShape)
             .padding(3.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -401,34 +476,56 @@ fun <T> NextSegmentedBar(
             val pillFill by animateColorAsState(
                 targetValue = when {
                     !isSelected -> Color.Transparent
-                    dark -> accent.copy(alpha = 0.22f)
+                    dark -> accent.copy(alpha = 0.18f)
                     else -> scheme.surfaceContainerLowest
                 },
+                animationSpec = animSpec,
                 label = "segFill",
             )
             val borderColor by animateColorAsState(
                 targetValue = when {
                     !isSelected -> Color.Transparent
-                    dark -> accent.copy(alpha = 0.65f)
-                    else -> accent.copy(alpha = 0.45f)
+                    dark -> accent.copy(alpha = 0.34f)
+                    else -> accent.copy(alpha = 0.22f)
                 },
+                animationSpec = animSpec,
                 label = "segBorder",
             )
-            val contentColor = when {
-                !enabled -> scheme.outline
-                isSelected && dark -> scheme.onSurface
-                isSelected -> accent
-                else -> scheme.onSurfaceVariant
-            }
+            val contentColor by animateColorAsState(
+                targetValue = when {
+                    !enabled -> scheme.outline
+                    isSelected && dark -> scheme.onSurface
+                    isSelected -> accent
+                    else -> scheme.onSurfaceVariant
+                },
+                animationSpec = animSpec,
+                label = "segContent",
+            )
+            val iconColor by animateColorAsState(
+                targetValue = if (isSelected && enabled) accent else contentColor,
+                animationSpec = animSpec,
+                label = "segIcon",
+            )
             val vec = icon?.invoke(option)
+            val selectedElevation = if (!dark && isSelected) {
+                Modifier.shadow(
+                    elevation = 4.dp,
+                    shape = CircleShape,
+                    ambientColor = Color(0xFF1C3554).copy(alpha = 0.08f),
+                    spotColor = Color(0xFF1C3554).copy(alpha = 0.07f),
+                )
+            } else {
+                Modifier
+            }
             Row(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .tvFocusRing(CircleShape)
+                    .then(selectedElevation)
                     .clip(CircleShape)
                     .background(pillFill, CircleShape)
-                    .border(1.dp, borderColor, CircleShape)
+                    .border(0.85.dp, borderColor, CircleShape)
                     .selectable(selected = isSelected, enabled = enabled, role = Role.Tab) { onSelect(option) }
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -438,7 +535,7 @@ fun <T> NextSegmentedBar(
                     Icon(
                         vec,
                         contentDescription = null,
-                        tint = if (isSelected && enabled) accent else contentColor,
+                        tint = iconColor,
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(5.dp))
@@ -447,7 +544,7 @@ fun <T> NextSegmentedBar(
                     text = label(option),
                     style = MaterialTheme.typography.labelLarge,
                     color = contentColor,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -466,7 +563,7 @@ data class DockTab(
 )
 
 /**
- * Telefonlarda ekranın altında süzülen fütüristik cam gezinme kapsülü.
+ * Telefonlarda ekranın altında süzülen ipeksi cam gezinme kapsülü.
  * İçerik arkadan akabilir; alt sistem çubuğu boşluğu otomatik uygulanır.
  */
 @Composable
@@ -479,8 +576,9 @@ fun FloatingNavDock(
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
-    val dockShape = RoundedCornerShape(30.dp)
-    val itemShape = RoundedCornerShape(24.dp)
+    val dockShape = RoundedCornerShape(32.dp)
+    val itemShape = RoundedCornerShape(26.dp)
+    val animSpec = tween<Color>(durationMillis = 340, easing = FastOutSlowInEasing)
 
     Box(
         modifier = modifier
@@ -489,8 +587,8 @@ fun FloatingNavDock(
                 Brush.verticalGradient(
                     listOf(
                         Color.Transparent,
-                        scheme.background.copy(alpha = 0.72f),
-                        scheme.background.copy(alpha = 0.94f),
+                        scheme.background.copy(alpha = 0.78f),
+                        scheme.background.copy(alpha = 0.96f),
                     ),
                 ),
             )
@@ -502,15 +600,15 @@ fun FloatingNavDock(
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
-                    elevation = if (dark) 20.dp else 14.dp,
+                    elevation = if (dark) 18.dp else 12.dp,
                     shape = dockShape,
-                    ambientColor = if (dark) Color.Black else Color(0xFF0D253F).copy(alpha = 0.22f),
-                    spotColor = if (dark) next.glowPrimary.copy(alpha = 0.25f) else Color(0xFF0D253F).copy(alpha = 0.22f),
+                    ambientColor = if (dark) Color(0xFF060A10).copy(alpha = 0.45f) else Color(0xFF1C3554).copy(alpha = 0.10f),
+                    spotColor = if (dark) Color(0xFF060A10).copy(alpha = 0.45f) else Color(0xFF1C3554).copy(alpha = 0.09f),
                 )
                 .clip(dockShape)
-                .background(next.dockFill, dockShape)
+                .background(Brush.verticalGradient(listOf(next.glassElevated, next.dockFill)), dockShape)
                 .border(
-                    width = 1.dp,
+                    width = 0.85.dp,
                     brush = Brush.verticalGradient(listOf(next.dockBorder, next.glassBorderBottom)),
                     shape = dockShape,
                 )
@@ -523,22 +621,25 @@ fun FloatingNavDock(
                 val selected = tab.id == selectedId
                 val pillFill by animateColorAsState(
                     targetValue = if (selected) {
-                        scheme.primary.copy(alpha = if (dark) 0.19f else 0.13f)
+                        scheme.primary.copy(alpha = if (dark) 0.16f else 0.12f)
                     } else {
                         Color.Transparent
                     },
+                    animationSpec = animSpec,
                     label = "dockPillFill",
                 )
                 val pillBorder by animateColorAsState(
                     targetValue = if (selected) {
-                        scheme.primary.copy(alpha = if (dark) 0.48f else 0.34f)
+                        scheme.primary.copy(alpha = if (dark) 0.28f else 0.20f)
                     } else {
                         Color.Transparent
                     },
+                    animationSpec = animSpec,
                     label = "dockPillBorder",
                 )
                 val iconTint by animateColorAsState(
                     targetValue = if (selected) scheme.primary else scheme.onSurfaceVariant,
+                    animationSpec = animSpec,
                     label = "dockIconTint",
                 )
                 val labelTint by animateColorAsState(
@@ -547,6 +648,7 @@ fun FloatingNavDock(
                         selected -> scheme.primary
                         else -> scheme.onSurfaceVariant
                     },
+                    animationSpec = animSpec,
                     label = "dockLabelTint",
                 )
                 Column(
@@ -555,7 +657,7 @@ fun FloatingNavDock(
                         .tvFocusRing(itemShape, inside = true)
                         .clip(itemShape)
                         .background(pillFill, itemShape)
-                        .border(1.dp, pillBorder, itemShape)
+                        .border(0.85.dp, pillBorder, itemShape)
                         .selectable(selected = selected, role = Role.Tab) { onSelect(tab.id) }
                         .padding(horizontal = 4.dp, vertical = 7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

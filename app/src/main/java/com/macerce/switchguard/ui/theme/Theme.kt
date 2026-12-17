@@ -34,85 +34,85 @@ import androidx.compose.ui.unit.em
 import androidx.core.view.WindowCompat
 import com.macerce.switchguard.R
 
-// SwitchGuard Next — Obsidian Telemetry (Dark) & Porcelain Frost (Light).
-// Dinamik duvar kâğıdı renkleri kullanılmaz; endüstriyel telemetri kontrastı her cihazda sabittir.
+// SwitchGuard Next — Soft Twilight Silk (Dark) & Soft Cloud Silk (Light).
+// Dinamik duvar kâğıdı renkleri kullanılmaz; pastel-ipeksi okunurluk her cihazda sabittir.
 
 private val Light = lightColorScheme(
-    primary = Color(0xFF007F73),
+    primary = Color(0xFF2B8E82),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFC4F5EA),
-    onPrimaryContainer = Color(0xFF00241F),
-    secondary = Color(0xFF0066CC),
+    primaryContainer = Color(0xFFD9F2EC),
+    onPrimaryContainer = Color(0xFF0E3530),
+    secondary = Color(0xFF467EC2),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD6E9FF),
-    onSecondaryContainer = Color(0xFF001E42),
-    tertiary = Color(0xFF5B4CE6),
+    secondaryContainer = Color(0xFFDFEEFF),
+    onSecondaryContainer = Color(0xFF0F2A4D),
+    tertiary = Color(0xFF7368C8),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFE4E0FF),
-    onTertiaryContainer = Color(0xFF160B52),
-    error = Color(0xFFD92038),
+    tertiaryContainer = Color(0xFFEAE7FF),
+    onTertiaryContainer = Color(0xFF1F1854),
+    error = Color(0xFFCC4B5C),
     onError = Color.White,
-    errorContainer = Color(0xFFFFDDE1),
-    onErrorContainer = Color(0xFF4B000C),
-    background = Color(0xFFF4F7FB),
-    onBackground = Color(0xFF0D1824),
-    surface = Color(0xFFF4F7FB),
-    onSurface = Color(0xFF0D1824),
+    errorContainer = Color(0xFFFBE8EB),
+    onErrorContainer = Color(0xFF581822),
+    background = Color(0xFFF5F7FA),
+    onBackground = Color(0xFF1C2735),
+    surface = Color(0xFFF5F7FA),
+    onSurface = Color(0xFF1C2735),
     // Tüm yüzey tonları tanımlı: eksik olanlar Android 11 ve altında Material'ın mor varsayılanına düşer.
-    surfaceDim = Color(0xFFDAE4F0),
+    surfaceDim = Color(0xFFE0E8F1),
     surfaceBright = Color(0xFFFFFFFF),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFEDF2F8),
-    surfaceContainer = Color(0xFFE4ECF5),
-    surfaceContainerHigh = Color(0xFFDAE4F0),
-    surfaceContainerHighest = Color(0xFFCEDBE9),
-    surfaceVariant = Color(0xFFD9E3EE),
-    onSurfaceVariant = Color(0xFF46596B),
-    outline = Color(0xFF697E92),
-    outlineVariant = Color(0xFFD4DFEC),
-    inverseSurface = Color(0xFF0E1722),
-    inverseOnSurface = Color(0xFFF4F7FB),
-    inversePrimary = Color(0xFF2CF5D2),
+    surfaceContainerLow = Color(0xFFEFF3F8),
+    surfaceContainer = Color(0xFFE8EEF5),
+    surfaceContainerHigh = Color(0xFFE0E8F1),
+    surfaceContainerHighest = Color(0xFFD7E1EC),
+    surfaceVariant = Color(0xFFE2EAF2),
+    onSurfaceVariant = Color(0xFF5B6D80),
+    outline = Color(0xFF7A8C9E),
+    outlineVariant = Color(0xFFDAE3EE),
+    inverseSurface = Color(0xFF151C27),
+    inverseOnSurface = Color(0xFFF5F7FA),
+    inversePrimary = Color(0xFF74D7C5),
 )
 
 private val Dark = darkColorScheme(
-    primary = Color(0xFF2CF5D2),
-    onPrimary = Color(0xFF002620),
-    primaryContainer = Color(0xFF073A34),
-    onPrimaryContainer = Color(0xFF94FFE9),
-    secondary = Color(0xFF56B4FF),
-    onSecondary = Color(0xFF00243E),
-    secondaryContainer = Color(0xFF0B3250),
-    onSecondaryContainer = Color(0xFFCDE9FF),
-    tertiary = Color(0xFF9E8CFF),
-    onTertiary = Color(0xFF1C104F),
-    tertiaryContainer = Color(0xFF2C1F66),
-    onTertiaryContainer = Color(0xFFE3DDFF),
-    error = Color(0xFFFF5468),
-    onError = Color(0xFF4C000E),
-    errorContainer = Color(0xFF6B0A1A),
-    onErrorContainer = Color(0xFFFFD9DE),
-    background = Color(0xFF060A0F),
-    onBackground = Color(0xFFEAF2F8),
-    surface = Color(0xFF060A0F),
-    onSurface = Color(0xFFEAF2F8),
-    surfaceDim = Color(0xFF03060A),
-    surfaceBright = Color(0xFF1E2E42),
-    surfaceContainerLowest = Color(0xFF03060A),
-    surfaceContainerLow = Color(0xFF0C131C),
-    surfaceContainer = Color(0xFF111B27),
-    surfaceContainerHigh = Color(0xFF162333),
-    surfaceContainerHighest = Color(0xFF1E2E42),
-    surfaceVariant = Color(0xFF1A2838),
-    onSurfaceVariant = Color(0xFF9FB2C6),
-    outline = Color(0xFF5C7288),
-    outlineVariant = Color(0xFF1E3042),
-    inverseSurface = Color(0xFFEAF2F8),
-    inverseOnSurface = Color(0xFF0D1824),
-    inversePrimary = Color(0xFF007F73),
+    primary = Color(0xFF74D7C5),
+    onPrimary = Color(0xFF0B2A26),
+    primaryContainer = Color(0xFF1A3C39),
+    onPrimaryContainer = Color(0xFFC2F2E8),
+    secondary = Color(0xFF8AB9EE),
+    onSecondary = Color(0xFF0F2740),
+    secondaryContainer = Color(0xFF1B3048),
+    onSecondaryContainer = Color(0xFFD6E9FF),
+    tertiary = Color(0xFFB8AAEE),
+    onTertiary = Color(0xFF22194A),
+    tertiaryContainer = Color(0xFF2A2548),
+    onTertiaryContainer = Color(0xFFE7E2FF),
+    error = Color(0xFFEE838D),
+    onError = Color(0xFF441118),
+    errorContainer = Color(0xFF3A2029),
+    onErrorContainer = Color(0xFFFAD7DB),
+    background = Color(0xFF10151E),
+    onBackground = Color(0xFFEEF3F8),
+    surface = Color(0xFF10151E),
+    onSurface = Color(0xFFEEF3F8),
+    surfaceDim = Color(0xFF0C1017),
+    surfaceBright = Color(0xFF2A364A),
+    surfaceContainerLowest = Color(0xFF0C1017),
+    surfaceContainerLow = Color(0xFF151C27),
+    surfaceContainer = Color(0xFF1B2331),
+    surfaceContainerHigh = Color(0xFF222C3D),
+    surfaceContainerHighest = Color(0xFF2A364A),
+    surfaceVariant = Color(0xFF232E3F),
+    onSurfaceVariant = Color(0xFFA3B3C6),
+    outline = Color(0xFF66788C),
+    outlineVariant = Color(0xFF293648),
+    inverseSurface = Color(0xFFEEF3F8),
+    inverseOnSurface = Color(0xFF1C2735),
+    inversePrimary = Color(0xFF2B8E82),
 )
 
-/** SwitchGuard Next cam yüzey, kenar ışığı ve telemetri parıltı tonları. */
+/** SwitchGuard Next ipeksi cam yüzey, fısıltı kenar ve pastel aurora parıltı tonları. */
 @Immutable
 data class NextColors(
     val glassFill: Color,
@@ -130,94 +130,106 @@ data class NextColors(
 )
 
 val DarkNextColors = NextColors(
-    glassFill = Color(0xD9111B27),
-    glassElevated = Color(0xEB172536),
-    glassBorderTop = Color(0x3DB2F0FF),
-    glassBorderBottom = Color(0x1456B4FF),
-    dockFill = Color(0xFA0A121D),
-    dockBorder = Color(0x4A4CEBD5),
-    glowPrimary = Color(0xFF2CF5D2),
-    glowAzure = Color(0xFF56B4FF),
-    glowViolet = Color(0xFF9E8CFF),
-    glowAlarm = Color(0xFFFF5468),
-    glowAmber = Color(0xFFFFB74D),
-    subtleDivider = Color(0x2694B8D8),
+    glassFill = Color(0xEB1A2230),
+    glassElevated = Color(0xF5212B3C),
+    glassBorderTop = Color(0x20DFECFA),
+    glassBorderBottom = Color(0x08B8D0E8),
+    dockFill = Color(0xF7161F2D),
+    dockBorder = Color(0x28A8D8D0),
+    glowPrimary = Color(0xFF74D7C5),
+    glowAzure = Color(0xFF8AB9EE),
+    glowViolet = Color(0xFFB8AAEE),
+    glowAlarm = Color(0xFFEE838D),
+    glowAmber = Color(0xFFE9BA77),
+    subtleDivider = Color(0x1FAAC2DC),
 )
 
 val LightNextColors = NextColors(
-    glassFill = Color(0xF0FFFFFF),
-    glassElevated = Color(0xFAFFFFFF),
-    glassBorderTop = Color(0xCCB0C8DF),
-    glassBorderBottom = Color(0x7A90ABC4),
-    dockFill = Color(0xFCFAFCFF),
-    dockBorder = Color(0xC295B5CE),
-    glowPrimary = Color(0xFF008A7D),
-    glowAzure = Color(0xFF0066CC),
-    glowViolet = Color(0xFF5B4CE6),
-    glowAlarm = Color(0xFFD92038),
-    glowAmber = Color(0xFFD97706),
-    subtleDivider = Color(0x2B1E3A5F),
+    glassFill = Color(0xFAFFFFFF),
+    glassElevated = Color(0xFFFFFFFF),
+    glassBorderTop = Color(0x52CAD8E6),
+    glassBorderBottom = Color(0x24B4C6D8),
+    dockFill = Color(0xFAFFFFFF),
+    dockBorder = Color(0x66CBD9E6),
+    glowPrimary = Color(0xFF2B8E82),
+    glowAzure = Color(0xFF467EC2),
+    glowViolet = Color(0xFF7368C8),
+    glowAlarm = Color(0xFFCC4B5C),
+    glowAmber = Color(0xFFA86A28),
+    subtleDivider = Color(0x1E203A58),
 )
 
 val LocalNextColors = staticCompositionLocalOf { DarkNextColors }
 
-/** Durum renkleri: temadan bağımsız, anlamı sabit. */
+/** Durum renkleri: temadan bağımsız, yumuşatılmış ve anlamı sabit. */
 object StatusColors {
-    val online = Color(0xFF19C37D)
-    val offline = Color(0xFFE5394E)
-    val warning = Color(0xFFF59E0B)
+    val online = Color(0xFF4CC69E)
+    val offline = Color(0xFFE06674)
+    val warning = Color(0xFFE5A952)
 }
 
 /** Koyu tema mı: kutucuk tonu ve marka geçişleri buna göre seçilir. */
 val LocalDarkTheme = staticCompositionLocalOf { false }
 
 object Brand {
-    /** Açık cihaz kutucuğu ve koruma kartı: zümrüt-camgöbeği → derin petrol geçişi. Üstündeki yazı her zaman beyazdır. */
+    /** Açık cihaz kutucuğu ve koruma kartı: ipeksi deniz köpüğü → dingin petrol geçişi. Üstündeki yazı her zaman beyazdır. */
     fun active(dark: Boolean): Brush = Brush.linearGradient(
-        if (dark) listOf(Color(0xFF078E7E), Color(0xFF05425A)) else listOf(Color(0xFF00A896), Color(0xFF006D77)),
+        if (dark) {
+            listOf(Color(0xFF1D6F66), Color(0xFF1E6468), Color(0xFF20596A))
+        } else {
+            listOf(Color(0xFF38A396), Color(0xFF3C919E), Color(0xFF3F7FA6))
+        },
     )
 
-    /** Koruma kartı (izleme canlı): derin obsidiyen-petrol geçişi. */
+    /** Koruma kartı (izleme canlı): yumuşak ipeksi deniz-gece geçişi. */
     fun guard(dark: Boolean): Brush = Brush.linearGradient(
-        if (dark) listOf(Color(0xFF066E6C), Color(0xFF082B47)) else listOf(Color(0xFF008C80), Color(0xFF054166)),
+        if (dark) {
+            listOf(Color(0xFF1A5C5C), Color(0xFF1B4E5D), Color(0xFF1D3E5E))
+        } else {
+            listOf(Color(0xFF2B8E82), Color(0xFF337C8C), Color(0xFF3B6A96))
+        },
     )
 
-    /** Sorun var (bağlantı koptu, oturum düştü): amber-kızıl geçiş. */
+    /** Sorun var (bağlantı koptu, oturum düştü): pastel terakota → kadife gül geçişi. */
     fun problem(dark: Boolean): Brush = Brush.linearGradient(
-        if (dark) listOf(Color(0xFFC2491E), Color(0xFF7D1628)) else listOf(Color(0xFFDF5E26), Color(0xFFB71C32)),
+        if (dark) {
+            listOf(Color(0xFF9A4D45), Color(0xFF813A3D), Color(0xFF682935))
+        } else {
+            listOf(Color(0xFFCE655B), Color(0xFFBB5256), Color(0xFFA84052))
+        },
     )
 
     val onActive = Color.White
 
     /** Beyaz zemin üstündeki marka rengi (açık cihazın beyaz güç düğmesi). */
-    val deep = Color(0xFF006D63)
+    val deep = Color(0xFF1F746A)
 
-    /** Alarm kırmızısı: alarm seçimi, çevrimdışı kart kenarı, alarm satırı simgesi. */
-    val alarm = Color(0xFFE62E45)
+    /** Alarm kırmızısı: yumuşatılmış gül-mercan tonu. */
+    val alarm = Color(0xFFDF5E6E)
 
     /** Alarm kırmızısının üstündeki yazı. */
     val onAlarm = Color.White
 
-    /** Sorunlu (çevrimdışı) kartın zemini: koyuda derin kızıl-obsidiyen, açıkta yumuşak mercan. */
-    fun warnTile(dark: Boolean): Color = if (dark) Color(0xFF3A161E) else Color(0xFFFFEBEE)
+    /** Sorunlu (çevrimdışı) kartın zemini: koyuda yumuşak gül-alacakaranlık, açıkta pastel gül. */
+    fun warnTile(dark: Boolean): Color = if (dark) Color(0xFF2F1F27) else Color(0xFFFDF0F2)
 
-    /** Uyarı şeridi (çevrimdışı cihaz): koyuda derin kehribar, açıkta krem. */
-    fun warnContainer(dark: Boolean): Color = if (dark) Color(0xFF382912) else Color(0xFFFFF3DC)
+    /** Uyarı şeridi (çevrimdışı cihaz): koyuda yumuşak bal-sis, açıkta krem bal. */
+    fun warnContainer(dark: Boolean): Color = if (dark) Color(0xFF30271B) else Color(0xFFFEF6E8)
 
     /** Uyarı şeridinin yazısı. */
-    fun onWarnContainer(dark: Boolean): Color = if (dark) Color(0xFFFFE0A6) else Color(0xFF5C3A00)
+    fun onWarnContainer(dark: Boolean): Color = if (dark) Color(0xFFF7DEB3) else Color(0xFF664516)
 
-    /** Tetikleyici ("Eğer") vurgusu: endüstriyel kehribar. */
-    val amber = Color(0xFFF5A623)
+    /** Tetikleyici ("Eğer") vurgusu: yumuşak bal-kehribar. */
+    val amber = Color(0xFFE9BA77)
 
     /** Mavi vurgu ("İse" rozeti, bilgi). */
-    val blue = Color(0xFF3898FF)
+    val blue = Color(0xFF6EA8E8)
 
-    /** Tam ekran alarmın zemini: parlak kızıldan derin obsidiyen-kızılına. */
-    val alarmScreen: Brush = Brush.verticalGradient(listOf(Color(0xFFD92038), Color(0xFF9C1124), Color(0xFF4F0712)))
+    /** Tam ekran alarmın zemini: derin kadife erik-kızıl geçişi. */
+    val alarmScreen: Brush = Brush.verticalGradient(listOf(Color(0xFF8C2538), Color(0xFF5A1627), Color(0xFF250B16)))
 }
 
-/** Kartların ve kutucukların zemini: açık temada porselen beyazı, koyu temada obsidiyen çelik. */
+/** Kartların ve kutucukların zemini: açık temada bulut beyazı, koyu temada kadife gece arduvazı. */
 @Composable
 @ReadOnlyComposable
 fun tileColor(): Color =
@@ -230,11 +242,11 @@ fun raisedOnTile(): Color =
     if (LocalDarkTheme.current) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer
 
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(12.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraSmall = RoundedCornerShape(14.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp),
 )
 
 private val AppFontFamily = FontFamily(

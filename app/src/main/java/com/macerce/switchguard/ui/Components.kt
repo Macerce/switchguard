@@ -1,6 +1,9 @@
 package com.macerce.switchguard.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,8 +53,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -116,14 +121,14 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Yuvarlatılmış buzlu cam kart içinde gruplanmış satırlar. */
+/** Yuvarlatılmış ipeksi cam kart içinde gruplanmış satırlar. */
 @Composable
 fun SectionCard(modifier: Modifier = Modifier, horizontalPadding: Int = 16, content: @Composable () -> Unit) {
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding.dp)
-            .nextGlass(shape = RoundedCornerShape(22.dp)),
+            .nextGlass(shape = RoundedCornerShape(24.dp)),
     ) {
         content()
     }
@@ -137,7 +142,7 @@ fun IconBadge(icon: ImageVector, tint: Color, background: Color, size: Int = 44)
             .size(size.dp)
             .clip(CircleShape)
             .background(background, CircleShape)
-            .border(1.dp, tint.copy(alpha = 0.24f), CircleShape),
+            .border(0.8.dp, tint.copy(alpha = 0.18f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size((size * 0.54).dp))
@@ -207,49 +212,54 @@ fun InfoRow(
 }
 
 /**
- * Açık cihazın durum rengi (telemetri paleti; ana ekranda ve bekleme panosunda aynı):
- * ışık/priz altın-kehribar, su ve soğutma elektrik mavisi, hava camgöbeği, ısıtma turuncu, kapı mor.
+ * Açık cihazın durum rengi (pastel-parıltılı palet; ana ekranda ve bekleme panosunda aynı):
+ * ışık/priz yumuşak altın, su ve soğutma gökyüzü sisi, hava su mavisi, ısıtma şeftali, kapı lavanta.
  */
 fun DeviceKind.onColor(): Color = when (this) {
-    DeviceKind.WATER, DeviceKind.COLD -> Color(0xFF38A6FF)
-    DeviceKind.AIR -> Color(0xFF18D8E8)
-    DeviceKind.HEAT -> Color(0xFFFF8F24)
-    DeviceKind.DOOR -> Color(0xFFB47CFF)
-    else -> Color(0xFFFFB829)
+    DeviceKind.WATER, DeviceKind.COLD -> Color(0xFF6EB8EE)
+    DeviceKind.AIR -> Color(0xFF6CD2DA)
+    DeviceKind.HEAT -> Color(0xFFEEA468)
+    DeviceKind.DOOR -> Color(0xFFB99BEF)
+    else -> Color(0xFFECC36F)
 }
 
-/** Ayarlar menüsündeki kategori satırının simge kutusu renkleri. */
+/** Ayarlar menüsündeki kategori satırının simge kutusu renkleri (pastel-dingin açık/koyu çiftler). */
 enum class Hue(val light: Color, val dark: Color) {
-    TEAL(Color(0xFF007F73), Color(0xFF2CF5D2)),
-    BLUE(Color(0xFF0066CC), Color(0xFF56B4FF)),
-    INDIGO(Color(0xFF4954D9), Color(0xFF8C97FF)),
-    PURPLE(Color(0xFF7E3CE0), Color(0xFFB78BFF)),
-    RED(Color(0xFFD92038), Color(0xFFFF5468)),
-    ORANGE(Color(0xFFE05619), Color(0xFFFF854D)),
-    AMBER(Color(0xFFB45309), Color(0xFFFFC145)),
-    GREEN(Color(0xFF13965D), Color(0xFF34DF97)),
-    SLATE(Color(0xFF4A6275), Color(0xFF8FA8BF)),
+    TEAL(Color(0xFF2B8E82), Color(0xFF74D7C5)),
+    BLUE(Color(0xFF467EC2), Color(0xFF8AB9EE)),
+    INDIGO(Color(0xFF5D66CA), Color(0xFF9EA6F2)),
+    PURPLE(Color(0xFF7E5AC7), Color(0xFFB8AAEE)),
+    RED(Color(0xFFCC4B5C), Color(0xFFEE838D)),
+    ORANGE(Color(0xFFD16D3C), Color(0xFFF0A27A)),
+    AMBER(Color(0xFFA86A28), Color(0xFFE9BA77)),
+    GREEN(Color(0xFF2E956C), Color(0xFF6ED4AA)),
+    SLATE(Color(0xFF586E82), Color(0xFF9CB0C4)),
 }
 
-/** Işıklı renkli cam kare (squircle) içinde canlı kategori simgesi. */
+/** İpeksi yarı saydam pastel kare (squircle) içinde kategori simgesi. */
 @Composable
 fun HueIcon(icon: ImageVector, hue: Hue, size: Dp = 36.dp) {
     val dark = LocalDarkTheme.current
     val tint = if (dark) hue.dark else hue.light
-    val shape = RoundedCornerShape(size * 0.32f)
-    val fill = tint.copy(alpha = if (dark) 0.18f else 0.13f)
+    val shape = RoundedCornerShape(size * 0.34f)
+    val fillBrush = Brush.verticalGradient(
+        listOf(
+            tint.copy(alpha = if (dark) 0.18f else 0.14f),
+            tint.copy(alpha = if (dark) 0.10f else 0.08f),
+        ),
+    )
     val borderBrush = Brush.verticalGradient(
         listOf(
-            tint.copy(alpha = if (dark) 0.55f else 0.36f),
-            tint.copy(alpha = if (dark) 0.14f else 0.10f),
+            tint.copy(alpha = 0.24f),
+            tint.copy(alpha = 0.06f),
         ),
     )
     Box(
         Modifier
             .size(size)
             .clip(shape)
-            .background(fill, shape)
-            .border(1.dp, borderBrush, shape),
+            .background(fillBrush, shape)
+            .border(0.8.dp, borderBrush, shape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.56f))
@@ -285,7 +295,7 @@ fun MenuRow(
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val line = warning ?: summary
             if (line != null) {
-                val warnColor = if (LocalDarkTheme.current) StatusColors.warning else Color(0xFFB45309)
+                val warnColor = if (LocalDarkTheme.current) StatusColors.warning else Hue.AMBER.light
                 Text(
                     line,
                     style = MaterialTheme.typography.bodyMedium,
@@ -324,7 +334,7 @@ fun DeviceKind.icon(): ImageVector = when (this) {
 }
 
 /**
- * Fütüristik güç küresi. Açıkken ışıklı çekirdek ve yumuşak hale (marka rengi ya da [onBrand] zeminde beyaz),
+ * İpeksi güç küresi. Açıkken çapraz pastel geçişli çekirdek ve yumuşak radyal hale (marka rengi ya da [onBrand] zeminde beyaz),
  * kapalıyken buzlu cam çerçeve. İstek sürerken çevresinde ilerleme halkası döner; basış yok sayılır.
  */
 @Composable
@@ -341,33 +351,55 @@ fun PowerButton(
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
-    val fill by animateColorAsState(
+    val animSpec = tween<Color>(durationMillis = 380, easing = FastOutSlowInEasing)
+    val fillStart by animateColorAsState(
         when {
             !enabled -> Color.Transparent
             on && onBrand -> Color.White
             on -> scheme.primary
-            onBrand -> Color.White.copy(alpha = 0.16f)
+            onBrand -> Color.White.copy(alpha = 0.20f)
             else -> next.glassElevated
         },
-        label = "powerFill",
+        animationSpec = animSpec,
+        label = "powerFillStart",
     )
-    val tint = when {
-        !enabled -> scheme.outline
-        on && onBrand -> Brand.deep
-        on -> scheme.onPrimary
-        onBrand -> Color.White
-        else -> scheme.onSurfaceVariant
-    }
+    val fillEnd by animateColorAsState(
+        when {
+            !enabled -> Color.Transparent
+            on && onBrand -> Color(0xFFEEF6F7)
+            on -> lerp(scheme.primary, scheme.secondary, 0.36f)
+            onBrand -> Color.White.copy(alpha = 0.12f)
+            else -> next.glassFill
+        },
+        animationSpec = animSpec,
+        label = "powerFillEnd",
+    )
+    val tint by animateColorAsState(
+        when {
+            !enabled -> scheme.outline
+            on && onBrand -> Brand.deep
+            on -> scheme.onPrimary
+            onBrand -> Color.White
+            else -> scheme.onSurfaceVariant
+        },
+        animationSpec = animSpec,
+        label = "powerTint",
+    )
+    val haloAlpha by animateFloatAsState(
+        targetValue = if (on && enabled) (if (dark) 0.28f else 0.18f) else 0f,
+        animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing),
+        label = "powerHalo",
+    )
     val borderBrush = when {
         !enabled -> Brush.verticalGradient(listOf(scheme.outlineVariant, scheme.outlineVariant))
-        on && onBrand -> Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0.7f)))
+        on && onBrand -> Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0.55f)))
         on -> Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = if (dark) 0.55f else 0.40f),
-                scheme.primary.copy(alpha = 0.25f),
+                Color.White.copy(alpha = if (dark) 0.34f else 0.28f),
+                scheme.primary.copy(alpha = 0.14f),
             ),
         )
-        onBrand -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.28f)))
+        onBrand -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.44f), Color.White.copy(alpha = 0.16f)))
         else -> Brush.verticalGradient(listOf(next.glassBorderTop, next.glassBorderBottom))
     }
     val glowColor = if (onBrand) Color.White else scheme.primary
@@ -378,13 +410,14 @@ fun PowerButton(
             .tvFocusRing(CircleShape)
             .size(size)
             .drawBehind {
-                if (on && enabled) {
-                    val haloRadius = this.size.minDimension * 0.72f
+                if (haloAlpha > 0.005f) {
+                    val haloRadius = this.size.minDimension * 0.78f
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(
-                                glowColor.copy(alpha = if (dark) 0.36f else 0.22f),
-                                Color.Transparent,
+                            colorStops = arrayOf(
+                                0.0f to glowColor.copy(alpha = haloAlpha),
+                                0.55f to glowColor.copy(alpha = haloAlpha * 0.38f),
+                                1.0f to Color.Transparent,
                             ),
                             center = center,
                             radius = haloRadius,
@@ -395,8 +428,8 @@ fun PowerButton(
                 }
             }
             .clip(CircleShape)
-            .background(fill, CircleShape)
-            .border(if (on && enabled) 1.25.dp else 1.dp, borderBrush, CircleShape)
+            .background(Brush.linearGradient(listOf(fillStart, fillEnd)), CircleShape)
+            .border(0.85.dp, borderBrush, CircleShape)
             .clickable(enabled = enabled, role = Role.Switch) { if (!busy) onToggle(!on) }
             .semantics {
                 contentDescription = description
@@ -438,11 +471,11 @@ fun BackButton(onBack: () -> Unit) {
     )
 }
 
-/** Kart içindeki satırların ince cam ayracı. */
+/** Kart içindeki satırların ince fısıltı ayracı. */
 @Composable
 fun RowDivider(inset: Dp = 56.dp) = HorizontalDivider(
     Modifier.padding(start = inset),
-    thickness = 1.dp,
+    thickness = 0.8.dp,
     color = LocalNextColors.current.subtleDivider,
 )
 
@@ -450,7 +483,7 @@ fun RowDivider(inset: Dp = 56.dp) = HorizontalDivider(
 enum class PillStyle { FILLED, OUTLINED, TONAL }
 
 /**
- * 54dp büyük fütüristik hap düğme: dolu stilde ışıklı geçiş, çerçeveli ve tonluda buzlu cam yüzey.
+ * 54dp büyük ipeksi hap düğme: dolu stilde yumuşak geçiş, çerçeveli ve tonluda buzlu cam yüzey.
  */
 @Composable
 fun PillButton(
@@ -473,36 +506,46 @@ fun PillButton(
         else -> scheme.onSurface
     }
 
+    val shadowMod = if (!dark && enabled && style != PillStyle.OUTLINED) {
+        Modifier.shadow(
+            elevation = if (style == PillStyle.FILLED) 6.dp else 4.dp,
+            shape = shape,
+            ambientColor = Color(0xFF1C3554).copy(alpha = 0.08f),
+            spotColor = Color(0xFF1C3554).copy(alpha = 0.08f),
+        )
+    } else {
+        Modifier
+    }
+
     val backgroundModifier = when {
         !enabled -> Modifier
-            .background(scheme.surfaceContainerHighest.copy(alpha = 0.65f), shape)
-            .border(1.dp, next.subtleDivider, shape)
+            .background(scheme.surfaceContainerHighest.copy(alpha = 0.55f), shape)
+            .border(0.85.dp, next.subtleDivider, shape)
         style == PillStyle.FILLED -> {
-            val fillBrush = if (dark) {
-                Brush.horizontalGradient(listOf(Color(0xFF2CF5D2), Color(0xFF14CBB9)))
-            } else {
-                Brush.horizontalGradient(listOf(Color(0xFF008F82), Color(0xFF006D77)))
-            }
+            val fillBrush = Brush.horizontalGradient(
+                listOf(scheme.primary, lerp(scheme.primary, scheme.secondary, 0.38f)),
+            )
             val edgeBrush = Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = if (dark) 0.42f else 0.28f), Color.Transparent),
+                listOf(Color.White.copy(alpha = if (dark) 0.28f else 0.24f), Color.Transparent),
             )
             Modifier
                 .background(fillBrush, shape)
-                .border(1.dp, edgeBrush, shape)
+                .border(0.85.dp, edgeBrush, shape)
         }
         style == PillStyle.OUTLINED -> {
             val edgeBrush = Brush.verticalGradient(
-                listOf(scheme.primary.copy(alpha = 0.85f), scheme.primary.copy(alpha = 0.35f)),
+                listOf(scheme.primary.copy(alpha = 0.44f), scheme.primary.copy(alpha = 0.16f)),
             )
             Modifier
                 .background(next.glassFill, shape)
-                .border(1.25.dp, edgeBrush, shape)
+                .border(1.dp, edgeBrush, shape)
         }
         else -> {
+            val fillBrush = Brush.verticalGradient(listOf(next.glassElevated, next.glassFill))
             val edgeBrush = Brush.verticalGradient(listOf(next.glassBorderTop, next.glassBorderBottom))
             Modifier
-                .background(next.glassElevated, shape)
-                .border(1.dp, edgeBrush, shape)
+                .background(fillBrush, shape)
+                .border(0.85.dp, edgeBrush, shape)
         }
     }
 
@@ -510,6 +553,7 @@ fun PillButton(
         modifier = modifier
             .tvFocusRing(shape)
             .heightIn(min = 54.dp)
+            .then(shadowMod)
             .clip(shape)
             .then(backgroundModifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -532,13 +576,13 @@ fun PillButton(
     }
 }
 
-/** Çok halkalı holografik amblem: karşılama logosu, adım başlıkları, alarm çanı. */
+/** Çok halkalı yumuşak aurora amblemi: karşılama logosu, adım başlıkları, alarm çanı. */
 @Composable
 fun HaloIcon(
     icon: ImageVector,
     modifier: Modifier = Modifier,
     size: Dp = 116.dp,
-    color: Color = Color(0xFF0D7C6B),
+    color: Color = Color(0xFF2B8E82),
     tint: Color = Color.White,
 ) {
     val dark = LocalDarkTheme.current
@@ -546,10 +590,14 @@ fun HaloIcon(
         modifier
             .size(size)
             .drawBehind {
-                val radius = this.size.minDimension * 0.62f
+                val radius = this.size.minDimension * 0.72f
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(color.copy(alpha = if (dark) 0.34f else 0.18f), Color.Transparent),
+                        colorStops = arrayOf(
+                            0.0f to color.copy(alpha = if (dark) 0.24f else 0.15f),
+                            0.55f to color.copy(alpha = if (dark) 0.09f else 0.05f),
+                            1.0f to Color.Transparent,
+                        ),
                         center = center,
                         radius = radius,
                     ),
@@ -558,10 +606,10 @@ fun HaloIcon(
                 )
             }
             .clip(CircleShape)
-            .background(color.copy(alpha = if (dark) 0.14f else 0.10f), CircleShape)
+            .background(color.copy(alpha = if (dark) 0.11f else 0.08f), CircleShape)
             .border(
-                1.dp,
-                Brush.verticalGradient(listOf(color.copy(alpha = 0.55f), color.copy(alpha = 0.12f))),
+                0.8.dp,
+                Brush.verticalGradient(listOf(color.copy(alpha = 0.26f), color.copy(alpha = 0.06f))),
                 CircleShape,
             ),
         contentAlignment = Alignment.Center,
@@ -570,8 +618,8 @@ fun HaloIcon(
             Modifier
                 .size(size * 0.80f)
                 .clip(CircleShape)
-                .background(color.copy(alpha = if (dark) 0.24f else 0.18f), CircleShape)
-                .border(1.dp, color.copy(alpha = 0.32f), CircleShape),
+                .background(color.copy(alpha = if (dark) 0.18f else 0.14f), CircleShape)
+                .border(0.8.dp, color.copy(alpha = 0.18f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -579,12 +627,12 @@ fun HaloIcon(
                     .size(size * 0.62f)
                     .clip(CircleShape)
                     .background(
-                        Brush.verticalGradient(listOf(color, color.copy(alpha = 0.82f))),
+                        Brush.linearGradient(listOf(color, color.copy(alpha = 0.78f))),
                         CircleShape,
                     )
                     .border(
-                        1.dp,
-                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.Transparent)),
+                        0.8.dp,
+                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.Transparent)),
                         CircleShape,
                     ),
                 contentAlignment = Alignment.Center,
@@ -596,7 +644,7 @@ fun HaloIcon(
 }
 
 /**
- * Cam hap biçimli seçim çipi: seçiliyken vurgulu ışıklı cam kenar + yarı saydam dolgu,
+ * İpeksi cam hap biçimli seçim çipi: seçiliyken yumuşak pastel dolgu + fısıltı kenar,
  * değilken nötr cam zemin. [accent] seçili rengi değiştirir.
  */
 @Composable
@@ -612,27 +660,44 @@ fun ChoicePill(
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
+    val animSpec = tween<Color>(durationMillis = 300, easing = FastOutSlowInEasing)
     val fill by animateColorAsState(
-        if (selected) accent.copy(alpha = if (dark) 0.24f else 0.14f) else next.glassFill,
+        targetValue = if (selected) accent.copy(alpha = if (dark) 0.18f else 0.12f) else next.glassFill,
+        animationSpec = animSpec,
         label = "pillFill",
     )
-    val borderBrush = if (selected) {
-        Brush.verticalGradient(
-            listOf(
-                accent.copy(alpha = if (dark) 0.85f else 0.72f),
-                accent.copy(alpha = if (dark) 0.36f else 0.28f),
-            ),
-        )
-    } else {
-        Brush.verticalGradient(listOf(next.glassBorderTop, next.glassBorderBottom))
-    }
+    val borderTop by animateColorAsState(
+        targetValue = if (selected) accent.copy(alpha = if (dark) 0.40f else 0.32f) else next.glassBorderTop,
+        animationSpec = animSpec,
+        label = "pillBorderTop",
+    )
+    val borderBottom by animateColorAsState(
+        targetValue = if (selected) accent.copy(alpha = if (dark) 0.14f else 0.10f) else next.glassBorderBottom,
+        animationSpec = animSpec,
+        label = "pillBorderBottom",
+    )
+    val textColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> scheme.outline
+            selected && dark -> scheme.onSurface
+            selected -> accent
+            else -> scheme.onSurfaceVariant
+        },
+        animationSpec = animSpec,
+        label = "pillText",
+    )
+    val iconColor by animateColorAsState(
+        targetValue = if (selected) accent else scheme.onSurfaceVariant,
+        animationSpec = animSpec,
+        label = "pillIcon",
+    )
     Row(
         modifier
             .tvFocusRing(CircleShape)
             .heightIn(min = 36.dp)
             .clip(CircleShape)
             .background(fill, CircleShape)
-            .border(if (selected) 1.25.dp else 1.dp, borderBrush, CircleShape)
+            .border(0.85.dp, Brush.verticalGradient(listOf(borderTop, borderBottom)), CircleShape)
             .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .semantics { stateDescription = if (selected) "✓" else "" }
             .padding(horizontal = 14.dp, vertical = 7.dp),
@@ -640,41 +705,36 @@ fun ChoicePill(
         horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = if (selected) accent else scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            Icon(icon, null, tint = iconColor, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
         }
         Text(
             text,
             style = MaterialTheme.typography.labelLarge,
-            color = when {
-                !enabled -> scheme.outline
-                selected && dark -> scheme.onSurface
-                selected -> accent
-                else -> scheme.onSurfaceVariant
-            },
+            color = textColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** Renkli cam hap rozet (kural düzenleyicideki "EĞER" / "İSE", kategori etiketi). */
+/** Yumuşak pastel cam hap rozet (kural düzenleyicideki "EĞER" / "İSE", kategori etiketi). */
 @Composable
 fun PillBadge(text: String, color: Color, modifier: Modifier = Modifier, onColor: Color = Color.White) {
     Text(
         text.uppercase(),
-        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.06.em),
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.05.em),
+        fontWeight = FontWeight.SemiBold,
         color = onColor,
         modifier = modifier
             .clip(CircleShape)
-            .background(color, CircleShape)
-            .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+            .background(Brush.verticalGradient(listOf(color, color.copy(alpha = 0.88f))), CircleShape)
+            .border(0.8.dp, Color.White.copy(alpha = 0.18f), CircleShape)
             .padding(horizontal = 12.dp, vertical = 4.dp),
     )
 }
 
-/** İzin ve hazırlık satırlarının sağındaki ışıklı durum küresi: tamamsa marka renginde tik, değilse amber ünlem. */
+/** İzin ve hazırlık satırlarının sağındaki yumuşak durum küresi: tamamsa marka renginde tik, değilse bal ünlem. */
 @Composable
 fun CheckDot(ok: Boolean = true, size: Dp = 26.dp) {
     val scheme = MaterialTheme.colorScheme
@@ -683,11 +743,11 @@ fun CheckDot(ok: Boolean = true, size: Dp = 26.dp) {
         Modifier
             .size(size)
             .drawBehind {
-                drawCircle(color.copy(alpha = 0.22f), radius = this.size.minDimension * 0.62f, center = center)
+                drawCircle(color.copy(alpha = 0.16f), radius = this.size.minDimension * 0.62f, center = center)
             }
             .clip(CircleShape)
             .background(color, CircleShape)
-            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape),
+            .border(0.8.dp, Color.White.copy(alpha = 0.22f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

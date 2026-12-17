@@ -1,6 +1,8 @@
 package com.macerce.switchguard.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -68,7 +71,7 @@ fun AlertActionPicker(current: AlertAction, onChange: (AlertAction) -> Unit, mod
 }
 
 /**
- * Gömülü obsidiyen/porselen cam kanal içinde tek seçim. Seçili olan [fill] renginde yükselir; verilmezse marka rengi.
+ * Yumuşak ipeksi cam kanal içinde tek seçim. Seçili olan [fill] renginde yükselir; verilmezse marka rengi.
  */
 @Composable
 fun <T> CapsulePicker(
@@ -84,34 +87,55 @@ fun <T> CapsulePicker(
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
     val next = LocalNextColors.current
-    val trackFill = if (dark) scheme.surfaceContainerLowest.copy(alpha = 0.88f) else scheme.surfaceContainer.copy(alpha = 0.90f)
+    val trackFill = if (dark) scheme.surfaceContainerLow.copy(alpha = 0.92f) else scheme.surfaceContainer.copy(alpha = 0.86f)
     val trackBorder = Brush.verticalGradient(listOf(next.glassBorderBottom, next.glassBorderTop))
+    val animSpec = tween<Color>(durationMillis = 320, easing = FastOutSlowInEasing)
     Row(
         modifier
             .height(40.dp)
             .clip(CircleShape)
             .background(trackFill, CircleShape)
-            .border(1.dp, trackBorder, CircleShape)
+            .border(0.85.dp, trackBorder, CircleShape)
             .padding(3.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         options.forEach { a ->
             val selected = a == current
-            val bg by animateColorAsState(if (selected) fill(a) else Color.Transparent, label = "capsuleChoice")
+            val bg by animateColorAsState(
+                targetValue = if (selected) fill(a) else Color.Transparent,
+                animationSpec = animSpec,
+                label = "capsuleChoice",
+            )
             val edge by animateColorAsState(
-                if (selected) Color.White.copy(alpha = if (dark) 0.24f else 0.40f) else Color.Transparent,
+                targetValue = if (selected) Color.White.copy(alpha = if (dark) 0.18f else 0.30f) else Color.Transparent,
+                animationSpec = animSpec,
                 label = "capsuleEdge",
             )
-            val fg = if (selected) onFill(a) else scheme.onSurfaceVariant
+            val fg by animateColorAsState(
+                targetValue = if (selected) onFill(a) else scheme.onSurfaceVariant,
+                animationSpec = animSpec,
+                label = "capsuleFg",
+            )
+            val selectedElevation = if (!dark && selected) {
+                Modifier.shadow(
+                    elevation = 3.dp,
+                    shape = CircleShape,
+                    ambientColor = Color(0xFF1C3554).copy(alpha = 0.08f),
+                    spotColor = Color(0xFF1C3554).copy(alpha = 0.07f),
+                )
+            } else {
+                Modifier
+            }
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .tvFocusRing(CircleShape)
+                    .then(selectedElevation)
                     .clip(CircleShape)
                     .background(bg, CircleShape)
-                    .border(1.dp, edge, CircleShape)
+                    .border(0.85.dp, edge, CircleShape)
                     .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) { onChange(a) }
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
@@ -120,7 +144,7 @@ fun <T> CapsulePicker(
                     label(a),
                     style = MaterialTheme.typography.labelLarge,
                     color = fg,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

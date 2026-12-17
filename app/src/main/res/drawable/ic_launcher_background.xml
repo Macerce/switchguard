@@ -5,7 +5,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- SwitchGuard Next: deep obsidian-to-cyan-teal diagonal telemetry backdrop -->
+    <!-- SwitchGuard Next: Soft Aurora & Silk Glass diagonal backdrop -->
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -14,30 +14,30 @@
                 android:startX="0"
                 android:startY="0"
                 android:type="linear">
-                <item android:color="#FF06101B" android:offset="0" />
-                <item android:color="#FF043642" android:offset="0.56" />
-                <item android:color="#FF00BFA5" android:offset="1" />
+                <item android:color="#FF182A3A" android:offset="0" />
+                <item android:color="#FF245A63" android:offset="0.54" />
+                <item android:color="#FF5BBFB0" android:offset="1" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- Subtle radial cyan telemetry aura -->
+    <!-- Soft radial seafoam-sky aurora mist -->
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:centerX="54"
                 android:centerY="48"
-                android:gradientRadius="56"
+                android:gradientRadius="60"
                 android:type="radial">
-                <item android:color="#3D2CF5D2" android:offset="0" />
-                <item android:color="#1456B4FF" android:offset="0.55" />
-                <item android:color="#0006101B" android:offset="1" />
+                <item android:color="#3374D7C5" android:offset="0" />
+                <item android:color="#148AB9EE" android:offset="0.55" />
+                <item android:color="#00182A3A" android:offset="1" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- Precision hairline orbital ring -->
+    <!-- Whisper hairline orbital ring -->
     <path
         android:pathData="M54,12 A42,42 0 1,1 53.99,12 Z"
-        android:strokeAlpha="0.16"
-        android:strokeColor="#FF94FFE9"
-        android:strokeWidth="0.9" />
+        android:strokeAlpha="0.14"
+        android:strokeColor="#FFC2F2E8"
+        android:strokeWidth="0.8" />
 </vector>

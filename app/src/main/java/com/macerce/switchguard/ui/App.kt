@@ -2,8 +2,11 @@ package com.macerce.switchguard.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -163,24 +166,34 @@ fun App() {
     // düzenleri arasında geçilir; içerik taşınırken durumunu (açık pencere, yazılan metin, kaydırma) korur.
     val tabContent = remember {
         movableContentOf { mod: Modifier ->
-            when (tab) {
-                Tab.DEVICES -> DevicesScreen(
-                    mod,
-                    onOpenDevice = { openDeviceId = it },
-                    onOpenChat = { chatOpen = true },
-                    restoreFocusTo = returnFocusTo,
-                    onFocusRestored = { returnFocusTo = null },
-                    openAreaExternally = { id -> sheetModeNow.also { if (it) openAreaSheet = id } },
-                )
-                Tab.ALERTS -> AlertsScreen(mod, onOpenPermissions = { openPermissions = true; tab = Tab.SETTINGS })
-                Tab.AUTOMATIONS -> AutomationsScreen(mod)
-                Tab.HISTORY -> HistoryScreen(mod)
-                Tab.SETTINGS -> SettingsScreen(
-                    mod,
-                    homeRequests = settingsHome,
-                    openPermissions = openPermissions,
-                    onPermissionsOpened = { openPermissions = false },
-                )
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    (fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                        scaleIn(initialScale = 0.988f, animationSpec = tween(260, easing = FastOutSlowInEasing))) togetherWith
+                        fadeOut(tween(180, easing = FastOutSlowInEasing))
+                },
+                label = "tabSwitch",
+            ) { currentTab ->
+                when (currentTab) {
+                    Tab.DEVICES -> DevicesScreen(
+                        mod,
+                        onOpenDevice = { openDeviceId = it },
+                        onOpenChat = { chatOpen = true },
+                        restoreFocusTo = returnFocusTo,
+                        onFocusRestored = { returnFocusTo = null },
+                        openAreaExternally = { id -> sheetModeNow.also { if (it) openAreaSheet = id } },
+                    )
+                    Tab.ALERTS -> AlertsScreen(mod, onOpenPermissions = { openPermissions = true; tab = Tab.SETTINGS })
+                    Tab.AUTOMATIONS -> AutomationsScreen(mod)
+                    Tab.HISTORY -> HistoryScreen(mod)
+                    Tab.SETTINGS -> SettingsScreen(
+                        mod,
+                        homeRequests = settingsHome,
+                        openPermissions = openPermissions,
+                        onPermissionsOpened = { openPermissions = false },
+                    )
+                }
             }
         }
     }
@@ -241,7 +254,7 @@ fun App() {
                                     colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = scheme.primary,
                                         selectedTextColor = if (dark) scheme.onSurface else scheme.primary,
-                                        indicatorColor = scheme.primary.copy(alpha = if (dark) 0.20f else 0.14f),
+                                        indicatorColor = scheme.primary.copy(alpha = if (dark) 0.16f else 0.12f),
                                         unselectedIconColor = scheme.onSurfaceVariant,
                                         unselectedTextColor = scheme.onSurfaceVariant,
                                     ),
