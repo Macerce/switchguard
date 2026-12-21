@@ -6,6 +6,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.86.2 — 2026-12-21
+**Düzeltildi**
+- Konum izni açıklaması artık her kullanım için (gün doğumu/batımı ve hava, bölge otomasyonları, bölge haritası) hangi verinin toplandığını, ne için kullanıldığını, ne zaman toplandığını ve kiminle paylaşıldığını açıkça yazıyor; Android izin sormadan önce konumun amacı net görünüyor.
+
 ## 2.86.1 — 2026-12-17
 **Yeni**
 - Sesli ve yazılı komutlar zincirleme, şartlı ve olaya bağlı cümleleri anlıyor: "ışığı 5 dakika sonra aç, sonra 20 dakika sonra kapat", "saat 18:30'da bahçeyi aç", "pompa açıksa salonu aç", "kapı açılınca koridoru aç", "salon 2 saat açık kalınca kapat", "her gün saat 7'de kombiyi aç", "gün batınca bahçeyi aç". Olaya bağlı olanlar Otomasyon sekmesine kural olarak eklenir; bekleyenler "zamanlayıcıları iptal et" ile durdurulur.

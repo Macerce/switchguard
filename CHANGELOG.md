@@ -6,6 +6,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.86.2 — 2026-12-21
+**Fixed**
+- The location permission explanation now states plainly, for each use, which data is collected, what it is used for, when it is collected and who it is shared with (sunrise/sunset and weather, zone automations, zone map), so the purpose of location use is clear before Android asks for permission.
+
 ## 2.86.1 — 2026-12-17
 **New**
 - Voice and typed commands understand chained, conditional and event-based sentences: "turn on the light in 5 minutes, then turn it off 20 minutes later", "at 18:30 turn on the garden", "turn on the living room if the pump is on", "when the door turns on, turn on the hall light", "every day at 7:00 turn on the boiler", "at sunset turn on the garden". Event-based ones are added as rules in the Automation tab; pending ones stop with "cancel timers".
