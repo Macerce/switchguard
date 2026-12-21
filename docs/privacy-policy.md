@@ -1,10 +1,24 @@
 # SwitchGuard – Privacy Policy / Gizlilik Politikası
 
-_Last updated / Son güncelleme: 7 December 2026 / 7 Aralık 2026_
+_Last updated / Son güncelleme: 21 December 2026 / 21 Aralık 2026_
 
 ## English
 
 SwitchGuard ("the app") monitors smart devices in **your own** eWeLink and/or Tuya (Smart Life) account and alerts you when they change. It is developed by an independent developer and is not affiliated with eWeLink, CoolKit, ITEAD or Tuya.
+
+
+**Who is responsible:** the developer of SwitchGuard (the Google Play developer "SwitchGuardApp") is the data controller for the little data that reaches us. Contact: switchguardapp@gmail.com.
+
+**In short:** SwitchGuard has no account of ours, no ads, no analytics and no tracking. Almost everything stays on your device. Data leaves your device only in the cases below, and only for the purpose given:
+
+| Data | What it is used for | When it leaves your device, and to whom | Legal basis | How long |
+|---|---|---|---|---|
+| Approximate location (optional) | Sunrise/sunset rules, outside-temperature rules, today's weather on the standby screen, the TV home screen and the spoken status summary | Rounded to about 100 m, to Open-Meteo (`api.open-meteo.com`) to get the weather: about every 30 minutes while you have a temperature rule, and when a weather card or the spoken summary is shown | Your consent (the in-app explanation and Android's permission) and providing the feature you asked for | Kept on your device until you change or delete it; we never receive it |
+| Precise and background location (optional, zones only) | Zone automations: switching your devices when you arrive at or leave a zone you created | Never. Android's geofencing tells the app on the device when you enter or leave a zone; your route is not tracked or recorded | Your consent (the in-app explanation and Android's "Allow all the time") | On your device until you delete your zones |
+| Email address, crash logs and diagnostics (optional) | Answering you and fixing the problem you report | Only if you tap "Send problem report": the app opens your own email app with the report text; nothing is sent until you press Send there. The report goes to switchguardapp@gmail.com | Your request (you choose to send it) and our legitimate interest in fixing bugs | Deleted when the problem is resolved, at the latest 12 months after your last message |
+| Your devices' names, states and readings, your rules and settings | Monitoring, alarms, automations, charts | To the platforms you connect (eWeLink, Tuya, Home Assistant, and only if you turn them on: Telegram, ntfy, your webhook), to do what you ask | Providing the feature you asked for | On your device; events at most 2,000 entries, readings up to 400 days |
+
+We do not sell data, do not use it for advertising or profiling, and do not combine it with other sources.
 
 **What the app stores (only on your device):**
 - The eWeLink developer App ID and App Secret you enter.
@@ -17,13 +31,12 @@ SwitchGuard ("the app") monitors smart devices in **your own** eWeLink and/or Tu
 
 **No purchases:** the app is free with every feature, on Android and Windows. It has no in-app purchases, subscriptions, license keys or payment code, and collects no payment information.
 
-**Your password** is entered on eWeLink's own sign-in page; the app never sees or stores it.
+**Your eWeLink password** is entered on eWeLink's own sign-in page; the app never sees or stores it. Tuya uses your Cloud project keys, not your password. The TP-Link (Tapo) account details you type are handled as described under "Local network control" below.
 
 **Transfer to your other devices:** if you use "Send to another device", the app sends your Tuya keys, rules, automations and settings directly to your own TV or tablet on the same home Wi-Fi network, encrypted with the one-time 12-character code shown on that device. Nothing passes through any server; eWeLink API keys and the eWeLink session (sign-in) are never transferred.
 
-**Local network control:** the app finds your eWeLink devices on your Wi-Fi (mDNS) and sends on/off commands to them directly, encrypted with each device's own key from your eWeLink device list. This traffic stays inside your network; the keys are stored encrypted on the device and are not backed up. Devices you add yourself from the local network (Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa and Tapo, and SONOFF devices in DIY mode) are found the same way (mDNS, a broadcast, a scan of your Wi-Fi subnet that you start, or the IP address you type) and controlled directly inside your network, with no cloud. Device passwords, the Hue Bridge key and the TP-Link account email and password you enter are stored encrypted on the device only, are used only to talk to your own devices on your network (the TP-Link password is never sent anywhere; only a hash of it is used in the local handshake) and are not backed up or transferred. If you connect a Home Assistant server, the app talks only to the addresses you enter (home and optional outside address) using the access token you give; the token is stored encrypted on the device only and is not backed up or transferred. **3D printers:** Bambu Lab, Prusa (PrusaLink), Creality, Elegoo, Klipper (Moonraker) and OctoPrint printers you add are read and controlled directly on your network with the access code, password or API key you enter (stored encrypted on the device only, not backed up or transferred). If you set a remote access address for a printer, the app talks only to that address. If you sign in with a Bambu Lab account, your email and password are sent only to Bambu Lab (api.bambulab.com / api.bambulab.cn) to sign in and are not stored; the app keeps only the access token it receives (encrypted, on the device) and uses it to read your printer list and printer status from Bambu Lab's servers. Print history (file names, times, results) stays on the device.
+**Local network control:** the app finds your eWeLink devices on your Wi-Fi (mDNS) and sends on/off commands to them directly, encrypted with each device's own key from your eWeLink device list. This traffic stays inside your network; the keys are stored encrypted on the device and are not backed up. Devices you add yourself from the local network (Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa and Tapo, and SONOFF devices in DIY mode) are found the same way (mDNS, a broadcast, a scan of your Wi-Fi subnet that you start, or the IP address you type) and controlled directly inside your network, with no cloud. Device passwords, the Hue Bridge key and the TP-Link account email and password you enter are stored encrypted on the device only, are used only to talk to your own devices on your network (the TP-Link password is never sent anywhere; only a hash of it is used in the local handshake) and are not backed up or transferred. If you connect a Home Assistant server, the app talks only to the addresses you enter (home and optional outside address) using the access token you give; the token is stored encrypted on the device only and is not backed up or transferred.
 
-**Cameras (optional):** cameras you add (RTSP or ONVIF) are found on your network with an ONVIF search, or by the address you type. Their address, user name and password are stored encrypted on the device; the password goes only into the app's own encrypted backup file (never into Android cloud backup). Live video, sound and camera control go directly between the camera and the app, inside your network or through the outside address you set (e.g. DDNS or VPN); nothing passes through any other server. Photos you take from a camera are saved only to this device's Pictures/SwitchGuard folder.
 
 **QR commands (optional):** a QR code you create holds a link to `switchguard.macerce.workers.dev/q`; the command itself is after the `#` sign, a part that browsers never send to the website. The app reads and runs it on your phone. Each code is signed with a key made on your device (kept in the app's encrypted backup file so printed codes keep working after a restore). Scanning uses the Google Play services code scanner, which processes the camera image on the device; the app itself has no camera permission.
 
@@ -49,6 +62,16 @@ SwitchGuard ("the app") monitors smart devices in **your own** eWeLink and/or Tu
 
 **Deleting your data:** sign out in Settings, clear the history, or uninstall the app — all data is removed from the device. You can also revoke access at any time from your eWeLink developer account or by deleting your Tuya Cloud project / unlinking your app account from it.
 
+**Problem reports:** "Send problem report" (Settings, or the window shown after a crash) opens your own email app with a ready text: app version, device model and Android version, connection status, number of devices and rules, the main settings and recent crash logs. It contains no passwords, keys, tokens or location. You can read and edit it, and nothing is sent unless you press Send. We use it only to answer you and fix the bug.
+
+**This website:** switchguard.macerce.workers.dev is hosted on Cloudflare. To count visits the site records the page, the browser type and the country; the IP address is used only in hashed form to tell visits apart and is not stored. There are no cookies, no ads and no third-party trackers.
+
+**Transfers abroad:** the services the app talks to at your request (Open-Meteo, eWeLink/CoolKit, Tuya, Telegram, OpenStreetMap, Cloudflare for this website, Google for email) may process data outside your country, including outside Türkiye and the EU. This happens only to provide the feature you chose; under KVKK art. 9 and GDPR it relies on your explicit consent when you turn that feature on.
+
+**Your rights (KVKK art. 11 and GDPR):** you can ask whether we process data about you, get a copy, have it corrected or deleted, object to processing, withdraw consent at any time (turn the feature off, revoke the Android permission or delete your zones), and complain to the Turkish Personal Data Protection Authority (KVKK) or your local data protection authority. Since almost all data is only on your device, you can delete it yourself as described above; for problem reports you sent us, write to switchguardapp@gmail.com and we will reply within 30 days.
+
+**Changes:** if this policy changes, the date at the top changes and the new version is published here and linked from the app and Google Play.
+
 **Children:** the app is not directed at children.
 
 **Contact:** switchguardapp@gmail.com
@@ -56,6 +79,20 @@ SwitchGuard ("the app") monitors smart devices in **your own** eWeLink and/or Tu
 ## Türkçe
 
 SwitchGuard ("uygulama"), **size ait** eWeLink ve/veya Tuya (Smart Life) hesabındaki akıllı cihazları izler ve değiştiklerinde sizi uyarır. Bağımsız bir geliştirici tarafından geliştirilmiştir; eWeLink, CoolKit, ITEAD veya Tuya ile bağlantısı yoktur.
+
+
+**Veri sorumlusu:** SwitchGuard'ın geliştiricisi (Google Play geliştiricisi "SwitchGuardApp"), bize ulaşan az sayıdaki veri için veri sorumlusudur. İletişim: switchguardapp@gmail.com.
+
+**Kısaca:** SwitchGuard'da bize ait hesap, reklam, analiz ve izleme yoktur. Neredeyse her şey cihazınızda kalır. Veri cihazınızdan yalnızca aşağıdaki durumlarda ve yalnızca yazılan amaçla çıkar:
+
+| Veri | Ne için kullanılır | Cihazdan ne zaman ve kime gider | Hukuki sebep (KVKK m. 5) | Ne kadar saklanır |
+|---|---|---|---|---|
+| Yaklaşık konum (isteğe bağlı) | Gün doğumu/batımı kuralları, dış sıcaklık kuralları, bekleme ekranında, TV ana ekranında ve sesli durum özetinde bugünün havası | Yaklaşık 100 m'ye yuvarlanarak, havayı öğrenmek için Open-Meteo'ya (`api.open-meteo.com`): sıcaklık kuralınız varken yaklaşık 30 dakikada bir, bir de hava kartı ya da sesli özet gösterildiğinde | Açık rızanız (uygulama içi açıklama ve Android izni) ve istediğiniz özelliğin sunulması (m. 5/2-c) | Siz değiştirene ya da silene kadar cihazınızda; bize hiç ulaşmaz |
+| Kesin ve arka planda konum (isteğe bağlı, yalnızca bölgeler) | Bölge otomasyonları: oluşturduğunuz bölgeye girince ya da çıkınca cihazlarınızı açıp kapatmak | Hiçbir zaman. Android'in bölge izlemesi giriş/çıkışı cihazda uygulamaya bildirir; yolunuz izlenmez, kaydedilmez | Açık rızanız (uygulama içi açıklama ve Android'in "Her zaman izin ver" izni) | Bölgelerinizi silene kadar cihazınızda |
+| E-posta adresi, çökme kayıtları ve teşhis bilgisi (isteğe bağlı) | Size yanıt vermek ve bildirdiğiniz sorunu düzeltmek | Yalnızca "Sorun bildir"e dokunursanız: uygulama rapor metniyle kendi e-posta uygulamanızı açar; siz orada Gönder'e basmadıkça hiçbir şey gitmez. Rapor switchguardapp@gmail.com adresine gider | Talebiniz (göndermeyi siz seçersiniz) ve hataları düzeltmedeki meşru menfaat (m. 5/2-f) | Sorun çözülünce, en geç son mesajınızdan 12 ay sonra silinir |
+| Cihazlarınızın adları, durumları ve ölçümleri, kurallarınız ve ayarlarınız | İzleme, alarm, otomasyon, grafikler | İstediğiniz işi yapmak için bağladığınız platformlara (eWeLink, Tuya, Home Assistant; yalnızca açarsanız Telegram, ntfy, kendi webhook adresiniz) | İstediğiniz özelliğin sunulması (m. 5/2-c) | Cihazınızda; olaylar en çok 2.000 kayıt, ölçümler en çok 400 gün |
+
+Verileri satmayız, reklam ya da profilleme için kullanmayız, başka kaynaklarla birleştirmeyiz.
 
 **Uygulamanın sakladıkları (yalnızca cihazınızda):**
 - Girdiğiniz eWeLink geliştirici App ID ve App Secret bilgileri.
@@ -68,13 +105,12 @@ SwitchGuard ("uygulama"), **size ait** eWeLink ve/veya Tuya (Smart Life) hesabı
 
 **Satın alma yok:** uygulama Android'de ve Windows'ta tüm özellikleriyle ücretsizdir. Uygulama içi satın alma, abonelik, lisans anahtarı veya ödeme kodu içermez; hiçbir ödeme bilgisi toplamaz.
 
-**Şifreniz** eWeLink'in kendi giriş sayfasına girilir; uygulama şifrenizi hiçbir zaman görmez ve saklamaz.
+**eWeLink şifreniz** eWeLink'in kendi giriş sayfasına girilir; uygulama şifrenizi hiçbir zaman görmez ve saklamaz. Tuya şifreniz değil, Cloud projenizin anahtarlarıyla çalışır. Girdiğiniz TP-Link (Tapo) hesap bilgileri aşağıda "Yerel ağ kontrolü" bölümünde anlatıldığı gibi işlenir.
 
 **Diğer cihazlarınıza aktarma:** "Başka cihaza aktar" özelliğini kullanırsanız uygulama Tuya bilgilerinizi, kurallarınızı, otomasyonlarınızı ve ayarlarınızı aynı ev Wi-Fi ağındaki kendi TV'nize ya da tabletinize, o cihazda görünen tek seferlik 12 karakterlik kodla şifreleyerek doğrudan gönderir. Hiçbir sunucudan geçmez; eWeLink API anahtarları ve eWeLink oturumu (girişi) hiçbir zaman aktarılmaz.
 
-**Yerel ağ kontrolü:** uygulama Wi-Fi ağınızdaki eWeLink cihazlarını (mDNS ile) bulur ve aç/kapa komutlarını, eWeLink cihaz listenizdeki cihaza özel anahtarla şifreleyerek doğrudan cihaza gönderir. Bu trafik ağınızın dışına çıkmaz; anahtarlar cihazda şifreli saklanır ve yedeğe girmez. Yerel ağdan kendiniz eklediğiniz cihazlar (Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa ve Tapo, DIY kipindeki SONOFF) aynı şekilde (mDNS, yayın, sizin başlattığınız Wi-Fi alt ağ taraması ya da yazdığınız IP adresiyle) bulunur ve bulut olmadan doğrudan ağınızın içinde kontrol edilir. Girdiğiniz cihaz şifreleri, Hue Köprüsü anahtarı ve TP-Link hesap e-postası/şifresi yalnızca cihazda şifreli saklanır, yalnızca ağınızdaki kendi cihazlarınızla konuşmak için kullanılır (TP-Link şifresi hiçbir yere gönderilmez; yerel el sıkışmada yalnızca karması kullanılır) ve yedeğe ya da aktarıma girmez. Bir Home Assistant sunucusu bağlarsanız uygulama yalnızca girdiğiniz adreslerle (yerel ve isteğe bağlı dış adres) verdiğiniz erişim anahtarıyla konuşur; anahtar yalnızca cihazda şifreli saklanır, yedeğe ve aktarıma girmez. **3D yazıcılar:** eklediğiniz Bambu Lab, Prusa (PrusaLink), Creality, Elegoo, Klipper (Moonraker) ve OctoPrint yazıcıları, girdiğiniz erişim kodu, şifre ya da API anahtarıyla doğrudan ağınızda okunur ve kontrol edilir (yalnızca cihazda şifreli saklanır, yedeğe ve aktarıma girmez). Bir yazıcıya uzaktan erişim adresi girerseniz uygulama yalnızca o adresle konuşur. Bambu Lab hesabıyla giriş yaparsanız e-posta ve şifreniz yalnızca giriş için Bambu Lab'e (api.bambulab.com / api.bambulab.cn) gönderilir ve saklanmaz; uygulama yalnızca aldığı erişim anahtarını (cihazda şifreli) tutar ve bununla Bambu Lab sunucularından yazıcı listenizi ve yazıcı durumunu okur. Baskı geçmişi (dosya adları, süreler, sonuçlar) cihazda kalır.
+**Yerel ağ kontrolü:** uygulama Wi-Fi ağınızdaki eWeLink cihazlarını (mDNS ile) bulur ve aç/kapa komutlarını, eWeLink cihaz listenizdeki cihaza özel anahtarla şifreleyerek doğrudan cihaza gönderir. Bu trafik ağınızın dışına çıkmaz; anahtarlar cihazda şifreli saklanır ve yedeğe girmez. Yerel ağdan kendiniz eklediğiniz cihazlar (Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa ve Tapo, DIY kipindeki SONOFF) aynı şekilde (mDNS, yayın, sizin başlattığınız Wi-Fi alt ağ taraması ya da yazdığınız IP adresiyle) bulunur ve bulut olmadan doğrudan ağınızın içinde kontrol edilir. Girdiğiniz cihaz şifreleri, Hue Köprüsü anahtarı ve TP-Link hesap e-postası/şifresi yalnızca cihazda şifreli saklanır, yalnızca ağınızdaki kendi cihazlarınızla konuşmak için kullanılır (TP-Link şifresi hiçbir yere gönderilmez; yerel el sıkışmada yalnızca karması kullanılır) ve yedeğe ya da aktarıma girmez. Bir Home Assistant sunucusu bağlarsanız uygulama yalnızca girdiğiniz adreslerle (yerel ve isteğe bağlı dış adres) verdiğiniz erişim anahtarıyla konuşur; anahtar yalnızca cihazda şifreli saklanır, yedeğe ve aktarıma girmez.
 
-**Kameralar (isteğe bağlı):** eklediğiniz kameralar (RTSP ya da ONVIF) ağınızda ONVIF aramasıyla ya da yazdığınız adresle bulunur. Adresi, kullanıcı adı ve şifresi cihazda şifreli saklanır; şifre yalnızca uygulamanın kendi şifreli yedek dosyasına girer (Android bulut yedeğine asla). Canlı görüntü, ses ve kamera kontrolü doğrudan kamera ile uygulama arasında, ağınızın içinde ya da girdiğiniz dış adres (ör. DDNS veya VPN) üzerinden gider; başka hiçbir sunucudan geçmez. Kameradan aldığınız fotoğraflar yalnızca bu cihazın Resimler/SwitchGuard klasörüne kaydedilir.
 
 **QR komutları (isteğe bağlı):** oluşturduğunuz QR kod `switchguard.macerce.workers.dev/q` bağlantısı taşır; komutun kendisi `#` işaretinden sonradır ve tarayıcılar bu kısmı web sitesine hiçbir zaman göndermez. Komutu telefonunuzdaki uygulama okur ve çalıştırır. Her kod cihazınızda üretilen bir anahtarla imzalanır (geri yüklemeden sonra basılı kodlar çalışmaya devam etsin diye uygulamanın şifreli yedek dosyasına girer). Okutma, kamera görüntüsünü cihazda işleyen Google Play hizmetleri kod tarayıcısıyla yapılır; uygulamanın kendisinin kamera izni yoktur.
 
@@ -99,6 +135,16 @@ SwitchGuard ("uygulama"), **size ait** eWeLink ve/veya Tuya (Smart Life) hesabı
 **Yedekleme:** Uygulama verileri Android bulut yedeğine ve cihaz aktarımına dahil edilmez.
 
 **Verilerinizi silme:** Ayarlar'dan çıkış yapabilir, geçmişi temizleyebilir veya uygulamayı kaldırabilirsiniz; tüm veriler cihazdan silinir. Erişimi dilediğiniz zaman eWeLink geliştirici hesabınızdan ya da Tuya Cloud projenizi silerek / uygulama hesabınızın projeyle bağlantısını kaldırarak da iptal edebilirsiniz.
+
+**Sorun bildirimi:** "Sorun bildir" (Ayarlar'da ya da çökmeden sonra açılan pencerede) kendi e-posta uygulamanızı hazır bir metinle açar: uygulama sürümü, cihaz modeli ve Android sürümü, bağlantı durumu, cihaz ve kural sayısı, temel ayarlar ve son çökme kayıtları. Şifre, anahtar, oturum bilgisi ya da konum içermez. Metni okuyup düzenleyebilirsiniz; siz Gönder'e basmadıkça hiçbir şey gitmez. Yalnızca size yanıt vermek ve hatayı düzeltmek için kullanılır.
+
+**Bu web sitesi:** switchguard.macerce.workers.dev Cloudflare'de barındırılır. Ziyaretleri saymak için site sayfayı, tarayıcı türünü ve ülkeyi kaydeder; IP adresi yalnızca ziyaretleri ayırmak için özetlenmiş (hash) olarak kullanılır, saklanmaz. Çerez, reklam ya da üçüncü taraf izleyici yoktur.
+
+**Yurt dışına aktarım:** uygulamanın sizin isteğinizle iletişim kurduğu servisler (Open-Meteo, eWeLink/CoolKit, Tuya, Telegram, OpenStreetMap, bu site için Cloudflare, e-posta için Google) verileri Türkiye ve AB dışında da işleyebilir. Bu yalnızca seçtiğiniz özelliği sunmak için olur ve KVKK m. 9 ile GDPR kapsamında o özelliği açarken verdiğiniz açık rızaya dayanır.
+
+**Haklarınız (KVKK m. 11 ve GDPR):** hakkınızda veri işlenip işlenmediğini öğrenme, kopyasını isteme, düzeltilmesini ya da silinmesini isteme, işlemeye itiraz etme, rızanızı istediğiniz zaman geri alma (özelliği kapatarak, Android iznini geri alarak ya da bölgelerinizi silerek) ve Kişisel Verileri Koruma Kurumu'na ya da bulunduğunuz ülkenin veri koruma otoritesine şikâyet etme hakkınız vardır. Verilerin neredeyse tamamı yalnızca cihazınızda olduğu için onları yukarıda anlatıldığı gibi kendiniz silebilirsiniz; bize gönderdiğiniz sorun bildirimleri için switchguardapp@gmail.com adresine yazın, en geç 30 gün içinde yanıt veririz.
+
+**Değişiklikler:** bu politika değişirse en üstteki tarih değişir; yeni sürüm burada yayımlanır, uygulamadan ve Google Play'den bağlantı verilir.
 
 **Çocuklar:** Uygulama çocuklara yönelik değildir.
 
