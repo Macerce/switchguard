@@ -25,7 +25,7 @@
 
 ## التنزيل
 
-**الموقع:** https://switchguard.macerce.workers.dev/en/
+**الموقع:** https://switchguardapp.com/en/
 
 ### Android (هاتف، جهاز لوحي، تلفاز)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

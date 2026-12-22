@@ -214,6 +214,8 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="switchguardapp.com" android:path="/q" />
+                <!-- Eski site adresiyle basılmış kodlar -->
                 <data android:scheme="https" android:host="switchguard.macerce.workers.dev" android:path="/q" />
             </intent-filter>
             <intent-filter>

@@ -23,7 +23,7 @@ SwitchGuard pilnuje inteligentnych gniazdek i przełączników na Twoich własny
 
 ## Pobierz
 
-**Strona internetowa:** https://switchguard.macerce.workers.dev/en/
+**Strona internetowa:** https://switchguardapp.com/en/
 
 ### Android (telefon, tablet, TV)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

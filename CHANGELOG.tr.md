@@ -6,6 +6,11 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.87.3 — 2026-12-23
+**İyileştirildi**
+- Akıllı kilit desteğinin (2.87.1–2.87.2) Google Play ve GitHub'daki ilk sürümü; 2.86.2'deki daha açık konum açıklamasını da içerir. Gizlilik politikası artık kilit verilerinin, fotoğrafların ve şifrelerin nasıl işlendiğini anlatıyor.
+- Web sitesi ve gizlilik politikası bağlantıları yeni siteyi (switchguardapp.com) açıyor. Yeni QR kodları yeni adresi kullanır; basılmış eski kodlar çalışmaya devam eder.
+
 ## 2.87.2 — 2026-12-18
 **Yeni**
 - Kameralı ve görüntülü Tuya kapı kilitlerinde (`videolock` ve kameralı kilitler, HLS) canlı kamera izleme, ses açma/kapatma, tam ekran, 90° döndürme ve tek dokunuşla canlı akıştan kare alma.
@@ -22,6 +27,10 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 - Kameralı kilitlerde anlık fotoğraf çekme, şifreli fotoğrafı çözüp gösterme, büyütme, kaydetme ve paylaşma.
 - Kapı geçmişi (parmak izi, şifre, kart, yüz, uygulama...), kilit ayarları (otomatik kilit, ses, zil sesi, fotoğraf modu, uyku...) ve şifreler (5 dakikalık dinamik şifre, süreli misafir şifresi). Her düğme ve ayar yalnız o kilitte varsa görünür; özellikler kilitten okunur, "Özellikleri yeniden tara" ile tazelenir.
 - Kilit alarmları: zorla açma, zorlama, darbe, hatalı denemeler kritik (cihaz izleniyorsa alarm çalar); zil, kapı açık kaldı, düşük pil bildirim olarak gelir. Kilidin hafızasında kalan eski alarm açılışta yeniden çalmaz.
+
+## 2.86.2 — 2026-12-21
+**Düzeltildi**
+- Konum izni açıklaması artık her kullanım için (gün doğumu/batımı ve hava, bölge otomasyonları, bölge haritası) hangi verinin toplandığını, ne için kullanıldığını, ne zaman toplandığını ve kiminle paylaşıldığını açıkça yazıyor; Android izin sormadan önce konumun amacı net görünüyor.
 
 ## 2.86.1 — 2026-12-17
 **Yeni**

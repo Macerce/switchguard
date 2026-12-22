@@ -23,7 +23,7 @@ SwitchGuard memantau colokan dan sakelar pintar di akun **eWeLink / SONOFF** dan
 
 ## Unduh
 
-**Situs web:** https://switchguard.macerce.workers.dev/en/
+**Situs web:** https://switchguardapp.com/en/
 
 ### Android (ponsel, tablet, TV)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

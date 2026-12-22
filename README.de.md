@@ -23,7 +23,7 @@ SwitchGuard überwacht die smarten Steckdosen und Schalter in deinen eigenen **e
 
 ## Download
 
-**Website:** https://switchguard.macerce.workers.dev/en/
+**Website:** https://switchguardapp.com/en/
 
 ### Android (Handy, Tablet, TV)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

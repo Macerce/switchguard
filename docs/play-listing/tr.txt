@@ -1,0 +1,48 @@
+SwitchGuard, eWeLink (SONOFF) ve Tuya / Smart Life hesaplarınızdaki akıllı priz, anahtar, sensör ve kapı kilitlerini izler; bir şey değiştiği anda gerçek bir alarm çalar: kapanan bir dondurucu prizi, duran bir pompa, bağlantısı kopan bir cihaz.
+
+SİZE ULAŞAN ALARM
+• Siz kapatana kadar çalar; telefon sessizdeyken bile, kilit ekranının üstünde tam ekran
+• Cihaz başına kural: açıldı, kapandı, koptu ve geri geldi için alarm, bildirim veya hiçbiri
+• Alarmı susturabilecek telefon ayarlarını bulur, düzeltmenize yardım eder
+• Elektrik kesintisinde tek uyarı; anormal tüketim, bütçe ve sessiz kalan sensör uyarıları
+• Sessiz saatler, kısa kopmaları yok sayma, her cihaz için ayrı ses
+• Telegram: alarmı zamanında kapatmazsanız seçtiğiniz kişilere haber gider
+
+AKILLI KAPI KİLİTLERİ (TUYA) – YENİ
+• Kilit durumu, kapı açık/kapalı, pil ve son açılış yöntemi
+• Onay penceresiyle uzaktan açma ve kilitleme
+• Kameralı kilitlerde canlı görüntü ve fotoğraf
+• Kapı geçmişi, kilit ayarları ve süreli misafir şifreleri
+• Zorlama, tehdit altında açma ve hatalı denemelerde alarm
+Kullanılabilen özellikler kilit modelinize ve Tuya Cloud servislerinize bağlıdır.
+
+OTOMASYONLAR
+• Saate, gün doğumu/batımına, sıcaklığa, cihaz durumuna, güce ya da bir yere varıp ayrılmanıza göre
+• Kural provası: komut göndermeden kuralın ne yapacağını görün
+• Döngüler, zamanlayıcılar ve adım adım diziler; başarısız komut yeniden denenir
+• Sahneler, gruplar ve Evde / Dışarıda / Tatil modları
+• Yazarak ya da sesle Türkçe komut: "ışığı 5 dakika sonra aç, sonra 20 dakika sonra kapat"
+• Okutunca komut çalıştıran QR kodları
+
+ENERJİ
+• Ölçüm yapan cihazlarda anlık güç, voltaj ve akım
+• Günlük, aylık ve yıllık tüketim ile maliyet; tek ya da üç zamanlı tarife
+• İstediğiniz tarih aralığı için PDF ve CSV raporu
+
+AYRICA
+• Açık ve koyu temada yenilenen tasarım
+• Yerel ağdan kontrol: SONOFF, Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa / Tapo; Home Assistant bağlantısı
+• Destekleyen cihazlarda elektrik gelince rölenin ne yapacağını seçme
+• Evinizin kat planı; şarjdaki telefon ya da tablet için bekleme ekranı
+• Ana ekran widget'ları ve Hızlı Ayarlar kutucukları
+• Telefon, tablet ve Android TV; şifreli yedek; 20 dil (bazı yeni ekranlar yalnız Türkçe ve İngilizce)
+
+ÜCRETSİZ VE GİZLİ
+• Tüm özellikler, tüm cihazlarınız için ücretsiz: satın alma yok, reklam yok, izleme yok
+• SwitchGuard hesabı yok: uygulama doğrudan bağladığınız servislerle konuşur
+• Önce hesapsız deneyin: yerleşik demo cihazlar hazır
+
+GEREKENLER
+eWeLink için ücretsiz bir eWeLink geliştirici App ID'si, Tuya / Smart Life için ücretsiz bir Tuya Cloud projesi. Uygulama içi rehber ikisini de adım adım anlatır.
+
+SwitchGuard bağımsız bir uygulamadır; eWeLink, SONOFF, CoolKit, ITEAD, Tuya, Telegram ya da burada adı geçen diğer markalarla bağlantılı değildir.

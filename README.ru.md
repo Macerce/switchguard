@@ -23,7 +23,7 @@ SwitchGuard следит за умными розетками и выключа�
 
 ## Скачать
 
-**Сайт:** https://switchguard.macerce.workers.dev/en/
+**Сайт:** https://switchguardapp.com/en/
 
 ### Android (телефон, планшет, ТВ)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

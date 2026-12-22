@@ -23,7 +23,7 @@ SwitchGuard controlla le prese e gli interruttori smart dei tuoi account **eWeLi
 
 ## Download
 
-**Sito web:** https://switchguard.macerce.workers.dev/en/
+**Sito web:** https://switchguardapp.com/en/
 
 ### Android (telefono, tablet, TV)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

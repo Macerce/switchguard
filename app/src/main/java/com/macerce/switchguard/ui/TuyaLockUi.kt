@@ -1262,6 +1262,7 @@ private fun LockLivePlayer(
     }
 }
 
+@OptIn(UnstableApi::class)
 private fun grabLiveShot(handle: LiveHandle): Any? = (handle.view?.videoSurfaceView as? TextureView)?.bitmap
 
 private fun encodeShotJpeg(shot: Any, rotation: Int): ByteArray? {

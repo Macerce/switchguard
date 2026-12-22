@@ -197,7 +197,7 @@ fun ZonePermissionCard(modifier: Modifier = Modifier) {
     // İzin penceresinden önce belirgin açıklama + açık onay (Play kuralı).
     var consent by remember { mutableStateOf(false) }
     if (consent) LocationConsentDialog(
-        stringResource(R.string.loc_consent_zone),
+        LocationUse.ZONE,
         onAgree = {
             if (needsBackground && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 background.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
@@ -206,7 +206,6 @@ fun ZonePermissionCard(modifier: Modifier = Modifier) {
             }
         },
         onDismiss = { consent = false },
-        background = true,
     )
     if (ok && unavailable) {
         Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = scheme.errorContainer) {
@@ -275,7 +274,7 @@ fun ZoneEditorDialog(initial: Zone?, onSaved: (Zone) -> Unit, onDismiss: () -> U
     }
     var consent by remember { mutableStateOf(false) }
     if (consent) LocationConsentDialog(
-        stringResource(R.string.loc_consent_map),
+        LocationUse.MAP,
         onAgree = { permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) },
         onDismiss = { consent = false },
     )

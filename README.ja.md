@@ -23,7 +23,7 @@ SwitchGuard は、あなた自身の **eWeLink / SONOFF** と **Tuya / Smart Lif
 
 ## ダウンロード
 
-**ウェブサイト:** https://switchguard.macerce.workers.dev/en/
+**ウェブサイト:** https://switchguardapp.com/en/
 
 ### Android (スマートフォン、タブレット、テレビ)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

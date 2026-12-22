@@ -23,7 +23,7 @@ SwitchGuard bewaakt de slimme stekkers en schakelaars in je eigen **eWeLink / SO
 
 ## Downloaden
 
-**Website:** https://switchguard.macerce.workers.dev/en/
+**Website:** https://switchguardapp.com/en/
 
 ### Android (telefoon, tablet, tv)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

@@ -6,6 +6,11 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.87.3 — 2026-12-23
+**Improved**
+- First Google Play and GitHub release of the smart lock support (2.87.1–2.87.2), combined with the clearer location explanation from 2.86.2. The privacy policy now describes how lock data, photos and passwords are handled.
+- Website and privacy policy links open the new site, switchguardapp.com. New QR codes use the new address; codes you already printed keep working.
+
 ## 2.87.2 — 2026-12-18
 **New**
 - Live camera view on Tuya video/camera door locks (`videolock` and camera locks, HLS), with mute/unmute, fullscreen, 90° rotation and one-tap live frame capture.
@@ -22,6 +27,10 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 - Camera locks: take a snapshot, decrypt and show the photo, zoom, save and share.
 - Door history (fingerprint, password, card, face, app...), lock settings (auto-lock, volume, doorbell tone, photo mode, sleep...) and passwords (5-minute dynamic password, timed guest password). Every button and setting appears only if that lock supports it; features are read from the lock and refreshed with "Rescan features".
 - Lock alarms: duress, tampering, impact and wrong attempts are critical (the alarm sounds if the device is monitored); doorbell, door left open and low battery arrive as notifications. An old alarm kept in the lock's memory does not ring again on startup.
+
+## 2.86.2 — 2026-12-21
+**Fixed**
+- The location permission explanation now states plainly, for each use, which data is collected, what it is used for, when it is collected and who it is shared with (sunrise/sunset and weather, zone automations, zone map), so the purpose of location use is clear before Android asks for permission.
 
 ## 2.86.1 — 2026-12-17
 **New**

@@ -23,7 +23,7 @@ SwitchGuard theo dõi ổ cắm và công tắc thông minh trong chính tài kh
 
 ## Tải về
 
-**Trang web:** https://switchguard.macerce.workers.dev/en/
+**Trang web:** https://switchguardapp.com/en/
 
 ### Android (điện thoại, máy tính bảng, TV)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

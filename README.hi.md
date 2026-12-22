@@ -23,7 +23,7 @@ SwitchGuard आपके अपने **eWeLink / SONOFF** और **Tuya / Smart
 
 ## डाउनलोड
 
-**वेबसाइट:** https://switchguard.macerce.workers.dev/en/
+**वेबसाइट:** https://switchguardapp.com/en/
 
 ### Android (फ़ोन, टैबलेट, TV)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

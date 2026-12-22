@@ -23,7 +23,7 @@ SwitchGuard surveille les prises et interrupteurs connectés de vos propres comp
 
 ## Télécharger
 
-**Site web:** https://switchguard.macerce.workers.dev/en/
+**Site web:** https://switchguardapp.com/en/
 
 ### Android (téléphone, tablette, TV)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

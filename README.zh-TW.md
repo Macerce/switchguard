@@ -23,7 +23,7 @@ SwitchGuard 會監控你自己的 **eWeLink / SONOFF** 與 **Tuya / Smart Life**
 
 ## 下載
 
-**網站:** https://switchguard.macerce.workers.dev/en/
+**網站:** https://switchguardapp.com/en/
 
 ### Android (手機、平板、電視)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

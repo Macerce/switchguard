@@ -23,7 +23,7 @@ SwitchGuard vigila los enchufes e interruptores inteligentes de tus propias cuen
 
 ## Descargar
 
-**Sitio web:** https://switchguard.macerce.workers.dev/en/
+**Sitio web:** https://switchguardapp.com/en/
 
 ### Android (teléfono, tableta, TV)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

@@ -1,0 +1,48 @@
+SwitchGuard watches the smart plugs, switches, sensors and door locks in your eWeLink (SONOFF) and Tuya / Smart Life accounts and rings a real alarm the moment something changes: a freezer plug switched off, a pump that stopped, a device that lost its connection.
+
+ALARMS THAT REACH YOU
+• Rings until you dismiss it, even in silent mode, full screen over the lock screen
+• Per-device rules: alarm, notification or nothing for on, off, offline and online
+• Finds the phone settings that would silence your alarms and helps you fix them
+• One alert for a power outage, plus unusual consumption, budget and silent-sensor alerts
+• Quiet hours, short disconnections ignored, a separate sound for each device
+• Telegram: if you don't dismiss an alarm in time, the people you choose are told
+
+SMART DOOR LOCKS (TUYA) – NEW
+• Lock state, door open/closed, battery and last unlock method
+• Lock and unlock remotely, with confirmation
+• Live view and photos on camera locks
+• Door history, lock settings and temporary guest passwords
+• Alarm for tampering, duress and wrong attempts
+Available features depend on your lock model and your Tuya Cloud services.
+
+AUTOMATIONS
+• By time, sunrise/sunset, temperature, device state, power, or when you arrive at or leave a place
+• Rehearse a rule before you rely on it: see what it would do, without sending a command
+• Cycles, timers and step-by-step sequences; failed commands are retried
+• Scenes, groups, and At home / Away / Vacation modes
+• Commands by typing or voice, in English or Turkish: "turn on the light in 5 minutes, then turn it off 20 minutes later"
+• QR codes that run a command when scanned
+
+ENERGY
+• Live power, voltage and current on devices that measure them
+• Daily, monthly and yearly use with cost, single or three-rate tariff
+• PDF and CSV reports for any date range
+
+ALSO
+• Redesigned look in light and dark
+• Local network control: SONOFF, Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa / Tapo; Home Assistant connection
+• Choose what a relay does when power returns, on devices that support it
+• Floor plan of your home, standby screen for a charging phone or tablet
+• Home-screen widgets and Quick Settings tiles
+• Phone, tablet and Android TV; encrypted backup; 20 languages (some new screens are in English and Turkish only)
+
+FREE AND PRIVATE
+• Every feature is free for all your devices: no purchases, no ads, no tracking
+• No SwitchGuard account: the app talks directly to the services you connect
+• Try it first without an account, with built-in demo devices
+
+WHAT YOU NEED
+eWeLink: a free eWeLink developer App ID. Tuya / Smart Life: a free Tuya Cloud project. The in-app guide walks you through either one.
+
+SwitchGuard is an independent app and is not affiliated with eWeLink, SONOFF, CoolKit, ITEAD, Tuya, Telegram or the other brands named here.

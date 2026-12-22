@@ -23,7 +23,7 @@ SwitchGuard는 내 **eWeLink / SONOFF** 및 **Tuya / Smart Life** 계정의 스�
 
 ## 다운로드
 
-**웹사이트:** https://switchguard.macerce.workers.dev/en/
+**웹사이트:** https://switchguardapp.com/en/
 
 ### Android (휴대폰, 태블릿, TV)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

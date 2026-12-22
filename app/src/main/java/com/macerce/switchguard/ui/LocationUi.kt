@@ -64,7 +64,7 @@ fun LocationSetup(store: Store, onChanged: () -> Unit, modifier: Modifier = Modi
     }
     var consent by remember { mutableStateOf(false) }
     if (consent) LocationConsentDialog(
-        stringResource(R.string.loc_consent_weather),
+        LocationUse.WEATHER,
         onAgree = { permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
         onDismiss = { consent = false },
     )

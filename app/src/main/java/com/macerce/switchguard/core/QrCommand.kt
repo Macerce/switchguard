@@ -8,7 +8,7 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * QR komutu: duvara/kapıya yapıştırılan QR okutulunca tek bir iş yapılır (cihazı aç/kapat/değiştir, sahne, döngü,
- * evde/dışarıda). İçerik bir bağlantıdır: `https://switchguard.macerce.workers.dev/q#1.<gövde>.<imza>`; telefonun
+ * evde/dışarıda). İçerik bir bağlantıdır: `https://switchguardapp.com/q#1.<gövde>.<imza>`; telefonun
  * kendi kamerası da açar (App Link), uygulama içi tarayıcı da. Sitenin sunucusuna `#` sonrası hiç gitmez.
  *
  * Gövde = base64url(JSON). İmza = bu kurulumun gizli anahtarıyla HMAC-SHA256 (ilk 12 bayt). İmzası tutan kod bu
@@ -16,7 +16,9 @@ import javax.crypto.spec.SecretKeySpec
  * (başka telefonda üretilmiş, elle yazılmış) önce ne yapacağını gösterip onay ister. Hesap/token bilgisi yoktur. Saf.
  */
 object QrCommand {
-    const val HOST = "switchguard.macerce.workers.dev"
+    const val HOST = "switchguardapp.com"
+    /** Eski site adresi: 2.87.3 öncesinde basılmış kodlar çalışmaya devam etsin. */
+    const val OLD_HOST = "switchguard.macerce.workers.dev"
     const val PATH = "/q"
     const val SCHEME = "switchguard"
     const val NEXT_SCHEME = "switchguard-next"
@@ -76,15 +78,16 @@ object QrCommand {
     }
 
     /**
-     * Okunan metni çözer: https bağlantısı (yalnız [HOST]), `switchguard://q#…` ya da yalnız `1.<gövde>.<imza>`.
+     * Okunan metni çözer: https bağlantısı (yalnız [HOST] ve [OLD_HOST]), `switchguard://q#…` ya da yalnız `1.<gövde>.<imza>`.
      * [key] null ise hiçbir kod güvenilir sayılmaz. Bizim kodumuz değilse ya da bozuksa null.
      */
     fun parse(text: String, key: ByteArray?): Parsed? = runCatching {
         val t = text.trim()
         if (t.length > MAX_LEN) return null
         val fragment = when {
-            t.startsWith("https://$HOST$PATH#") || t.startsWith("http://$HOST$PATH#") -> t.substringAfter('#')
-            t.startsWith("https://$HOST$PATH/#") -> t.substringAfter('#')
+            listOf(HOST, OLD_HOST).any { h ->
+                t.startsWith("https://$h$PATH#") || t.startsWith("http://$h$PATH#") || t.startsWith("https://$h$PATH/#")
+            } -> t.substringAfter('#')
             t.startsWith("$SCHEME://q#") || t.startsWith("$NEXT_SCHEME://q#") -> t.substringAfter('#')
             t.startsWith("$VERSION.") -> t
             else -> return null

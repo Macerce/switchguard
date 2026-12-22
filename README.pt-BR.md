@@ -23,7 +23,7 @@ O SwitchGuard monitora as tomadas e interruptores inteligentes das suas própria
 
 ## Baixar
 
-**Site:** https://switchguard.macerce.workers.dev/en/
+**Site:** https://switchguardapp.com/en/
 
 ### Android (celular, tablet, TV)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

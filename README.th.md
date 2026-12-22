@@ -23,7 +23,7 @@ SwitchGuard เฝ้าดูปลั๊กและสวิตช์อั�
 
 ## ดาวน์โหลด
 
-**เว็บไซต์:** https://switchguard.macerce.workers.dev/en/
+**เว็บไซต์:** https://switchguardapp.com/en/
 
 ### Android (โทรศัพท์ แท็บเล็ต ทีวี)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

@@ -23,7 +23,7 @@ SwitchGuard стежить за розумними розетками й вим�
 
 ## Завантажити
 
-**Сайт:** https://switchguard.macerce.workers.dev/en/
+**Сайт:** https://switchguardapp.com/en/
 
 ### Android (телефон, планшет, ТБ)
 - **Google Play**: https://play.google.com/store/apps/details?id=com.macerce.switchguard

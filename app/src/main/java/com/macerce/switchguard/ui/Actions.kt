@@ -500,11 +500,11 @@ object Actions {
     }
     /** Tanıtım sitesi: Türkçe kökte, diğer diller /en/. */
     fun websiteUrl(context: Context): String =
-        "https://switchguard.macerce.workers.dev/" +
+        "https://switchguardapp.com/" +
             if (context.resources.configuration.locales[0].language == "tr") "" else "en/"
 
     /** Gizlilik politikası (Play kaydındaki adresle aynı; kaynak docs/privacy-policy.md, sitede yayınlanır). */
     fun privacyUrl(context: Context): String =
-        "https://switchguard.macerce.workers.dev/" +
+        "https://switchguardapp.com/" +
             if (context.resources.configuration.locales[0].language == "tr") "gizlilik/" else "privacy/"
 }
