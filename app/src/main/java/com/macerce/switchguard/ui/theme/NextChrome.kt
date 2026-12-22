@@ -382,7 +382,7 @@ fun FuturisticStatPod(
         }
         Spacer(Modifier.height(2.dp))
         Text(
-            text = label.uppercase(),
+            text = label.upperUi(),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -421,7 +421,7 @@ fun NextSectionOverline(
         )
         Spacer(Modifier.width(9.dp))
         Text(
-            text = text.uppercase(),
+            text = text.upperUi(),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontSize = 11.5.sp,
                 letterSpacing = 0.06.em,
@@ -721,3 +721,7 @@ private fun DockTabLabel(text: String, color: Color, selected: Boolean) {
         autoSize = TextAutoSize.StepBased(minFontSize = 8.5.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
     )
 }
+
+/** Uygulama diline göre büyük harf: Türkçede i → İ ("CİHAZ"; dilsiz uppercase() "CIHAZ" yazıyordu). */
+@Composable
+fun String.upperUi(): String = uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0])

@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.upperUi
 import com.macerce.switchguard.ui.theme.LocalNextColors
 import com.macerce.switchguard.ui.theme.NextSegmentedBar
 import com.macerce.switchguard.ui.theme.TabularStyle
@@ -130,7 +131,7 @@ private fun round1(v: Double) = Math.round(v * 10) / 10.0
 @Composable
 private fun StatCell(label: String, value: String, sub: String?) {
     Column {
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label.upperUi(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             value, style = MaterialTheme.typography.titleLarge.merge(TabularStyle), fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,

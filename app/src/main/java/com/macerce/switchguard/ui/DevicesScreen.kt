@@ -166,6 +166,7 @@ import com.macerce.switchguard.data.ConnState
 import com.macerce.switchguard.data.LiveState
 import com.macerce.switchguard.data.Store
 import com.macerce.switchguard.ui.theme.Brand
+import com.macerce.switchguard.ui.theme.upperUi
 import com.macerce.switchguard.ui.theme.LocalDarkTheme
 import com.macerce.switchguard.ui.theme.StatusColors
 import com.macerce.switchguard.ui.theme.raisedOnTile
@@ -928,7 +929,7 @@ private fun StatusPlate(
                 }
                 val pillText by animateColorAsState(pillTextTarget, silkSpec, label = "platePillText")
                 Text(
-                    stringResource(connTitle(shown)).uppercase(),
+                    stringResource(connTitle(shown)).upperUi(),
                     style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.06.em),
                     fontWeight = FontWeight.Bold,
                     color = pillText,
@@ -1000,7 +1001,7 @@ private fun StatusPlate(
                             Icon(Icons.Rounded.Bolt, null, tint = scheme.primary, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                stringResource(if (fromMeter) R.string.stat_power_meter else R.string.stat_power).uppercase(),
+                                stringResource(if (fromMeter) R.string.stat_power_meter else R.string.stat_power).upperUi(),
                                 style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }

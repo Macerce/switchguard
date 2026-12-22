@@ -48,6 +48,7 @@ import com.macerce.switchguard.core.DeviceRules
 import com.macerce.switchguard.core.DeviceSnapshot
 import com.macerce.switchguard.ui.theme.FLOATING_DOCK_CLEARANCE
 import com.macerce.switchguard.ui.theme.LocalDarkTheme
+import com.macerce.switchguard.ui.theme.upperUi
 import com.macerce.switchguard.ui.theme.LocalNextColors
 import com.macerce.switchguard.ui.theme.StatusColors
 
@@ -109,7 +110,7 @@ fun CategoryBadge(category: DeviceCategory, modifier: Modifier = Modifier) {
     val dark = LocalDarkTheme.current
     val tint = if (dark) hue.dark else hue.light
     Text(
-        stringResource(category.title()).uppercase(),
+        stringResource(category.title()).upperUi(),
         style = MaterialTheme.typography.labelSmall,
         color = tint,
         maxLines = 1,

@@ -10,6 +10,7 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 **Improved**
 - First Google Play and GitHub release of the smart lock support (2.87.1–2.87.2), combined with the clearer location explanation from 2.86.2. The privacy policy now describes how lock data, photos and passwords are handled.
 - Website and privacy policy links open the new site, switchguardapp.com. New QR codes use the new address; codes you already printed keep working.
+- Turkish capital letters are written correctly in headings ("CİHAZ", "ÇEVRİMDIŞI").
 
 ## 2.87.2 — 2026-12-18
 **New**

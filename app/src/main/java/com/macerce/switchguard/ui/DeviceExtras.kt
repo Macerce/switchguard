@@ -3,6 +3,7 @@ package com.macerce.switchguard.ui
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.rounded.Bolt
 import com.macerce.switchguard.ui.theme.Brand
+import com.macerce.switchguard.ui.theme.upperUi
 import com.macerce.switchguard.ui.theme.LocalDarkTheme
 import com.macerce.switchguard.ui.theme.tileColor
 import com.macerce.switchguard.ui.theme.GlassCard
@@ -208,7 +209,7 @@ fun EnergySection(device: DeviceSnapshot) {
 @Composable
 internal fun Metric(label: String, value: String, big: Boolean = false) {
     Column {
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label.upperUi(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             value,
             style = (if (big) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium).merge(TabularStyle),
@@ -268,7 +269,7 @@ private fun PowerHero(value: String, live: Boolean = true) {
                     TelemetryBeacon(color = if (live) scheme.primary else scheme.outline, active = live, size = 10.dp)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        stringResource(R.string.energy_live_power).uppercase(),
+                        stringResource(R.string.energy_live_power).upperUi(),
                         style = MaterialTheme.typography.labelSmall,
                         color = scheme.onSurfaceVariant,
                     )
@@ -314,7 +315,7 @@ internal fun StatTile(label: String, value: String, modifier: Modifier = Modifie
         modifier.nextGlass(shape = RoundedCornerShape(20.dp), brush = silk).padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(
-            label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            label.upperUi(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(2.dp))

@@ -160,7 +160,7 @@ object ReportPdf {
                 val c = pages.canvas ?: return@forEachIndexed
                 c.drawRoundRect(RectF(x, pages.y, x + w, pages.y + h), 8f, 8f, fill(CARD))
                 c.drawRoundRect(RectF(x, pages.y, x + 3, pages.y + h), 1.5f, 1.5f, fill(toneColor(k.tone)))
-                c.drawText(fit(k.label.uppercase(), label, w - 16), x + 10, pages.y + 14, label)
+                c.drawText(fit(k.label.uppercase(java.util.Locale.getDefault()), label, w - 16), x + 10, pages.y + 14, label)
                 c.drawText(fit(k.value, value, w - 16), x + 10, pages.y + 34, value)
                 k.trend?.let { t -> c.drawText(fit(t.text, paint(7.5f, toneColor(t.tone), bold = true), w - 16), x + 10, pages.y + 46, paint(7.5f, toneColor(t.tone), bold = true)) }
                 captions[i].forEachIndexed { j, l -> c.drawText(l, x + 10, pages.y + 58 + j * 9f, caption) }

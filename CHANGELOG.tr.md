@@ -10,6 +10,7 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 **İyileştirildi**
 - Akıllı kilit desteğinin (2.87.1–2.87.2) Google Play ve GitHub'daki ilk sürümü; 2.86.2'deki daha açık konum açıklamasını da içerir. Gizlilik politikası artık kilit verilerinin, fotoğrafların ve şifrelerin nasıl işlendiğini anlatıyor.
 - Web sitesi ve gizlilik politikası bağlantıları yeni siteyi (switchguardapp.com) açıyor. Yeni QR kodları yeni adresi kullanır; basılmış eski kodlar çalışmaya devam eder.
+- Başlıklarda Türkçe büyük harfler doğru yazılıyor ("CİHAZ", "ÇEVRİMDIŞI").
 
 ## 2.87.2 — 2026-12-18
 **Yeni**

@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.macerce.switchguard.ui.theme.raisedOnTile
+import com.macerce.switchguard.ui.theme.upperUi
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -505,7 +506,7 @@ private fun ControlHero(device: DeviceSnapshot, monitored: Boolean) {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        stringResource(if (device.online) R.string.label_online_title else R.string.label_offline_title).uppercase(),
+                        stringResource(if (device.online) R.string.label_online_title else R.string.label_offline_title).upperUi(),
                         style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.06.em),
                         fontWeight = FontWeight.Bold,
                         color = if (device.online) scheme.onSurface else (if (dark) scheme.error else StatusColors.offline),

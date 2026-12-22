@@ -72,6 +72,7 @@ import com.macerce.switchguard.R
 import com.macerce.switchguard.core.DeviceKind
 import com.macerce.switchguard.data.ConnState
 import com.macerce.switchguard.ui.theme.Brand
+import com.macerce.switchguard.ui.theme.upperUi
 import com.macerce.switchguard.ui.theme.GlassIconButton
 import com.macerce.switchguard.ui.theme.LocalDarkTheme
 import com.macerce.switchguard.ui.theme.LocalNextColors
@@ -721,7 +722,7 @@ fun ChoicePill(
 @Composable
 fun PillBadge(text: String, color: Color, modifier: Modifier = Modifier, onColor: Color = Color.White) {
     Text(
-        text.uppercase(),
+        text.upperUi(),
         style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.05.em),
         fontWeight = FontWeight.SemiBold,
         color = onColor,

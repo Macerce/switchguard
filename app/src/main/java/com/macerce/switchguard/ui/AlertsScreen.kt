@@ -96,6 +96,7 @@ import com.macerce.switchguard.core.QuietHours
 import com.macerce.switchguard.core.Readiness
 import com.macerce.switchguard.data.Store
 import com.macerce.switchguard.ui.theme.Brand
+import com.macerce.switchguard.ui.theme.upperUi
 import com.macerce.switchguard.ui.theme.AmbientBackdrop
 import com.macerce.switchguard.ui.theme.GlassCard
 import com.macerce.switchguard.ui.theme.LocalDarkTheme
@@ -517,7 +518,7 @@ private fun AlertStatusCard(monitoring: Boolean, hasAccount: Boolean, issues: In
                         TelemetryBeacon(color = beaconColor, active = monitoring && !problem, size = 9.dp)
                         Spacer(Modifier.width(7.dp))
                         Text(
-                            stringResource(if (monitoring) R.string.state_live_title else R.string.state_stopped).uppercase(),
+                            stringResource(if (monitoring) R.string.state_live_title else R.string.state_stopped).upperUi(),
                             style = MaterialTheme.typography.labelSmall,
                             color = scheme.onSurface,
                             maxLines = 1,
