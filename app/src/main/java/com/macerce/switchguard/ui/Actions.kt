@@ -58,7 +58,7 @@ object Actions {
         } else if (store.hasAnyAccount) {
             Thread {
                 val ewelink = if (store.isLoggedIn) runCatching { EwelinkClient(store).getDevices() }.getOrNull() else emptyList()
-                val tuya = if (store.hasTuya) runCatching { TuyaClient(store).getDevices() }.getOrNull() else emptyList()
+                val tuya = if (store.hasTuya) runCatching { TuyaClient(store).getDevices(discoverShared = true) }.getOrNull() else emptyList()
                 val old = store.snapshots
                 // Hata veren bulutun eski listesi korunur.
                 store.snapshots = (ewelink ?: old.filter { it.cloud == Cloud.EWELINK }) + (tuya ?: old.filter { it.cloud == Cloud.TUYA }) +
@@ -351,7 +351,7 @@ object Actions {
             store.tuyaRegion = region
             store.tuyaToken = ""
             runCatching {
-                val devices = TuyaClient(store).getDevices()
+                val devices = TuyaClient(store).getDevices(discoverShared = true)
                 store.snapshots = store.snapshots.filter { it.cloud != Cloud.TUYA } + devices
                 if (store.monitoringEnabled) MonitorService.send(context, MonitorService.ACTION_RESTART)
                 devices.size
@@ -365,6 +365,7 @@ object Actions {
 
     fun disconnectTuya(context: Context) {
         val store = Store.get(context)
+        TuyaClient.clearCache()
         store.disconnectTuya()
         if (store.monitoringEnabled) {
             if (store.hasAnyAccount) MonitorService.send(context, MonitorService.ACTION_RESTART) else stopMonitoring(context)

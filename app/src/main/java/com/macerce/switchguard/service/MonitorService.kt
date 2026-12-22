@@ -335,7 +335,7 @@ class MonitorService : Service() {
                     sync()
                     ewelinkCounterTick(System.currentTimeMillis(), force = true)
                     if (store.hasTuya) {
-                        if (!tuyaSyncBusy) syncTuya()
+                        if (!tuyaSyncBusy) syncTuya(discoverShared = true)
                         tuyaCounterTick(SystemClock.elapsedRealtime(), force = true)
                     }
                 }
@@ -1333,13 +1333,13 @@ class MonitorService : Service() {
         tuyaTick(SystemClock.elapsedRealtime())
     }
 
-    private fun syncTuya() {
+    private fun syncTuya(discoverShared: Boolean = false) {
         val previousSync = lastTuyaSyncAt
         lastTuyaSyncAt = SystemClock.elapsedRealtime()
         if (!store.hasTuya || tuyaSyncBusy) return
         tuyaSyncBusy = true
         syncIo.execute {
-            val result = runCatching { tuya.getDevices() }
+            val result = runCatching { tuya.getDevices(discoverShared = discoverShared) }
             handler.post {
                 tuyaSyncBusy = false
                 if (running && store.hasTuya) applyTuyaSync(result, previousSync)
@@ -1355,12 +1355,18 @@ class MonitorService : Service() {
             // Soket önceki senkrondan beri hep açıktıysa, senkronun bulduğu her aç/kapa ya da bağlantı değişikliği
             // soketten gelmiş olmalıydı; gelmediyse mesajlar başka bir cihaza gidiyor olabilir (Failover).
             if (tuyaSocket.ready && previousSync != 0L && tuyaReadySince in 1..previousSync) {
-                if (tuyaFailover.onSync(TuyaListenerCheck.missed(known, fetched))) {
+                if (tuyaFailover.onSync(TuyaListenerCheck.missed(known, fetched.filterNot { tuya.isShared(it.id) }))) {
                     Log.w(TAG, "Tuya: changes found only by sync; another device seems to receive the messages")
                     notifier.notifyEvent(getString(R.string.tuya_standby_notice))
                 }
             }
-            replaceCloud(Cloud.TUYA, fetched)
+            // Kilit: son açma yöntemi senkronda kaybolmasın; senkronda değişen alarm/zil değeri olaydır (ilk yükleme değil).
+            val carried = com.macerce.switchguard.core.TuyaLock.carry(known, fetched)
+            val knownById = known.associateBy { it.id }
+            replaceCloud(Cloud.TUYA, carried)
+            carried.forEach { d ->
+                lockAlerts(d, com.macerce.switchguard.core.TuyaLockEvents.sync(knownById[d.id]?.lock, d.lock))
+            }
             tuyaSyncRetryAttempt = 0
             tuyaBlocked = false
             tuyaWarned = false
@@ -1413,10 +1419,29 @@ class MonitorService : Service() {
             is TuyaEvent.Properties -> TuyaParser.apply(before, event.values, tuya.scalesFor(event.deviceId))
             is TuyaEvent.Online -> before.copy(online = event.online)
         }
-        if (after == before) return
-        process(list.map { if (it.id == after.id) after else it })
+        // Canlı ileti: kilidin alarm/zil/açma talebi (ilk görülüşte değil; bkz. TuyaLockEvents).
+        val lockEvents = if (event is TuyaEvent.Properties) com.macerce.switchguard.core.TuyaLockEvents.live(before.lock, event.values) else emptyList()
+        if (after == before && lockEvents.isEmpty()) return
+        if (after != before) process(list.map { if (it.id == after.id) after else it })
+        lockAlerts(after, lockEvents)
         if (after.switches != before.switches) tuyaPower.kick()
         setTuyaState(ConnState.LIVE, synced = true)
+    }
+
+    /**
+     * Kilit olayları: hepsi olay günlüğüne ve bildirime; kritik olanlar (zorlama, hatalı deneme, darbe ...) cihaz
+     * izleniyorsa alarm çaldırır. Kapıdan açma talebi de bildirim olur; şerit cihaz sayfasında görünür.
+     */
+    private fun lockAlerts(device: DeviceSnapshot, events: List<com.macerce.switchguard.core.LockEvent>) {
+        if (events.isEmpty()) return
+        val monitored = device.id in store.monitoredIds()
+        for (e in events) {
+            val text = com.macerce.switchguard.ui.lockEventText(this, e, device.name)
+            val critical = e.severity == com.macerce.switchguard.core.LockSeverity.CRITICAL
+            log.add(device.id, device.name, EventKind.LOCK, text, if (critical && monitored) AlertAction.ALARM.name else AlertAction.NOTIFY.name)
+            if (critical && monitored) notifier.showAlarm(listOf(text))
+            else notifier.notifyEvent(text, title = device.name, key = "lock:${device.id}:${e.name}")
+        }
     }
 
     /** Widget'lar güç değişimiyle en son ne zaman tazelendi. */

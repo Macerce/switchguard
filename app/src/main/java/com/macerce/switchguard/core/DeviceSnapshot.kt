@@ -46,6 +46,10 @@ data class DeviceSnapshot(
      * komut yine gerçek cihaza o kanal numarasıyla gider. Kaydedilmez; yalnız ekranda üretilir ([channelView]).
      */
     val viewChannel: Int? = null,
+    /** Tuya kategori kodu (dj, cz, jtmspro, videolock ...); diğer bulutlarda null. */
+    val category: String? = null,
+    /** Tuya akıllı kilidin son durumu; kilit olmayan cihazda null. Bkz. [TuyaLock]. */
+    val lock: TuyaLockState? = null,
 ) {
     val dimmable: Boolean get() = brightness != null
 

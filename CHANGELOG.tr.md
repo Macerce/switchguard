@@ -6,6 +6,23 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.87.2 — 2026-12-18
+**Yeni**
+- Kameralı ve görüntülü Tuya kapı kilitlerinde (`videolock` ve kameralı kilitler, HLS) canlı kamera izleme, ses açma/kapatma, tam ekran, 90° döndürme ve tek dokunuşla canlı akıştan kare alma.
+- Ayrı fotoğraf DP'si olmayan görüntülü kilitlerde (`SmartLock_Wbrl`) "Anlık fotoğraf çek" düğmesi canlı akıştan otomatik güncel kare alır; buluttan yan gelen fotoğraflar (`angle`) otomatik düzeltilir ve istenirse elle de döndürülebilir.
+
+**Düzeltildi**
+- `videolock` kilitlerde (`SmartLock_Wbrl`) uzaktan kilitleme artık yok sayılan `manual_lock` DP'si yerine Smart Lock bilet + kapı kontrolü akışıyla çalışıyor (diğer modellerde DP komutuna yedekleniyor) ve açma/kilitleme sonrası durum yenilemesi 10 saniyeye kadar takip ediliyor.
+- Kapı geçmişi sorgu imzalama sıralaması düzeltildi ve dinamik şifre desteklemeyen modellerdeki `2009` yanıtının yanlış "anahtar hatalı" uyarısı vermesi giderildi.
+
+## 2.87.1 — 2026-12-18
+**Yeni**
+- Tuya akıllı kapı kilitleri tam destekli: başka bir hesaptan ev paylaşımıyla gelen kilitler de listeleniyor. Cihaz sayfasında kilit durumu, kapı açık/kapalı, pil, uyku durumu ve son açılış yöntemi görünüyor.
+- Kilidi uzaktan açma (onay penceresiyle) ve kilitleme. Kapıdan uzaktan açma talebi gelince geri sayımlı şerit ve bildirim çıkıyor.
+- Kameralı kilitlerde anlık fotoğraf çekme, şifreli fotoğrafı çözüp gösterme, büyütme, kaydetme ve paylaşma.
+- Kapı geçmişi (parmak izi, şifre, kart, yüz, uygulama...), kilit ayarları (otomatik kilit, ses, zil sesi, fotoğraf modu, uyku...) ve şifreler (5 dakikalık dinamik şifre, süreli misafir şifresi). Her düğme ve ayar yalnız o kilitte varsa görünür; özellikler kilitten okunur, "Özellikleri yeniden tara" ile tazelenir.
+- Kilit alarmları: zorla açma, zorlama, darbe, hatalı denemeler kritik (cihaz izleniyorsa alarm çalar); zil, kapı açık kaldı, düşük pil bildirim olarak gelir. Kilidin hafızasında kalan eski alarm açılışta yeniden çalmaz.
+
 ## 2.86.1 — 2026-12-17
 **Yeni**
 - Sesli ve yazılı komutlar zincirleme, şartlı ve olaya bağlı cümleleri anlıyor: "ışığı 5 dakika sonra aç, sonra 20 dakika sonra kapat", "saat 18:30'da bahçeyi aç", "pompa açıksa salonu aç", "kapı açılınca koridoru aç", "salon 2 saat açık kalınca kapat", "her gün saat 7'de kombiyi aç", "gün batınca bahçeyi aç". Olaya bağlı olanlar Otomasyon sekmesine kural olarak eklenir; bekleyenler "zamanlayıcıları iptal et" ile durdurulur.

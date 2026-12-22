@@ -140,6 +140,8 @@ fun DeviceDetailScreen(deviceId: String, onBack: () -> Unit, sheet: Boolean = fa
         // Alt sayfada da, tam sayfada da son kart sistem gezinme çubuğunun üstünde kalır.
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 28.dp)) {
             ControlHero(device, monitored)
+            // Tuya akıllı kilit: durum, aç/kilitle, fotoğraf, kapı geçmişi, ayarlar, şifreler (yeteneklere göre).
+            TuyaLockSection(device)
             // Enerji ölçmeyen cihazlarda bu bölüm hiç görünmez. Videodaki gibi kontrolün hemen altında durur.
             // SPM/DualR3 veriyi ancak istenince gönderdiğinden, veri gelmeden de gösterilir (açılınca istenir).
             if (device.hasEnergy || device.hasChannelPower) EnergySection(device)

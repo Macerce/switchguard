@@ -3,7 +3,9 @@ package com.macerce.switchguard.core
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TuyaTest {
@@ -89,5 +91,67 @@ class TuyaTest {
     @Test fun pulsarPasswordMatchesReference() {
         // md5("cid123" + md5(secret))[8:24]
         assertEquals("809e1d9c85e2d593", TuyaSign.pulsarPassword("cid123", secret))
+    }
+
+    @Test fun productIdReadsBothCamelAndSnakeCase() {
+        assertEquals("p1", TuyaParser.productId(JSONObject("""{"productId":"p1"}""")))
+        assertEquals("p2", TuyaParser.productId(JSONObject("""{"product_id":"p2"}""")))
+        assertEquals("p1", TuyaParser.productId(JSONObject("""{"productId":"p1","product_id":"p2"}""")))
+        assertEquals("", TuyaParser.productId(JSONObject("""{}""")))
+    }
+
+    @Test fun parsesSharedVideoLockSnakeCaseAndStatus() {
+        val device = JSONObject(
+            """{
+            "id":"lockdev0001",
+            "name":"SmartLock_Test",
+            "category":"videolock",
+            "product_id":"pidlock0001",
+            "online":false
+            }""",
+        )
+        val status = JSONArray(
+            """[
+            {"code":"residual_electricity","value":19},
+            {"code":"lock_motor_state","value":false},
+            {"code":"alarm_lock","value":"stay_alarm"},
+            {"code":"hijack","value":false}
+            ]""",
+        )
+        val s = TuyaParser.snapshot(device, status, emptyMap())
+        assertEquals("SmartLock_Test", s.name)
+        assertEquals(Cloud.TUYA, s.cloud)
+        assertFalse(s.online)
+        assertTrue(s.sensorOnly)
+        assertTrue(s.switches.isEmpty())
+        assertEquals(19.0, s.sensors[SensorKind.BATTERY]!!, 0.001)
+        assertEquals(0.0, s.sensors[SensorKind.DOOR]!!, 0.001)
+        assertFalse(SensorKind.FAULT in s.sensors)
+        assertEquals(DeviceKind.DOOR, DeviceKinds.of(s))
+
+        val onlineDevice = TuyaParser.snapshot(
+            JSONObject("""{"id":"l2","custom_name":"Ön Kapı","name":"Lock","is_online":true}"""),
+            JSONArray("""[{"code":"lock_motor_state","value":true}]"""),
+            emptyMap(),
+        )
+        assertEquals("Ön Kapı", onlineDevice.name)
+        assertTrue(onlineDevice.online)
+        assertEquals(1.0, onlineDevice.sensors[SensorKind.DOOR]!!, 0.001)
+
+        val onlineV1 = TuyaParser.snapshot(
+            JSONObject("""{"id":"l3","name":"Ofis","online":true}"""),
+            JSONArray("""[{"code":"lock_motor_state","value":false}]"""),
+            emptyMap(),
+        )
+        assertTrue(onlineV1.online)
+    }
+
+    @Test fun canonicalPathSortsQueryParametersAlphabetically() {
+        assertEquals(
+            "/v1.1/devices/L1/door-lock/open-logs?end_time=200&page_no=1&page_size=50&start_time=100",
+            TuyaSign.canonicalPath("/v1.1/devices/L1/door-lock/open-logs?page_no=1&page_size=50&start_time=100&end_time=200"),
+        )
+        assertEquals("/v1.0/iot-03/devices/L1/specification", TuyaSign.canonicalPath("/v1.0/iot-03/devices/L1/specification"))
+        assertEquals("/v1.0/token?grant_type=1", TuyaSign.canonicalPath("/v1.0/token?grant_type=1"))
     }
 }

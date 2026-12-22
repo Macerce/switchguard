@@ -2569,4 +2569,144 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="automation_silent_short">No data for</string>
     <string name="automation_silent_hint">Counted from the last change in any of the device\'s sensor values (or since monitoring started). Fires once; resets when data comes in again.</string>
     <string name="sensor_data_back">%1$s: sensor data is coming in again.</string>
+
+    <!-- Tuya akıllı kilit -->
+    <string name="lock_section" tools:ignore="MissingTranslation">Smart lock</string>
+    <string name="lock_state_locked" tools:ignore="MissingTranslation">Locked</string>
+    <string name="lock_state_unlocked" tools:ignore="MissingTranslation">Unlocked</string>
+    <string name="lock_state_unknown" tools:ignore="MissingTranslation">Lock state unknown</string>
+    <string name="lock_door_open" tools:ignore="MissingTranslation">Door is open</string>
+    <string name="lock_door_closed" tools:ignore="MissingTranslation">Door is closed</string>
+    <string name="lock_door_unknown" tools:ignore="MissingTranslation">Door position unknown</string>
+    <string name="lock_battery" tools:ignore="MissingTranslation">Battery %1$d%%</string>
+    <string name="lock_sleeping" tools:ignore="MissingTranslation">Sleeping</string>
+    <string name="lock_reverse" tools:ignore="MissingTranslation">Double-locked</string>
+    <string name="lock_anti_outside" tools:ignore="MissingTranslation">Locked from outside</string>
+    <string name="lock_last_open" tools:ignore="MissingTranslation">Last opened: %1$s · %2$s</string>
+    <string name="lock_unlock" tools:ignore="MissingTranslation">Unlock</string>
+    <string name="lock_lock" tools:ignore="MissingTranslation">Lock</string>
+    <string name="lock_unlock_sent" tools:ignore="MissingTranslation">Unlock command sent</string>
+    <string name="lock_lock_sent" tools:ignore="MissingTranslation">Lock command sent</string>
+    <string name="lock_confirm_title" tools:ignore="MissingTranslation">Unlock the door?</string>
+    <string name="lock_confirm_body" tools:ignore="MissingTranslation">%1$s will be unlocked remotely. Only continue if you know who is at the door.</string>
+    <string name="lock_request_strip" tools:ignore="MissingTranslation">Unlock request from the door (%1$d s)</string>
+    <string name="lock_request_seconds" tools:ignore="MissingTranslation">%1$d s left</string>
+    <string name="lock_err_service" tools:ignore="MissingTranslation">Remote unlocking, photos, history and passwords need the Smart Lock Open Service. Enable it at Tuya Developer Platform → your project → Service API → Smart Lock Open Service.</string>
+    <string name="lock_err_asleep" tools:ignore="MissingTranslation">The lock is sleeping; it can be unlocked remotely once it is woken from the doorbell or keypad.</string>
+    <string name="lock_err_network" tools:ignore="MissingTranslation">No connection to Tuya Cloud. Check the internet connection.</string>
+    <string name="lock_err_generic" tools:ignore="MissingTranslation">The lock did not respond: %1$s</string>
+    <string name="lock_photo_section" tools:ignore="MissingTranslation">Snapshot</string>
+    <string name="lock_photo_take" tools:ignore="MissingTranslation">Take photo</string>
+    <string name="lock_photo_refresh" tools:ignore="MissingTranslation">Refresh photo</string>
+    <string name="lock_photo_loading" tools:ignore="MissingTranslation">Loading the latest photo…</string>
+    <string name="lock_photo_none" tools:ignore="MissingTranslation">No photo yet.</string>
+    <string name="lock_photo_time" tools:ignore="MissingTranslation">Captured %1$s</string>
+    <string name="lock_photo_unavailable" tools:ignore="MissingTranslation">The lock took a photo, but its download link needs the Smart Lock Open Service.</string>
+    <string name="lock_photo_save" tools:ignore="MissingTranslation">Save</string>
+    <string name="lock_photo_share" tools:ignore="MissingTranslation">Share</string>
+    <string name="lock_photo_saved" tools:ignore="MissingTranslation">Saved to Pictures/SwitchGuard</string>
+    <string name="lock_photo_save_failed" tools:ignore="MissingTranslation">Could not save the photo</string>
+    <string name="lock_history_section" tools:ignore="MissingTranslation">Door history</string>
+    <string name="lock_history_loading" tools:ignore="MissingTranslation">Loading door history…</string>
+    <string name="lock_history_empty" tools:ignore="MissingTranslation">No door events in the last 7 days.</string>
+    <string name="lock_history_fallback" tools:ignore="MissingTranslation">Read from the lock\'s reports (Smart Lock Open Service is not enabled, so user names and photos are missing).</string>
+    <string name="lock_history_more" tools:ignore="MissingTranslation">Show all</string>
+    <string name="lock_history_less" tools:ignore="MissingTranslation">Show less</string>
+    <string name="lock_history_refresh" tools:ignore="MissingTranslation">Refresh</string>
+    <string name="lock_settings_section" tools:ignore="MissingTranslation">Lock settings</string>
+    <string name="lock_s_automatic_lock" tools:ignore="MissingTranslation">Auto-lock</string>
+    <string name="lock_s_auto_lock_time" tools:ignore="MissingTranslation">Auto-lock delay</string>
+    <string name="lock_s_autolock_delay" tools:ignore="MissingTranslation">Auto-lock delay</string>
+    <string name="lock_s_photo_mode" tools:ignore="MissingTranslation">Photo mode</string>
+    <string name="lock_s_beep_volume" tools:ignore="MissingTranslation">Lock volume</string>
+    <string name="lock_s_sound_mode" tools:ignore="MissingTranslation">Doorbell tone</string>
+    <string name="lock_s_language" tools:ignore="MissingTranslation">Voice language</string>
+    <string name="lock_s_dnd" tools:ignore="MissingTranslation">Do not disturb</string>
+    <string name="lock_s_dormant" tools:ignore="MissingTranslation">Sleep mode</string>
+    <string name="lock_s_link_mode" tools:ignore="MissingTranslation">Connection mode</string>
+    <string name="lock_s_message" tools:ignore="MissingTranslation">Lock notifications</string>
+    <string name="lock_s_rtc_lock" tools:ignore="MissingTranslation">Scheduled lock</string>
+    <string name="lock_s_special_function" tools:ignore="MissingTranslation">Special function</string>
+    <string name="lock_s_special_control" tools:ignore="MissingTranslation">Special control</string>
+    <string name="lock_v_mute" tools:ignore="MissingTranslation">Mute</string>
+    <string name="lock_v_low" tools:ignore="MissingTranslation">Low</string>
+    <string name="lock_v_normal" tools:ignore="MissingTranslation">Normal</string>
+    <string name="lock_v_high" tools:ignore="MissingTranslation">High</string>
+    <string name="lock_v_off" tools:ignore="MissingTranslation">Off</string>
+    <string name="lock_v_power_save" tools:ignore="MissingTranslation">Power saving</string>
+    <string name="lock_v_standard" tools:ignore="MissingTranslation">Standard</string>
+    <string name="lock_v_security" tools:ignore="MissingTranslation">Security</string>
+    <string name="lock_v_keep" tools:ignore="MissingTranslation">Always online</string>
+    <string name="lock_v_sleep" tools:ignore="MissingTranslation">Sleep</string>
+    <string name="lock_v_ringtone" tools:ignore="MissingTranslation">Tone %1$d</string>
+    <string name="lock_passwords_section" tools:ignore="MissingTranslation">Passwords</string>
+    <string name="lock_dynamic_title" tools:ignore="MissingTranslation">Dynamic password</string>
+    <string name="lock_dynamic_hint" tools:ignore="MissingTranslation">One-time code, valid for about 5 minutes</string>
+    <string name="lock_dynamic_valid" tools:ignore="MissingTranslation">Valid for about 5 minutes</string>
+    <string name="lock_copy" tools:ignore="MissingTranslation">Copy</string>
+    <string name="lock_copied" tools:ignore="MissingTranslation">Copied</string>
+    <string name="lock_temp_add" tools:ignore="MissingTranslation">New guest password</string>
+    <string name="lock_temp_hint" tools:ignore="MissingTranslation">A PIN that works only for the time you choose</string>
+    <string name="lock_temp_name" tools:ignore="MissingTranslation">Name</string>
+    <string name="lock_temp_pin" tools:ignore="MissingTranslation">PIN (6–10 digits)</string>
+    <string name="lock_temp_hours" tools:ignore="MissingTranslation">Valid for (hours)</string>
+    <string name="lock_temp_create" tools:ignore="MissingTranslation">Create</string>
+    <string name="lock_temp_created" tools:ignore="MissingTranslation">Guest password created</string>
+    <string name="lock_temp_range" tools:ignore="MissingTranslation">%1$s – %2$s</string>
+    <string name="lock_temp_delete" tools:ignore="MissingTranslation">Delete password</string>
+    <string name="lock_temp_delete_body" tools:ignore="MissingTranslation">Delete the guest password \"%1$s\"? It will stop working on the lock.</string>
+    <string name="lock_rescan" tools:ignore="MissingTranslation">Rescan features</string>
+    <string name="lock_rescan_hint" tools:ignore="MissingTranslation">Reads the lock\'s features from Tuya Cloud again (%1$d settings found)</string>
+    <string name="lock_rescan_none" tools:ignore="MissingTranslation">The lock\'s features have not been read yet</string>
+    <string name="lock_m_fingerprint" tools:ignore="MissingTranslation">Fingerprint</string>
+    <string name="lock_m_password" tools:ignore="MissingTranslation">Password</string>
+    <string name="lock_m_temporary" tools:ignore="MissingTranslation">Temporary password</string>
+    <string name="lock_m_dynamic" tools:ignore="MissingTranslation">Dynamic password</string>
+    <string name="lock_m_card" tools:ignore="MissingTranslation">Card</string>
+    <string name="lock_m_face" tools:ignore="MissingTranslation">Face recognition</string>
+    <string name="lock_m_hand" tools:ignore="MissingTranslation">Palm</string>
+    <string name="lock_m_finger_vein" tools:ignore="MissingTranslation">Finger vein</string>
+    <string name="lock_m_ble" tools:ignore="MissingTranslation">Bluetooth</string>
+    <string name="lock_m_key" tools:ignore="MissingTranslation">Key</string>
+    <string name="lock_m_remote" tools:ignore="MissingTranslation">App / remote</string>
+    <string name="lock_m_double" tools:ignore="MissingTranslation">Two-factor</string>
+    <string name="lock_m_inside" tools:ignore="MissingTranslation">Opened from inside</string>
+    <string name="lock_m_locked" tools:ignore="MissingTranslation">Locked</string>
+    <string name="lock_m_unlocked" tools:ignore="MissingTranslation">Unlocked</string>
+    <string name="lock_m_doorbell" tools:ignore="MissingTranslation">Doorbell</string>
+    <string name="lock_m_alarm" tools:ignore="MissingTranslation">Alarm</string>
+    <string name="lock_m_other" tools:ignore="MissingTranslation">Other</string>
+    <string name="lock_a_hijack" tools:ignore="MissingTranslation">Duress unlock (forced opening)</string>
+    <string name="lock_a_pry" tools:ignore="MissingTranslation">Tampering / prying attempt</string>
+    <string name="lock_a_shock" tools:ignore="MissingTranslation">Impact detected</string>
+    <string name="lock_a_too_hot" tools:ignore="MissingTranslation">High temperature</string>
+    <string name="lock_a_wrong_finger" tools:ignore="MissingTranslation">Wrong fingerprint attempts</string>
+    <string name="lock_a_wrong_password" tools:ignore="MissingTranslation">Wrong password attempts</string>
+    <string name="lock_a_wrong_card" tools:ignore="MissingTranslation">Wrong card attempts</string>
+    <string name="lock_a_wrong_face" tools:ignore="MissingTranslation">Unrecognized face attempts</string>
+    <string name="lock_a_wrong_other" tools:ignore="MissingTranslation">Wrong unlock attempts</string>
+    <string name="lock_a_doorbell" tools:ignore="MissingTranslation">Doorbell rang</string>
+    <string name="lock_a_stay" tools:ignore="MissingTranslation">Someone is lingering at the door</string>
+    <string name="lock_a_unclosed" tools:ignore="MissingTranslation">Door left open</string>
+    <string name="lock_a_low_battery" tools:ignore="MissingTranslation">Low battery</string>
+    <string name="lock_a_open_inside" tools:ignore="MissingTranslation">Opened from inside</string>
+    <string name="lock_a_unlock_request" tools:ignore="MissingTranslation">Remote unlock requested at the door</string>
+    <string name="lock_a_key_in" tools:ignore="MissingTranslation">Mechanical key inserted</string>
+    <string name="lock_a_tongue" tools:ignore="MissingTranslation">Lock bolt problem</string>
+    <string name="lock_a_power_off" tools:ignore="MissingTranslation">Lock power off</string>
+    <string name="lock_err_unsupported" tools:ignore="MissingTranslation">This lock model does not support this feature.</string>
+    <string name="lock_err_stream_service" tools:ignore="MissingTranslation">Enable \'IoT Video Live Stream\' under Tuya Developer Portal → Service API for live video.</string>
+    <string name="lock_camera_section" tools:ignore="MissingTranslation">Camera and snapshot</string>
+    <string name="lock_live_start" tools:ignore="MissingTranslation">Watch live</string>
+    <string name="lock_live_stop" tools:ignore="MissingTranslation">Stop live</string>
+    <string name="lock_live_connecting" tools:ignore="MissingTranslation">Connecting to live video…</string>
+    <string name="lock_live_retry" tools:ignore="MissingTranslation">Reconnect</string>
+    <string name="lock_live_capture" tools:ignore="MissingTranslation">Capture frame</string>
+    <string name="lock_live_capturing" tools:ignore="MissingTranslation">Capturing live snapshot…</string>
+    <string name="lock_live_captured" tools:ignore="MissingTranslation">Snapshot updated</string>
+    <string name="lock_live_capture_failed" tools:ignore="MissingTranslation">Could not capture frame from live stream</string>
+    <string name="lock_live_fullscreen" tools:ignore="MissingTranslation">Fullscreen</string>
+    <string name="lock_live_mute" tools:ignore="MissingTranslation">Mute</string>
+    <string name="lock_live_unmute" tools:ignore="MissingTranslation">Unmute</string>
+    <string name="lock_photo_rotate" tools:ignore="MissingTranslation">Rotate</string>
 </resources>

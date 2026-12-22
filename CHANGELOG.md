@@ -6,6 +6,23 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.87.2 — 2026-12-18
+**New**
+- Live camera view on Tuya video/camera door locks (`videolock` and camera locks, HLS), with mute/unmute, fullscreen, 90° rotation and one-tap live frame capture.
+- One-tap "Take photo" on `videolock` models without a photo-only DP (`SmartLock_Wbrl`) now captures a current snapshot from the live stream automatically; rotated cloud snapshots (`angle`) are corrected and can also be rotated manually.
+
+**Fixed**
+- Remote locking on Tuya `videolock` models (e.g. `SmartLock_Wbrl`) now uses the Smart Lock ticket/door-operate flow instead of the ignored `manual_lock` DP, with fallback to DP commands on other lock models and extended state polling after lock/unlock.
+- Door history and unsupported-feature errors (`2009` on models without dynamic passwords) now sign query parameters in canonical alphabetical order and show clear messages without false authentication warnings.
+
+## 2.87.1 — 2026-12-18
+**New**
+- Full support for Tuya smart door locks, including locks shared from another account through home sharing. The device page shows lock state, door open/closed, battery, sleep state and the last unlock method.
+- Remote unlock (with a confirmation dialog) and lock. When someone requests a remote unlock at the door, a countdown strip and a notification appear.
+- Camera locks: take a snapshot, decrypt and show the photo, zoom, save and share.
+- Door history (fingerprint, password, card, face, app...), lock settings (auto-lock, volume, doorbell tone, photo mode, sleep...) and passwords (5-minute dynamic password, timed guest password). Every button and setting appears only if that lock supports it; features are read from the lock and refreshed with "Rescan features".
+- Lock alarms: duress, tampering, impact and wrong attempts are critical (the alarm sounds if the device is monitored); doorbell, door left open and low battery arrive as notifications. An old alarm kept in the lock's memory does not ring again on startup.
+
 ## 2.86.1 — 2026-12-17
 **New**
 - Voice and typed commands understand chained, conditional and event-based sentences: "turn on the light in 5 minutes, then turn it off 20 minutes later", "at 18:30 turn on the garden", "turn on the living room if the pump is on", "when the door turns on, turn on the hall light", "every day at 7:00 turn on the boiler", "at sunset turn on the garden". Event-based ones are added as rules in the Automation tab; pending ones stop with "cancel timers".

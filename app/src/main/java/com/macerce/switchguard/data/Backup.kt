@@ -68,6 +68,7 @@ object Backup {
         "lanKeys" to "cihaz yerel ağ anahtarları (gizli; buluttan yeniden okunur)",
         "tuyaLocalKeys" to "Tuya yerel ağ anahtarları (gizli; buluttan yeniden okunur)",
         "tuyaDpCodes" to "Tuya DP kimlik eşlemesi (buluttan yeniden okunur)",
+        "tuyaLockSpecs" to "Tuya kilit yetenek önbelleği (buluttan yeniden taranır)",
         "tuyaLocalSeen" to "Tuya cihazlarının bu ağdaki adresleri (ağa özel)",
         "haServer" to "Home Assistant adresi ve erişim anahtarı (gizli; yeni cihazda yeniden girilir)",
         "shellyAuth" to "Shelly şifreleri (gizli; yeni cihazda cihaz eklenirken yeniden girilir)",

@@ -154,6 +154,14 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
         } ?: emptyMap() }
         set(v) = put { putString("tuyaScales", org.json.JSONObject(v.mapValues { org.json.JSONObject(it.value) }).toString()) }
 
+    /** Tuya kilidi → taranmış ürün tanımı ([com.macerce.switchguard.core.TuyaSpec.toJson]); "Yeniden tara" ile tazelenir. */
+    var tuyaLockSpecs: Map<String, String>
+        get() = runCatching {
+            val o = org.json.JSONObject(prefs.getString("tuyaLockSpecs", null) ?: "{}")
+            o.keys().asSequence().associateWith { o.getString(it) }
+        }.getOrDefault(emptyMap())
+        set(v) = put { putString("tuyaLockSpecs", org.json.JSONObject(v).toString()) }
+
     /** Tuya yerel ağ anahtarları (cihaz → 16 karakter). Gizli; yedeğe girmez, buluttan yeniden okunur. */
     var tuyaLocalKeys: Map<String, String>
         get() = secret("tuyaLocalKeys").takeIf { it.isNotEmpty() }?.let { text ->
@@ -219,7 +227,7 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
     }
 
     fun disconnectTuya() {
-        put { remove("tuyaId"); remove("tuyaSecret"); remove("tuyaToken"); remove("tuyaTokenExp"); remove("tuyaScales"); remove("tuyaDpCodes"); remove("tuyaLocalSeen") }
+        put { remove("tuyaId"); remove("tuyaSecret"); remove("tuyaToken"); remove("tuyaTokenExp"); remove("tuyaScales"); remove("tuyaDpCodes"); remove("tuyaLocalSeen"); remove("tuyaLockSpecs") }
         putSecret("tuyaLocalKeys", "")
         snapshots = snapshots.filter { it.cloud != Cloud.TUYA }
     }

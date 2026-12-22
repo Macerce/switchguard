@@ -34,6 +34,7 @@ object EventKind {
     const val WATCHDOG = "WATCHDOG" // Bekçi: diğer cihaz sinyal vermiyor / yeniden veriyor
     const val SCENE = "SCENE" // Sahne çalıştırıldı
     const val PRESENCE = "PRESENCE" // Evde / dışarıda değişti, tatil bitti
+    const val LOCK = "LOCK" // Akıllı kilit olayı (zil, alarm, açma talebi)
 }
 
 data class LoggedEvent(

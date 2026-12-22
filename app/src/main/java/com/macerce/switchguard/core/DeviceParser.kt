@@ -142,6 +142,8 @@ object DeviceParser {
             if (d.switchCodes.isNotEmpty()) {
                 o.put("switchCodes", JSONObject().apply { d.switchCodes.forEach { (k, v) -> put(k.toString(), v) } })
             }
+            d.category?.let { o.put("category", it) }
+            d.lock?.let { o.put("lock", it.toJson()) }
             arr.put(o)
         }
         return arr.toString()
@@ -180,6 +182,8 @@ object DeviceParser {
                 levelKey = o.optString("levelKey").ifEmpty { null },
                 parentId = o.optString("parentId").ifEmpty { null },
                 channelNames = channelNames(JSONObject().put(CHANNEL_NAME_TAG, o.optJSONObject("channelNames") ?: JSONObject())),
+                category = o.optString("category").ifEmpty { null },
+                lock = TuyaLockState.fromJson(o.optJSONObject("lock")),
             )
         }
     }

@@ -19,6 +19,9 @@ class DeviceKindTest {
         assertEquals(DeviceKind.AIR, DeviceKinds.of(d("Lobi klimaları")))
         assertEquals(DeviceKind.HEAT, DeviceKinds.of(d("KOMBİ")))
         assertEquals(DeviceKind.DOOR, DeviceKinds.of(d("Garage door")))
+        assertEquals(DeviceKind.DOOR, DeviceKinds.of(d("SmartLock_Test")))
+        assertEquals(DeviceKind.DOOR, DeviceKinds.of(d("Ofis Kilidi")))
+        assertEquals(DeviceKind.DOOR, DeviceKinds.of(d("Kapı kilidi")))
         // Asıl isim sonda: havuz ışığı ışık, havuz motoru su.
         assertEquals(DeviceKind.LIGHT, DeviceKinds.of(d("Havuz aydınlatma")))
         assertEquals(DeviceKind.WATER, DeviceKinds.of(d("Havuz motoru 1")))
