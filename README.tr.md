@@ -407,7 +407,7 @@ Gizlilik politikasının tamamı: [Google Sites](https://sites.google.com/view/s
 
 ### Evden uzaktayken yerel cihazlara erişim
 
-eWeLink ve Tuya cihazları her yerden zaten çalışır. Yerel ağ cihazları (Shelly, Tasmota, ESPHome, Home Assistant, kameralar) için modemde port açmayın: evde sürekli açık bir cihazı alt ağ yönlendiricisi yapan ücretsiz Tailscale'i kullanın ve cihazlara sabit IP verin. Böylece evde de dışarıda da aynı adres çalışır. Adım adım rehber: [docs/remote-access-guide.md](docs/remote-access-guide.md) (uygulamada da: Ayarlar → Yardım → Adım adım uzaktan erişim).
+eWeLink ve Tuya cihazları her yerden zaten çalışır. Yerel ağ cihazları (Shelly, Tasmota, ESPHome, Home Assistant) için modemde port açmayın: evde sürekli açık bir cihazı alt ağ yönlendiricisi yapan ücretsiz Tailscale'i kullanın ve cihazlara sabit IP verin. Böylece evde de dışarıda da aynı adres çalışır. Adım adım rehber: [docs/remote-access-guide.md](docs/remote-access-guide.md) (uygulamada da: Ayarlar → Yardım → Adım adım uzaktan erişim).
 
 ### Alarm geç çalıyor ya da hiç çalmıyor
 

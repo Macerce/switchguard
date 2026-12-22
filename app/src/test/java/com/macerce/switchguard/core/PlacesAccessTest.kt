@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class PlacesCamerasAccessTest {
+class PlacesAccessTest {
     // ---- Mekânlar ----
 
     @Test fun siteJsonRoundTrip() {

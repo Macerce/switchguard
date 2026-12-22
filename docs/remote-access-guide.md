@@ -10,7 +10,7 @@ Kişisel veri yok; IP örnekleri genel. Diğer dillere bu şablondan çevrilir.
 **Önce bakın: belki hiçbir şey yapmanıza gerek yoktur.**
 eWeLink (Sonoff) ve Tuya / Smart Life cihazları internet üzerinden çalışır. Bunlara dünyanın her yerinden zaten bağlanırsınız.
 
-Bu rehber yalnızca **yerel ağda çalışan** cihazlar içindir: Shelly, Tasmota, ESPHome, Home Assistant, kameralar.
+Bu rehber yalnızca **yerel ağda çalışan** cihazlar içindir: Shelly, Tasmota, ESPHome, Home Assistant.
 
 **Neden modemde port açmıyoruz?**
 - Birçok ev interneti (özellikle 4.5G/5G ve fiber paylaşımlı hatlar) dışarıdan erişime kapalıdır, port açmak işe yaramaz.
@@ -45,7 +45,7 @@ Tailscale telefonunuzla eviniz arasında özel ve şifreli bir bağlantı kurar.
 **First check: you may not need anything.**
 eWeLink (Sonoff) and Tuya / Smart Life devices work over the internet. You can already reach them from anywhere.
 
-This guide is only for **local-network devices**: Shelly, Tasmota, ESPHome, Home Assistant, cameras.
+This guide is only for **local-network devices**: Shelly, Tasmota, ESPHome, Home Assistant.
 
 **Why not open a port on the router?**
 - Many home connections (especially 4G/5G and shared fibre lines) can't be reached from outside, so port forwarding doesn't work.
