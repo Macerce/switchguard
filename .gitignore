@@ -13,3 +13,4 @@ tuya.properties
 
 __pycache__/
 *.pyc
+.kotlin/
