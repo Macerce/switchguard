@@ -1994,6 +1994,13 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="confirm_off_desc">Aplikacja, ekran czuwania i polecenia głosowe/Telegram pytają przed wyłączeniem. Automatyzacje nigdy nie pytają.</string>
     <string name="chat_confirm_off">%1$s zostanie wyłączone. Powiedz lub napisz „Tak”, aby potwierdzić, „Nie”, aby anulować.</string>
     <string name="chat_confirm_skip">⚠️ %1$s: wyłączenie wymaga potwierdzenia — wyłącz je osobno</string>
+    <string name="busy_ask_title">Pytaj, gdy działa pętla lub automatyzacja</string>
+    <string name="busy_ask_desc">Jeśli na tym urządzeniu działa pętla lub automatyzacja, przed ręcznym włączeniem lub wyłączeniem pojawi się pytanie.</string>
+    <string name="busy_keep_title">Chroń przed akcjami zbiorczymi</string>
+    <string name="busy_keep_desc">Gdy na tym urządzeniu działa pętla lub automatyzacja, grupy, strefy, sceny i polecenia „wszystko” go nie zmieniają. Nadal można je przełączać osobno.</string>
+    <string name="busy_dialog">Trwa „%1$s”. Ręczna zmiana może to zakłócić.</string>
+    <string name="busy_kept">%1$s pozostawiono bez zmian: działa „%2$s”</string>
+    <string name="chat_busy_confirm">Na urządzeniu %1$s działa „%2$s”. Zmienić mimo to? Powiedz lub napisz „Tak” albo „Nie”.</string>
     <string name="area_icon">Ikona</string>
     <string name="area_icon_auto">Auto</string>
     <string name="layout_hide">Ukryj na ekranie głównym</string>

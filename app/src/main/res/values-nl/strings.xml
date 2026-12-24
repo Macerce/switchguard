@@ -1920,6 +1920,13 @@ Apparaten aan- en uitzetten en scènes moeten in de app zijn toegestaan (Waarsch
     <string name="confirm_off_desc">In de app, op het standby-scherm en bij spraak-/Telegram-opdrachten wordt gevraagd voordat het uitgaat. Automatiseringen vragen nooit.</string>
     <string name="chat_confirm_off">%1$s wordt uitgezet. Zeg of typ „Ja” om te bevestigen, „Nee” om te annuleren.</string>
     <string name="chat_confirm_skip">⚠️ %1$s: uitzetten moet bevestigd worden — zet het apart uit</string>
+    <string name="busy_ask_title">Vragen als een lus of automatisering loopt</string>
+    <string name="busy_ask_desc">Als er op dit apparaat een lus of automatisering loopt, wordt er gevraagd voordat u het met de hand aan- of uitzet.</string>
+    <string name="busy_keep_title">Beschermen tegen groepsacties</string>
+    <string name="busy_keep_desc">Zolang er op dit apparaat een lus of automatisering loopt, laten groepen, ruimtes, scènes en „alles”-opdrachten het ongemoeid. U kunt het nog steeds apart bedienen.</string>
+    <string name="busy_dialog">„%1$s” is nu bezig. Met de hand schakelen kan dit verstoren.</string>
+    <string name="busy_kept">%1$s ongewijzigd gelaten: „%2$s” loopt</string>
+    <string name="chat_busy_confirm">„%2$s” loopt op %1$s. Toch wijzigen? Zeg of typ „Ja” of „Nee”.</string>
     <string name="area_icon">Pictogram</string>
     <string name="area_icon_auto">Auto</string>
     <string name="layout_hide">Verbergen op start</string>

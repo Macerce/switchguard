@@ -1927,6 +1927,13 @@ Turning devices on and off and scenes must be allowed in the app (Alerts → Sma
     <string name="confirm_off_desc">Asked in the app, on the standby screen and in voice/Telegram commands before switching it off. Automations never ask.</string>
     <string name="chat_confirm_off">%1$s will be turned off. Say or type “Yes” to confirm, “No” to cancel.</string>
     <string name="chat_confirm_skip">⚠️ %1$s: needs confirmation to turn off — turn it off on its own</string>
+    <string name="busy_ask_title">Ask while a loop or automation is running</string>
+    <string name="busy_ask_desc">If a loop or automation is running on this device, you are asked before turning it on or off by hand.</string>
+    <string name="busy_keep_title">Protect from bulk actions</string>
+    <string name="busy_keep_desc">While a loop or automation is running on this device, groups, areas, scenes and “all” commands leave it as it is. You can still switch it on its own.</string>
+    <string name="busy_dialog">“%1$s” is running right now. Changing this by hand may disrupt it.</string>
+    <string name="busy_kept">%1$s left as it is: “%2$s” is running</string>
+    <string name="chat_busy_confirm">“%2$s” is running on %1$s. Change it anyway? Say or type “Yes” or “No”.</string>
     <string name="area_icon">Icon</string>
     <string name="area_icon_auto">Auto</string>
     <string name="layout_hide">Hide on home screen</string>

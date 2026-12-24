@@ -101,12 +101,12 @@ object QrRunner {
         }
     }
 
-    /** Kritik işlem: cihazda "kapatmadan önce sor" açıksa ya da kilit/kapı açılacaksa imzalı kodda da sorulur. */
-    fun critical(store: Store, t: Target): Boolean {
+    /** Kritik işlem: cihazda "kapatmadan önce sor" açıksa, döngü/kural sürüyorsa ya da kilit/kapı açılacaksa imzalı kodda da sorulur. */
+    fun critical(context: Context, store: Store, t: Target): Boolean {
         val d = t.device
         if (d != null) {
             val on = when (t.command.op) { Op.ON, Op.LEVEL -> true; Op.OFF -> false; else -> !(d.switches[t.command.channel] ?: false) }
-            return store.needsConfirm(d.id, on)
+            return store.needsConfirm(d.id, on) || com.macerce.switchguard.data.BusyState.ask(context, d.id, t.command.channel, on).isNotEmpty()
         }
         val a = t.access ?: return false
         return a.kind == AccessKind.DOOR_LOCK || a.kind == AccessKind.GATE

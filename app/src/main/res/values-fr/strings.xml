@@ -1955,6 +1955,13 @@ L\'allumage et l\'extinction des appareils et les scènes doivent être autoris�
     <string name="confirm_off_desc">Demandé dans l\'appli, sur l\'écran de veille et dans les commandes vocales/Telegram avant de l\'éteindre. Les automatisations ne demandent jamais.</string>
     <string name="chat_confirm_off">%1$s va être éteint. Dites ou écrivez « Oui » pour confirmer, « Non » pour annuler.</string>
     <string name="chat_confirm_skip">⚠️ %1$s : confirmation requise pour l\'éteindre — éteignez-le seul</string>
+    <string name="busy_ask_title">Demander si une boucle ou automatisation est en cours</string>
+    <string name="busy_ask_desc">Si une boucle ou une automatisation est en cours sur cet appareil, une confirmation est demandée avant de l\'allumer ou de l\'éteindre à la main.</string>
+    <string name="busy_keep_title">Protéger des actions groupées</string>
+    <string name="busy_keep_desc">Tant qu\'une boucle ou une automatisation est en cours sur cet appareil, les groupes, zones, scènes et commandes « tout » n\'y touchent pas. Vous pouvez toujours le commander seul.</string>
+    <string name="busy_dialog">« %1$s » est en cours. Un changement manuel peut la perturber.</string>
+    <string name="busy_kept">%1$s laissé tel quel : « %2$s » est en cours</string>
+    <string name="chat_busy_confirm">« %2$s » est en cours sur %1$s. Changer quand même ? Dites ou écrivez « Oui » ou « Non ».</string>
     <string name="area_icon">Icône</string>
     <string name="area_icon_auto">Auto</string>
     <string name="layout_hide">Masquer sur l\'accueil</string>

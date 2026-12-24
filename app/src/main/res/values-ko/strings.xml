@@ -1884,6 +1884,13 @@
     <string name="confirm_off_desc">앱, 대기 화면, 음성/Telegram 명령에서 끄기 전에 묻습니다. 자동화는 묻지 않습니다.</string>
     <string name="chat_confirm_off">%1$s을(를) 끕니다. 확인하려면 “예”, 취소하려면 “아니요”라고 말하거나 입력하세요.</string>
     <string name="chat_confirm_skip">⚠️ %1$s: 끄려면 확인이 필요합니다 — 따로 끄세요</string>
+    <string name="busy_ask_title">반복이나 자동화 실행 중이면 확인</string>
+    <string name="busy_ask_desc">이 기기에서 반복이나 자동화가 실행 중이면 직접 켜거나 끄기 전에 확인합니다.</string>
+    <string name="busy_keep_title">일괄 작업에서 보호</string>
+    <string name="busy_keep_desc">이 기기에서 반복이나 자동화가 실행되는 동안 그룹, 구역, 장면, “전체” 명령은 이 기기를 바꾸지 않습니다. 개별 제어는 계속 가능합니다.</string>
+    <string name="busy_dialog">“%1$s” 실행 중입니다. 직접 바꾸면 동작에 방해가 될 수 있습니다.</string>
+    <string name="busy_kept">%1$s 그대로 둠: “%2$s” 실행 중</string>
+    <string name="chat_busy_confirm">%1$s에서 “%2$s” 실행 중입니다. 그래도 바꿀까요? “예” 또는 “아니요”라고 말하거나 입력하세요.</string>
     <string name="area_icon">아이콘</string>
     <string name="area_icon_auto">자동</string>
     <string name="layout_hide">홈에서 숨기기</string>

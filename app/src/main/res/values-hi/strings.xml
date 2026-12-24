@@ -1849,6 +1849,13 @@
     <string name="confirm_off_desc">ऐप, स्टैंडबाय स्क्रीन और वॉइस/Telegram कमांड में बंद करने से पहले पूछा जाता है। ऑटोमेशन कभी नहीं पूछते।</string>
     <string name="chat_confirm_off">%1$s बंद किया जाएगा। पुष्टि के लिए “हाँ”, रद्द करने के लिए “नहीं” कहें या लिखें।</string>
     <string name="chat_confirm_skip">⚠️ %1$s: बंद करने के लिए पुष्टि चाहिए — इसे अकेले बंद करें</string>
+    <string name="busy_ask_title">लूप या ऑटोमेशन चलते समय पूछें</string>
+    <string name="busy_ask_desc">अगर इस डिवाइस पर कोई लूप या ऑटोमेशन चल रहा है, तो इसे हाथ से चालू या बंद करने से पहले पूछा जाएगा।</string>
+    <string name="busy_keep_title">सामूहिक कार्रवाइयों से बचाएँ</string>
+    <string name="busy_keep_desc">जब इस डिवाइस पर लूप या ऑटोमेशन चल रहा हो, तो समूह, क्षेत्र, सीन और “सभी” कमांड इसे नहीं बदलते। आप इसे अलग से अब भी चला सकते हैं।</string>
+    <string name="busy_dialog">“%1$s” अभी चल रहा है। हाथ से बदलने पर इसमें रुकावट आ सकती है।</string>
+    <string name="busy_kept">%1$s को वैसा ही छोड़ा गया: “%2$s” चल रहा है</string>
+    <string name="chat_busy_confirm">%1$s पर “%2$s” चल रहा है। फिर भी बदलें? “हाँ” या “नहीं” कहें या लिखें।</string>
     <string name="area_icon">आइकन</string>
     <string name="area_icon_auto">स्वतः</string>
     <string name="layout_hide">होम स्क्रीन पर छिपाएँ</string>

@@ -1965,6 +1965,13 @@
     <string name="confirm_off_desc">Застосунок, екран очікування та голосові/Telegram-команди питають перед вимкненням. Автоматизації не питають.</string>
     <string name="chat_confirm_off">%1$s буде вимкнено. Скажіть або напишіть «Так» для підтвердження, «Ні» для скасування.</string>
     <string name="chat_confirm_skip">⚠️ %1$s: вимкнення потребує підтвердження — вимкніть його окремо</string>
+    <string name="busy_ask_title">Питати, якщо триває цикл або автоматизація</string>
+    <string name="busy_ask_desc">Якщо на цьому пристрої виконується цикл або автоматизація, перед ручним увімкненням чи вимкненням з’явиться запитання.</string>
+    <string name="busy_keep_title">Захистити від групових дій</string>
+    <string name="busy_keep_desc">Поки на цьому пристрої виконується цикл або автоматизація, групи, зони, сцени та команди «все» його не змінюють. Окремо ним можна керувати й далі.</string>
+    <string name="busy_dialog">Зараз виконується «%1$s». Ручне перемикання може цьому завадити.</string>
+    <string name="busy_kept">%1$s залишено без змін: виконується «%2$s»</string>
+    <string name="chat_busy_confirm">На %1$s виконується «%2$s». Усе одно змінити? Скажіть або напишіть «Так» чи «Ні».</string>
     <string name="area_icon">Значок</string>
     <string name="area_icon_auto">Авто</string>
     <string name="layout_hide">Сховати на головній</string>

@@ -1834,7 +1834,7 @@ class MonitorService : Service() {
                 val scene = store.scenes.firstOrNull { it.id == act.deviceId } ?: return logMissing()
                 // Ağ işi: izleme iş parçacığı beklemesin.
                 telegram.execute {
-                    val (ok, bad) = runBlocking { Actions.runScene(this@MonitorService, scene, a.name) }
+                    val (ok, bad) = runBlocking { Actions.runScene(this@MonitorService, scene, a.name, Automation.baseId(a.id)) }
                     traceStep(a, step, if (bad == 0) StepResult.DONE else StepResult.FAILED, if (bad == 0) "" else "$ok/${ok + bad}")
                 }
             }
@@ -1856,7 +1856,7 @@ class MonitorService : Service() {
                 if (changes.isEmpty()) return traceStep(a, step, StepResult.DONE, "0")
                 val scene = com.macerce.switchguard.core.Scene("saved-state", a.name, changes)
                 telegram.execute {
-                    val (ok, bad) = runBlocking { Actions.runScene(this@MonitorService, scene, a.name) }
+                    val (ok, bad) = runBlocking { Actions.runScene(this@MonitorService, scene, a.name, Automation.baseId(a.id)) }
                     traceStep(a, step, if (bad == 0) StepResult.DONE else StepResult.FAILED, "$ok/${ok + bad}")
                 }
             }
@@ -1985,7 +1985,8 @@ class MonitorService : Service() {
             traceStep(a, step, StepResult.MISSING)
             return
         }
-        val targets = group.targets(store.snapshots.associateBy { it.id }, on)
+        val (targets, kept) = com.macerce.switchguard.data.BusyState.split(this, group.targets(store.snapshots.associateBy { it.id }, on), Automation.baseId(a.id))
+        com.macerce.switchguard.data.BusyState.note(this, kept, toast = false)
         // Sonuçlar izleme thread'inde tek tek gelir; hepsi gelince hepsi gittiyse grup adıyla tek satır yazılır.
         var left = targets.size
         var allSent = true
@@ -2602,7 +2603,10 @@ class MonitorService : Service() {
             when (val t = ChatCommand.resolve(target, devices)) {
                 is ChatCommand.Target.One -> one(t.device, t.channel)
                 is ChatCommand.Target.Many -> t.devices.forEach { d ->
-                    if (DeviceGroup.isGroup(d.id)) one(d, 0) else d.switches.keys.sorted().forEach { ch -> one(d, ch) }
+                    if (DeviceGroup.isGroup(d.id)) one(d, 0) else d.switches.keys.sorted().forEach { ch ->
+                        val kept = if (t.devices.size > 1) com.macerce.switchguard.data.BusyState.split(this, listOf(d to ch)).second else emptyList()
+                        if (kept.isEmpty()) one(d, ch) else reply(u.chatId, "🔁 " + com.macerce.switchguard.data.BusyState.text(this, kept.first()))
+                    }
                 }
                 is ChatCommand.Target.NeedChannel -> reply(u.chatId, getString(R.string.tg_need_channel, t.device.name, t.device.switches.size))
                 is ChatCommand.Target.Ambiguous -> reply(u.chatId, getString(R.string.tg_ambiguous, t.names.joinToString(", ")))
@@ -2685,7 +2689,8 @@ class MonitorService : Service() {
         val args = EventArgs.TelegramSwitch(who, 0, false, on)
         val group = store.groups.firstOrNull { it.deviceId == groupDevice.id } ?: return reply(u.chatId, getString(R.string.group_missing))
         if (!groupDevice.online) return telegramSwitchFailed(u, group.deviceId, group.name, args, labels.offline)
-        val targets = group.targets(store.snapshots.associateBy { it.id }, on)
+        val (targets, kept) = com.macerce.switchguard.data.BusyState.split(this, group.targets(store.snapshots.associateBy { it.id }, on))
+        com.macerce.switchguard.data.BusyState.note(this, kept, toast = false)
         // Uzaktan yapılan değişiklik alarm çaldırmasın (uygulamadan aç/kapa gibi).
         targets.forEach { (device, channel) -> LiveState.expected.expect(device.id, channel, on, System.currentTimeMillis()) }
         commands.execute {
@@ -2693,7 +2698,8 @@ class MonitorService : Service() {
             handler.post {
                 if (failure != null) return@post telegramSwitchFailed(u, group.deviceId, group.name, args, failure.message.orEmpty())
                 log.add(group.deviceId, group.name, EventKind.TELEGRAM, args.render(group.name, strings), "", args)
-                reply(u.chatId, getString(R.string.tg_group_done, group.name, if (on) labels.on else labels.off, targets.size))
+                reply(u.chatId, getString(R.string.tg_group_done, group.name, if (on) labels.on else labels.off, targets.size) +
+                    kept.joinToString("") { "\n🔁 " + com.macerce.switchguard.data.BusyState.text(this, it) })
             }
         }
     }
@@ -2994,7 +3000,11 @@ class MonitorService : Service() {
         for (cmd in r.commands) {
             if (DeviceGroup.isGroup(cmd.target.deviceId)) {
                 val group = store.groups.firstOrNull { it.deviceId == cmd.target.deviceId } ?: continue
-                for ((device, channel) in group.targets(byId, cmd.on)) {
+                val started = (r.runs[cmd.cycle.id] ?: before[cmd.cycle.id])?.startedAt ?: now
+                val (targets, kept) = com.macerce.switchguard.data.BusyState.split(this, group.targets(byId, cmd.on), cmd.cycle.id, started)
+                // Yalnız başlarken yazılır: kısa adımlı döngü geçmişi doldurmasın.
+                if (r.events.any { it.cycle.id == cmd.cycle.id && it.kind == CycleEventKind.STARTED }) com.macerce.switchguard.data.BusyState.note(this, kept, toast = false)
+                for ((device, channel) in targets) {
                     cycleSent["${device.id}/$channel"] = cmd.on to until
                     sendAutomationSwitch(cmd.cycle.name, device, channel, cmd.on, attempt = 1, logSuccess = false)
                 }
@@ -3030,7 +3040,7 @@ class MonitorService : Service() {
     private fun runTemplate(id: String) {
         val t = store.chatTemplates.orEmpty().firstOrNull { it.id == id } ?: return
         telegram.execute {
-            val answer = runCatching { runBlocking { ChatRunner.answer(this@MonitorService, t.text, t.name) } }
+            val answer = runCatching { runBlocking { ChatRunner.answer(this@MonitorService, t.text, t.name, askBusy = false) } }
                 .getOrElse { "⚠️ " + it.message.orEmpty() } ?: getString(R.string.chat_not_understood)
             val text = getString(R.string.chat_template_ran, t.name, answer)
             handler.post {

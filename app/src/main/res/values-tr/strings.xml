@@ -1923,6 +1923,13 @@ Aç/kapa ve sahneler uygulamada açılmalıdır (Uyarılar → Akıllı uyarıla
     <string name="confirm_off_desc">Uygulamada, bekleme ekranında ve sesli/Telegram komutlarında kapatmadan önce sorulur. Otomasyonlar sormaz.</string>
     <string name="chat_confirm_off">%1$s kapatılacak. Onaylamak için “Evet”, vazgeçmek için “Hayır” deyin ya da yazın.</string>
     <string name="chat_confirm_skip">⚠️ %1$s: kapatmak için onay gerekiyor — yalnız bu cihazı kapatın</string>
+    <string name="busy_ask_title">Döngü veya otomasyon sürerken sor</string>
+    <string name="busy_ask_desc">Bu cihazda bir döngü ya da otomasyon çalışıyorsa elle açıp kapatmadan önce sorulur.</string>
+    <string name="busy_keep_title">Toplu işlemlerden koru</string>
+    <string name="busy_keep_desc">Bu cihazda döngü ya da otomasyon çalışırken grup, alan, sahne ve “hepsi” komutları ona dokunmaz. Cihazı tek başına yine açıp kapatabilirsiniz.</string>
+    <string name="busy_dialog">“%1$s” şu anda çalışıyor. Elle değiştirmek onu bozabilir.</string>
+    <string name="busy_kept">%1$s olduğu gibi bırakıldı: “%2$s” çalışıyor</string>
+    <string name="chat_busy_confirm">%1$s cihazında “%2$s” çalışıyor. Yine de değiştirilsin mi? “Evet” ya da “Hayır” deyin veya yazın.</string>
     <string name="area_icon">Simge</string>
     <string name="area_icon_auto">Otomatik</string>
     <string name="layout_hide">Ana ekranda gizle</string>

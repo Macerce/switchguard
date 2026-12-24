@@ -148,18 +148,27 @@ object Actions {
         val store = Store.get(context)
         val group = store.groups.firstOrNull { it.deviceId == groupDeviceId }
             ?: return Result.failure(IllegalStateException(context.getString(R.string.group_missing)))
-        val results = group.targets(store.snapshots.associateBy { it.id }, on).map { (d, ch) -> setSwitch(context, d, ch, on) }
+        // Süren döngüsü/kuralı korunan üyelere dokunulmaz.
+        val (targets, kept) = com.macerce.switchguard.data.BusyState.split(context, group.targets(store.snapshots.associateBy { it.id }, on))
+        com.macerce.switchguard.data.BusyState.note(context, kept, toast = true)
+        val results = targets.map { (d, ch) -> setSwitch(context, d, ch, on) }
         return if (results.isEmpty() || results.any { it.isSuccess }) Result.success(Unit) else results.first()
     }
 
     /**
      * Sahneyi çalıştırır: her cihaz/kanal sırayla açılır ya da kapatılır, çevrimdışı ya da bulunamayan atlanır.
      * Sonuç geçmişe yazılır; (değişen, değişmeyen) sayısı döner. [by]: kim/ne çalıştırdı (otomasyon adı, Telegram, saat).
+     * Süren döngüsü/kuralı korunan cihazlara dokunulmaz ve sayılmaz; [source] = sahneyi çalıştıran kural (kendininkini korumaz).
      */
-    suspend fun runScene(context: Context, scene: com.macerce.switchguard.core.Scene, by: String? = null): Pair<Int, Int> {
+    suspend fun runScene(context: Context, scene: com.macerce.switchguard.core.Scene, by: String? = null, source: String? = null): Pair<Int, Int> {
         var ok = 0
         var failed = 0
+        val byId = Store.get(context).snapshots.associateBy { it.id }
+        val (_, kept) = com.macerce.switchguard.data.BusyState.split(context, scene.actions.mapNotNull { a -> byId[a.deviceId]?.let { it to a.channel } }, source)
+        com.macerce.switchguard.data.BusyState.note(context, kept.filter { k -> scene.actions.any { it.deviceId == k.device.id && it.channel == k.channel && k.device.switches[k.channel] != it.on } }, toast = by == null)
+        val skip = kept.map { it.device.id to it.channel }.toSet()
         for (a in scene.actions) {
+            if ((a.deviceId to a.channel) in skip) continue
             val device = Store.get(context).snapshots.firstOrNull { it.id == a.deviceId }
             if (device == null || !device.online) { failed++; continue }
             if (setSwitch(context, device, a.channel, a.on).isSuccess) ok++ else failed++

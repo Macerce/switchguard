@@ -49,7 +49,7 @@ object ChatRunner {
      */
     private class Pending(
         val at: Long, val on: Boolean, val all: Boolean, val target: String? = null, val needChannel: Boolean = false,
-        /** Kapatırken onay istenen cihaz: "evet" gelince kapatılacak (cihaz/grup kimliği, kanal, ad). */
+        /** Onay istenen cihaz: "evet" gelince [on] durumuna getirilecek (cihaz/grup kimliği, kanal, ad). */
         val confirmId: String? = null, val confirmChannel: Int = 0, val confirmLabel: String = "",
     )
 
@@ -60,10 +60,13 @@ object ChatRunner {
     const val ONCE_PREFIX = "once:"
 
     /** Anlaşılmayan mesajda null. [control] false ise aç/kapat ve sahne reddedilir (Telegram'dan kontrol kapalı). */
-    suspend fun answer(context: Context, text: String, by: String? = null, control: Boolean = true): String? =
-        reply(context, text, by, control)?.text
+    suspend fun answer(context: Context, text: String, by: String? = null, control: Boolean = true, askBusy: Boolean = true): String? =
+        reply(context, text, by, control, askBusy = askBusy)?.text
 
-    suspend fun reply(context: Context, text: String, by: String? = null, control: Boolean = true, pendingKey: String? = null): Reply? {
+    /** [askBusy] false: karşıda yanıtlayacak kimse yok (saatli şablon), süren döngü/kural için sorulmaz. */
+    suspend fun reply(
+        context: Context, text: String, by: String? = null, control: Boolean = true, pendingKey: String? = null, askBusy: Boolean = true,
+    ): Reply? {
         val key = pendingKey ?: by.orEmpty()
         var intent = ChatCommand.parse(text)
         if (intent == null) {
@@ -72,7 +75,7 @@ object ChatRunner {
             if (DeviceKinds.words(text).isEmpty()) return null
             intent = ChatCommand.Intent.Switch(p.on, listOf(if (p.needChannel) p.target + " " + text.trim() else text.trim()))
         }
-        val answer = run(context, intent, by, control, key)
+        val answer = run(context, intent, by, control, key, askBusy)
         return Reply(answer, ask = pending.containsKey(key))
     }
 
@@ -80,18 +83,20 @@ object ChatRunner {
      * [pendingKey]: onay ve soruların bekleme anahtarı; verilmezse [by]. Telegram sohbet + kişi verir
      * ([com.macerce.switchguard.core.TelegramAuth.pendingKey]): aynı adlı farklı kişiler birbirinin onayını kullanamaz.
      */
-    suspend fun run(context: Context, intent: ChatCommand.Intent, by: String?, control: Boolean, pendingKey: String? = null): String = withContext(Dispatchers.IO) {
+    suspend fun run(context: Context, intent: ChatCommand.Intent, by: String?, control: Boolean, pendingKey: String? = null, askBusy: Boolean = true): String = withContext(Dispatchers.IO) {
         val store = Store.get(context)
         val key = pendingKey ?: by.orEmpty()
         val waiting = pending.remove(key)?.takeIf { System.currentTimeMillis() - it.at < PENDING_MS }
         val refused = context.getString(R.string.tg_control_off)
         when (intent) {
-            is ChatCommand.Intent.Switch -> if (!control) refused else switch(context, intent, key)
+            is ChatCommand.Intent.Switch -> if (!control) refused else switch(context, intent, key, askBusy)
             is ChatCommand.Intent.Batch -> if (!control) refused else intent.steps.map { switch(context, it, null) }.joinToString("\n")
             is ChatCommand.Intent.Timed -> if (!control) refused else timed(context, intent)
             is ChatCommand.Intent.SwitchAll -> {
                 if (!control) return@withContext refused
-                val count = allTargets(store, intent.on).size
+                val (targets, kept) = allTargets(context, store, intent.on)
+                val count = targets.size
+                if (count == 0 && kept.isNotEmpty()) return@withContext kept.joinToString("\n") { "🔁 " + com.macerce.switchguard.data.BusyState.text(context, it) }
                 if (count == 0) return@withContext context.getString(if (intent.on) R.string.chat_all_already_on else R.string.chat_none_on)
                 pending[key] = Pending(System.currentTimeMillis(), intent.on, all = true)
                 context.getString(if (intent.on) R.string.chat_confirm_all_on else R.string.chat_confirm_all_off, count)
@@ -103,7 +108,7 @@ object ChatRunner {
                     else -> {
                         val device = store.snapshotsWithGroups.firstOrNull { it.id == waiting.confirmId }
                         if (device == null) context.getString(R.string.chat_nothing_pending)
-                        else apply(context, device, waiting.confirmChannel, false, waiting.confirmLabel, low(context, EventLog.strings(context).labels.off))
+                        else apply(context, device, waiting.confirmChannel, waiting.on, waiting.confirmLabel, stateWord(context, waiting.on))
                     }
                 }
                 waiting == null || !waiting.all -> context.getString(R.string.chat_nothing_pending)
@@ -161,7 +166,7 @@ object ChatRunner {
     }
 
     /** [askKey] doluysa ve tek hedef netleşmediyse soru olarak hatırlanır (yanıtı sıradaki mesajdır). */
-    private suspend fun switch(context: Context, intent: ChatCommand.Intent.Switch, askKey: String?): String {
+    private suspend fun switch(context: Context, intent: ChatCommand.Intent.Switch, askKey: String?, askBusy: Boolean = true): String {
         val store = Store.get(context)
         val labels = EventLog.strings(context).labels
         val devices = store.snapshotsWithGroups
@@ -173,8 +178,14 @@ object ChatRunner {
             when (val t = ChatCommand.resolve(target, devices)) {
                 is ChatCommand.Target.One -> {
                     val label = if (t.device.isMultiChannel) labels.channel(t.device.name, t.channel + 1) else t.device.name
+                    val running = if (single && askBusy) com.macerce.switchguard.data.BusyState.ask(context, t.device.id, t.channel, intent.on) else emptyList()
+                    // Döngü/kural sürüyor: tek komutla verildiyse sorulur.
+                    if (running.isNotEmpty()) {
+                        pending[askKey!!] = Pending(System.currentTimeMillis(), intent.on, all = false, confirmId = t.device.id, confirmChannel = t.channel, confirmLabel = label)
+                        context.getString(R.string.chat_busy_confirm, label, running.joinToString(", "))
+                    }
                     // Kritik cihaz: tek komutla verildiyse onay sorulur, birkaç cihazlık komutta atlanır.
-                    if (store.needsConfirm(t.device.id, intent.on)) {
+                    else if (store.needsConfirm(t.device.id, intent.on)) {
                         if (single) {
                             pending[askKey!!] = Pending(System.currentTimeMillis(), false, all = false, confirmId = t.device.id, confirmChannel = t.channel, confirmLabel = label)
                             context.getString(R.string.chat_confirm_off, label)
@@ -185,7 +196,10 @@ object ChatRunner {
                     val channels = if (DeviceGroup.isGroup(d.id)) listOf(0) else d.switches.keys.sorted()
                     channels.map { ch ->
                         val label = if (d.isMultiChannel) labels.channel(d.name, ch + 1) else d.name
-                        if (store.needsConfirm(d.id, intent.on)) context.getString(R.string.chat_confirm_skip, label)
+                        // "Bütün ışıklar" toplu işlemdir; tek cihazın bütün kanalları değildir.
+                        val kept = if (t.devices.size > 1 && !DeviceGroup.isGroup(d.id)) com.macerce.switchguard.data.BusyState.split(context, listOf(d to ch)).second else emptyList()
+                        if (kept.isNotEmpty()) "🔁 " + com.macerce.switchguard.data.BusyState.text(context, kept.first())
+                        else if (store.needsConfirm(d.id, intent.on)) context.getString(R.string.chat_confirm_skip, label)
                         else apply(context, d, ch, intent.on, label, state)
                     }
                 }.joinToString("\n")
@@ -209,16 +223,17 @@ object ChatRunner {
     }
 
     /** "Hepsini kapat"ın dokunacağı kanallar: çevrimiçi, durumu farklı olanlar (gruplar değil, üyeleri zaten listede). */
-    private fun allTargets(store: Store, on: Boolean): List<Pair<DeviceSnapshot, Int>> =
-        store.snapshots.filter { it.online && !DeviceGroup.isGroup(it.id) }
-            .flatMap { d -> d.switches.filterValues { it != on }.keys.sorted().map { d to it } }
+    private fun allTargets(context: Context, store: Store, on: Boolean) =
+        com.macerce.switchguard.data.BusyState.split(context, store.snapshots.filter { it.online && !DeviceGroup.isGroup(it.id) }
+            .flatMap { d -> d.switches.filterValues { it != on }.keys.sorted().map { d to it } })
 
     private suspend fun switchAll(context: Context, on: Boolean): String {
         val labels = EventLog.strings(context).labels
         val state = if (on) low(context, labels.on) else low(context, labels.off)
-        val targets = allTargets(Store.get(context), on)
-        if (targets.isEmpty()) return context.getString(if (on) R.string.chat_all_already_on else R.string.chat_none_on)
-        return targets.map { (d, ch) -> apply(context, d, ch, on, if (d.isMultiChannel) labels.channel(d.name, ch + 1) else d.name, state) }.joinToString("\n")
+        val (targets, kept) = allTargets(context, Store.get(context), on)
+        if (targets.isEmpty() && kept.isEmpty()) return context.getString(if (on) R.string.chat_all_already_on else R.string.chat_none_on)
+        return targets.map { (d, ch) -> apply(context, d, ch, on, if (d.isMultiChannel) labels.channel(d.name, ch + 1) else d.name, state) }
+            .plus(kept.map { "🔁 " + com.macerce.switchguard.data.BusyState.text(context, it) }).joinToString("\n")
     }
 
     /**

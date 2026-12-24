@@ -74,7 +74,7 @@ class QrCommandActivity : ComponentActivity() {
         if (parsed == null) { toast(getString(R.string.qr_not_ours)); return finish() }
         val target = QrRunner.resolve(store, parsed.command)
         if (!target.found) { toast(getString(R.string.qr_not_found, parsed.command.name.ifEmpty { "?" })); return finish() }
-        if (parsed.trusted && !QrRunner.critical(store, target)) execute(target) else pending = Pending(target, parsed.trusted)
+        if (parsed.trusted && !QrRunner.critical(this, store, target)) execute(target) else pending = Pending(target, parsed.trusted)
     }
 
     private fun execute(target: QrRunner.Target) {

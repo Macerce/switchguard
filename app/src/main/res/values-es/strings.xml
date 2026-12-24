@@ -1926,6 +1926,13 @@ Encender y apagar dispositivos y las escenas debe permitirse en la app (Alertas 
     <string name="confirm_off_desc">Se pregunta en la app, en la pantalla de espera y en comandos de voz/Telegram antes de apagarlo. Las automatizaciones nunca preguntan.</string>
     <string name="chat_confirm_off">Se apagará %1$s. Diga o escriba «Sí» para confirmar o «No» para cancelar.</string>
     <string name="chat_confirm_skip">⚠️ %1$s: requiere confirmación para apagarse; apáguelo por separado</string>
+    <string name="busy_ask_title">Preguntar si hay un ciclo o automatización en curso</string>
+    <string name="busy_ask_desc">Si hay un ciclo o una automatización en curso en este dispositivo, se pregunta antes de encenderlo o apagarlo a mano.</string>
+    <string name="busy_keep_title">Proteger de acciones en grupo</string>
+    <string name="busy_keep_desc">Mientras haya un ciclo o una automatización en curso en este dispositivo, los grupos, zonas, escenas y órdenes de «todo» no lo tocan. Puede seguir controlándolo por separado.</string>
+    <string name="busy_dialog">«%1$s» está en curso. Cambiarlo a mano puede interrumpirlo.</string>
+    <string name="busy_kept">%1$s se dejó como estaba: «%2$s» está en curso</string>
+    <string name="chat_busy_confirm">«%2$s» está en curso en %1$s. ¿Cambiarlo de todos modos? Diga o escriba «Sí» o «No».</string>
     <string name="area_icon">Icono</string>
     <string name="area_icon_auto">Auto</string>
     <string name="layout_hide">Ocultar en inicio</string>

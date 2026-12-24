@@ -6,6 +6,11 @@ En yeni sürüm en üsttedir. Sürüm numaraları: **büyük.orta.küçük**; k�
 
 ---
 
+## 2.88.0 — 2026-12-24
+**Yeni**
+- Bir cihazda döngü ya da otomasyon çalışıyorsa elle açıp kapatmadan önce sorulur ve neyin çalıştığı yazılır. Uygulama, alan ve gruplar, bekleme ekranı, TV, QR kodları ve sesli/yazılı komutlarda geçerlidir. Varsayılan açık; cihaz ayrıntılarından cihaz başına kapatılır.
+- Cihaz ayrıntıları → "Toplu işlemlerden koru": cihazda döngü ya da otomasyon çalışırken grup, alan, sahne ve "hepsi" komutları ona dokunmaz. Atlanan cihazlar geçmişe yazılır. Varsayılan kapalı.
+
 ## 2.87.3 — 2026-12-23
 **İyileştirildi**
 - Akıllı kilit desteğinin (2.87.1–2.87.2) Google Play ve GitHub'daki ilk sürümü; 2.86.2'deki daha açık konum açıklamasını da içerir. Gizlilik politikası artık kilit verilerinin, fotoğrafların ve şifrelerin nasıl işlendiğini anlatıyor.

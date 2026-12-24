@@ -1862,6 +1862,13 @@
     <string name="confirm_off_desc">在应用、待机屏幕以及语音/Telegram 命令中关闭前会询问。自动化从不询问。</string>
     <string name="chat_confirm_off">将关闭%1$s。说或输入“是”确认，“否”取消。</string>
     <string name="chat_confirm_skip">⚠️ %1$s：关闭需要确认——请单独关闭它</string>
+    <string name="busy_ask_title">循环或自动化运行时询问</string>
+    <string name="busy_ask_desc">如果此设备上有循环或自动化正在运行，手动开关前会先询问。</string>
+    <string name="busy_keep_title">不受批量操作影响</string>
+    <string name="busy_keep_desc">此设备上有循环或自动化运行时，分组、区域、场景和“全部”命令不会改变它。您仍可单独控制。</string>
+    <string name="busy_dialog">“%1$s”正在运行。手动更改可能会打乱它。</string>
+    <string name="busy_kept">%1$s保持不变：“%2$s”正在运行</string>
+    <string name="chat_busy_confirm">%1$s上正在运行“%2$s”。仍要更改吗？说或输入“是”或“否”。</string>
     <string name="area_icon">图标</string>
     <string name="area_icon_auto">自动</string>
     <string name="layout_hide">在主屏幕隐藏</string>

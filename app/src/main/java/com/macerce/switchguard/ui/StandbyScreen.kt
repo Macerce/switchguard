@@ -536,7 +536,7 @@ private fun StandbyBoard(onOpenApp: (() -> Unit)?, onClose: (() -> Unit)?, host:
             if (!editing && id !in pending) when (controls[id]) {
                 StandbyControl.Mode.NONE -> Unit
                 StandbyControl.Mode.CONFIRM -> confirm = Triple(d, ch, on)
-                else -> if (store.needsConfirm(d.id, on)) confirm = Triple(d, ch, on) else send(d, ch, on)
+                else -> if (switchAsk(context, d.id, ch, on) != null) confirm = Triple(d, ch, on) else send(d, ch, on)
             }
         }
     }
@@ -811,6 +811,11 @@ private fun StandbyBoard(onOpenApp: (() -> Unit)?, onClose: (() -> Unit)?, host:
                         .padding(20.dp),
                 ) {
                     Text(stringResource(if (on) R.string.board_confirm_on else R.string.board_confirm_off, name), color = Ink, fontSize = 20.sp, lineHeight = 26.sp)
+                    val running = remember(d.id, ch, on) { com.macerce.switchguard.data.BusyState.ask(context, d.id, ch, on) }
+                    if (running.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(R.string.busy_dialog, running.joinToString(", ")), color = Ink.copy(alpha = 0.75f), fontSize = 15.sp, lineHeight = 21.sp)
+                    }
                     Spacer(Modifier.height(16.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.action_cancel), color = Ink) }

@@ -1956,6 +1956,13 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="confirm_off_desc">O app, a tela de espera e os comandos de voz/Telegram perguntam antes de desligar. Automações nunca perguntam.</string>
     <string name="chat_confirm_off">%1$s será desligado. Diga ou digite “Sim” para confirmar, “Não” para cancelar.</string>
     <string name="chat_confirm_skip">⚠️ %1$s: precisa de confirmação para desligar — desligue-o sozinho</string>
+    <string name="busy_ask_title">Perguntar se houver ciclo ou automação em andamento</string>
+    <string name="busy_ask_desc">Se houver um ciclo ou uma automação em andamento neste dispositivo, você é consultado antes de ligá-lo ou desligá-lo manualmente.</string>
+    <string name="busy_keep_title">Proteger de ações em grupo</string>
+    <string name="busy_keep_desc">Enquanto houver um ciclo ou uma automação em andamento neste dispositivo, grupos, áreas, cenas e comandos “tudo” não mexem nele. Você ainda pode controlá-lo sozinho.</string>
+    <string name="busy_dialog">“%1$s” está em andamento. Mudar manualmente pode atrapalhar.</string>
+    <string name="busy_kept">%1$s ficou como estava: “%2$s” está em andamento</string>
+    <string name="chat_busy_confirm">“%2$s” está em andamento em %1$s. Mudar mesmo assim? Diga ou digite “Sim” ou “Não”.</string>
     <string name="area_icon">Ícone</string>
     <string name="area_icon_auto">Auto</string>
     <string name="layout_hide">Ocultar no início</string>

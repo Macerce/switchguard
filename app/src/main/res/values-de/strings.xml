@@ -1918,6 +1918,13 @@ Das Ein- und Ausschalten von Geräten und Szenen muss in der App erlaubt sein (W
     <string name="confirm_off_desc">In der App, auf dem Standby-Bildschirm und bei Sprach-/Telegram-Befehlen wird vor dem Ausschalten gefragt. Automationen fragen nie.</string>
     <string name="chat_confirm_off">%1$s wird ausgeschaltet. Sagen oder schreiben Sie „Ja“ zum Bestätigen, „Nein“ zum Abbrechen.</string>
     <string name="chat_confirm_skip">⚠️ %1$s: Ausschalten muss bestätigt werden – schalten Sie es einzeln aus</string>
+    <string name="busy_ask_title">Bei laufender Schleife oder Automation fragen</string>
+    <string name="busy_ask_desc">Läuft auf diesem Gerät eine Schleife oder Automation, wird vor dem manuellen Schalten gefragt.</string>
+    <string name="busy_keep_title">Vor Sammelaktionen schützen</string>
+    <string name="busy_keep_desc">Während auf diesem Gerät eine Schleife oder Automation läuft, lassen Gruppen, Bereiche, Szenen und „Alle“-Befehle es unverändert. Einzeln können Sie es weiterhin schalten.</string>
+    <string name="busy_dialog">„%1$s“ läuft gerade. Manuelles Schalten kann den Ablauf stören.</string>
+    <string name="busy_kept">%1$s unverändert gelassen: „%2$s“ läuft</string>
+    <string name="chat_busy_confirm">Auf %1$s läuft „%2$s“. Trotzdem ändern? Sagen oder schreiben Sie „Ja“ oder „Nein“.</string>
     <string name="area_icon">Symbol</string>
     <string name="area_icon_auto">Auto</string>
     <string name="layout_hide">Auf Startseite ausblenden</string>

@@ -43,7 +43,9 @@ class GroupWidget : AppWidgetProvider() {
                     val group = group(context, widgetId) ?: return@Thread
                     // Grup sanal cihaz gibi: Actions.setSwitch bütün üyelere dağıtır.
                     val virtual = store.snapshotsWithGroups.firstOrNull { it.id == group.deviceId }
-                    if (virtual != null && virtual.online) runBlocking { Actions.setSwitch(context, virtual, 0, virtual.switches[0] != true) }
+                    if (virtual != null && virtual.online) runBlocking { Actions.setSwitch(
+                        context, virtual, 0, com.macerce.switchguard.data.BusyState.target(context, virtual.id, virtual.switches[0] != true),
+                    ) }
                 } else {
                     val deviceId = intent.getStringExtra(EXTRA_DEVICE) ?: return@Thread
                     val channel = intent.getIntExtra(EXTRA_CHANNEL, 0)

@@ -203,7 +203,8 @@ fun TvHome(
         }
         asking?.let { (d, c) ->
             val close = { refocus = d.id; asking = null }
-            ConfirmSwitch(d, turnOn = !c.shown, onConfirm = { if (!c.busy) c.toggle(!c.shown); close() }, onDismiss = close)
+            val turnOn = remember(d.id, c.shown) { com.macerce.switchguard.data.BusyState.target(context, d.id, !c.shown) }
+            ConfirmSwitch(d, turnOn, onConfirm = { if (!c.busy) c.confirmed(turnOn); close() }, onDismiss = close)
         }
     }
 }
@@ -701,6 +702,15 @@ private fun ConfirmSwitch(device: DeviceSnapshot, turnOn: Boolean, onConfirm: ()
                 stringResource(if (turnOn) R.string.tv_confirm_on else R.string.tv_confirm_off),
                 fontSize = 16.sp, color = Tv.muted,
             )
+            val context = LocalContext.current
+            val running = remember(device.id, turnOn) {
+                com.macerce.switchguard.data.BusyState.ask(context, device.id, device.switches.keys.firstOrNull(), turnOn)
+            }
+            if (running.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(R.string.busy_dialog, running.joinToString(", ")), fontSize = 15.sp, color = Tv.text,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
             Spacer(Modifier.height(28.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 DialogButton(stringResource(R.string.action_cancel), Tv.text, Color.White.copy(alpha = 0.08f), Modifier.focusRequester(cancelFocus), onDismiss)

@@ -1994,6 +1994,13 @@
     <string name="confirm_off_desc">Приложение, экран ожидания и голосовые/Telegram-команды спрашивают перед выключением. Автоматизации не спрашивают.</string>
     <string name="chat_confirm_off">%1$s будет выключено. Скажите или напишите «Да» для подтверждения, «Нет» для отмены.</string>
     <string name="chat_confirm_skip">⚠️ %1$s: выключение требует подтверждения — выключите его отдельно</string>
+    <string name="busy_ask_title">Спрашивать, если идёт цикл или автоматизация</string>
+    <string name="busy_ask_desc">Если на этом устройстве выполняется цикл или автоматизация, перед ручным включением или выключением появится вопрос.</string>
+    <string name="busy_keep_title">Защитить от групповых действий</string>
+    <string name="busy_keep_desc">Пока на этом устройстве выполняется цикл или автоматизация, группы, зоны, сцены и команды «всё» его не трогают. По отдельности им по-прежнему можно управлять.</string>
+    <string name="busy_dialog">Сейчас выполняется «%1$s». Ручное переключение может этому помешать.</string>
+    <string name="busy_kept">%1$s оставлено без изменений: выполняется «%2$s»</string>
+    <string name="chat_busy_confirm">На %1$s выполняется «%2$s». Всё равно изменить? Скажите или напишите «Да» или «Нет».</string>
     <string name="area_icon">Значок</string>
     <string name="area_icon_auto">Авто</string>
     <string name="layout_hide">Скрыть на главной</string>

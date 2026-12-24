@@ -1813,6 +1813,13 @@ Menyalakan dan mematikan perangkat serta skenario harus diizinkan di aplikasi (P
     <string name="confirm_off_desc">Aplikasi, layar siaga, dan perintah suara/Telegram bertanya sebelum mematikan. Otomasi tidak pernah bertanya.</string>
     <string name="chat_confirm_off">%1$s akan dimatikan. Ucapkan atau ketik “Ya” untuk konfirmasi, “Tidak” untuk batal.</string>
     <string name="chat_confirm_skip">⚠️ %1$s: perlu konfirmasi untuk dimatikan — matikan secara terpisah</string>
+    <string name="busy_ask_title">Tanya saat siklus atau otomatisasi berjalan</string>
+    <string name="busy_ask_desc">Jika siklus atau otomatisasi sedang berjalan di perangkat ini, Anda ditanya sebelum menyalakan atau mematikannya secara manual.</string>
+    <string name="busy_keep_title">Lindungi dari aksi massal</string>
+    <string name="busy_keep_desc">Selama siklus atau otomatisasi berjalan di perangkat ini, grup, area, adegan, dan perintah “semua” tidak mengubahnya. Anda tetap dapat mengendalikannya sendiri.</string>
+    <string name="busy_dialog">“%1$s” sedang berjalan. Mengubahnya secara manual dapat mengganggunya.</string>
+    <string name="busy_kept">%1$s dibiarkan apa adanya: “%2$s” sedang berjalan</string>
+    <string name="chat_busy_confirm">“%2$s” sedang berjalan di %1$s. Tetap ubah? Ucapkan atau ketik “Ya” atau “Tidak”.</string>
     <string name="area_icon">Ikon</string>
     <string name="area_icon_auto">Otomatis</string>
     <string name="layout_hide">Sembunyikan di beranda</string>

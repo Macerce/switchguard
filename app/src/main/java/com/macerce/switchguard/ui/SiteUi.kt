@@ -218,7 +218,7 @@ fun SiteScreen(
     var rename by remember { mutableStateOf(false) }
     var renameRoom by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf(false) }
-    var confirmFor by remember { mutableStateOf<DeviceSnapshot?>(null) }
+    var confirmFor by remember { mutableStateOf<Pair<DeviceSnapshot, SwitchAsk>?>(null) }
     val save: (Site) -> Unit = { store.saveSite(it) }
 
     BackHandler {
@@ -234,15 +234,15 @@ fun SiteScreen(
     fun toggle(d: DeviceSnapshot, confirmed: Boolean = false) {
         val on = d.switches[0] ?: d.switches.values.firstOrNull() ?: return
         val ch = d.switches.keys.minOrNull() ?: 0
-        if (!confirmed && store.needsConfirm(d.id, !on)) { confirmFor = d; return }
+        if (!confirmed) switchAsk(context, d.id, ch, !on)?.let { confirmFor = d to it; return }
         scope.launch {
             Actions.setSwitch(context, d, ch, !on).onFailure {
                 Toast.makeText(context, res.getString(R.string.control_failed, it.message ?: ""), Toast.LENGTH_LONG).show()
             }
         }
     }
-    confirmFor?.let { d ->
-        ConfirmOffDialog(d, d.switches.keys.minOrNull() ?: 0, onDismiss = { confirmFor = null }) { confirmFor = null; toggle(d, true) }
+    confirmFor?.let { (d, ask) ->
+        ConfirmSwitchDialog(d, d.switches.keys.minOrNull() ?: 0, ask, onDismiss = { confirmFor = null }) { confirmFor = null; toggle(d, true) }
     }
 
     if (rename) NameDialog(stringResource(R.string.action_rename), site.name, onDismiss = { rename = false }, label = R.string.site_name) {

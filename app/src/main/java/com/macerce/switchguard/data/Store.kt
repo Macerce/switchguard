@@ -550,6 +550,14 @@ class Store private constructor(context: Context) : SharedPreferences.OnSharedPr
     var confirmOff: Set<String>
         get() = prefs.getStringSet("confirmOff", null) ?: emptySet()
         set(v) = put { putStringSet("confirmOff", v) }
+    /** Üzerinde döngü/kural sürerken elle aç/kapada sorulMAYAN cihazlar; varsayılan sorulur (bkz. [com.macerce.switchguard.core.BusyGuard]). */
+    var busyAskOff: Set<String>
+        get() = prefs.getStringSet("busyAskOff", null) ?: emptySet()
+        set(v) = put { putStringSet("busyAskOff", v) }
+    /** Üzerinde döngü/kural sürerken toplu işlemlerin (grup, alan, sahne, "hepsi") dokunmadığı cihazlar. */
+    var bulkKeep: Set<String>
+        get() = prefs.getStringSet("bulkKeep", null) ?: emptySet()
+        set(v) = put { putStringSet("bulkKeep", v) }
 
     /**
      * QR komutlarını imzalayan bu kurulumun anahtarı (32 bayt, base64); ilk istenince üretilir. Yedeğe girer: yeni

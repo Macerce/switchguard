@@ -49,7 +49,7 @@ class DeviceWidget : AppWidgetProvider() {
                         // Gruplar da cihaz gibi: Actions.setSwitch bütün üyelere dağıtır.
                         val device = store.snapshotsWithGroups.firstOrNull { it.id == deviceId }
                         if (device != null && device.online) {
-                            val on = device.switches[channel] != true
+                            val on = com.macerce.switchguard.data.BusyState.target(context, device.id, device.switches[channel] != true)
                             runBlocking { Actions.setSwitch(context, device, channel, on) }
                         }
                     }

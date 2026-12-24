@@ -1883,6 +1883,13 @@
     <string name="confirm_off_desc">在應用程式、待機畫面以及語音/Telegram 指令中關閉前會詢問。自動化從不詢問。</string>
     <string name="chat_confirm_off">將關閉%1$s。說或輸入「是」確認，「否」取消。</string>
     <string name="chat_confirm_skip">⚠️ %1$s：關閉需要確認——請單獨關閉它</string>
+    <string name="busy_ask_title">循環或自動化執行時詢問</string>
+    <string name="busy_ask_desc">如果此裝置上有循環或自動化正在執行，手動開關前會先詢問。</string>
+    <string name="busy_keep_title">不受批次操作影響</string>
+    <string name="busy_keep_desc">此裝置上有循環或自動化執行時，群組、區域、場景和「全部」命令不會改變它。您仍可單獨控制。</string>
+    <string name="busy_dialog">「%1$s」正在執行。手動變更可能會打亂它。</string>
+    <string name="busy_kept">%1$s維持不變：「%2$s」正在執行</string>
+    <string name="chat_busy_confirm">%1$s上正在執行「%2$s」。仍要變更嗎？說或輸入「是」或「否」。</string>
     <string name="area_icon">圖示</string>
     <string name="area_icon_auto">自動</string>
     <string name="layout_hide">在主畫面隱藏</string>

@@ -1,5 +1,7 @@
 package com.macerce.switchguard.ui
 
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
@@ -246,6 +248,26 @@ fun DeviceAlertRules(deviceId: String, focusRequester: FocusRequester? = null) {
             ) {
                 Switch(checked = confirm, onCheckedChange = { on ->
                     store.confirmOff = if (on) store.confirmOff + deviceId else store.confirmOff - deviceId
+                })
+            }
+            RowDivider()
+            InfoRow(
+                Icons.Rounded.Autorenew,
+                stringResource(R.string.busy_ask_title),
+                stringResource(R.string.busy_ask_desc),
+            ) {
+                Switch(checked = remember(version) { deviceId !in store.busyAskOff }, onCheckedChange = { on ->
+                    store.busyAskOff = if (on) store.busyAskOff - deviceId else store.busyAskOff + deviceId
+                })
+            }
+            RowDivider()
+            InfoRow(
+                Icons.Rounded.Shield,
+                stringResource(R.string.busy_keep_title),
+                stringResource(R.string.busy_keep_desc),
+            ) {
+                Switch(checked = remember(version) { deviceId in store.bulkKeep }, onCheckedChange = { on ->
+                    store.bulkKeep = if (on) store.bulkKeep + deviceId else store.bulkKeep - deviceId
                 })
             }
         }

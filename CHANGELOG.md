@@ -6,6 +6,11 @@ Newest first. Versions are **major.minor.patch**: patch = fixes, minor = new fea
 
 ---
 
+## 2.88.0 — 2026-12-24
+**New**
+- If a loop or automation is running on a device, the app asks before you turn it on or off by hand and names what is running. It covers the app, areas and groups, the standby screen, TV, QR codes and voice/chat commands. On by default; switch it off per device in the device details.
+- Device details → "Protect from bulk actions": while a loop or automation is running on the device, groups, areas, scenes and "all" commands leave it alone. Skipped devices are written to the history. Off by default.
+
 ## 2.87.3 — 2026-12-23
 **Improved**
 - First Google Play and GitHub release of the smart lock support (2.87.1–2.87.2), combined with the clearer location explanation from 2.86.2. The privacy policy now describes how lock data, photos and passwords are handled.

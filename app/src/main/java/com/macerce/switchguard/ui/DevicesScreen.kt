@@ -363,7 +363,7 @@ fun DevicesScreen(
     var refreshing by remember { mutableStateOf(false) }
     // Bağlantı yokken bulut cihazlarının durumu son bilinen: kartlar soluk (yerel ağdakiler güncel kalır).
     val stale = loggedIn && (!monitoring || connection.state in setOf(ConnState.STOPPED, ConnState.NO_INTERNET, ConnState.AUTH_ERROR, ConnState.ERROR))
-    var areaConfirm by remember { mutableStateOf(false) }
+    var areaConfirm by remember { mutableStateOf<SwitchAsk?>(null) }
     val areaAll: (Boolean) -> Unit = { on ->
         val area = openArea
         if (area != null) scope.launch {
@@ -372,9 +372,9 @@ fun DevicesScreen(
             }
         }
     }
-    if (areaConfirm && openArea != null) {
-        ConfirmOffDialog(DeviceSnapshot(DeviceGroup.areaDeviceId(openArea.id), openArea.name, true, mapOf(0 to true)), 0,
-            onDismiss = { areaConfirm = false }) { areaConfirm = false; areaAll(false) }
+    areaConfirm?.let { ask ->
+        if (openArea != null) ConfirmSwitchDialog(DeviceSnapshot(DeviceGroup.areaDeviceId(openArea.id), openArea.name, true, mapOf(0 to true)), 0, ask,
+            onDismiss = { areaConfirm = null }) { areaConfirm = null; areaAll(ask.on) }
     }
     var menuOpen by remember { mutableStateOf(false) }
     var homeEnergy by rememberSaveable { mutableStateOf(false) }
@@ -585,7 +585,8 @@ fun DevicesScreen(
                         AreaHeader(
                             openArea, areaSummaries[openArea.id] ?: AreaSummary.of(emptyList()),
                             onAll = { on ->
-                                if (store.needsConfirm(DeviceGroup.areaDeviceId(openArea.id), on)) areaConfirm = true else areaAll(on)
+                                val ask = switchAsk(context, DeviceGroup.areaDeviceId(openArea.id), 0, on)
+                                if (ask != null) areaConfirm = ask else areaAll(on)
                             },
                             onMembers = { areaMembers = true },
                             onRename = { areaRename = true },
@@ -1681,7 +1682,21 @@ private fun TelemetryPill(text: String, color: Color) {
 }
 
 /** Bir kanalın anahtar durumu: istek sürerken hedef değer gösterilir ve anahtar kilitlenir. */
-class SwitchControl(val shown: Boolean, val busy: Boolean, val toggle: (Boolean) -> Unit)
+class SwitchControl(
+    val shown: Boolean, val busy: Boolean,
+    /** Onayı başka yerde alınmış aç/kapa (TV'nin kendi onay paneli): bir daha sormaz. */
+    val confirmed: (Boolean) -> Unit,
+    val toggle: (Boolean) -> Unit,
+)
+
+/** Elle aç/kapa öncesi sorulacak soru: istenen durum ve cihazda süren döngü/kuralların adları. */
+data class SwitchAsk(val on: Boolean, val running: List<String>)
+
+/** Sorulması gerekiyorsa soru, yoksa null: "kapatırken onay iste" ya da cihazda süren döngü/kural. */
+fun switchAsk(context: android.content.Context, deviceId: String, channel: Int, on: Boolean): SwitchAsk? {
+    val running = com.macerce.switchguard.data.BusyState.ask(context, deviceId, channel, on)
+    return if (running.isNotEmpty() || Store.get(context).needsConfirm(deviceId, on)) SwitchAsk(on, running) else null
+}
 
 @Composable
 fun rememberSwitchControl(device: DeviceSnapshot, channel: Int, on: Boolean): SwitchControl {
@@ -1701,30 +1716,38 @@ fun rememberSwitchControl(device: DeviceSnapshot, channel: Int, on: Boolean): Sw
                 pending = null
                 Toast.makeText(context, resources.getString(R.string.control_failed, it.message ?: ""), Toast.LENGTH_LONG).show()
             }
-            // Onay gelmezse 15 sn sonra bekleme durumunu bırak.
-            delay(15_000)
+            // Onay gelmezse 15 sn sonra bekleme durumunu bırak. Grupta korunan üye eski durumda kalabilir: uzun beklenmez.
+            delay(if (DeviceGroup.isGroup(device.id)) 2_000 else 15_000)
             pending = null
         }
     }
-    // Kritik cihaz (Kapatırken onay iste) elle kapatılmadan önce sorulur.
-    var asking by remember(device.id, channel) { mutableStateOf(false) }
-    if (asking) ConfirmOffDialog(device, channel, onDismiss = { asking = false }) { asking = false; send(false) }
-    return SwitchControl(pending ?: on, pending != null) { target ->
-        if (Store.get(context).needsConfirm(device.id, target)) asking = true else send(target)
+    // Kritik cihaz (Kapatırken onay iste) ya da süren döngü/kural: elle değiştirilmeden önce sorulur.
+    var asking by remember(device.id, channel) { mutableStateOf<SwitchAsk?>(null) }
+    asking?.let { ask -> ConfirmSwitchDialog(device, channel, ask, onDismiss = { asking = null }) { asking = null; send(ask.on) } }
+    return SwitchControl(pending ?: on, pending != null, confirmed = send) { wanted ->
+        val target = com.macerce.switchguard.data.BusyState.target(context, device.id, wanted)
+        val ask = switchAsk(context, device.id, channel, target)
+        if (ask != null) asking = ask else send(target)
     }
 }
 
-/** "X kapatılsın mı?" penceresi (kapatırken onay istenen cihaz, grup ya da alan). */
+/** "X kapatılsın mı?" / "X açılsın mı?" penceresi; süren döngü/kural varsa adı da yazılır (cihaz, grup ya da alan). */
 @Composable
-fun ConfirmOffDialog(device: DeviceSnapshot, channel: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+fun ConfirmSwitchDialog(device: DeviceSnapshot, channel: Int, ask: SwitchAsk, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     val name = if (device.isMultiChannel) "${device.name} · ${channel + 1}" else device.name
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.PowerSettingsNew, null) },
-        title = { Text(stringResource(R.string.board_confirm_off, name)) },
+        title = { Text(stringResource(if (ask.on) R.string.board_confirm_on else R.string.board_confirm_off, name)) },
+        text = if (ask.running.isEmpty()) null else {
+            { Text(stringResource(R.string.busy_dialog, ask.running.joinToString(", "))) }
+        },
         confirmButton = {
             TextButton(onClick = onConfirm, modifier = Modifier.tvFocusRing()) {
-                Text(stringResource(R.string.board_turn_off), color = MaterialTheme.colorScheme.error)
+                Text(
+                    stringResource(if (ask.on) R.string.board_turn_on else R.string.board_turn_off),
+                    color = if (ask.on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                )
             }
         },
         dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_cancel)) } },
