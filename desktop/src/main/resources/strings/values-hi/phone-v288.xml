@@ -93,28 +93,28 @@
     <string name="remote_access">रिमोट एक्सेस, क़दम-दर-क़दम</string>
     <string name="remote_access_desc">घर से बाहर Shelly, Tasmota और Home Assistant तक पहुँचें (Tailscale)</string>
     <string name="remote_access_link">घर से बाहर भी इस्तेमाल करना है?</string>
-    <string name="remote_check_title">First check: you may not need anything</string>
-    <string name="remote_check_body">eWeLink (Sonoff) and Tuya / Smart Life devices work over the internet, so you can already reach them from anywhere. This guide is only for local-network devices: Shelly, Tasmota, ESPHome, Home Assistant.</string>
-    <string name="remote_port_title">Why not open a port on the router?</string>
-    <string name="remote_port_body">• Many home connections (especially 4G/5G and shared fibre lines) can\'t be reached from outside, so port forwarding doesn\'t work.
-• Even when it works, it exposes your devices to the whole internet, which isn\'t safe.</string>
-    <string name="remote_steps_title">Recommended: Tailscale (free, about 10 minutes)</string>
-    <string name="remote_steps_intro">Tailscale creates a private, encrypted link between your phone and your home.</string>
-    <string name="remote_step_1">Pick a device that\'s always on at home: a PC, a Raspberry Pi or a router that supports Tailscale. It will be the “bridge”.</string>
-    <string name="remote_step_2">Install Tailscale on the bridge (tailscale.com/download) and sign in with an account (Google, Microsoft or Apple).</string>
-    <string name="remote_step_3">Share your home network: in Tailscale settings, under “Subnet routes”, enter your home network, e.g. 192.168.1.0/24. If your router is 192.168.1.1, your network is 192.168.1.0/24.</string>
-    <string name="remote_step_4">Approve it: on a computer, open login.tailscale.com → Machines → the menu next to the bridge. “Edit route settings” → tick your home network. “Disable key expiry” → turn it on (otherwise the link drops every few months).</string>
-    <string name="remote_step_5">Install Tailscale on your phone, sign in with the same account and leave it on.</string>
-    <string name="remote_step_6">Give your devices fixed addresses: in the router settings (DHCP / address reservation), give each device a fixed IP so it doesn\'t change.</string>
-    <string name="remote_step_7">Add the devices in SwitchGuard using their home addresses (e.g. 192.168.1.50). Nothing else is needed.</string>
-    <string name="remote_result">Result: the same address works at home and away. When you get home, you don\'t need to change any settings.</string>
-    <string name="remote_notes_title">Good to know</string>
-    <string name="remote_notes_body">• If the bridge is off or the home internet is down, you can\'t reach the local devices from outside. eWeLink and Tuya keep working.
-• Tailscale shows up as a VPN on the phone. That\'s normal.
-• Your internet doesn\'t go through your home: only connections to your home devices do. It doesn\'t use your home data allowance. (Leave Tailscale\'s “Exit node” off; this setup doesn\'t need it.)
-• If the network you\'re on uses the same addresses as your home (e.g. both 192.168.1.x), switch to mobile data.
-• Can\'t connect? Check that Tailscale is on on the phone, the bridge is on, and step 4 was done.</string>
-    <string name="remote_open">Step-by-step setup (Tailscale)</string>
+    <string name="remote_check_title">पहले देखें: शायद कुछ भी ज़रूरी न हो</string>
+    <string name="remote_check_body">eWeLink (Sonoff) और Tuya / Smart Life डिवाइस इंटरनेट से चलते हैं, इसलिए आप उन्हें पहले से ही कहीं से भी इस्तेमाल कर सकते हैं। यह गाइड सिर्फ़ लोकल नेटवर्क वाले डिवाइस के लिए है: Shelly, Tasmota, ESPHome, Home Assistant।</string>
+    <string name="remote_port_title">राउटर पर पोर्ट क्यों न खोलें?</string>
+    <string name="remote_port_body">• कई घरेलू कनेक्शन (ख़ासकर 4G/5G और साझा फ़ाइबर लाइनें) बाहर से पहुँच में नहीं होते, इसलिए पोर्ट फ़ॉरवर्डिंग काम नहीं करती।
+• काम करे तब भी यह आपके डिवाइस को पूरे इंटरनेट के सामने खोल देती है, जो सुरक्षित नहीं है।</string>
+    <string name="remote_steps_title">सुझाव: Tailscale (मुफ़्त, लगभग 10 मिनट)</string>
+    <string name="remote_steps_intro">Tailscale आपके फ़ोन और घर के बीच एक निजी, एन्क्रिप्टेड कनेक्शन बनाता है।</string>
+    <string name="remote_step_1">घर पर हमेशा चालू रहने वाला एक डिवाइस चुनें: पीसी, Raspberry Pi या Tailscale सपोर्ट करने वाला राउटर। यही “ब्रिज” होगा।</string>
+    <string name="remote_step_2">ब्रिज पर Tailscale इंस्टॉल करें (tailscale.com/download) और किसी खाते (Google, Microsoft या Apple) से साइन इन करें।</string>
+    <string name="remote_step_3">अपना घरेलू नेटवर्क साझा करें: Tailscale सेटिंग में “Subnet routes” के नीचे अपना नेटवर्क लिखें, जैसे 192.168.1.0/24। अगर आपका राउटर 192.168.1.1 है, तो आपका नेटवर्क 192.168.1.0/24 है।</string>
+    <string name="remote_step_4">इसे मंज़ूरी दें: कंप्यूटर पर login.tailscale.com → Machines → ब्रिज के पास वाला मेन्यू खोलें। “Edit route settings” → अपना घरेलू नेटवर्क चुनें। “Disable key expiry” → चालू करें (वरना हर कुछ महीनों में कनेक्शन टूट जाएगा)।</string>
+    <string name="remote_step_5">अपने फ़ोन पर Tailscale इंस्टॉल करें, उसी खाते से साइन इन करें और इसे चालू रहने दें।</string>
+    <string name="remote_step_6">डिवाइस को स्थायी पते दें: राउटर सेटिंग (DHCP / पता आरक्षण) में हर डिवाइस को एक स्थायी IP दें, ताकि वह न बदले।</string>
+    <string name="remote_step_7">SwitchGuard में डिवाइस को उनके घर वाले पते से जोड़ें (जैसे 192.168.1.50)। और कुछ नहीं चाहिए।</string>
+    <string name="remote_result">नतीजा: वही पता घर पर भी और बाहर भी काम करता है। घर लौटने पर कोई सेटिंग नहीं बदलनी पड़ती।</string>
+    <string name="remote_notes_title">जानने योग्य बातें</string>
+    <string name="remote_notes_body">• अगर ब्रिज बंद है या घर का इंटरनेट बंद है, तो आप बाहर से लोकल डिवाइस तक नहीं पहुँच सकते। eWeLink और Tuya चलते रहते हैं।
+• Tailscale फ़ोन पर VPN के रूप में दिखता है। यह सामान्य है।
+• आपका इंटरनेट घर से होकर नहीं जाता: सिर्फ़ घर के डिवाइस के कनेक्शन जाते हैं। घर का डेटा ख़र्च नहीं होता। (Tailscale का “Exit node” बंद रखें; यहाँ इसकी ज़रूरत नहीं है।)
+• अगर आप जिस नेटवर्क पर हैं उसके पते घर जैसे ही हैं (जैसे दोनों 192.168.1.x), तो मोबाइल डेटा पर जाएँ।
+• कनेक्ट नहीं हो रहा? देखें कि फ़ोन पर Tailscale चालू है, ब्रिज चालू है और चरण 4 पूरा हुआ है।</string>
+    <string name="remote_open">चरण-दर-चरण सेटअप (Tailscale)</string>
     <string name="trigger_sensor_silent">जब सेंसर डेटा आना बंद हो जाए</string>
     <string name="trigger_silent_for">%1$s से कोई डेटा नहीं</string>
     <string name="evt_sensor_silent">कोई डेटा नहीं</string>

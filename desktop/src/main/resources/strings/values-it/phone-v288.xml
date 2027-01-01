@@ -93,28 +93,28 @@
     <string name="remote_access">Accesso remoto passo passo</string>
     <string name="remote_access_desc">Raggiungi Shelly, Tasmota e Home Assistant fuori casa (Tailscale)</string>
     <string name="remote_access_link">Vuoi usarlo fuori casa?</string>
-    <string name="remote_check_title">First check: you may not need anything</string>
-    <string name="remote_check_body">eWeLink (Sonoff) and Tuya / Smart Life devices work over the internet, so you can already reach them from anywhere. This guide is only for local-network devices: Shelly, Tasmota, ESPHome, Home Assistant.</string>
-    <string name="remote_port_title">Why not open a port on the router?</string>
-    <string name="remote_port_body">• Many home connections (especially 4G/5G and shared fibre lines) can\'t be reached from outside, so port forwarding doesn\'t work.
-• Even when it works, it exposes your devices to the whole internet, which isn\'t safe.</string>
-    <string name="remote_steps_title">Recommended: Tailscale (free, about 10 minutes)</string>
-    <string name="remote_steps_intro">Tailscale creates a private, encrypted link between your phone and your home.</string>
-    <string name="remote_step_1">Pick a device that\'s always on at home: a PC, a Raspberry Pi or a router that supports Tailscale. It will be the “bridge”.</string>
-    <string name="remote_step_2">Install Tailscale on the bridge (tailscale.com/download) and sign in with an account (Google, Microsoft or Apple).</string>
-    <string name="remote_step_3">Share your home network: in Tailscale settings, under “Subnet routes”, enter your home network, e.g. 192.168.1.0/24. If your router is 192.168.1.1, your network is 192.168.1.0/24.</string>
-    <string name="remote_step_4">Approve it: on a computer, open login.tailscale.com → Machines → the menu next to the bridge. “Edit route settings” → tick your home network. “Disable key expiry” → turn it on (otherwise the link drops every few months).</string>
-    <string name="remote_step_5">Install Tailscale on your phone, sign in with the same account and leave it on.</string>
-    <string name="remote_step_6">Give your devices fixed addresses: in the router settings (DHCP / address reservation), give each device a fixed IP so it doesn\'t change.</string>
-    <string name="remote_step_7">Add the devices in SwitchGuard using their home addresses (e.g. 192.168.1.50). Nothing else is needed.</string>
-    <string name="remote_result">Result: the same address works at home and away. When you get home, you don\'t need to change any settings.</string>
-    <string name="remote_notes_title">Good to know</string>
-    <string name="remote_notes_body">• If the bridge is off or the home internet is down, you can\'t reach the local devices from outside. eWeLink and Tuya keep working.
-• Tailscale shows up as a VPN on the phone. That\'s normal.
-• Your internet doesn\'t go through your home: only connections to your home devices do. It doesn\'t use your home data allowance. (Leave Tailscale\'s “Exit node” off; this setup doesn\'t need it.)
-• If the network you\'re on uses the same addresses as your home (e.g. both 192.168.1.x), switch to mobile data.
-• Can\'t connect? Check that Tailscale is on on the phone, the bridge is on, and step 4 was done.</string>
-    <string name="remote_open">Step-by-step setup (Tailscale)</string>
+    <string name="remote_check_title">Prima verifica: forse non serve nulla</string>
+    <string name="remote_check_body">I dispositivi eWeLink (Sonoff) e Tuya / Smart Life funzionano via Internet, quindi sono già raggiungibili ovunque. Questa guida riguarda solo i dispositivi della rete locale: Shelly, Tasmota, ESPHome, Home Assistant.</string>
+    <string name="remote_port_title">Perché non aprire una porta sul router?</string>
+    <string name="remote_port_body">• Molte connessioni domestiche (soprattutto 4G/5G e fibra condivisa) non sono raggiungibili dall\'esterno, quindi il port forwarding non funziona.
+• Anche quando funziona, espone i dispositivi a tutta Internet e non è sicuro.</string>
+    <string name="remote_steps_title">Consigliato: Tailscale (gratuito, circa 10 minuti)</string>
+    <string name="remote_steps_intro">Tailscale crea un collegamento privato e cifrato tra il telefono e la casa.</string>
+    <string name="remote_step_1">Scegli un dispositivo sempre acceso in casa: un PC, un Raspberry Pi o un router che supporta Tailscale. Sarà il «ponte».</string>
+    <string name="remote_step_2">Installa Tailscale sul ponte (tailscale.com/download) e accedi con un account (Google, Microsoft o Apple).</string>
+    <string name="remote_step_3">Condividi la rete di casa: nelle impostazioni di Tailscale, in «Subnet routes», inserisci la tua rete, ad es. 192.168.1.0/24. Se il router è 192.168.1.1, la rete è 192.168.1.0/24.</string>
+    <string name="remote_step_4">Approvala: da un computer apri login.tailscale.com → Machines → il menu accanto al ponte. «Edit route settings» → seleziona la rete di casa. «Disable key expiry» → attivalo (altrimenti il collegamento cade ogni pochi mesi).</string>
+    <string name="remote_step_5">Installa Tailscale sul telefono, accedi con lo stesso account e lascialo attivo.</string>
+    <string name="remote_step_6">Assegna indirizzi fissi: nelle impostazioni del router (DHCP / prenotazione indirizzi) dai a ogni dispositivo un IP fisso, così non cambia.</string>
+    <string name="remote_step_7">Aggiungi i dispositivi in SwitchGuard con i loro indirizzi di casa (ad es. 192.168.1.50). Non serve altro.</string>
+    <string name="remote_result">Risultato: lo stesso indirizzo funziona in casa e fuori. Quando torni a casa non devi cambiare nulla.</string>
+    <string name="remote_notes_title">Buono a sapersi</string>
+    <string name="remote_notes_body">• Se il ponte è spento o manca Internet in casa, i dispositivi locali non sono raggiungibili da fuori. eWeLink e Tuya continuano a funzionare.
+• Tailscale appare sul telefono come VPN. È normale.
+• Il tuo traffico Internet non passa da casa: passano solo le connessioni ai dispositivi di casa. I dati di casa non vengono consumati. (Lascia disattivato «Exit node» in Tailscale: qui non serve.)
+• Se la rete in cui ti trovi usa gli stessi indirizzi di casa (ad es. entrambe 192.168.1.x), passa ai dati mobili.
+• Non si connette? Controlla che Tailscale sia attivo sul telefono, che il ponte sia acceso e di aver completato il passo 4.</string>
+    <string name="remote_open">Configurazione passo passo (Tailscale)</string>
     <string name="trigger_sensor_silent">quando smettono di arrivare dati dal sensore</string>
     <string name="trigger_silent_for">Nessun dato da %1$s</string>
     <string name="evt_sensor_silent">Nessun dato</string>

@@ -295,5 +295,5 @@ Masaüstüne uyarlanan:
 - İzlemeyi durdurma onayı (`AppState.askStop`): durum kartı, kenar çubuğu ve tepsi menüsü aynı pencereyi açar.
 - BusyState (bekleyen komut, "cihaz çalışıyor, yine de kapat?"), toplu kapatmada koru, sensör sessizliği uyarısı, güç uyarısı şablonu, kural provası (düzenleyicide deney şişesi), ev enerjisi toplamı, uzaktan erişim rehberi.
 - Site ve gizlilik adresleri switchguardapp.com.
-- Metinler `phone-v288.xml` (20 dil; 17 metin yalnız EN/TR), simgeler `icons-v288.txt`.
+- Metinler `phone-v288.xml` (20 dil; uzaktan erişim rehberi 0.28.1'de tüm dillere çevrildi), simgeler `icons-v288.txt`.
 - Testler yan yana: `gradlew test -PtestForks=4`. TransferNet satır okuması masaüstünde kendi kodudur; GarbageInputTest'in `lineReaders` bölümü alınmadı.
