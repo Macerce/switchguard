@@ -228,17 +228,23 @@ Taşınmayan (yalnız telefon): Home Assistant paneli, dimmer panosu ve termosta
 
 ## 0.23.0 eşitlemesi (telefon 2.62.0 kalanları + 2.63.0–2.66.1, master `89536c2`)
 
-Olduğu gibi kopyalanan: core/ Access, Camera, FirmwareUpdates, HttpDigest, Mqtt, Onvif, PrintTracker, Printer, Reach, Site, HaFlow, HaForm, HaServices (yeni); Automation, DeviceKind, DeviceSnapshot, HaProtocol, LocalDevice, SensorAlerts, Sensors, ShellyAuth, ShellyProtocol, StandbyGrid, Sun, Tuya, TuyaLocalProtocol (güncel); api/ HttpPrinters, HaApi (yeni); testler PlacesCamerasAccessTest, PrinterProtocolTest, Research266Test, ShellyButtonTest. api/ EwelinkClient (POWR316 `uiActive` düz sayı), HaLan, LocalLan, PolledLan, ShellyLan, TuyaLocal: telefon farkı yama olarak uygulandı (masaüstü uyarlamaları korundu).
+Olduğu gibi kopyalanan: core/ Access, FirmwareUpdates, Mqtt, PrintTracker, Printer, Reach, Site, HaFlow, HaForm, HaServices (yeni); Automation, DeviceKind, DeviceSnapshot, HaProtocol, LocalDevice, SensorAlerts, Sensors, ShellyAuth, ShellyProtocol, StandbyGrid, Sun, Tuya, TuyaLocalProtocol (güncel); api/ HttpPrinters, HaApi (yeni); testler PlacesAccessTest, PrinterProtocolTest, Research266Test, ShellyButtonTest. api/ EwelinkClient (POWR316 `uiActive` düz sayı), HaLan, LocalLan, PolledLan, ShellyLan, TuyaLocal: telefon farkı yama olarak uygulandı (masaüstü uyarlamaları korundu).
 Masaüstüne uyarlanan:
-- api/ BambuLan, WsPrinters, PrinterLan (MulticastLock/SuppressLint yok, Log masaüstü), CameraNet (anlık görüntü `ImageBitmap`, Skia ile çözülür; MulticastLock yok).
-- data/ PrintLog: SharedPreferences yerine `print_log.json`; `init(dir, strings, notify)` AppGraph'ta, bildirim DesktopHost.notify. Store: reachOf, sites/saveSite, cameras/cameraPass (gizli)/saveCamera/deleteCamera, accessDevices/accessPos, safetyAlertsSeen + ensureSafetyAlerts (duman/gaz/CO/arıza ilk görülünce alarm uyarısı). Yedeğe sites, cameras, cameraPass, access, safetyAlertsSeen (accessPos girmez).
+- api/ BambuLan, WsPrinters, PrinterLan (MulticastLock/SuppressLint yok, Log masaüstü).
+- data/ PrintLog: SharedPreferences yerine `print_log.json`; `init(dir, strings, notify)` AppGraph'ta, bildirim DesktopHost.notify. Store: reachOf, sites/saveSite, accessDevices/accessPos, safetyAlertsSeen + ensureSafetyAlerts (duman/gaz/CO/arıza ilk görülünce alarm uyarısı). Yedeğe sites, access, safetyAlertsSeen (accessPos girmez).
 - service/ AccessControl (Context = Any; röle komutu `Actions.setSwitch` → motor `control`). MonitorEngine: geçmiş istatistiği koşulu (`e.history` = MetricsLog.sensorSamples), Shelly/HA fiziksel düğme tetikleyicisi (`onButton`), güvenlik sensörü sessiz saatte de alarm, yazılım güncellemesinde çevrimdışı bekletme (FirmwareUpdates).
-- ui/ (port_ui.sh): AccessUi, BambuCloudUi, CameraUi, ControlsUi, DimmerUi, HaFormUi, HaPanelUi, PlanView, PrinterUi, ReachUi, SiteUi, StandbySite; AutomationsScreen, Components, LanAddUi telefon farkı yama. PhoneServices `Actions.setSwitch/setLevel`, PhoneUtil `DateUtils`/`DateFormat` karşılıkları.
+- ui/ (port_ui.sh): AccessUi, BambuCloudUi, ControlsUi, DimmerUi, HaFormUi, HaPanelUi, PlanView, PrinterUi, ReachUi, SiteUi, StandbySite; AutomationsScreen, Components, LanAddUi telefon farkı yama. PhoneServices `Actions.setSwitch/setLevel`, PhoneUtil `DateUtils`/`DateFormat` karşılıkları.
 - Plan3D: SceneView/Filament Windows'ta yok → aynı imzayla PlanView'in izometrik 3B çizimi.
-- Kamera canlı izleme: ExoPlayer yerine FFmpeg (JavaCV 1.5.11, yalnız windows-x86_64 yerel kitaplıkları; `CameraNativeTest`), RTP TCP, koparsa 3 sn sonra yeniden bağlanır, ses yok (sessiz düğmesi gizli); anlık görüntü `Resimler\SwitchGuard`.
-- Ekranlar: Cihazlar başlığında "Diğer" menüsü (Yeni mekân, Kameralar, Kapı/panjur ekle, HA paneli), Kapılar ve panjurlar / Kameralar / Mekânlar şeritleri, alan sayfasında alanın kapıları ve kameraları, "yerel cihazlar dışarıdayken" notu, mekân sayfası, kameralar sayfası; cihaz sayfasında yazıcı paneli + baskı geçmişi, dimmer sürgüsü, "Nereden çalışır" kartı; sensör uyarılarında duman/gaz/CO/arıza; Ayarlar → Yardım → "Neyi nereden kullanırım?"; bekleme ekranında mekân widget'ı ve güvenlik sensörleri.
+- Ekranlar: Cihazlar başlığında "Diğer" menüsü (Yeni mekân, Kapı/panjur ekle, HA paneli), Kapılar ve panjurlar / Mekânlar şeritleri, alan sayfasında alanın kapıları, "yerel cihazlar dışarıdayken" notu, mekân sayfası; cihaz sayfasında yazıcı paneli + baskı geçmişi, dimmer sürgüsü, "Nereden çalışır" kartı; sensör uyarılarında duman/gaz/CO/arıza; Ayarlar → Yardım → "Neyi nereden kullanırım?"; bekleme ekranında mekân widget'ı ve güvenlik sensörleri.
 - Metinler `phone-v266.xml` (20 dil). Düzeltme: 0.22.0'daki `phone-v262.xml` Strings.FILES listesinde yoktu (metinler anahtar adıyla görünüyordu), eklendi. Simgeler `icons-v266.txt`.
 Taşınmayan: gerçek 3B (Filament), kamera sesi, bekleme ekranından alanın yerinden büyüyen geçiş animasyonu (uygulama penceresi açılır, mekân planı alana odaklı gelir).
+
+## 0.28.0 eşitlemesi (telefon 2.87.1–2.87.2)
+
+Olduğu gibi kopyalanan: `core/Tuya.kt` (`TuyaSign.canonicalPath`), `core/TuyaLock.kt` (`liveVideo`, `LockCapture.angle`), `api/TuyaClient.kt`, `api/TuyaLockApi.kt` (`door-operate` kapatma, `liveStreamUrl`, sıralı geçmiş sorgusu, `TuyaLockUnsupportedException`) ve ilgili testler (`TuyaTest`, `TuyaLockTest`, `TuyaLockApiTest`).
+Masaüstüne uyarlanan:
+- `ui/TuyaLockUi.kt`: Canlı HLS izleme ve canlıdan kare alma FFmpeg (`FFmpegFrameGrabber` + `Java2DFrameConverter` → `ImageBitmap`) ve `BufferedImage`/`AffineTransform` JPEG döndürme ile masaüstüne uyarlandı (`LIVE_AUDIO_SUPPORTED = false`).
+- Metinler `phone-lock.xml` (20 dil) + `R.kt` (`tools/gen_r.py`); simgeler `icons-lock.txt`.
 
 ## 0.24.0 eşitlemesi (telefon 2.68.0)
 Test edilen cihazlar sayfası: ui/TestedDevices.kt port_ui.sh ile taşındı; Yardım bölümünde giriş (CheckCircle simgesi — masaüstü simge kitaplığında Verified yok). Dizgeler phone-v268.xml (uzun metinler yalnız EN/TR; diğer dillerde EN kopyası, StringsTest her dilde anahtar istiyor).
@@ -268,3 +274,16 @@ Masaüstüne uyarlanan:
 - Arayüz: cihaz sayfasında zamanlayıcıların altında "Elektrik gelince" (devices/PowerOnUi.kt): uyarı kuralı satırlarıyla aynı düzen (simge + kanal adı, altında Açık / Kapalı / Son durum SegmentedButton), açıklama kartın altında ("bilgisayar kapalıyken"). Ayarı bildirmeyen cihazda gizli.
 - Metinler `phone-v279.xml` (20 dil; power_on_desc masaüstüne göre "bilgisayar"). Simge PowerSettingsNew zaten listede.
 Testler: DeviceHelpersTest (kanal kanal, Tuya yazımı), DeviceDetailSnapshotTest.fourChannelRelayWithPowerOn; toplam 1056 test geçiyor.
+
+## 0.28.0 eşitlemesi (telefon 2.87.1, exp/next-ui; Tuya akıllı kilit)
+Olduğu gibi kopyalanan: core/ TuyaLock, TuyaMediaCrypto (yeni), Tuya (`snapshot`/`apply` kilit durumu, `category`, `productId`, snake_case alanlar, gömülü `status`), TuyaListenerCheck (uyuyan kilit kaçırma sayılmaz), DeviceParser (`category`, `lock` kalıcı; telefonun bozuk kayıt toleransı da geldi); api/ TuyaClient (paylaşılan ev keşfi `space/child` → `homes/{id}/members` → `users/{uid}/devices`, 6 sa önbellek; `lockApi`, `lockCapabilities`, `cachedLockCapabilities`, imzalı fotoğraf indirme), TuyaLockApi (yeni) + testleri (TuyaLockTest, TuyaLockApiTest, TuyaClientTest, TuyaTest, TuyaSensorsTest, DeviceKindTest).
+Telefon farkı yama olarak: core/ DeviceSnapshot (`category`, `lock`; masaüstünde `printer` korunur), DeviceKind (kilit → DOOR, `dlock`; PRINTER korunur), data/ EventLog (`EventKind.LOCK`).
+Masaüstüne uyarlanan:
+- Store: `tuyaLockSpecs` (yedeğe girmez, buluttan yeniden taranır; `disconnectTuya` siler).
+- MonitorEngine: senkronda `TuyaLock.carry` + `TuyaLockEvents.sync`, canlı iletide `TuyaLockEvents.live`, `lockAlerts` (günlük + bildirim; kritik olay cihaz izleniyorsa `host.showAlarm`); metin `ui/TuyaLockUi.lockEventText(DesktopContext, …)`.
+- Arayüz: ui/TuyaLockUi (port_ui.sh); platform bölümü masaüstüne göre: fotoğraf önbelleği `%APPDATA%\SwitchGuard\lock-photos`, çözme skia `Image.makeFromEncoded`, Kaydet = Resimler\SwitchGuard, Paylaş = varsayılan görüntüleyicide aç, dinamik şifre "Paylaş" = panoya kopyala, büyük fotoğraf 960×720 pencere; kapsül seçici yerine açılır `Picker`. DeviceDetailScreen'de kontrolün altında `TuyaLockSection`.
+- Metinler `phone-lock.xml` (yalnız EN/TR; diğer dillerde İngilizceye düşer), R.kt yeniden üretildi. Simgeler `icons-lock.txt` (BatteryFull, Password).
+
+## Kameralar kaldırıldı (22 Ara 2026)
+
+Telefondaki gibi (2.86.0) RTSP/ONVIF kamera desteği silindi. Kalan tek canlı görüntü akıllı kapı kilidininki (`TuyaLockUi`, FFmpeg). Açılışta eski `cameras`/`cameraPass` kayıtları diskten silinir.

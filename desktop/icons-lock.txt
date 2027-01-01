@@ -1,0 +1,10 @@
+# Masaüstü (telefon 2.87): Tuya akıllı kilit.
+automirrored/rounded/RotateRight
+automirrored/rounded/VolumeOff
+automirrored/rounded/VolumeUp
+rounded/BatteryFull
+rounded/CameraAlt
+rounded/Fullscreen
+rounded/Password
+rounded/Videocam
+rounded/VideocamOff

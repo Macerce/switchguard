@@ -116,7 +116,7 @@ class StoreTest {
 
     @Test
     fun everySecretKeyIsEncodedOnDisk() {
-        val keys = listOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer", "tuyaLocalKeys", "cameraPass")
+        val keys = listOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer", "tuyaLocalKeys")
         assertEquals(keys.toSet(), Store.SECRET_KEYS)
         val s = store()
         s.appSecret = "S1"
@@ -139,6 +139,15 @@ class StoreTest {
         assertEquals("S4", b.userApiKey)
         assertEquals("S5", b.tuyaSecret)
         assertEquals("S6", b.tuyaToken)
+    }
+
+    @Test
+    fun removedCameraRecordsAreDeletedFromDisk() {
+        Files.write(file(), """{"appId":"a","cameras":"[]","cameraPass":"enc:x"}""".toByteArray(UTF_8))
+        assertEquals("a", store().appId)
+        val o = JSONObject(raw())
+        assertFalse(o.has("cameras") || o.has("cameraPass"))
+        assertEquals("a", o.getString("appId"))
     }
 
     @Test

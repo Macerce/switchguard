@@ -56,9 +56,9 @@ object BackupContent {
         // telefon 2.38–2.58: yerel ağ cihazları ve kontrol yolları (anahtar/şifreler girmez), onaylı kapatma,
         // kural yardımcıları, cihaza yazılmış kurallar
         "localDevices", "lanRoutes", "confirmOff", "helpers", "ruleOnDevice",
-        // telefon 2.64–2.66: mekânlar, kameralar (parolalar şifreli yedekte), kilit/garaj/panjur, kendiliğinden kurulan
+        // telefon 2.64–2.66: mekânlar, kilit/garaj/panjur, kendiliğinden kurulan
         // can güvenliği uyarıları (panjur konum tahmini girmez)
-        "sites", "cameras", "cameraPass", "access", "safetyAlertsSeen",
+        "sites", "access", "safetyAlertsSeen",
         // telefon 2.69–2.73: kanal adları, QR komutlarının imza anahtarı
         "channelNames", "qrKey",
     )

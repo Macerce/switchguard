@@ -46,7 +46,10 @@ class TuyaConnect(private val store: Store, private val probe: () -> Int = { Tuy
     }
 
     /** Bilgileri ve Tuya cihazlarının anlık görüntülerini siler (`Store.disconnectTuya`). */
-    fun disconnect() = store.disconnectTuya()
+    fun disconnect() {
+        TuyaClient.clearCache()
+        store.disconnectTuya()
+    }
 
     private inner class Saved(val id: String, val secret: String, val region: String, val token: String, val tokenExp: Long) {
         fun restore() {

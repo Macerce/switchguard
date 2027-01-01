@@ -26,7 +26,7 @@ object DeviceKinds {
         DeviceKind.COLD to listOf("dondurucu", "buzdolab", "sogutucu", "sogutma", "freezer", "fridge", "cooler", "chiller"),
         DeviceKind.AIR to listOf("klima", "vantilator", "aspirator", "havalandir", "fan", "hvac", "aircon"),
         DeviceKind.HEAT to listOf("isitici", "kombi", "kazan", "boyler", "termosifon", "heater", "boiler"),
-        DeviceKind.DOOR to listOf("kapi", "garaj", "bariyer", "door", "gate", "garage"),
+        DeviceKind.DOOR to listOf("kapi", "kilit", "kilid", "garaj", "bariyer", "door", "lock", "smartlock", "dlock", "gate", "garage"),
         DeviceKind.PLUG to listOf("priz", "plug", "socket", "outlet"),
     )
 
@@ -40,6 +40,8 @@ object DeviceKinds {
         if (DeviceCategory.isCategory(device.id)) return DeviceKind.CATEGORY
         if (device.printer != null || SensorKind.PRINTING in device.sensors) return DeviceKind.PRINTER
         if (device.isHub) return DeviceKind.HUB
+        // Tuya kilidi (kategori ya da kilit durum kodları): priz ya da yalnız sensör görünmesin.
+        if (TuyaLock.isLock(device)) return DeviceKind.DOOR
         // Yalnız sensör: addan bağımsız, ne ölçtüğüne göre ("Salon ışığı sensörü" lamba görünmesin).
         if (device.sensorOnly) return if (SensorKind.DOOR in device.sensors) DeviceKind.DOOR else DeviceKind.SENSOR
         // Türkçede ve İngilizcede asıl isim sondadır: "Havuz aydınlatma" ışık, "Rögar pompası" su, "Pool light" ışık.

@@ -72,4 +72,33 @@ class TuyaSensorsTest {
         assertFalse(snap.hasSensors)
         assertEquals(118.0, snap.power!!, 0.001)
     }
+
+    @Test
+    fun lockBatteryAndDoorStatePrecedence() {
+        val lock = TuyaParser.sensors(
+            mapOf("residual_electricity" to 19, "lock_motor_state" to true, "alarm_lock" to "stay_alarm"),
+            emptyMap(),
+        )
+        assertEquals(19.0, lock[SensorKind.BATTERY]!!, 0.001)
+        assertEquals(1.0, lock[SensorKind.DOOR]!!, 0.001)
+        assertFalse(SensorKind.FAULT in lock)
+
+        assertEquals(0.0, TuyaParser.sensors(mapOf("lock_motor_state" to false), emptyMap())[SensorKind.DOOR])
+        assertEquals(1.0, TuyaParser.sensors(mapOf("closed_opened" to "open", "lock_motor_state" to false), emptyMap())[SensorKind.DOOR])
+        assertEquals(0.0, TuyaParser.sensors(mapOf("closed_opened" to "closed", "lock_motor_state" to true), emptyMap())[SensorKind.DOOR])
+        assertEquals(
+            0.0,
+            TuyaParser.sensors(
+                mapOf("doorcontact_state" to false, "closed_opened" to "open", "lock_motor_state" to true),
+                emptyMap(),
+            )[SensorKind.DOOR],
+        )
+        assertEquals(
+            1.0,
+            TuyaParser.sensors(
+                mapOf("doorcontact_state" to true, "closed_opened" to "closed", "lock_motor_state" to false),
+                emptyMap(),
+            )[SensorKind.DOOR],
+        )
+    }
 }

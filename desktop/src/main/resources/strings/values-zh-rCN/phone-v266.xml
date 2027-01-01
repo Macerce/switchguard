@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Telefon 2.63.0–2.66.1: yazıcılar, mekânlar, kameralar, kilit/garaj/panjur, erişim rehberi, düğme tetikleyicisi vb. -->
+<!-- Telefon 2.63.0–2.66.1: yazıcılar, mekânlar, kilit/garaj/panjur, erişim rehberi, düğme tetikleyicisi vb. -->
 <resources>
     <string name="ha_panel">Home Assistant</string>
     <string name="ha_tab_devices">设备</string>
@@ -217,42 +217,7 @@
     <string name="site_room_office">办公室</string>
     <string name="site_room_wc">WC</string>
     <string name="site_room_parking">停车场</string>
-    <string name="cam_title">摄像头</string>
-    <string name="cam_add">添加摄像头</string>
-    <string name="cam_edit">编辑摄像头</string>
-    <string name="cam_delete">删除摄像头</string>
-    <string name="cam_search">在网络中搜索 (ONVIF)</string>
-    <string name="cam_searching">正在搜索…</string>
-    <string name="cam_found_none">未找到 ONVIF 摄像头。摄像头是否已启用 ONVIF？也可以手动输入地址。</string>
-    <string name="cam_brand">品牌</string>
-    <string name="cam_name">摄像头名称</string>
-    <string name="cam_host">IP 地址</string>
-    <string name="cam_rtsp_port">RTSP 端口</string>
-    <string name="cam_http_port">HTTP 端口</string>
-    <string name="cam_user">用户名</string>
-    <string name="cam_pass">密码</string>
-    <string name="cam_channel">通道 (NVR/DVR)</string>
-    <string name="cam_url">流地址 (rtsp://…)</string>
-    <string name="cam_snapshot_url">快照地址（可选）</string>
-    <string name="cam_remote">远程访问（可选）</string>
-    <string name="cam_remote_hint">在外观看：路由器端口转发（配合 DDNS）或 VPN/Tailscale 地址。本地地址无法访问时使用。</string>
-    <string name="cam_remote_host">外部地址（DDNS、VPN/Tailscale IP）</string>
-    <string name="cam_testing">正在检查连接…</string>
-    <string name="cam_test_ok">摄像头已保存</string>
-    <string name="cam_test_fail">无法连接：%1$s</string>
-    <string name="cam_save_anyway">仍然保存</string>
-    <string name="cam_quality_main">高画质</string>
-    <string name="cam_quality_sub">低画质（省流量）</string>
-    <string name="cam_mute">静音</string>
-    <string name="cam_unmute">取消静音</string>
-    <string name="cam_snapshot_save">保存照片</string>
-    <string name="cam_snapshot_saved">照片已保存到 Pictures/SwitchGuard</string>
-    <string name="cam_remote_badge">远程</string>
-    <string name="cam_local_badge">本地</string>
-    <string name="cam_error">无画面：%1$s</string>
-    <string name="cam_retry">重试</string>
-    <string name="cam_live_grid">实时</string>
-    <string name="cam_empty">还没有摄像头。可添加通过 RTSP 或 ONVIF 提供画面的摄像头（仅支持自家云应用的摄像头不受支持）。</string>
+    <string name="acc_name">摄像头名称</string>
     <string name="acc_title">门和卷帘</string>
     <string name="acc_add">添加门 / 卷帘</string>
     <string name="acc_edit">编辑</string>
@@ -342,7 +307,7 @@
     <string name="reach_guide">什么在哪里可用?</string>
     <string name="reach_guide_desc">哪些设备在家、外出和断网时可用</string>
     <string name="reach_guide_intro">SwitchGuard 通过两种方式与设备通信:直接通过家里的 Wi-Fi(本地)或通过厂商服务器(互联网)。下面列出在家、外出和断网时可用的设备。</string>
-    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN)、摄像头;没有外部地址的 Home Assistant 和 3D 打印机。</string>
+    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN);没有外部地址的 Home Assistant 和 3D 打印机。</string>
     <string name="reach_brands_cloud">eWeLink(关闭本地控制时)、Tuya / Smart Life(无本地密钥)。</string>
     <string name="reach_brands_both">eWeLink(默认)、有本地密钥的 Tuya、有外部地址的 Home Assistant 和 3D 打印机。</string>
     <string name="reach_rules_title">规则在哪里运行?</string>

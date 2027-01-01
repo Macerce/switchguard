@@ -125,6 +125,8 @@ fun DeviceDetailScreen(graph: AppGraph, deviceId: String, onBack: () -> Unit, ac
                                     com.macerce.switchguard.ui.DimmerPanel(device, control.shown) { control.toggle(!control.shown) }
                                 }
                             }
+                            // Tuya akıllı kilit: durum, aç/kilitle (onaylı), fotoğraf, kapı geçmişi, ayarlar, şifreler (telefon 2.87).
+                            com.macerce.switchguard.ui.TuyaLockSection(device)
                             // Nereden çalışır: evde / dışarıdayken / internet kesilince.
                             com.macerce.switchguard.ui.ReachCard(device)
                             if (printer != null) com.macerce.switchguard.ui.PrintHistorySection(device.id)

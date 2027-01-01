@@ -10,7 +10,7 @@ object DeviceParser {
         val list = JSONObject(body).getJSONObject("data").optJSONArray("thingList") ?: return emptyList()
         val result = mutableListOf<DeviceSnapshot>()
         for (i in 0 until list.length()) {
-            val item = list.getJSONObject(i).optJSONObject("itemData") ?: continue
+            val item = list.optJSONObject(i)?.optJSONObject("itemData") ?: continue
             val id = item.optString("deviceid")
             if (id.isEmpty()) continue
             val params = item.optJSONObject("params")
@@ -105,10 +105,11 @@ object DeviceParser {
         if (multi != null && multi.length() > 0) {
             val map = sortedMapOf<Int, Boolean>()
             for (i in 0 until multi.length()) {
-                val s = multi.getJSONObject(i)
+                // Bozuk kayıt (null / metin) tüm cihazı düşürmesin: atlanır.
+                val s = multi.optJSONObject(i) ?: continue
                 map[s.optInt("outlet", i)] = s.optString("switch") == "on"
             }
-            return map
+            if (map.isNotEmpty()) return map
         }
         val single = params.optString("switch", "")
         return if (single.isEmpty()) emptyMap() else mapOf(0 to (single == "on"))
@@ -141,6 +142,8 @@ object DeviceParser {
             if (d.switchCodes.isNotEmpty()) {
                 o.put("switchCodes", JSONObject().apply { d.switchCodes.forEach { (k, v) -> put(k.toString(), v) } })
             }
+            d.category?.let { o.put("category", it) }
+            d.lock?.let { o.put("lock", it.toJson()) }
             arr.put(o)
         }
         return arr.toString()
@@ -179,6 +182,8 @@ object DeviceParser {
                 levelKey = o.optString("levelKey").ifEmpty { null },
                 parentId = o.optString("parentId").ifEmpty { null },
                 channelNames = channelNames(JSONObject().put(CHANNEL_NAME_TAG, o.optJSONObject("channelNames") ?: JSONObject())),
+                category = o.optString("category").ifEmpty { null },
+                lock = TuyaLockState.fromJson(o.optJSONObject("lock")),
             )
         }
     }

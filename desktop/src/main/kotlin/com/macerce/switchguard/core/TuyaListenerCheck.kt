@@ -45,6 +45,8 @@ class TuyaListenerCheck(private val threshold: Int = 2) {
         fun missed(known: List<DeviceSnapshot>, fetched: List<DeviceSnapshot>): Boolean {
             val old = known.associateBy { it.id }
             return fetched.any { d ->
+                // Akıllı kilitler sık sık uykuya geçer (çevrimdışı görünür); bu değişiklik mesaj servisinden gelmeyebilir.
+                if (TuyaLock.isLock(d)) return@any false
                 val o = old[d.id] ?: return@any false
                 o.online != d.online || (d.online && o.switches != d.switches)
             }

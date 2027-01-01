@@ -13,7 +13,6 @@ import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Thermostat
-import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -262,7 +261,7 @@ fun PlanView(
     val painters = remember { mutableMapOf<ImageVector, VectorPainter>() }
     val looks = shown.pins.associate {
         it.deviceId to (extraLooks[it.deviceId]
-            ?: if (com.macerce.switchguard.core.CameraConfig.isCamera(it.deviceId)) PinLook(Icons.Rounded.Videocam, PinState.INFO) else pinLook(devices[it.deviceId]))
+            ?: pinLook(devices[it.deviceId]))
     }
     looks.values.map { it.icon }.distinct().forEach { icon -> painters[icon] = rememberVectorPainter(icon) }
     val colors = MaterialTheme.colorScheme

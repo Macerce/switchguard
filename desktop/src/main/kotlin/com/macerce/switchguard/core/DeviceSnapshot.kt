@@ -39,6 +39,10 @@ data class DeviceSnapshot(
     val levelKey: String? = null,
     /** 3D yazıcı durumu (yalnız yazıcılarda; kalıcı kaydedilmez). */
     val printer: PrinterInfo? = null,
+    /** Tuya kategori kodu (dj, cz, jtmspro, videolock ...); diğer bulutlarda null. */
+    val category: String? = null,
+    /** Tuya akıllı kilidin son durumu; kilit olmayan cihazda null. Bkz. [TuyaLock]. */
+    val lock: TuyaLockState? = null,
     /** Alt cihazın ana birimi (SPM-4Relay → SPM-Main deviceid); bağımsız cihazda null. */
     val parentId: String? = null,
     /** Kanal numarası → kullanıcının verdiği ad (eWeLink `ck_channel_name`, eWeLink uygulamasıyla ortak). */

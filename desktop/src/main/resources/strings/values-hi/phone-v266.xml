@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Telefon 2.63.0–2.66.1: yazıcılar, mekânlar, kameralar, kilit/garaj/panjur, erişim rehberi, düğme tetikleyicisi vb. -->
+<!-- Telefon 2.63.0–2.66.1: yazıcılar, mekânlar, kilit/garaj/panjur, erişim rehberi, düğme tetikleyicisi vb. -->
 <resources>
     <string name="ha_panel">Home Assistant</string>
     <string name="ha_tab_devices">डिवाइस</string>
@@ -217,42 +217,7 @@
     <string name="site_room_office">कार्यालय</string>
     <string name="site_room_wc">WC</string>
     <string name="site_room_parking">पार्किंग</string>
-    <string name="cam_title">कैमरे</string>
-    <string name="cam_add">कैमरा जोड़ें</string>
-    <string name="cam_edit">कैमरा संपादित करें</string>
-    <string name="cam_delete">कैमरा हटाएँ</string>
-    <string name="cam_search">नेटवर्क में खोजें (ONVIF)</string>
-    <string name="cam_searching">खोज रहे हैं…</string>
-    <string name="cam_found_none">कोई ONVIF कैमरा नहीं मिला। क्या कैमरे में ONVIF चालू है? आप पता हाथ से भी डाल सकते हैं।</string>
-    <string name="cam_brand">ब्रांड</string>
-    <string name="cam_name">कैमरे का नाम</string>
-    <string name="cam_host">IP पता</string>
-    <string name="cam_rtsp_port">RTSP पोर्ट</string>
-    <string name="cam_http_port">HTTP पोर्ट</string>
-    <string name="cam_user">उपयोगकर्ता नाम</string>
-    <string name="cam_pass">पासवर्ड</string>
-    <string name="cam_channel">चैनल (NVR/DVR)</string>
-    <string name="cam_url">स्ट्रीम पता (rtsp://…)</string>
-    <string name="cam_snapshot_url">स्नैपशॉट पता (वैकल्पिक)</string>
-    <string name="cam_remote">दूरस्थ पहुँच (वैकल्पिक)</string>
-    <string name="cam_remote_hint">घर से बाहर देखने के लिए: राउटर में पोर्ट फ़ॉरवर्ड (DDNS के साथ) या VPN/Tailscale पता। स्थानीय पता न मिलने पर इसका उपयोग होता है।</string>
-    <string name="cam_remote_host">बाहरी पता (DDNS, VPN/Tailscale IP)</string>
-    <string name="cam_testing">कनेक्शन जाँच रहे हैं…</string>
-    <string name="cam_test_ok">कैमरा सहेजा गया</string>
-    <string name="cam_test_fail">कनेक्ट नहीं हो सका: %1$s</string>
-    <string name="cam_save_anyway">फिर भी सहेजें</string>
-    <string name="cam_quality_main">उच्च गुणवत्ता</string>
-    <string name="cam_quality_sub">कम गुणवत्ता (कम डेटा)</string>
-    <string name="cam_mute">म्यूट करें</string>
-    <string name="cam_unmute">आवाज़ चालू करें</string>
-    <string name="cam_snapshot_save">फ़ोटो सहेजें</string>
-    <string name="cam_snapshot_saved">फ़ोटो Pictures/SwitchGuard में सहेजी गई</string>
-    <string name="cam_remote_badge">दूरस्थ</string>
-    <string name="cam_local_badge">स्थानीय</string>
-    <string name="cam_error">तस्वीर नहीं मिली: %1$s</string>
-    <string name="cam_retry">फिर से कोशिश करें</string>
-    <string name="cam_live_grid">लाइव</string>
-    <string name="cam_empty">अभी कोई कैमरा नहीं। RTSP या ONVIF से तस्वीर देने वाले कैमरे जोड़े जा सकते हैं (सिर्फ़ अपने क्लाउड ऐप से चलने वाले समर्थित नहीं)।</string>
+    <string name="acc_name">कैमरे का नाम</string>
     <string name="acc_title">दरवाज़े और शटर</string>
     <string name="acc_add">दरवाज़ा / शटर जोड़ें</string>
     <string name="acc_edit">संपादित करें</string>
@@ -342,7 +307,7 @@
     <string name="reach_guide">क्या कहाँ से चलता है?</string>
     <string name="reach_guide_desc">कौन से डिवाइस घर पर, बाहर और बिना इंटरनेट चलते हैं</string>
     <string name="reach_guide_intro">SwitchGuard डिवाइसों से दो तरह बात करता है: घर के Wi-Fi से सीधे (लोकल) या निर्माता के सर्वर से (इंटरनेट)। नीचे देखें कौन से डिवाइस घर पर, बाहर और बिना इंटरनेट चलते हैं।</string>
-    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN), कैमरे; बिना रिमोट पते के Home Assistant और 3D प्रिंटर।</string>
+    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); बिना रिमोट पते के Home Assistant और 3D प्रिंटर।</string>
     <string name="reach_brands_cloud">eWeLink (लोकल नियंत्रण बंद होने पर), Tuya / Smart Life (लोकल कुंजी के बिना)।</string>
     <string name="reach_brands_both">eWeLink (डिफ़ॉल्ट), लोकल कुंजी वाला Tuya, रिमोट पते वाले Home Assistant और 3D प्रिंटर।</string>
     <string name="reach_rules_title">नियम कहाँ चलते हैं?</string>

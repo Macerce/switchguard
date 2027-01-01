@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.Nightlight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Router
-import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Dashboard
@@ -156,7 +155,7 @@ fun DevicesScreen(
     var areaExclude by remember { mutableStateOf(false) }
     var areaConfirm by remember { mutableStateOf(false) }
     var lanAdd by remember { mutableStateOf(false) }
-    // Telefon 2.62–2.66: Home Assistant paneli, mekânlar (kat planı), kameralar, kilit/garaj/panjur.
+    // Telefon 2.62–2.66: Home Assistant paneli, mekânlar (kat planı), kilit/garaj/panjur.
     var haPanel by remember { mutableStateOf(false) }
     if (haPanel) com.macerce.switchguard.ui.HaPanelDialog { haPanel = false }
     var openSiteId by remember { mutableStateOf<String?>(null) }
@@ -168,9 +167,6 @@ fun DevicesScreen(
     var newSite by remember { mutableStateOf(false) }
     if (newSite) com.macerce.switchguard.ui.NewSiteDialog(onDismiss = { newSite = false }) { openSiteId = it }
     val sites = remember(version) { store.sites }
-    var showCameras by remember { mutableStateOf(false) }
-    var openCamId by remember { mutableStateOf<String?>(null) }
-    val cameras = remember(version) { store.cameras }
     val accessList = remember(version) { store.accessDevices }
     var accessEdit by remember { mutableStateOf<com.macerce.switchguard.core.AccessDevice?>(null) }
     var accessNew by remember { mutableStateOf(false) }
@@ -235,16 +231,12 @@ fun DevicesScreen(
         return
     }
 
-    if (showCameras || openCamId != null) {
-        Box(modifier) { com.macerce.switchguard.ui.CamerasScreen(onBack = { showCameras = false; openCamId = null }, initialOpen = openCamId) }
-        return
-    }
     openSiteId?.let { sid ->
         if (openArea == null && !editMode) {
             Box(modifier) {
                 com.macerce.switchguard.ui.SiteScreen(
                     sid, onBack = { openSiteId = null; siteFocus = null }, onOpenArea = { siteFocus = it; openAreaId = it },
-                    onOpenDevice = { graph.appState.openDevice.value = it }, onOpenCamera = { openCamId = it }, initialFocus = siteFocus,
+                    onOpenDevice = { graph.appState.openDevice.value = it }, initialFocus = siteFocus,
                 )
             }
             return
@@ -278,7 +270,7 @@ fun DevicesScreen(
                                 HintIconButton(Icons.Rounded.Bolt, str("home_energy"), { homeEnergy = true }, Modifier.testTag("home-energy"))
                             }
                             HintIconButton(Icons.Rounded.Router, str("lan_add"), { lanAdd = true }, Modifier.testTag("lan-add"))
-                            // Mekân, kameralar, kapı/panjur ve HA paneli tek menüde (telefondaki "⋮" gibi): başlık sığsın.
+                            // Mekân, kapı/panjur ve HA paneli tek menüde (telefondaki "⋮" gibi): başlık sığsın.
                             if (openArea == null) Box {
                                 var more by remember { mutableStateOf(false) }
                                 HintIconButton(Icons.Rounded.MoreVert, str("action_more"), { more = true }, Modifier.testTag("devices-more"))
@@ -290,7 +282,6 @@ fun DevicesScreen(
                                             onClick = { more = false; go() }, modifier = Modifier.testTag(tag),
                                         )
                                     if (hasAccount) entry(Icons.Rounded.Home, "site_new", "site-new") { newSite = true }
-                                    entry(Icons.Rounded.Videocam, "cam_title", "cameras") { showCameras = true }
                                     if (hasAccount) entry(Icons.Rounded.Lock, "acc_add", "access-add") { accessNew = true }
                                     if (store.haServer != null) entry(Icons.Rounded.Dashboard, "ha_panel", "ha-panel") { haPanel = true }
                                 }
@@ -370,16 +361,9 @@ fun DevicesScreen(
                             if (areaAccess.isNotEmpty()) item(key = "area-access", span = full) {
                                 com.macerce.switchguard.ui.AccessStrip(areaAccess, devices) { accessEdit = it }
                             }
-                            val areaCams = cameras.filter { layout.categoryOf[it.deviceId] == openArea.id }
-                            if (areaCams.isNotEmpty()) item(key = "area-cams", span = full) {
-                                com.macerce.switchguard.ui.CamerasStrip(areaCams, strings["cam_title"]) { openCamId = it }
-                            }
                         }
                         if (openArea == null && !editMode && accessList.isNotEmpty()) item(key = "access", span = full) {
                             com.macerce.switchguard.ui.AccessStrip(accessList, devices) { accessEdit = it }
-                        }
-                        if (openArea == null && !editMode && cameras.isNotEmpty()) item(key = "cams", span = full) {
-                            com.macerce.switchguard.ui.CamerasStrip(cameras, strings["cam_title"]) { openCamId = it }
                         }
                         // Mekânlar (ev, iş yeri): plan kartları; tıklayınca mekânın planı açılır.
                         if (openArea == null && !editMode && hasAccount && devices.isNotEmpty()) item(key = "sites", span = full) {

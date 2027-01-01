@@ -25,6 +25,19 @@ object TuyaSign {
             .joinToString("") { "%02X".format(it) }
     }
 
+    /** Sorgu parametrelerini anahtara göre alfabetik sıralar (`1004 sign invalid` hatasını önler). */
+    fun canonicalPath(path: String): String {
+        val qIdx = path.indexOf('?')
+        if (qIdx < 0 || qIdx == path.lastIndex) return path
+        val base = path.substring(0, qIdx)
+        val sorted = path.substring(qIdx + 1)
+            .split('&')
+            .filter { it.isNotEmpty() }
+            .sortedBy { it.substringBefore('=') }
+            .joinToString("&")
+        return if (sorted.isEmpty()) base else "$base?$sorted"
+    }
+
     /** Mesaj servisi (Pulsar) WebSocket parolası. */
     fun pulsarPassword(clientId: String, secret: String): String = md5(clientId + md5(secret)).substring(8, 24)
 
@@ -71,8 +84,13 @@ object TuyaParser {
         return out
     }
 
+    /** Ürün kimliği: v2.0 (`productId`) ya da v1.0 (`product_id`). */
+    fun productId(device: JSONObject): String =
+        device.optString("productId").ifEmpty { device.optString("product_id") }
+
     /**
-     * [device]: /v2.0/cloud/thing/device listesindeki bir öğe; [status]: o cihazın {code, value} listesi.
+     * [device]: /v2.0/cloud/thing/device ya da /v1.0/users/{uid}/devices listesindeki bir öğe;
+     * [status]: o cihazın {code, value} listesi.
      */
     fun snapshot(device: JSONObject, status: JSONArray, scales: Map<String, Int>): DeviceSnapshot {
         val values = (0 until status.length()).associate { i ->
@@ -80,20 +98,31 @@ object TuyaParser {
             s.getString("code") to s.opt("value")
         }
         val codes = switchCodes(values.keys)
-        val name = device.optString("customName").ifBlank { device.optString("name") }.ifBlank { device.getString("id") }
+        val name = device.optString("customName")
+            .ifBlank { device.optString("custom_name") }
+            .ifBlank { device.optString("name") }
+            .ifBlank { device.getString("id") }
+        val online = when {
+            device.has("isOnline") -> device.optBoolean("isOnline", false)
+            device.has("is_online") -> device.optBoolean("is_online", false)
+            else -> device.optBoolean("online", false)
+        }
         val base = DeviceSnapshot(
             id = device.getString("id"),
             name = name,
-            online = device.optBoolean("isOnline", false),
+            online = online,
             switches = emptyMap(),
             cloud = Cloud.TUYA,
             switchCodes = codes,
+            category = device.optString("category").ifEmpty { null },
+            // İlk yükleme: açma yöntemi kodları kalıcı son değerdir, "son açılış" sayılmaz (now = 0).
+            lock = if (TuyaLock.looksLikeLock(device.optString("category"), values.keys)) TuyaLockState().apply(values, now = 0) else null,
         )
-        return apply(base, values, scales)
+        return apply(base, values, scales, now = 0)
     }
 
     /** Gelen DP değerlerini (tam liste ya da mesaj servisindeki değişenler) uygular. */
-    fun apply(before: DeviceSnapshot, values: Map<String, Any?>, scales: Map<String, Int>): DeviceSnapshot {
+    fun apply(before: DeviceSnapshot, values: Map<String, Any?>, scales: Map<String, Int>, now: Long = System.currentTimeMillis()): DeviceSnapshot {
         val switches = before.switches.toMutableMap()
         for ((channel, code) in before.switchCodes) {
             (values[code] as? Boolean)?.let { switches[channel] = it }
@@ -116,6 +145,8 @@ object TuyaParser {
             current = scaled("cur_current")?.let { it / 1000.0 } ?: ph?.current ?: before.current,
             // Mesaj servisindeki iletiler kısmidir: yalnız gelen sensör değerleri öncekilerin üstüne yazılır.
             sensors = before.sensors + sensors(values, scales),
+            lock = before.lock?.apply(values, now)
+                ?: if (TuyaLock.looksLikeLock(before.category, values.keys)) TuyaLockState().apply(values, now) else null,
         )
     }
 
@@ -142,7 +173,8 @@ object TuyaParser {
             // Ölçeği tanımda olmayan ürün onda bir gönderiyor olabilir (535 = %53,5).
             ?.let { if (it > 100 && it <= 1000) it / 10 else it }
             ?.takeIf { it in 0.0..100.0 }?.let { out[SensorKind.HUMIDITY] = Math.round(it * 10) / 10.0 }
-        val battery = listOf("battery_percentage", "va_battery").firstNotNullOfOrNull(::number)?.takeIf { it in 0.0..100.0 }
+        val battery = listOf("battery_percentage", "va_battery", "residual_electricity")
+            .firstNotNullOfOrNull(::number)?.takeIf { it in 0.0..100.0 }
             ?: when (text("battery_state")) {
                 "high" -> 100.0
                 "middle", "medium" -> 50.0
@@ -152,7 +184,14 @@ object TuyaParser {
             }
         battery?.let { out[SensorKind.BATTERY] = it }
         number("illuminance_value")?.takeIf { it >= 0 }?.let { out[SensorKind.ILLUMINANCE] = it }
-        (values["doorcontact_state"] as? Boolean)?.let { out[SensorKind.DOOR] = if (it) 1.0 else 0.0 }
+        val door = (values["doorcontact_state"] as? Boolean)?.let { if (it) 1.0 else 0.0 }
+            ?: when (text("closed_opened")) {
+                "open", "opened", "true", "1" -> 1.0
+                "closed", "close", "false", "0" -> 0.0
+                else -> null
+            }
+            ?: (values["lock_motor_state"] as? Boolean)?.let { if (it) 1.0 else 0.0 }
+        door?.let { out[SensorKind.DOOR] = it }
         when (text("watersensor_state")) {
             "alarm", "water_leak_sensor", "1" -> out[SensorKind.WATER] = 1.0
             "normal", "2" -> out[SensorKind.WATER] = 0.0

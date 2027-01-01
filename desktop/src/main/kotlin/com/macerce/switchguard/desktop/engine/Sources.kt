@@ -35,6 +35,8 @@ interface EwelinkLive {
 interface TuyaApi {
     val syncServerTime: Long
     fun getDevices(): List<DeviceSnapshot>
+    fun getDevices(discoverShared: Boolean): List<DeviceSnapshot> = getDevices()
+    fun isShared(deviceId: String): Boolean = false
     fun setSwitch(d: DeviceSnapshot, channel: Int, on: Boolean)
     fun scalesFor(deviceId: String): Map<String, Int>
     /** Seçili cihazların buluttaki son durumu (cihaz → kod → değer). */
@@ -121,6 +123,8 @@ class Sources(
                 tuya = object : TuyaApi {
                     override val syncServerTime get() = tuya.syncServerTime
                     override fun getDevices() = tuya.getDevices()
+                    override fun getDevices(discoverShared: Boolean) = tuya.getDevices(discoverShared)
+                    override fun isShared(deviceId: String) = tuya.isShared(deviceId)
                     override fun setSwitch(d: DeviceSnapshot, channel: Int, on: Boolean) = tuya.setSwitch(d, channel, on)
                     override fun scalesFor(deviceId: String) = tuya.scalesFor(deviceId)
                     override fun getStatus(ids: List<String>) = tuya.getStatus(ids)

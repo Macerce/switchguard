@@ -449,7 +449,7 @@ class MonitorEngine(
         if (running) scheduler.post {
             sync()
             if (store.hasTuya) {
-                syncTuya()
+                syncTuya(discoverShared = true)
                 tuyaCounterTick(clock.elapsed(), force = true)
             }
         }
@@ -1381,22 +1381,27 @@ class MonitorEngine(
         tuyaTick(clock.elapsed())
     }
 
-    private fun syncTuya() {
+    private fun syncTuya(discoverShared: Boolean = false) {
         val previousSync = lastTuyaSyncAt
         lastTuyaSyncAt = clock.elapsed()
         if (!store.hasTuya) return
         try {
-            val fetched = tuya.getDevices()
+            val fetched = if (discoverShared) tuya.getDevices(discoverShared = true) else tuya.getDevices()
             // Soket önceki senkrondan beri hep açıktıysa, senkronun bulduğu her aç/kapa ya da bağlantı değişikliği
             // soketten gelmiş olmalıydı; gelmediyse mesajlar başka bir cihaza gidiyor (Failover, telefon 2.35).
             if (tuyaSocket.ready && previousSync != 0L && tuyaReadySince in 1..previousSync) {
                 val known = store.snapshots.filter { it.cloud == Cloud.TUYA }
-                if (tuyaFailover.onSync(TuyaListenerCheck.missed(known, fetched))) {
+                if (tuyaFailover.onSync(TuyaListenerCheck.missed(known, fetched.filterNot { tuya.isShared(it.id) }))) {
                     Log.w(TAG, "Tuya: changes found only by sync; another device seems to receive the messages")
                     host.notify(strings()["tuya_standby_notice"], null)
                 }
             }
-            replaceCloud(Cloud.TUYA, fetched)
+            // Kilit: son açma yöntemi senkronda kaybolmasın; senkronda değişen alarm/zil değeri olaydır (ilk yükleme değil).
+            val knownTuya = store.snapshots.filter { it.cloud == Cloud.TUYA }
+            val carried = com.macerce.switchguard.core.TuyaLock.carry(knownTuya, fetched)
+            val knownById = knownTuya.associateBy { it.id }
+            replaceCloud(Cloud.TUYA, carried)
+            carried.forEach { d -> lockAlerts(d, com.macerce.switchguard.core.TuyaLockEvents.sync(knownById[d.id]?.lock, d.lock)) }
             tuyaSyncRetryAttempt = 0
             tuyaBlocked = false
             tuyaWarned = false
@@ -1446,10 +1451,25 @@ class MonitorEngine(
             is TuyaEvent.Properties -> TuyaParser.apply(before, event.values, tuya.scalesFor(event.deviceId))
             is TuyaEvent.Online -> before.copy(online = event.online)
         }
-        if (after == before) return
-        process(list.map { if (it.id == after.id) after else it })
+        // Canlı ileti: kilidin alarm/zil/açma talebi (ilk görülüşte değil; bkz. TuyaLockEvents).
+        val lockEvents = if (event is TuyaEvent.Properties) com.macerce.switchguard.core.TuyaLockEvents.live(before.lock, event.values) else emptyList()
+        if (after == before && lockEvents.isEmpty()) return
+        if (after != before) process(list.map { if (it.id == after.id) after else it })
+        lockAlerts(after, lockEvents)
         if (after.switches != before.switches) tuyaPower.kick()
         setTuyaState(ConnState.LIVE, synced = true)
+    }
+
+    /** Kilit olayları (telefondaki MonitorService.lockAlerts): günlük + bildirim; kritik olan cihaz izleniyorsa alarm. */
+    private fun lockAlerts(device: DeviceSnapshot, events: List<com.macerce.switchguard.core.LockEvent>) {
+        if (events.isEmpty()) return
+        val monitored = device.id in store.monitoredIds()
+        for (e in events) {
+            val text = com.macerce.switchguard.ui.lockEventText(com.macerce.switchguard.ui.DesktopContext, e, device.name)
+            val critical = e.severity == com.macerce.switchguard.core.LockSeverity.CRITICAL
+            runCatching { log.add(device.id, device.name, EventKind.LOCK, text, if (critical && monitored) AlertAction.ALARM.name else AlertAction.NOTIFY.name) }
+            if (critical && monitored) host.showAlarm(listOf(text), null) else host.notify(text, null, title = device.name)
+        }
     }
 
     private fun process(current: List<DeviceSnapshot>) {

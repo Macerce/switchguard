@@ -13,6 +13,7 @@ import java.sql.Types
 /** Olay türleri: EventType adları + uygulamaya özgü türler. */
 object EventKind {
     const val USER = "USER"            // Uygulamadan yapılan aç/kapa
+    const val LOCK = "LOCK" // Akıllı kilit olayı (zil, alarm, açma talebi)
     const val SHORT_DROP = "SHORT_DROP" // Bekleme süresinde geri gelen kısa kopma
     const val TEST = "TEST"
     const val AUTOMATION = "AUTOMATION" // Otomasyonun yaptığı işlem

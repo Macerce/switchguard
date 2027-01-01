@@ -3,8 +3,6 @@ package com.macerce.switchguard.desktop.ui
 import androidx.compose.runtime.CompositionLocalProvider
 import com.macerce.switchguard.core.AccessDevice
 import com.macerce.switchguard.core.AccessKind
-import com.macerce.switchguard.core.CameraBrand
-import com.macerce.switchguard.core.CameraConfig
 import com.macerce.switchguard.core.Demo
 import com.macerce.switchguard.core.RelayRef
 import com.macerce.switchguard.core.Site
@@ -21,8 +19,8 @@ import org.junit.rules.TemporaryFolder
 import java.nio.file.Files
 
 /**
- * Telefon 2.62–2.66'dan taşınan ekranların görsel örnekleri (TR, açık + koyu): cihazlar (mekân/kamera/panjur
- * şeritleri), mekân planı (izometrik 3B), kameralar, cihaz sayfası (Nereden çalışır). `build/snapshots/v266-*.png`.
+ * Telefon 2.62–2.66'dan taşınan ekranların görsel örnekleri (TR, açık + koyu): cihazlar (mekân/panjur
+ * şeritleri), mekân planı (izometrik 3B), cihaz sayfası (Nereden çalışır). `build/snapshots/v266-*.png`.
  */
 class PhoneV266SnapshotTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -46,7 +44,6 @@ class PhoneV266SnapshotTest {
         store.deviceLayout = store.deviceLayout.let { l -> l.copy(categoryOf = l.categoryOf + (Demo.LIGHT to cats.first().id)) }
         store.saveSite(site)
         siteId = site.id
-        store.saveCamera(CameraConfig("cam1", "Bahçe kamerası", CameraBrand.HIKVISION, "192.168.1.64"), "x")
         store.saveAccess(AccessDevice("a1", "Salon panjuru", AccessKind.SHUTTER, RelayRef(Demo.PUMPS, 0), RelayRef(Demo.PUMPS, 1), travelSec = 20))
     }
 
@@ -63,15 +60,12 @@ class PhoneV266SnapshotTest {
     }
 
     @Test
-    fun devicesWithSitesCamerasAccess() = shot("devices", 1300, 1700) { DevicesScreen(graph, graph.strings()) }
+    fun devicesWithSitesAccess() = shot("devices", 1300, 1700) { DevicesScreen(graph, graph.strings()) }
 
     @Test
     fun sitePlan() = shot("site", 1200, 800) {
         com.macerce.switchguard.ui.SiteScreen(siteId, onBack = {}, onOpenArea = {}, onOpenDevice = {})
     }
-
-    @Test
-    fun cameras() = shot("cameras", 1100, 700) { com.macerce.switchguard.ui.CamerasScreen(onBack = {}) }
 
     @Test
     fun detailReach() = shot("detail", 1100, 1300) { DeviceDetailScreen(graph, Demo.FREEZER, onBack = {}) }

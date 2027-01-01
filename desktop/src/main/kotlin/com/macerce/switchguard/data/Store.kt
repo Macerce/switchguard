@@ -58,6 +58,11 @@ class Store internal constructor(
     private val undecodable = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val root: JSONObject = load()
 
+    init {
+        // Kaldırılan kamera özelliğinin kayıtları (adres ve şifreler) diskte kalmasın.
+        if (REMOVED_KEYS.any { root.has(it) }) { REMOVED_KEYS.forEach { root.remove(it) }; persist() }
+    }
+
     private val _version = MutableStateFlow(0)
     val version: StateFlow<Int> = _version
 
@@ -287,6 +292,13 @@ class Store internal constructor(
         } ?: emptyMap()
         set(v) = edit { put("tuyaScales", JSONObject(v.mapValues { JSONObject(it.value) }).toString()) }
 
+    /** Tuya kilidi → taranmış ürün tanımı ([com.macerce.switchguard.core.TuyaSpec.toJson]); "Yeniden tara" ile tazelenir. */
+    var tuyaLockSpecs: Map<String, String>
+        get() = strOrNull("tuyaLockSpecs")?.let { json ->
+            runCatching { JSONObject(json).let { o -> o.keys().asSequence().associateWith { o.getString(it) } } }.getOrNull()
+        } ?: emptyMap()
+        set(v) = edit { put("tuyaLockSpecs", JSONObject(v).toString()) }
+
     /** Şifre çözmeden bakılır: anahtar okunamazsa Tuya "bağlı değil" görünmez, kimlik hatası verir. */
     val hasTuya get() = tuyaAccessId.isNotEmpty() && str("tuyaSecret").isNotEmpty()
     /** eWeLink'e giriş yapılmış, Tuya bağlanmış ya da demo açık: izlenecek en az bir kaynak var. */
@@ -329,7 +341,7 @@ class Store internal constructor(
     }
 
     fun disconnectTuya(): Unit = synchronized(lock) {
-        edit { remove("tuyaId"); remove("tuyaSecret"); remove("tuyaToken"); remove("tuyaTokenExp"); remove("tuyaScales"); remove("tuyaDpCodes"); remove("tuyaLocalSeen"); remove("tuyaLocalKeys") }
+        edit { remove("tuyaId"); remove("tuyaSecret"); remove("tuyaToken"); remove("tuyaTokenExp"); remove("tuyaScales"); remove("tuyaDpCodes"); remove("tuyaLocalSeen"); remove("tuyaLocalKeys"); remove("tuyaLockSpecs") }
         snapshots = snapshots.filter { it.cloud != Cloud.TUYA }
     }
 
@@ -822,9 +834,11 @@ class Store internal constructor(
     }
 
     var snapshots: List<DeviceSnapshot>
-        get() = liveSnapshots ?: (strOrNull("snapshots")?.let {
-            runCatching { DeviceParser.snapshotsFromJson(it) }.getOrNull()
-        } ?: emptyList()).also { liveSnapshots = it }
+        get() = liveSnapshots ?: synchronized(lock) {
+            liveSnapshots ?: (strOrNull("snapshots")?.let {
+                runCatching { DeviceParser.snapshotsFromJson(it) }.getOrNull()
+            } ?: emptyList()).also { liveSnapshots = it }
+        }
         set(value) = synchronized(lock) {
             val v = withChannelNames(value)
             val old = liveSnapshots
@@ -887,6 +901,7 @@ class Store internal constructor(
     var sites: List<com.macerce.switchguard.core.Site>
         get() {
             val all = com.macerce.switchguard.core.Site.listFromJson(strOrNull("sites"))
+                .map { s -> s.copy(pins = s.pins.filterNot { it.deviceId.startsWith("cam:") }) }
             val ids = deviceLayout.categories.map { it.id }.toSet()
             return com.macerce.switchguard.core.Site.prune(all, ids)
         }
@@ -896,31 +911,6 @@ class Store internal constructor(
         val list = sites
         val i = list.indexOfFirst { it.id == site.id }
         sites = if (i < 0) list + site else list.toMutableList().also { it[i] = site }
-    }
-
-    /** Kameralar (RTSP/ONVIF); parolaları ayrı ve şifreli ([cameraPass]). */
-    var cameras: List<com.macerce.switchguard.core.CameraConfig>
-        get() = com.macerce.switchguard.core.CameraConfig.listFromJson(strOrNull("cameras"))
-        set(v) = edit { put("cameras", com.macerce.switchguard.core.CameraConfig.listToJson(v)) }
-
-    /** Kamera kimliği → parola (gizli). */
-    var cameraPass: Map<String, String>
-        get() = secret("cameraPass").takeIf { it.isNotEmpty() }?.let { text ->
-            runCatching { JSONObject(text).let { o -> o.keys().asSequence().associateWith { o.getString(it) } } }.getOrNull()
-        }.orEmpty()
-        set(v) = setSecret("cameraPass", if (v.isEmpty()) "" else JSONObject(v).toString())
-
-    fun saveCamera(c: com.macerce.switchguard.core.CameraConfig, pass: String?) {
-        val list = cameras
-        val i = list.indexOfFirst { it.id == c.id }
-        cameras = if (i < 0) list + c else list.toMutableList().also { it[i] = c }
-        if (pass != null) cameraPass = cameraPass + (c.id to pass)
-    }
-
-    fun deleteCamera(id: String) {
-        cameras = cameras.filterNot { it.id == id }
-        cameraPass = cameraPass - id
-        sites = sites.map { it.removePin(com.macerce.switchguard.core.CameraConfig.PREFIX + id) }
     }
 
     /** Kilitler, garaj kapıları, bahçe kapıları ve panjurlar (rölelere bağlı roller). */
@@ -1040,8 +1030,11 @@ class Store internal constructor(
         private const val READ_RETRY_DELAY_MS = 200L
         private const val SECRET_RETRY_DELAY_MS = 50L
 
+        /** Artık kullanılmayan anahtarlar; açılışta silinir. */
+        private val REMOVED_KEYS = listOf("cameras", "cameraPass")
+
         /** Diske yalnızca [SecretCodec] ile kodlanarak yazılan alanlar. */
-        val SECRET_KEYS: Set<String> = setOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer", "tuyaLocalKeys", "cameraPass")
+        val SECRET_KEYS: Set<String> = setOf("appSecret", "at", "rt", "apikey", "tuyaSecret", "tuyaToken", "tgToken", "lanKeys", "shellyAuth", "haServer", "tuyaLocalKeys")
         /** Yalnız ölçüm değişen canlı durumun diske yazılma aralığı. */
         const val SNAPSHOT_WRITE_MS = 30_000L
         private val snapshotWriter = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "store-write").apply { isDaemon = true } }

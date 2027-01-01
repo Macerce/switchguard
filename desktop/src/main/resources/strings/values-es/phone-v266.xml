@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Telefon 2.63.0–2.66.1: yazıcılar, mekânlar, kameralar, kilit/garaj/panjur, erişim rehberi, düğme tetikleyicisi vb. -->
+<!-- Telefon 2.63.0–2.66.1: yazıcılar, mekânlar, kilit/garaj/panjur, erişim rehberi, düğme tetikleyicisi vb. -->
 <resources>
     <string name="ha_panel">Home Assistant</string>
     <string name="ha_tab_devices">Dispositivos</string>
@@ -217,42 +217,7 @@
     <string name="site_room_office">Oficina</string>
     <string name="site_room_wc">WC</string>
     <string name="site_room_parking">Aparcamiento</string>
-    <string name="cam_title">Cámaras</string>
-    <string name="cam_add">Añadir cámara</string>
-    <string name="cam_edit">Editar cámara</string>
-    <string name="cam_delete">Eliminar cámara</string>
-    <string name="cam_search">Buscar en la red (ONVIF)</string>
-    <string name="cam_searching">Buscando…</string>
-    <string name="cam_found_none">No se encontró ninguna cámara ONVIF. ¿Está ONVIF activado en la cámara? También puedes introducir la dirección a mano.</string>
-    <string name="cam_brand">Marca</string>
-    <string name="cam_name">Nombre de la cámara</string>
-    <string name="cam_host">Dirección IP</string>
-    <string name="cam_rtsp_port">Puerto RTSP</string>
-    <string name="cam_http_port">Puerto HTTP</string>
-    <string name="cam_user">Usuario</string>
-    <string name="cam_pass">Contraseña</string>
-    <string name="cam_channel">Canal (NVR/DVR)</string>
-    <string name="cam_url">Dirección del flujo (rtsp://…)</string>
-    <string name="cam_snapshot_url">Dirección de captura (opcional)</string>
-    <string name="cam_remote">Acceso remoto (opcional)</string>
-    <string name="cam_remote_hint">Para verla fuera de casa: redirección de puertos en el router (con DDNS) o una dirección VPN/Tailscale. Se usa si la dirección local no responde.</string>
-    <string name="cam_remote_host">Dirección externa (DDNS, IP VPN/Tailscale)</string>
-    <string name="cam_testing">Comprobando la conexión…</string>
-    <string name="cam_test_ok">Cámara guardada</string>
-    <string name="cam_test_fail">No se pudo conectar: %1$s</string>
-    <string name="cam_save_anyway">Guardar igualmente</string>
-    <string name="cam_quality_main">Alta calidad</string>
-    <string name="cam_quality_sub">Baja calidad (menos datos)</string>
-    <string name="cam_mute">Silenciar</string>
-    <string name="cam_unmute">Activar sonido</string>
-    <string name="cam_snapshot_save">Guardar foto</string>
-    <string name="cam_snapshot_saved">Foto guardada en Imágenes/SwitchGuard</string>
-    <string name="cam_remote_badge">Remoto</string>
-    <string name="cam_local_badge">Local</string>
-    <string name="cam_error">Sin imagen: %1$s</string>
-    <string name="cam_retry">Reintentar</string>
-    <string name="cam_live_grid">En vivo</string>
-    <string name="cam_empty">Aún no hay cámaras. Se pueden añadir cámaras que ofrezcan imagen por RTSP u ONVIF (no se admiten las que solo funcionan con su app en la nube).</string>
+    <string name="acc_name">Nombre de la cámara</string>
     <string name="acc_title">Puertas y persianas</string>
     <string name="acc_add">Añadir puerta / persiana</string>
     <string name="acc_edit">Editar</string>
@@ -342,7 +307,7 @@
     <string name="reach_guide">¿Qué funciona desde dónde?</string>
     <string name="reach_guide_desc">Qué dispositivos funcionan en casa, fuera y sin internet</string>
     <string name="reach_guide_intro">SwitchGuard habla con los dispositivos de dos maneras: directamente por tu Wi-Fi de casa (local) o por el servidor del fabricante (internet). Abajo ves qué dispositivos funcionan en casa, fuera y sin internet.</string>
-    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN), cámaras; Home Assistant e impresoras 3D sin dirección remota.</string>
+    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); Home Assistant e impresoras 3D sin dirección remota.</string>
     <string name="reach_brands_cloud">eWeLink (con el control local desactivado), Tuya / Smart Life (sin clave local).</string>
     <string name="reach_brands_both">eWeLink (por defecto), Tuya con clave local, Home Assistant e impresoras 3D con dirección remota.</string>
     <string name="reach_rules_title">¿Dónde se ejecutan las reglas?</string>
