@@ -1,6 +1,14 @@
 package com.macerce.switchguard.desktop.engine
 
 import com.macerce.switchguard.api.WeatherClient
+import com.macerce.switchguard.core.ActionKind
+import com.macerce.switchguard.core.AutoAction
+import com.macerce.switchguard.core.Automation
+import com.macerce.switchguard.core.Condition
+import com.macerce.switchguard.core.ConditionKind
+import com.macerce.switchguard.core.Trigger
+import com.macerce.switchguard.core.TriggerKind
+import com.macerce.switchguard.core.BusyGuard
 import com.macerce.switchguard.core.ChatCommand
 import com.macerce.switchguard.core.ChatTemplate
 import com.macerce.switchguard.core.Cycle
@@ -18,6 +26,7 @@ import com.macerce.switchguard.core.Scene
 import com.macerce.switchguard.core.SensorKind
 import com.macerce.switchguard.core.StandbyBoard
 import com.macerce.switchguard.core.StandbyBoard.UpcomingKind
+import com.macerce.switchguard.data.BusyState
 import com.macerce.switchguard.data.EventLog
 import com.macerce.switchguard.data.MetricsLog
 import com.macerce.switchguard.data.RuntimeState
@@ -61,11 +70,13 @@ class ChatRunner(
      */
     private class Pending(
         val at: Long, val on: Boolean, val all: Boolean, val target: String? = null, val needChannel: Boolean = false,
-        /** Kapatırken onay istenen cihaz: "evet" gelince kapatılacak (cihaz/grup kimliği, kanal, ad). */
+        /** Onay istenen cihaz: "evet" gelince [on] durumuna getirilecek (cihaz/grup kimliği, kanal, ad). */
         val confirmId: String? = null, val confirmChannel: Int = 0, val confirmLabel: String = "",
     )
 
     private val pending = HashMap<String, Pending>()
+    private val busyState = BusyState(store, runtime)
+    private fun keptLine(k: BusyGuard.Kept) = "🔁 " + BusyState.text(strings(), k)
 
     /** [by]'ın yanıt beklenen bir sorusu var mı (sesli kullanımda dinleme yeniden açılsın). */
     fun asking(by: String?): Boolean = pending[by.orEmpty()]?.let { now() - it.at < PENDING_MS } == true
@@ -87,6 +98,8 @@ class ChatRunner(
     fun run(
         intent: ChatCommand.Intent, by: String?, control: Boolean, weather: WeatherClient.Today? = null,
         pendingKey: String? = null,
+        /** false: karşıda yanıtlayacak kimse yok (saatli şablon), süren döngü/kural için sorulmaz. */
+        askBusy: Boolean = true,
     ): String {
         val s = strings()
         // Telegram sohbet + kişi anahtarı verir (TelegramAuth.pendingKey): aynı adlı farklı kişiler birbirinin onayını kullanamaz.
@@ -94,12 +107,14 @@ class ChatRunner(
         val waiting = pending.remove(key)?.takeIf { now() - it.at < PENDING_MS }
         val refused = s["tg_control_off"]
         return when (intent) {
-            is ChatCommand.Intent.Switch -> if (!control) refused else switch(intent, key)
+            is ChatCommand.Intent.Switch -> if (!control) refused else switch(intent, key, askBusy)
             is ChatCommand.Intent.Batch -> if (!control) refused else intent.steps.joinToString("\n") { switch(it, null) }
             is ChatCommand.Intent.Timed -> if (!control) refused else timed(intent)
             is ChatCommand.Intent.SwitchAll -> {
                 if (!control) return refused
-                val count = allTargets(intent.on).size
+                val (targets, kept) = allTargets(intent.on)
+                val count = targets.size
+                if (count == 0 && kept.isNotEmpty()) return kept.joinToString("\n", transform = ::keptLine)
                 if (count == 0) return s[if (intent.on) "chat_all_already_on" else "chat_none_on"]
                 pending[key] = Pending(now(), intent.on, all = true)
                 s.format(if (intent.on) "chat_confirm_all_on" else "chat_confirm_all_off", count)
@@ -111,7 +126,7 @@ class ChatRunner(
                     else -> {
                         val device = store.snapshotsWithGroups.firstOrNull { it.id == waiting.confirmId }
                         if (device == null) s["chat_nothing_pending"]
-                        else apply(device, waiting.confirmChannel, false, waiting.confirmLabel, low(s.eventStrings().labels.off))
+                        else apply(device, waiting.confirmChannel, waiting.on, waiting.confirmLabel, stateWord(waiting.on))
                     }
                 }
                 waiting == null || !waiting.all -> s["chat_nothing_pending"]
@@ -139,6 +154,9 @@ class ChatRunner(
                 val (ok, failed) = sceneNow(scene, by)
                 s.format("tg_scene_done", scene.name, ok, failed)
             }
+            is ChatCommand.Intent.Plan -> if (!control) refused else plan(intent)
+            is ChatCommand.Intent.Rule -> if (!control) refused else rule(intent)
+            ChatCommand.Intent.CancelTimers -> if (!control) refused else cancelTimers()
             ChatCommand.Intent.Help -> s["chat_help"] + "\n" + s["desktop_chat_help_sensors"]
             ChatCommand.Intent.Ack -> s["chat_ack_app"]
         }
@@ -164,7 +182,7 @@ class ChatRunner(
     // ---------------------------------------------------------------- aç / kapat
 
     /** [askKey] doluysa ve tek hedef netleşmediyse soru olarak hatırlanır (yanıtı sıradaki mesajdır). */
-    private fun switch(intent: ChatCommand.Intent.Switch, askKey: String?): String {
+    private fun switch(intent: ChatCommand.Intent.Switch, askKey: String?, askBusy: Boolean = true): String {
         val s = strings()
         val labels = s.eventStrings().labels
         val devices = store.snapshotsWithGroups
@@ -175,8 +193,14 @@ class ChatRunner(
             when (val t = ChatCommand.resolve(target, devices)) {
                 is ChatCommand.Target.One -> {
                     val label = label(t.device, t.channel)
+                    val running = if (single && askBusy) busyState.ask(t.device.id, t.channel, intent.on) else emptyList()
+                    // Döngü/kural sürüyor: tek komutla verildiyse sorulur.
+                    if (running.isNotEmpty()) {
+                        pending[askKey!!] = Pending(now(), intent.on, all = false, confirmId = t.device.id, confirmChannel = t.channel, confirmLabel = label)
+                        s.format("chat_busy_confirm", label, running.joinToString(", "))
+                    }
                     // Kritik cihaz: tek komutla verildiyse onay sorulur, birkaç cihazlık komutta atlanır (telefon 2.52).
-                    if (store.needsConfirm(t.device.id, intent.on)) {
+                    else if (store.needsConfirm(t.device.id, intent.on)) {
                         if (single) {
                             pending[askKey!!] = Pending(now(), false, all = false, confirmId = t.device.id, confirmChannel = t.channel, confirmLabel = label)
                             s.format("chat_confirm_off", label)
@@ -186,7 +210,10 @@ class ChatRunner(
                 is ChatCommand.Target.Many -> t.devices.flatMap { d ->
                     val channels = if (DeviceGroup.isGroup(d.id)) listOf(0) else d.switches.keys.sorted()
                     channels.map { ch ->
-                        if (store.needsConfirm(d.id, intent.on)) s.format("chat_confirm_skip", label(d, ch))
+                        // "Bütün ışıklar" toplu işlemdir; tek cihazın bütün kanalları değildir.
+                        val kept = if (t.devices.size > 1 && !DeviceGroup.isGroup(d.id)) busyState.split(listOf(d to ch)).second else emptyList()
+                        if (kept.isNotEmpty()) keptLine(kept.first())
+                        else if (store.needsConfirm(d.id, intent.on)) s.format("chat_confirm_skip", label(d, ch))
                         else apply(d, ch, intent.on, label(d, ch), state)
                     }
                 }.joinToString("\n")
@@ -212,17 +239,169 @@ class ChatRunner(
     }
 
     /** "Hepsini kapat"ın dokunacağı kanallar: çevrimiçi, durumu farklı olanlar (gruplar değil, üyeleri zaten listede). */
-    private fun allTargets(on: Boolean): List<Pair<DeviceSnapshot, Int>> =
+    private fun allTargets(on: Boolean) = busyState.split(
         store.snapshots.filter { it.online && !DeviceGroup.isGroup(it.id) }
-            .flatMap { d -> d.switches.filterValues { it != on }.keys.sorted().map { d to it } }
+            .flatMap { d -> d.switches.filterValues { it != on }.keys.sorted().map { d to it } },
+    )
 
     private fun switchAll(on: Boolean): String {
         val s = strings()
         val labels = s.eventStrings().labels
         val state = low(if (on) labels.on else labels.off)
-        val targets = allTargets(on)
-        if (targets.isEmpty()) return s[if (on) "chat_all_already_on" else "chat_none_on"]
-        return targets.joinToString("\n") { (d, ch) -> apply(d, ch, on, label(d, ch), state) }
+        val (targets, kept) = allTargets(on)
+        if (targets.isEmpty() && kept.isEmpty()) return s[if (on) "chat_all_already_on" else "chat_none_on"]
+        return (targets.map { (d, ch) -> apply(d, ch, on, label(d, ch), state) } + kept.map(::keptLine)).joinToString("\n")
+    }
+
+    /** Hedef adını kanal listesine çevirir; bulunamazsa ya da belirsizse kullanıcıya gösterilecek açıklama. */
+    private class Resolved(val targets: List<CycleTarget>, val names: List<String>, val error: String? = null, val single: Boolean = false)
+
+    private fun resolveTargets(target: String, devices: List<DeviceSnapshot>): Resolved {
+        return when (val t = ChatCommand.resolve(target, devices)) {
+            is ChatCommand.Target.One -> Resolved(
+                listOf(CycleTarget(t.device.id, t.channel)),
+                listOf(label(t.device, t.channel)), single = true,
+            )
+            is ChatCommand.Target.Many -> Resolved(
+                t.devices.flatMap { d -> (if (DeviceGroup.isGroup(d.id)) listOf(0) else d.switches.keys.sorted()).map { CycleTarget(d.id, it) } },
+                t.devices.map { it.name },
+            )
+            is ChatCommand.Target.NeedChannel -> Resolved(emptyList(), emptyList(), strings().format("chat_need_channel", t.device.name, t.device.switches.size))
+            is ChatCommand.Target.Ambiguous -> Resolved(emptyList(), emptyList(), strings().format("tg_ambiguous", t.names.joinToString(", ")))
+            ChatCommand.Target.NotFound -> Resolved(emptyList(), emptyList(), strings().format("chat_not_found", target))
+        }
+    }
+
+    private fun stateWord(on: Boolean): String {
+        val labels = strings().eventStrings().labels
+        return low(if (on) labels.on else labels.off)
+    }
+
+    /** Şartların hepsi şu an sağlanıyor mu; sağlanmayanın açıklaması ya da null. */
+    private fun failedCondition(conds: List<ChatCommand.Cond>, devices: List<DeviceSnapshot>): String? {
+        for (c in conds) {
+            val r = resolveTargets(c.target, devices)
+            r.error?.let { return it }
+            val byId = devices.associateBy { it.id }
+            val now = r.targets.any { byId[it.deviceId]?.switches?.get(it.channel) == true }
+            if (now != c.on) return strings().format("chat_cond_failed", r.names.joinToString(", "), stateWord(c.on))
+        }
+        return null
+    }
+
+    /** Sıralı plan: tek kullanımlık bir döngü olarak kurulur (uygulama kapansa da servis yürütür). */
+    private fun plan(intent: ChatCommand.Intent.Plan): String {
+        val devices = store.snapshotsWithGroups
+        failedCondition(intent.conditions, devices)?.let { return it }
+        val offset = intent.atClock?.let { secondsUntil(it) } ?: 0
+        val resolved = intent.steps.map { step ->
+            val parts = step.targets.map { resolveTargets(it, devices) }
+            parts.firstOrNull { it.error != null }?.let { return it.error!! }
+            Triple(step.atSeconds + offset, step.on, parts)
+        }
+        val byTime = resolved.groupBy { it.first }.toSortedMap()
+        val times = byTime.keys.toList()
+        val steps = mutableListOf<CycleStep>()
+        if (times.first() > 0) steps += CycleStep(times.first().coerceIn(Cycle.MIN_STEP_SECONDS, Cycle.MAX_STEP_SECONDS), emptyMap())
+        times.forEachIndexed { i, t ->
+            val states = LinkedHashMap<String, Boolean>()
+            byTime.getValue(t).forEach { (_, on, parts) -> parts.forEach { p -> p.targets.forEach { states[it.key] = on } } }
+            val next = times.getOrNull(i + 1)
+            steps += CycleStep(((next ?: (t + Cycle.MIN_STEP_SECONDS)) - t).coerceIn(Cycle.MIN_STEP_SECONDS, Cycle.MAX_STEP_SECONDS), states)
+        }
+        val targets = resolved.flatMap { r -> r.third.flatMap { it.targets } }.distinctBy { it.key }
+        val names = resolved.flatMap { r -> r.third.flatMap { it.names } }.distinct()
+        val cycle = Cycle(
+            id = ONCE_PREFIX + UUID.randomUUID(), name = names.joinToString(", "), targets = targets, steps = steps, repeat = 1,
+            end = CycleEnd.KEEP, preset = CyclePreset.CUSTOM,
+        )
+        store.saveCycle(cycle)
+        cycleNow(cycle.id, true)
+        val durations = strings().durations()
+        val lines = resolved.map { (at, on, parts) ->
+            val time = when {
+                intent.atClock != null && at == offset -> strings().format("chat_plan_at", clock(intent.atClock))
+                at == 0 -> strings()["chat_plan_now"]
+                else -> strings().format("chat_plan_after", DurationText.format(at * 1000L, durations))
+            }
+            "• $time: ${parts.flatMap { it.names }.joinToString(", ")} ${stateWord(on)}"
+        }
+        return "⏱ " + strings().format("chat_plan_set", lines.joinToString("\n"))
+    }
+
+    private fun clock(minutes: Int) = String.format(java.util.Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60)
+
+    /** Bugün (geçtiyse yarın) gece yarısından [minutes] dakikalık vakte kalan saniye. */
+    private fun secondsUntil(minutes: Int): Int {
+        val now = java.util.Calendar.getInstance().apply { timeInMillis = now() }
+        val at = (now.clone() as java.util.Calendar).apply {
+            set(java.util.Calendar.HOUR_OF_DAY, minutes / 60); set(java.util.Calendar.MINUTE, minutes % 60)
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+            if (!after(now)) add(java.util.Calendar.DAY_OF_MONTH, 1)
+        }
+        return ((at.timeInMillis - now.timeInMillis) / 1000).toInt()
+    }
+
+    /** Olaya bağlı kural: Otomasyon sekmesine eklenir, kullanıcı orada görür ve değiştirir. */
+    private fun rule(intent: ChatCommand.Intent.Rule): String {
+        val devices = store.snapshotsWithGroups
+        fun one(target: String): Pair<CycleTarget?, String?> {
+            val r = resolveTargets(target, devices)
+            return when {
+                r.error != null -> null to r.error
+                !r.single -> null to strings().format("chat_rule_need_one", target, r.names.joinToString(", "))
+                else -> r.targets.single() to null
+            }
+        }
+        val trigger = when (val w = intent.trigger) {
+            is ChatCommand.When.TurnedOn, is ChatCommand.When.TurnedOff, is ChatCommand.When.Stayed -> {
+                val name = when (w) { is ChatCommand.When.TurnedOn -> w.target; is ChatCommand.When.TurnedOff -> w.target; is ChatCommand.When.Stayed -> w.target; else -> "" }
+                val (t, err) = one(name)
+                if (t == null) return err!!
+                when (w) {
+                    is ChatCommand.When.TurnedOn -> Trigger(TriggerKind.TURNED_ON, t.deviceId, t.channel)
+                    is ChatCommand.When.TurnedOff -> Trigger(TriggerKind.TURNED_OFF, t.deviceId, t.channel)
+                    is ChatCommand.When.Stayed -> Trigger(if (w.on) TriggerKind.STAYED_ON else TriggerKind.STAYED_OFF, t.deviceId, t.channel, minutes = w.minutes)
+                    else -> return strings()["chat_nothing_pending"]
+                }
+            }
+            is ChatCommand.When.Clock -> Trigger(TriggerKind.TIME, "", minutes = w.minutes, days = w.days)
+            is ChatCommand.When.Sun -> Trigger(if (w.sunset) TriggerKind.SUNSET else TriggerKind.SUNRISE, "")
+        }
+        val conditions = intent.conditions.map { c ->
+            val (t, err) = one(c.target)
+            if (t == null) return err!!
+            Condition(if (c.on) ConditionKind.IS_ON else ConditionKind.IS_OFF, t.deviceId, t.channel)
+        }
+        val actions = mutableListOf<AutoAction>()
+        var at = 0
+        for (step in intent.steps.sortedBy { it.atSeconds }) {
+            if (step.atSeconds > at) { actions += AutoAction(ActionKind.DELAY, seconds = step.atSeconds - at); at = step.atSeconds }
+            for (target in step.targets) {
+                val r = resolveTargets(target, devices)
+                r.error?.let { return it }
+                r.targets.forEach { actions += AutoAction(if (step.on) ActionKind.TURN_ON else ActionKind.TURN_OFF, it.deviceId, it.channel) }
+            }
+        }
+        if (actions.isEmpty()) return strings()["chat_nothing_pending"]
+        val name = intent.source.ifBlank { strings()["tab_automations"] }
+        store.saveAutomation(
+            Automation(
+                id = UUID.randomUUID().toString(), name = name, enabled = true, trigger = trigger,
+                action = actions.first(), extraActions = actions.drop(1), conditions = conditions,
+            )
+        )
+        return "✅ " + strings().format("chat_rule_added", name)
+    }
+
+    private fun cancelTimers(): String {
+        val once = store.cycles.filter { it.id.startsWith(ONCE_PREFIX) }
+        if (once.isEmpty()) return strings()["chat_no_timers"]
+        once.forEach {
+            if (it.id in store.cycleRuns) cycleNow(it.id, false)
+            store.deleteCycle(it.id)
+        }
+        return strings().format("chat_timers_cancelled", once.size)
     }
 
     /**
@@ -421,8 +600,9 @@ class ChatRunner(
         val energy = snapshots.filter { it.hasEnergy }
         if (energy.isNotEmpty()) {
             val from = DailySummary.startOfDay(now)
-            val kwh = energy.sumOf { runCatching { metrics.kwh(it.id, from, now) }.getOrDefault(0.0) }
-            val w = energy.filter { it.online }.sumOf { it.power ?: 0.0 }
+            // Ev toplamı: ana sayaç varsa yalnız sayaç (Ev enerjisi ekranıyla aynı kaynak).
+            val kwh = com.macerce.switchguard.core.HomeEnergy.totalIds(snapshots).sumOf { id -> runCatching { metrics.kwh(id, from, now) }.getOrDefault(0.0) }
+            val w = com.macerce.switchguard.core.HomeEnergy.livePower(snapshots) ?: 0.0
             lines += "${watts(w)} W, " + s.format("board_today_kwh", String.format(s.locale, "%.1f", kwh)) + "."
         }
         // Sensörler: dikkat isteyenler (su, açık kapı, hareket) ve oda sıcaklıkları.
@@ -444,6 +624,7 @@ class ChatRunner(
             val kind = s[when (u.kind) {
                 UpcomingKind.SUNRISE -> "board_kind_sunrise"
                 UpcomingKind.SUNSET -> "board_kind_sunset"
+                        UpcomingKind.CLOCK -> "board_kind_clock"
                 UpcomingKind.CYCLE_START -> "board_kind_cycle_start"
                 UpcomingKind.CYCLE_STEP -> "board_kind_cycle_step"
                 UpcomingKind.CYCLE_END -> "board_kind_cycle_end"

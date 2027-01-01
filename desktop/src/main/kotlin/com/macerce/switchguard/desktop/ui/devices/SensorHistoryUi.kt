@@ -91,7 +91,7 @@ fun SensorHistorySection(device: DeviceSnapshot, metrics: MetricsLog) {
                     SegmentedButton(
                         selected = range == r,
                         onClick = { range = r },
-                        shape = SegmentedButtonDefaults.itemShape(i, SensorRange.entries.size, baseShape = RoundedCornerShape(4.dp)),
+                        shape = SegmentedButtonDefaults.itemShape(i, SensorRange.entries.size, baseShape = RoundedCornerShape(20.dp)),
                         modifier = Modifier.testTag("sensor-range-${r.name}"),
                     ) {
                         Text(strings[when (r) {

@@ -195,7 +195,12 @@ private fun ApplicationScope.SwitchGuardApp(graph: AppGraph, instance: SingleIns
                     TrayAction.MONITORING -> Item(
                         strings[if (monitoring) "tray_stop" else "tray_start"],
                         enabled = monitoring || canMonitor,
-                        onClick = { if (graph.store.monitoringEnabled) graph.engine.stop() else graph.engine.start() },
+                        onClick = {
+                            if (graph.store.monitoringEnabled) {
+                                appState.askStop.value = true
+                                appState.showMainWindow()
+                            } else graph.engine.start()
+                        },
                     )
                     TrayAction.TEST_ALARM -> Item(strings["test_alarm"], onClick = graph.engine::testAlarm)
                     TrayAction.EXIT -> {

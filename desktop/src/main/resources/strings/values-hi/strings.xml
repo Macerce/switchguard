@@ -182,7 +182,7 @@
     <string name="action_rename">नाम बदलें</string>
     <string name="section_priority">प्राथमिकता</string>
     <string name="section_other">अन्य</string>
-    <string name="layout_hint">तारा = ऊपर रखें · तीर = खिसकाएँ · कार्ड का आकार = छोटा या बड़ा · टैग = श्रेणी। यहाँ वापस आने के लिए किसी कार्ड को देर तक दबाएँ।</string>
+    <string name="layout_hint">तारा = सबसे ऊपर रखें · तीर = खिसकाएँ · टैग = क्षेत्र। आप किसी कार्ड को दबाकर खींच भी सकते हैं, दूसरे क्षेत्र में भी।</string>
     <string name="layout_priority">प्राथमिकता के रूप में चिह्नित करें</string>
     <string name="layout_unpriority">प्राथमिकता हटाएँ</string>
     <string name="layout_move_up">ऊपर खिसकाएँ</string>
@@ -2085,7 +2085,7 @@
     <string name="pending_off_in">%1$s में बंद</string>
     <string name="step_input_range">अनुमत सीमा से बाहर</string>
     <string name="app_name" translatable="false">SwitchGuard</string>
-    <string name="loc_consent_title">स्थान डेटा</string>
+    <string name="loc_consent_title">SwitchGuard आपकी लोकेशन का उपयोग कैसे करता है</string>
     <string name="loc_consent_zone">SwitchGuard ज़ोन ऑटोमेशन चालू करने के लिए (जब आप अपने चुने हुए ज़ोन में पहुँचते हैं या उससे निकलते हैं तब आपके डिवाइस चालू या बंद करना) स्थान डेटा एकत्र करता है, तब भी जब ऐप बंद हो या उपयोग में न हो। आपका स्थान इसी फ़ोन पर रहता है और कभी किसी सर्वर को नहीं भेजा जाता, न किसी के साथ साझा किया जाता है।</string>
     <string name="loc_consent_weather">SwitchGuard सूर्योदय, सूर्यास्त और बाहरी तापमान के नियम चालू करने के लिए आपका अनुमानित स्थान एकत्र करता है। यह अभी एक बार पढ़ा जाता है और इसी डिवाइस पर रखा जाता है; तापमान के लिए इसे लगभग 100 मी तक पूर्णांकित करके Open-Meteo को भेजा जाता है।</string>
     <string name="loc_consent_map">ज़ोन चुनते समय नक्शे को आपकी जगह पर लाने के लिए SwitchGuard आपके स्थान का उपयोग करता है। यह अभी एक बार, केवल नक्शा खिसकाने के लिए पढ़ा जाता है।</string>

@@ -1,5 +1,7 @@
 package com.macerce.switchguard.desktop.ui
 
+import androidx.compose.runtime.mutableStateOf
+import com.macerce.switchguard.data.ConnState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -83,6 +85,20 @@ fun AppNav(graph: AppGraph, strings: Strings) {
     val monitoring = remember(version) { graph.store.monitoringEnabled }
     val deviceCount = remember(version) { graph.store.snapshots.size }
 
+    // Durdurmadan önce neyin duracağı söylenir; alarm çalıyorsa "Yalnız sesi sustur" ayrı seçenektir (telefon 2.84).
+    val askStop by state.askStop.collectAsState()
+    if (askStop) com.macerce.switchguard.ui.StopMonitoringDialog({ graph.engine.stop() }) { state.askStop.value = false }
+
+    // Ekran arkasındaki ışıma: alarm kızıl, bağlantı sorunu amber, canlı izleme marka rengi (telefon 2.86).
+    val alarm by state.alarmLines.collectAsState()
+    val next = LocalNextColors.current
+    val accent = when {
+        alarm.isNotEmpty() -> next.glowAlarm
+        monitoring && connection.state in setOf(ConnState.NO_INTERNET, ConnState.AUTH_ERROR, ConnState.ERROR) -> next.glowAmber
+        monitoring && connection.state != ConnState.STOPPED -> MaterialTheme.colorScheme.primary
+        else -> next.glowAzure
+    }
+    val shownAccent by androidx.compose.animation.animateColorAsState(accent, androidx.compose.animation.core.tween(700), label = "backdrop")
     Row(Modifier.fillMaxSize()) {
         Sidebar(
             tab = tab,
@@ -92,9 +108,11 @@ fun AppNav(graph: AppGraph, strings: Strings) {
             state = status.first,
             statusText = status.second,
             monitoring = monitoring,
-            onToggleMonitoring = { if (monitoring) graph.engine.stop() else graph.engine.start() },
+            onToggleMonitoring = { if (monitoring) state.askStop.value = true else graph.engine.start() },
         )
-        Column(Modifier.weight(1f).fillMaxHeight()) {
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+        AmbientBackdrop(accent = shownAccent)
+        Column(Modifier.fillMaxSize()) {
         UpdateBanner(graph)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             AnimatedContent(
@@ -115,6 +133,7 @@ fun AppNav(graph: AppGraph, strings: Strings) {
             }
         }
         StatusBar(status.first, status.second, deviceCount, connection.lastSync, strings)
+        }
         }
     }
 }

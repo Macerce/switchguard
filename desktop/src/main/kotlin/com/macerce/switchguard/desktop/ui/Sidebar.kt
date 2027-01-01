@@ -118,12 +118,12 @@ private fun NavItem(t: Tab, strings: Strings, selected: Boolean, badge: Int, onC
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     val bg = when {
-        selected -> scheme.onSurface.copy(alpha = 0.07f)
+        selected -> scheme.primary.copy(alpha = 0.12f)
         hovered -> scheme.onSurface.copy(alpha = 0.04f)
         else -> Color.Transparent
     }
     Row(
-        Modifier.fillMaxWidth().height(38.dp).padding(vertical = 1.dp).clip(RoundedCornerShape(4.dp)).background(bg)
+        Modifier.fillMaxWidth().height(40.dp).padding(vertical = 1.dp).clip(RoundedCornerShape(12.dp)).background(bg)
             .hoverable(hover)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .testTag("nav-${t.name}"),
@@ -155,11 +155,11 @@ private fun NavItem(t: Tab, strings: Strings, selected: Boolean, badge: Int, onC
 private fun MonitorBox(state: ConnState, text: String, monitoring: Boolean, strings: Strings, onToggle: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(tileColor()).padding(12.dp),
+        Modifier.fillMaxWidth().nextGlass(shape = RoundedCornerShape(16.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(StatusColors.of(state)))
+            TelemetryBeacon(color = StatusColors.of(state), active = monitoring, size = 9.dp)
             Spacer(Modifier.width(8.dp))
             Text(
                 text.ifEmpty { strings["state_stopped"] }, style = MaterialTheme.typography.bodySmall,

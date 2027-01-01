@@ -1,5 +1,7 @@
 package com.macerce.switchguard.desktop.ui.automations
 
+import com.macerce.switchguard.desktop.ui.nextGlass
+import androidx.compose.material.icons.rounded.HourglassTop
 import com.macerce.switchguard.core.SensorKind
 import com.macerce.switchguard.core.AutoAction
 import androidx.compose.material.icons.rounded.Schedule
@@ -122,7 +124,7 @@ import java.util.UUID
 internal fun StepCard(icon: ImageVector, hue: Hue, title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(10.dp)).background(tileColor()).padding(16.dp),
+            .nextGlass(shape = RoundedCornerShape(20.dp)).padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             HueIcon(icon, hue, size = 40.dp)
@@ -156,7 +158,7 @@ private fun DeviceChooser(devices: List<DeviceSnapshot>, selectedId: String, tag
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         devices.forEach { d ->
             val selected = d.id == selectedId
-            val shape = RoundedCornerShape(8.dp)
+            val shape = RoundedCornerShape(14.dp)
             Column(
                 Modifier.width(120.dp)
                     .clip(shape)
@@ -194,7 +196,7 @@ private fun ChannelChooser(device: DeviceSnapshot, selected: Int, tag: String, o
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         device.switches.keys.sorted().forEach { ch ->
             val on = ch == selected
-            val shape = RoundedCornerShape(6.dp)
+            val shape = RoundedCornerShape(14.dp)
             Box(
                 Modifier.size(52.dp)
                     .clip(shape)
@@ -232,7 +234,7 @@ internal fun <T> OptionGrid(
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { o ->
                         val on = o == selected
-                        val shape = RoundedCornerShape(8.dp)
+                        val shape = RoundedCornerShape(14.dp)
                         Row(
                             Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp)
                                 .clip(shape)
@@ -274,7 +276,7 @@ internal fun Stepper(
     val lower = Steps.lower(value, steps)
     val higher = Steps.higher(value, steps)
     Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(8.dp)).background(raisedOnTile())
+        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(raisedOnTile())
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -308,7 +310,7 @@ internal fun NumberField(value: String, label: String, suffix: String, tag: Stri
         label = { Text(label) },
         suffix = { Text(suffix) },
         singleLine = true,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(14.dp),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = raisedOnTile(),
@@ -324,7 +326,7 @@ internal fun NumberField(value: String, label: String, suffix: String, tag: Stri
 @Composable
 internal fun ToggleLine(text: String, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(6.dp)).background(raisedOnTile())
+        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(raisedOnTile())
             .selectable(selected = checked, onClick = { onChange(!checked) }, role = Role.Switch)
             .padding(horizontal = 16.dp, vertical = 8.dp).testTag("toggle-$tag"),
         verticalAlignment = Alignment.CenterVertically,
@@ -336,7 +338,7 @@ internal fun ToggleLine(text: String, checked: Boolean, tag: String, onChange: (
 
 @Composable
 internal fun TimeChip(label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(6.dp)
+    val shape = RoundedCornerShape(14.dp)
     Column(
         modifier.clip(shape).background(raisedOnTile())
             .selectable(selected = false, onClick = onClick, role = Role.Button)
@@ -355,7 +357,7 @@ internal fun DayChips(days: Int, strings: Strings, onChange: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         names.forEachIndexed { i, n ->
             val on = days and (1 shl i) != 0
-            val shape = RoundedCornerShape(10.dp)
+            val shape = RoundedCornerShape(14.dp)
             Box(
                 Modifier.weight(1f).heightIn(min = 36.dp).clip(shape)
                     .background(if (on) scheme.primary else raisedOnTile())
@@ -396,12 +398,14 @@ private fun TriggerKind.icon(): ImageVector = when (this) {
     TriggerKind.SENSOR_RISING -> Icons.AutoMirrored.Rounded.TrendingUp
     TriggerKind.SENSOR_FALLING -> Icons.AutoMirrored.Rounded.TrendingDown
     TriggerKind.SENSOR_CLEAR -> Icons.Rounded.SensorsOff
+    TriggerKind.SENSOR_SILENT -> Icons.Rounded.HourglassTop
     TriggerKind.TIME -> Icons.Rounded.Schedule
 }
 
 /** Kutucuklardaki kısa olay adları ("Açık kalınca"). */
 internal fun TriggerKind.shortTitleKey(): String = when (this) {
     TriggerKind.TURNED_ON -> "evt_turned_on"
+    TriggerKind.SENSOR_SILENT -> "evt_sensor_silent"
     TriggerKind.TURNED_OFF -> "evt_turned_off"
     TriggerKind.STAYED_ON -> "evt_stayed_on"
     TriggerKind.STAYED_OFF -> "evt_stayed_off"

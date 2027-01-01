@@ -92,6 +92,9 @@ dependencies {
     testImplementation(compose.desktop.uiTestJUnit4)
 }
 
+// Testler birkaç süreçte yan yana: ./gradlew test -PtestForks=3
+tasks.withType<Test>().configureEach { maxParallelForks = (findProperty("testForks") as String?)?.toInt() ?: 1 }
+
 compose.desktop {
     application {
         mainClass = "com.macerce.switchguard.desktop.MainKt"
@@ -108,7 +111,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe)
             packageName = "SwitchGuard"
-            packageVersion = "0.27.0"
+            packageVersion = "0.28.0"
             vendor = "Macerce"
             description = "SwitchGuard"
 

@@ -1,5 +1,6 @@
 package com.macerce.switchguard.desktop.ui.alerts
 
+import com.macerce.switchguard.desktop.ui.nextGlass
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -340,7 +341,7 @@ private fun PresenceCard(graph: AppGraph, strings: Strings) {
                         SegmentedButton(
                             selected = away == a,
                             onClick = { graph.engine.setAway(a) },
-                            shape = SegmentedButtonDefaults.itemShape(i, 2, baseShape = RoundedCornerShape(4.dp)),
+                            shape = SegmentedButtonDefaults.itemShape(i, 2, baseShape = RoundedCornerShape(20.dp)),
                             icon = { Icon(if (a) Icons.AutoMirrored.Rounded.DirectionsWalk else Icons.Rounded.Home, null, Modifier.size(18.dp)) },
                             modifier = Modifier.testTag("presence-$a"),
                         ) { Text(str(if (a) "presence_away" else "presence_home")) }
@@ -402,7 +403,7 @@ private fun StatusCard(
         val warning = readiness == AlertReadiness.WARNING
         Row(
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .then(if (warning) Modifier.clickable(role = Role.Button, onClick = onFixWindows) else Modifier),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -442,7 +443,7 @@ private fun StatusCard(
         if (readiness == AlertReadiness.MONITORING_OFF && issues.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(raisedOnTile())
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(raisedOnTile())
                     .clickable(role = Role.Button, onClick = onFixWindows).padding(horizontal = 14.dp, vertical = 10.dp)
                     .testTag("alerts-windows-warning"),
                 verticalAlignment = Alignment.CenterVertically,
@@ -584,7 +585,7 @@ private fun RulesPage(graph: AppGraph, deviceId: String) {
     val kind = remember(device.name, device.isMultiChannel, device.hasEnergy, device.cloud) { DeviceKinds.of(device) }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(10.dp)).background(tileColor()).padding(16.dp),
+            .nextGlass(shape = RoundedCornerShape(20.dp)).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconBadge(kind.icon(), MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer, size = 44.dp)

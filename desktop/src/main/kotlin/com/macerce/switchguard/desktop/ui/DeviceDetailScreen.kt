@@ -1,5 +1,7 @@
 package com.macerce.switchguard.desktop.ui
 
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
@@ -48,10 +50,9 @@ import com.macerce.switchguard.core.Cloud
 import com.macerce.switchguard.core.DeviceSnapshot
 import com.macerce.switchguard.data.LoggedEvent
 import com.macerce.switchguard.desktop.AppGraph
-import com.macerce.switchguard.desktop.ui.devices.ChannelButtons
 import com.macerce.switchguard.desktop.ui.devices.DemoSection
 import com.macerce.switchguard.desktop.ui.devices.DeviceActions
-import com.macerce.switchguard.desktop.ui.devices.DeviceGlyph
+import com.macerce.switchguard.ui.DeviceGlyph
 import com.macerce.switchguard.desktop.ui.devices.DeviceRulesSection
 import com.macerce.switchguard.desktop.ui.devices.DeviceUi
 import com.macerce.switchguard.desktop.ui.devices.EnergySection
@@ -114,22 +115,11 @@ fun DeviceDetailScreen(graph: AppGraph, deviceId: String, onBack: () -> Unit, ac
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         val scroll = rememberScrollState()
                         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 24.dp)) {
-                            // 3D yazıcı: anahtar yerine yazıcı paneli (sıcaklıklar, ilerleme, duraklat/sürdür/iptal).
-                            val printer = remember(version) { store.localDevices.firstOrNull { it.id == deviceId && it.isPrinter } }
-                            if (printer != null) com.macerce.switchguard.ui.PrinterPanel(device, printer) else ControlHero(device, rules.monitored)
-                            // Kısılabilir ışık: parlaklık sürgüsü (telefon 2.62.0).
-                            if (printer == null && device.dimmable && device.switches.size == 1) {
-                                val (ch, on) = device.switches.entries.first()
-                                val control = rememberSwitchControl(device, ch, on)
-                                Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                                    com.macerce.switchguard.ui.DimmerPanel(device, control.shown) { control.toggle(!control.shown) }
-                                }
-                            }
+                            com.macerce.switchguard.ui.ControlHero(device, rules.monitored)
                             // Tuya akıllı kilit: durum, aç/kilitle (onaylı), fotoğraf, kapı geçmişi, ayarlar, şifreler (telefon 2.87).
                             com.macerce.switchguard.ui.TuyaLockSection(device)
                             // Nereden çalışır: evde / dışarıdayken / internet kesilince.
                             com.macerce.switchguard.ui.ReachCard(device)
-                            if (printer != null) com.macerce.switchguard.ui.PrintHistorySection(device.id)
                             com.macerce.switchguard.ui.DeviceAreaRow(device.id)
                             // Kanal adları, ayrı kanal kartları ve ana birim bağı (SPM-Main ↔ SPM-4Relay; telefon 2.69–2.70).
                             val hubLink = device.isHub || device.parentId != null
@@ -162,6 +152,23 @@ fun DeviceDetailScreen(graph: AppGraph, deviceId: String, onBack: () -> Unit, ac
                                         androidx.compose.material3.Switch(checked = confirm, onCheckedChange = { on ->
                                             store.confirmOff = if (on) store.confirmOff + deviceId else store.confirmOff - deviceId
                                         }, modifier = Modifier.testTag("confirm-off"))
+                                    }
+                                    // Döngüsü/kuralı süren cihaz elle değiştirilirken sorulsun mu; toplu komutlar (grup, sahne) atlasın mı.
+                                    com.macerce.switchguard.ui.RowDivider()
+                                    com.macerce.switchguard.ui.InfoRow(
+                                        androidx.compose.material.icons.Icons.Rounded.Autorenew, str("busy_ask_title"), str("busy_ask_desc"),
+                                    ) {
+                                        androidx.compose.material3.Switch(checked = deviceId !in remember(version) { store.busyAskOff }, onCheckedChange = { on ->
+                                            store.busyAskOff = if (on) store.busyAskOff - deviceId else store.busyAskOff + deviceId
+                                        }, modifier = Modifier.testTag("busy-ask"))
+                                    }
+                                    com.macerce.switchguard.ui.RowDivider()
+                                    com.macerce.switchguard.ui.InfoRow(
+                                        androidx.compose.material.icons.Icons.Rounded.Shield, str("busy_keep_title"), str("busy_keep_desc"),
+                                    ) {
+                                        androidx.compose.material3.Switch(checked = deviceId in remember(version) { store.bulkKeep }, onCheckedChange = { on ->
+                                            store.bulkKeep = if (on) store.bulkKeep + deviceId else store.bulkKeep - deviceId
+                                        }, modifier = Modifier.testTag("bulk-keep"))
                                     }
                                 }
                             }
@@ -198,8 +205,7 @@ fun DeviceDetailScreen(graph: AppGraph, deviceId: String, onBack: () -> Unit, ac
                                     Text(str("no_events"), Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 } else {
                                     events.forEachIndexed { i, e ->
-                                        if (i > 0) RowDivider(70.dp)
-                                        EventRow(e, showDevice = false)
+                                        EventRow(e, showDevice = false, first = i == 0, last = i == events.lastIndex)
                                     }
                                 }
                             }
@@ -215,60 +221,6 @@ fun DeviceDetailScreen(graph: AppGraph, deviceId: String, onBack: () -> Unit, ac
                 }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
-        }
-    }
-}
-
-/**
- * Sayfanın üstü: tek kanallı cihazda ortada büyük güç düğmesi (açıkken kart marka renginde), çok kanallıda büyük
- * kanal düğmeleri. Üstünde bağlantı, izleme ve (ölçülüyorsa) anlık güç.
- */
-@Composable
-private fun ControlHero(device: DeviceSnapshot, monitored: Boolean) {
-    val dark = LocalDarkTheme.current
-    val single = !device.isMultiChannel && device.switches.size == 1
-    val anyOn = device.switches.values.any { it }
-    val active = single && anyOn && device.online
-    val background: Brush = if (active) Brand.active(dark) else SolidColor(tileColor())
-    val content = if (active) Brand.onActive else MaterialTheme.colorScheme.onSurface
-    val muted = if (active) Brand.onActive.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(12.dp)).background(background).padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            DeviceGlyph(device, active, size = 40.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    str(if (device.online) "label_online_title" else "label_offline_title"),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (device.online) content else StatusColors.offline,
-                )
-                Text(str(if (monitored) "monitored" else "not_monitored"), style = MaterialTheme.typography.bodySmall, color = muted)
-            }
-            if (device.hasEnergy && device.online) {
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(watts(device.power ?: 0.0), style = MaterialTheme.typography.headlineSmall, color = content)
-                    Text(str("energy_power"), style = MaterialTheme.typography.labelMedium, color = muted)
-                }
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        if (single) {
-            val (channel, on) = device.switches.entries.first()
-            val control = rememberSwitchControl(device, channel, on)
-            PowerButton(
-                control.shown, control.busy, device.online, control.toggle, size = 112.dp, onBrand = active,
-                modifier = Modifier.testTag("hero-power"),
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(str(if (control.shown) "state_on_title" else "state_off_title"), style = MaterialTheme.typography.headlineSmall, color = content)
-            Text(str("desktop_click_to_toggle"), style = MaterialTheme.typography.bodySmall, color = muted)
-            Spacer(Modifier.height(4.dp))
-        } else {
-            ChannelButtons(device, Modifier.fillMaxWidth(), height = 84.dp)
         }
     }
 }

@@ -26,6 +26,7 @@ object MonitorService {
         val engine = PhoneShim.graph.engine
         if (delete) engine.deleteCycle(id) else engine.cycleNow(id, start)
     }
+    fun cancelRetry(context: Any?, deviceId: String, channel: Int) = PhoneShim.graph.engine.cancelRetry(deviceId, channel)
     fun restartLan(context: Any?) = PhoneShim.graph.engine.lanChanged()
 }
 

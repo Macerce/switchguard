@@ -31,7 +31,7 @@ class HelpSectionTest {
 
     @Test
     fun settingsHaveTheThreeSetupGuides() {
-        compose.onNodeWithText("Kurulum anlatımları").performScrollTo()
+        compose.onNodeWithText("Kurulum anlatımları", ignoreCase = true).performScrollTo()
         compose.onNodeWithText("Windows'a kurulum").performScrollTo()
         compose.onNodeWithText("Tuya / Smart Life kurulumu").performScrollTo()
         compose.onNodeWithText("eWeLink kurulumu").performScrollTo()

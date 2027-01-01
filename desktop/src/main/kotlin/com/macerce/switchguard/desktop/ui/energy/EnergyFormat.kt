@@ -88,5 +88,18 @@ object EnergyFormat {
         }
         return SimpleDateFormat(p, locale).format(Date(time))
     }
-}
 
+    /**
+     * Raporun veri kaynağı: watt ölçümleri, cihaz sayacı ya da önce ölçüm sonra sayaç; sayaçta son eşitleme saati.
+     * Veri olmayan süre kapsama satırında ayrıca görünür (veri yokluğu sıfır tüketimle karışmasın).
+     */
+    fun sourceText(s: com.macerce.switchguard.desktop.i18n.Strings, era: Long?, syncedUntil: Long?, start: Long): String {
+        val dt = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, s.locale)
+        val sync = syncedUntil?.let { " · " + s.format("energy_source_synced", dt.format(java.util.Date(it))) }.orEmpty()
+        return when {
+            era == null -> s["energy_source_watts"]
+            era <= start -> s["energy_source_counter"] + sync
+            else -> s.format("energy_source_mixed", dt.format(java.util.Date(era))) + sync
+        }
+    }
+}

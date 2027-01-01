@@ -1,5 +1,6 @@
 package com.macerce.switchguard.desktop.ui.automations
 
+import com.macerce.switchguard.desktop.ui.nextGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -79,9 +80,9 @@ internal const val NEW_SCENE = "new-scene"
 fun ScenesStrip(scenes: List<Scene>, strings: Strings, onRun: (Scene) -> Unit, onEdit: (String) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         scenes.forEach { s ->
-            val shape = RoundedCornerShape(6.dp)
+            val shape = RoundedCornerShape(18.dp)
             Column(
-                Modifier.width(180.dp).clip(shape).background(tileColor())
+                Modifier.width(180.dp).nextGlass(shape = shape)
                     .clickable { onRun(s) }
                     .padding(start = 14.dp, top = 10.dp, bottom = 8.dp, end = 4.dp)
                     .testTag("scene-${s.id}"),
@@ -100,9 +101,9 @@ fun ScenesStrip(scenes: List<Scene>, strings: Strings, onRun: (Scene) -> Unit, o
                 )
             }
         }
-        val shape = RoundedCornerShape(6.dp)
+        val shape = RoundedCornerShape(18.dp)
         Box(
-            Modifier.width(140.dp).heightIn(min = 92.dp).clip(shape).background(tileColor())
+            Modifier.width(140.dp).heightIn(min = 92.dp).nextGlass(shape = shape)
                 .clickable { onEdit(NEW_SCENE) }.testTag("add-scene"),
             contentAlignment = Alignment.Center,
         ) {
@@ -149,7 +150,7 @@ fun SceneEditor(
                     label = { Text(strings["scene_name"]) },
                     placeholder = { Text(strings["scene_name_hint"]) },
                     singleLine = true,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = tileColor(), unfocusedContainerColor = tileColor(),
                         focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
@@ -178,7 +179,7 @@ fun SceneEditor(
                                     SegmentedButton(
                                         selected = choice[key] == o,
                                         onClick = { if (o == null) choice.remove(key) else choice[key] = o },
-                                        shape = SegmentedButtonDefaults.itemShape(idx, options.size, baseShape = RoundedCornerShape(4.dp)),
+                                        shape = SegmentedButtonDefaults.itemShape(idx, options.size, baseShape = RoundedCornerShape(20.dp)),
                                         modifier = Modifier.testTag("scene-$key-$idx"),
                                     ) {
                                         Text(strings[when (o) { null -> "scene_skip"; true -> "auto_action_turn_on"; false -> "auto_action_turn_off" }], maxLines = 1)
@@ -194,7 +195,7 @@ fun SceneEditor(
                         val actions = choice.map { (k, on) -> SceneAction(k.substringBeforeLast('/'), k.substringAfterLast('/').toInt(), on) }
                         onSave(Scene(initial?.id ?: UUID.randomUUID().toString(), name.trim(), actions))
                     },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).height(36.dp).testTag("save-scene"),
                 ) {
                     Icon(Icons.Rounded.Check, null)

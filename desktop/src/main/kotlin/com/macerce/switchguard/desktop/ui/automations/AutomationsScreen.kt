@@ -1,5 +1,6 @@
 package com.macerce.switchguard.desktop.ui.automations
 
+import com.macerce.switchguard.desktop.ui.nextGlass
 import com.macerce.switchguard.ui.hue as phoneActionHue
 import com.macerce.switchguard.ui.icon as phoneActionIcon
 import com.macerce.switchguard.ui.title as phoneTitle
@@ -104,6 +105,13 @@ fun AutomationsScreen(graph: AppGraph, strings: Strings, modifier: Modifier = Mo
     // "Bağlı cihaz" penceresi: kural kimliği ya da NEW.
     var following by remember { mutableStateOf<String?>(null) }
     var importing by remember { mutableStateOf(false) }
+    var powerWarning by remember { mutableStateOf(false) }
+    if (powerWarning) com.macerce.switchguard.ui.PowerWarningDialog(devices, onDismiss = { powerWarning = false }) { r ->
+        powerWarning = false
+        graph.engine.saveCycle(r.cycle)
+        r.rules.forEach { graph.engine.saveAutomation(it) }
+        com.macerce.switchguard.ui.Toast.makeText(null, strings["pw_saved"], com.macerce.switchguard.ui.Toast.LENGTH_LONG).show()
+    }
     val monitoring = remember(version) { store.monitoringEnabled }
     var editing by remember { mutableStateOf<String?>(null) }
     var editingScene by remember { mutableStateOf<String?>(null) }
@@ -209,7 +217,8 @@ fun AutomationsScreen(graph: AppGraph, strings: Strings, modifier: Modifier = Mo
     }
     if (pickTemplate) {
         com.macerce.switchguard.ui.TemplatePicker(devices.filterNot { com.macerce.switchguard.core.DeviceCategory.isCategory(it.id) }, onDismiss = { pickTemplate = false },
-            onFollow = { pickTemplate = false; following = NEW }) { t ->
+            onFollow = { pickTemplate = false; following = NEW },
+            onPowerWarning = { pickTemplate = false; powerWarning = true }) { t ->
             pickTemplate = false
             templateName = t?.name
             editing = NEW
@@ -243,27 +252,22 @@ fun AutomationsScreen(graph: AppGraph, strings: Strings, modifier: Modifier = Mo
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(strings["scenes_title"], style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+                        com.macerce.switchguard.desktop.ui.NextSectionOverline(strings["scenes_title"], modifier = Modifier.padding(start = 4.dp, top = 4.dp))
                         ScenesStrip(scenes, strings, onRun = { sc ->
                             graph.engine.runScene(sc) { ok, failed ->
                                 scope.launch { snackbar.showSnackbar(strings.format("scene_ran", sc.name, ok, failed)) }
                             }
                         }) { editingScene = it }
-                        Text(strings["groups_title"], style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+                        com.macerce.switchguard.desktop.ui.NextSectionOverline(strings["groups_title"], modifier = Modifier.padding(start = 4.dp, top = 8.dp))
                         GroupsStrip(groups, store.snapshotsWithGroups, strings) { editingGroup = it }
-                        Text(strings["cycles_title"], style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+                        com.macerce.switchguard.desktop.ui.NextSectionOverline(strings["cycles_title"], modifier = Modifier.padding(start = 4.dp, top = 8.dp))
                         CyclesStrip(cycles, cycleRuns, strings, onToggle = { c, start ->
                             graph.engine.cycleNow(c.id, start)
                             scope.launch { snackbar.showSnackbar(strings.format(if (start) "cycle_started_toast" else "cycle_stopped_toast", c.name)) }
                         }) { editingCycle = it }
-                        Text(strings["helpers_title"], style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+                        com.macerce.switchguard.desktop.ui.NextSectionOverline(strings["helpers_title"], modifier = Modifier.padding(start = 4.dp, top = 8.dp))
                         com.macerce.switchguard.ui.HelpersStrip(helpers) { editingHelper = it }
-                        Text(strings["automations_rules_title"], style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+                        com.macerce.switchguard.desktop.ui.NextSectionOverline(strings["automations_rules_title"], modifier = Modifier.padding(start = 4.dp, top = 8.dp))
                     }
                 }
                 if (automations.isEmpty()) {
@@ -312,11 +316,10 @@ internal fun AutomationCard(
     cycles: List<com.macerce.switchguard.core.Cycle> = emptyList(),
 ) {
     val (whenText, thenText) = describe(a, devices, strings, scenes, cycles)
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(20.dp)
     Row(
         Modifier.fillMaxWidth()
-            .clip(shape)
-            .background(tileColor())
+            .nextGlass(shape = shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(16.dp)
             .testTag("automation-${a.id}"),
@@ -375,6 +378,7 @@ internal fun describe(
         } ?: strings[t.kind.titleKey()]
         TriggerKind.SENSOR_ACTIVE, TriggerKind.SENSOR_CLEAR -> t.sensor?.let { strings[it.stateKey(t.kind == TriggerKind.SENSOR_ACTIVE)] }
             ?: strings[t.kind.titleKey()]
+        TriggerKind.SENSOR_SILENT -> strings.format("trigger_silent_for", holdLabel(t.minutes.coerceAtLeast(1), strings))
         TriggerKind.STAYED_ON, TriggerKind.STAYED_OFF -> strings[t.kind.titleKey()] + " " + strings.plural("minutes_n", t.minutes, t.minutes)
         TriggerKind.POWER_ABOVE, TriggerKind.POWER_BELOW -> strings[t.kind.titleKey()] + " " + formatWatts(t.watts) +
             (if (t.minutes > 0) " " + strings.format("automation_power_for", holdLabel(t.minutes, strings)) else "")
@@ -513,6 +517,7 @@ internal fun TriggerKind.titleKey(): String = when (this) {
     TriggerKind.SENSOR_RISING -> "trigger_sensor_rising"
     TriggerKind.SENSOR_FALLING -> "trigger_sensor_falling"
     TriggerKind.SENSOR_CLEAR -> "trigger_sensor_clear"
+    TriggerKind.SENSOR_SILENT -> "trigger_sensor_silent"
     TriggerKind.TIME -> "trigger_time"
 }
 

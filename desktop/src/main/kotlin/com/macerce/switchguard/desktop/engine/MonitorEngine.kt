@@ -170,10 +170,22 @@ class MonitorEngine(
     private val chatRunner = ChatRunner(
         store, metrics, runtime, log, strings, clock::wall,
         switchNow = { d, ch, on -> if (DeviceGroup.isGroup(d.id)) controlGroupNow(d.id, on) else controlNow(d, ch, on) },
-        sceneNow = ::sceneNow,
+        sceneNow = { scene, by -> sceneNow(scene, by) },
         awayNow = ::awayNow,
         cycleNow = { id, start -> cycleButton(id, start, strings()["chat_title"]) },
     )
+
+    /** Süren döngü/kural koruması (telefon 2.88): toplu işlemler korunan cihaza dokunmaz. */
+    private val busyState = com.macerce.switchguard.data.BusyState(store, runtime)
+
+    private fun busyText(k: com.macerce.switchguard.core.BusyGuard.Kept) = com.macerce.switchguard.data.BusyState.text(strings(), k)
+
+    /** Dokunulmayan cihazlar geçmişe yazılır; [toast]: kullanıcı işlemi ekrandan yaptıysa bildirim de çıkar. */
+    private fun noteKept(kept: List<com.macerce.switchguard.core.BusyGuard.Kept>, toast: Boolean) {
+        if (kept.isEmpty()) return
+        kept.forEach { record(it.device.id, it.device.name, EventKind.AUTOMATION, busyText(it), "") }
+        if (toast) host.notify(kept.joinToString("\n") { busyText(it) }, null)
+    }
 
     private val blindWatch = BlindWatch()
     /** Kapatılan ama sürmekte olan alarmların hatırlatmaları (bkz. [checkReminders]). */
@@ -507,7 +519,10 @@ class MonitorEngine(
      */
     private fun controlGroupNow(groupDeviceId: String, on: Boolean) {
         val group = store.groups.firstOrNull { it.deviceId == groupDeviceId } ?: throw IllegalArgumentException(strings()["group_missing"])
-        val errors = group.targets(store.snapshots.associateBy { it.id }, on).map { (d, ch) -> runCatching { controlNow(d, ch, on) } }
+        // Süren döngüsü/kuralı korunan üyelere dokunulmaz.
+        val (targets, kept) = busyState.split(group.targets(store.snapshots.associateBy { it.id }, on))
+        noteKept(kept, toast = true)
+        val errors = targets.map { (d, ch) -> runCatching { controlNow(d, ch, on) } }
         if (errors.isNotEmpty() && errors.none { it.isSuccess }) throw errors.first().exceptionOrNull()!!
     }
 
@@ -1248,7 +1263,8 @@ class MonitorEngine(
         val readings = com.macerce.switchguard.core.EwelinkCounter.readings(prev, mark)
         ewelinkMarks[deviceId] = mark
         runtime.ewelinkCounterMarks = com.macerce.switchguard.core.EwelinkCounter.toJson(ewelinkMarks)
-        if (readings.isNotEmpty()) metrics.addCounter(deviceId, readings, time)
+        // Tüketim olmasa da okuma, sayacın bu ana kadar doğrulandığını kaydeder (rapor kapsaması).
+        if (readings.isNotEmpty() || prev != null) metrics.addCounter(deviceId, readings, time)
     }
 
     /** eWeLink güç ölçerlerin sayacı saatte bir buluttan okunur (pencere gizliyken canlı güç istenmez). */
@@ -1672,6 +1688,11 @@ class MonitorEngine(
 
     private fun runAutomations(fired: List<Automation>) {
         fired.forEach { startRule(it) }
+        // Sessizlik uyarısı verilmiş sensörden yeniden veri geliyor: geçmişe tek kayıt (cihaz başına).
+        automations.drainSilenceRecovered().map { it.trigger.deviceId }.distinct().forEach { id ->
+            val d = store.snapshots.firstOrNull { it.id == id } ?: return@forEach
+            record(d.id, d.name, EventKind.AUTOMATION, EventArgs.SensorDataBack.render(d.name, eventStrings), AlertAction.NOTIFY.name, EventArgs.SensorDataBack)
+        }
         // Bekleyen adımlar ve "şu olana kadar bekle" (durum değişmiş olabilir).
         runsTick(clock.wall())
         // Süre dolumu, gecikmeli eylem, bekleyen adım, zamanlayıcı ya da saatli şablon varsa tam vaktinde uyan.
@@ -1835,7 +1856,7 @@ class MonitorEngine(
                     return traceStep(a, step, StepResult.DONE)
                 }
                 val scene = store.scenes.firstOrNull { it.id == act.deviceId } ?: return logMissing()
-                val (ok, bad) = sceneNow(scene, a.name)
+                val (ok, bad) = sceneNow(scene, a.name, Automation.baseId(a.id))
                 traceStep(a, step, if (bad == 0) StepResult.DONE else StepResult.FAILED, if (bad == 0) "" else "$ok/${ok + bad}")
             }
             ActionKind.SAVE_STATE -> {
@@ -1854,7 +1875,7 @@ class MonitorEngine(
                 if (saved.isNullOrEmpty()) return logMissing()
                 val changes = StateSnapshot.changes(saved, store.snapshots.associateBy { it.id })
                 if (changes.isEmpty()) return traceStep(a, step, StepResult.DONE, "0")
-                val (ok, bad) = sceneNow(Scene("saved-state", a.name, changes), a.name)
+                val (ok, bad) = sceneNow(Scene("saved-state", a.name, changes), a.name, Automation.baseId(a.id))
                 traceStep(a, step, if (bad == 0) StepResult.DONE else StepResult.FAILED, "$ok/${ok + bad}")
             }
             ActionKind.ALARM, ActionKind.NOTIFY -> {
@@ -1981,7 +2002,9 @@ class MonitorEngine(
             return
         }
         var allSent = true
-        for ((device, channel) in group.targets(store.snapshots.associateBy { it.id }, on)) {
+        val (targets, kept) = busyState.split(group.targets(store.snapshots.associateBy { it.id }, on), Automation.baseId(a.id))
+        noteKept(kept, toast = false)
+        for ((device, channel) in targets) {
             if (!sendAutomationSwitch(a.name, device, channel, on, attempt = 1, logSuccess = false)) allSent = false
         }
         traceStep(a, step, if (allSent) StepResult.DONE else StepResult.FAILED)
@@ -1996,26 +2019,33 @@ class MonitorEngine(
      * ile yeniden denenir; denemeler bitince "açılmadı/kapanmadı" bildirimi verilir.
      */
     private fun sendAutomationSwitch(
-        automation: String, device: DeviceSnapshot, channel: Int, on: Boolean, attempt: Int, logSuccess: Boolean,
+        automation: String, device: DeviceSnapshot, channel: Int, on: Boolean, attempt: Int, logSuccess: Boolean, logId: Long = 0L,
     ): Boolean {
-        retries.cancel(device.id, channel)
+        val token = retries.begin(device.id, channel)
         val args = EventArgs.AutoSwitch(automation, channel, device.isMultiChannel, on, attempt = attempt)
+        // Komut takibi: aynı komutun denemeleri ve sonucu geçmişte tek satırda güncellenir.
+        fun track(a: EventArgs.AutoSwitch, action: String): Long = runCatching {
+            val text = a.render(device.name, eventStrings)
+            if (logId > 0 && log.update(logId, text, a, clock.wall(), action)) logId
+            else log.add(device.id, device.name, EventKind.AUTOMATION, text, action, a)
+        }.onFailure { Log.w(TAG, "event history write failed (automation, device '${device.id}'); continuing", it) }.getOrDefault(0L)
         return try {
             // Otomasyonun yaptığı değişiklik alarm çaldırmasın.
             LiveState.expected.expect(device.id, channel, on, clock.wall())
             controlSwitch(device, channel, on)
-            if (logSuccess || attempt > 1) record(device.id, device.name, EventKind.AUTOMATION, args.render(device.name, eventStrings), "", args)
+            if (logSuccess || attempt > 1) track(args, "")
             true
         } catch (e: Exception) {
             val error = e.message.orEmpty()
             Log.w(TAG, "automation \"$automation\": ${device.name} (${device.id}) ch$channel -> ${if (on) "ON" else "OFF"} " +
                 "attempt $attempt failed, online=${device.online}: $error", e)
-            val retrying = retries.failed(automation, device.id, channel, on, attempt, clock.wall())
+            val retrying = retries.failed(automation, device.id, channel, on, attempt, clock.wall(), token, logId)
             val failedArgs = args.copy(error = error, retrying = retrying)
             val text = failedArgs.render(device.name, eventStrings)
             // Masaüstü: önce uyarı, sonra geçmiş (bkz. [record]).
             if (retrying) scheduleRetry() else host.notify(text, null)
-            record(device.id, device.name, EventKind.AUTOMATION, text, if (retrying) "" else AlertAction.NOTIFY.name, failedArgs)
+            val id = track(failedArgs, if (retrying) "" else AlertAction.NOTIFY.name)
+            if (retrying) retries.attachLog(device.id, channel, id)
             false
         }
     }
@@ -2026,9 +2056,12 @@ class MonitorEngine(
         for (p in retries.due(wall)) {
             val device = store.snapshots.firstOrNull { it.id == p.deviceId } ?: continue
             if (device.switches[p.channel] == p.on) continue
-            sendAutomationSwitch(p.automation, device, p.channel, p.on, p.attempt, logSuccess = true)
+            sendAutomationSwitch(p.automation, device, p.channel, p.on, p.attempt, logSuccess = true, logId = p.logId)
         }
     }
+
+    /** Kullanıcı geçmişten bekleyen yeniden denemeyi iptal etti (kayıt arayüzde güncellenir). */
+    fun cancelRetry(deviceId: String, channel: Int) = scheduler.post { retries.cancel(deviceId, channel) }
 
     /** Sıradaki denemeyi zamanında yapar (döngü [LOOP_MS]'de bir de bakar; fazladan uyanma zararsızdır). */
     private fun scheduleRetry() {
@@ -2038,6 +2071,7 @@ class MonitorEngine(
 
     private fun handle(change: Change) {
         val wall = clock.wall()
+        if (change is Change.Connection) runtime.markOffline(change.deviceId, if (change.to) null else wall)
         // Komutu gidemeyen cihaz geri geldi: beklemeden yeniden dene.
         if (change is Change.Connection && change.to && retries.cameOnline(change.deviceId, wall)) {
             scheduler.post { retryTick(clock.wall()) }
@@ -2310,10 +2344,16 @@ class MonitorEngine(
 
     // ---------------------------------------------------------------- sahne ve evde/dışarıda
 
-    private fun sceneNow(scene: Scene, by: String?): Pair<Int, Int> {
+    /** Süren döngüsü/kuralı korunan cihazlara dokunulmaz ve sayılmaz; [source] = sahneyi çalıştıran kural (kendininkini korumaz). */
+    private fun sceneNow(scene: Scene, by: String?, source: String? = null): Pair<Int, Int> {
         var ok = 0
         var failed = 0
+        val known = store.snapshots.associateBy { it.id }
+        val (_, kept) = busyState.split(scene.actions.mapNotNull { a -> known[a.deviceId]?.let { it to a.channel } }, source)
+        noteKept(kept.filter { k -> scene.actions.any { it.deviceId == k.device.id && it.channel == k.channel && k.device.switches[k.channel] != it.on } }, toast = by == null)
+        val skip = kept.map { it.device.id to it.channel }.toSet()
         for (a in scene.actions) {
+            if ((a.deviceId to a.channel) in skip) continue
             val device = store.snapshots.firstOrNull { it.id == a.deviceId }
             if (device == null || !device.online) {
                 failed++
@@ -2543,7 +2583,10 @@ class MonitorEngine(
             when (val t = ChatCommand.resolve(target, devices)) {
                 is ChatCommand.Target.One -> one(t.device, t.channel)
                 is ChatCommand.Target.Many -> t.devices.forEach { d ->
-                    if (DeviceGroup.isGroup(d.id)) one(d, 0) else d.switches.keys.sorted().forEach { ch -> one(d, ch) }
+                    if (DeviceGroup.isGroup(d.id)) one(d, 0) else d.switches.keys.sorted().forEach { ch ->
+                        val kept = if (t.devices.size > 1) busyState.split(listOf(d to ch)).second else emptyList()
+                        if (kept.isEmpty()) one(d, ch) else reply(u.chatId, "🔁 " + busyText(kept.first()))
+                    }
                 }
                 is ChatCommand.Target.NeedChannel -> reply(u.chatId, s.format("tg_need_channel", t.device.name, t.device.switches.size))
                 is ChatCommand.Target.Ambiguous -> reply(u.chatId, s.format("tg_ambiguous", t.names.joinToString(", ")))
@@ -2623,7 +2666,8 @@ class MonitorEngine(
         val group = store.groups.firstOrNull { it.deviceId == groupDevice.id } ?: return reply(u.chatId, s["group_missing"])
         try {
             if (!groupDevice.online) throw IOException(labels.offline)
-            val targets = group.targets(store.snapshots.associateBy { it.id }, on)
+            val (targets, kept) = busyState.split(group.targets(store.snapshots.associateBy { it.id }, on))
+            noteKept(kept, toast = false)
             for ((device, channel) in targets) {
                 // Uzaktan yapılan değişiklik alarm çaldırmasın (uygulamadan aç/kapa gibi).
                 LiveState.expected.expect(device.id, channel, on, clock.wall())
@@ -2631,7 +2675,7 @@ class MonitorEngine(
                 if (running) onControlled(device.id, channel, on)
             }
             record(group.deviceId, group.name, EventKind.TELEGRAM, args.render(group.name, eventStrings), "", args)
-            reply(u.chatId, s.format("tg_group_done", group.name, if (on) labels.on else labels.off, targets.size))
+            reply(u.chatId, s.format("tg_group_done", group.name, if (on) labels.on else labels.off, targets.size) + kept.joinToString("") { "\n🔁 " + busyText(it) })
         } catch (e: Exception) {
             val failed = args.copy(error = e.message.orEmpty())
             record(group.deviceId, group.name, EventKind.TELEGRAM, failed.render(group.name, eventStrings), AlertAction.NOTIFY.name, failed)
@@ -2830,7 +2874,7 @@ class MonitorEngine(
      * Sohbet komutunu yürütür; yanıt [onResult]'a motor iş parçacığında. Dış sıcaklık ağdan [telegramRunner]'da
      * okunur (telefonda sohbet her soruda anlık okur), motor beklemez.
      */
-    private fun chatNow(intent: ChatCommand.Intent, by: String?, control: Boolean, pendingKey: String? = null, onResult: (String) -> Unit) {
+    private fun chatNow(intent: ChatCommand.Intent, by: String?, control: Boolean, pendingKey: String? = null, askBusy: Boolean = true, onResult: (String) -> Unit) {
         val lat = store.latitude
         val lon = store.longitude
         if (intent == ChatCommand.Intent.Briefing) {
@@ -2845,7 +2889,7 @@ class MonitorEngine(
             }
             return
         }
-        if (intent != ChatCommand.Intent.Temperature) return onResult(chatRunner.run(intent, by, control))
+        if (intent != ChatCommand.Intent.Temperature) return onResult(chatRunner.run(intent, by, control, pendingKey = pendingKey, askBusy = askBusy))
         if (lat == null || lon == null) return onResult(chatRunner.temperature(null))
         telegramRunner {
             val fresh = runCatching { sources.weather(lat, lon) }.getOrNull()
@@ -2959,7 +3003,11 @@ class MonitorEngine(
         for (cmd in r.commands) {
             if (DeviceGroup.isGroup(cmd.target.deviceId)) {
                 val group = store.groups.firstOrNull { it.deviceId == cmd.target.deviceId } ?: continue
-                for ((device, channel) in group.targets(byId, cmd.on)) {
+                val started = (r.runs[cmd.cycle.id] ?: before[cmd.cycle.id])?.startedAt ?: now
+                val (targets, kept) = busyState.split(group.targets(byId, cmd.on), cmd.cycle.id, started)
+                // Yalnız başlarken yazılır: kısa adımlı döngü geçmişi doldurmasın.
+                if (r.events.any { it.cycle.id == cmd.cycle.id && it.kind == CycleEventKind.STARTED }) noteKept(kept, toast = false)
+                for ((device, channel) in targets) {
                     cycleSent["${device.id}/$channel"] = cmd.on to until
                     sendAutomationSwitch(cmd.cycle.name, device, channel, cmd.on, attempt = 1, logSuccess = false)
                 }
@@ -2993,7 +3041,7 @@ class MonitorEngine(
             record("", t.name, EventKind.AUTOMATION, text, if (failed) AlertAction.NOTIFY.name else "")
         }
         val intent = ChatCommand.parse(t.text) ?: return done(s["chat_not_understood"])
-        runCatching { chatNow(intent, t.name, control = true, onResult = ::done) }.onFailure { done("⚠️ " + it.message.orEmpty()) }
+        runCatching { chatNow(intent, t.name, control = true, askBusy = false, onResult = ::done) }.onFailure { done("⚠️ " + it.message.orEmpty()) }
     }
 
     /** Sıcaklık kuralı varsa yarım saatte bir dış sıcaklığı okur (Open-Meteo); okunamazsa son değer kalır. */

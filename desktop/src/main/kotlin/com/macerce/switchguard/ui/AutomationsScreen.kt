@@ -1,5 +1,6 @@
 package com.macerce.switchguard.ui
 
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.foundation.shape.CircleShape
@@ -23,7 +24,14 @@ import androidx.compose.material.icons.rounded.Rule
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import com.macerce.switchguard.desktop.ui.AmbientBackdrop
 import com.macerce.switchguard.desktop.ui.Brand
+import com.macerce.switchguard.desktop.ui.GlassCard
+import com.macerce.switchguard.desktop.ui.GlassIconButton
+import com.macerce.switchguard.desktop.ui.LocalNextColors
+import com.macerce.switchguard.desktop.ui.NextSectionOverline
+import com.macerce.switchguard.desktop.ui.StatusColors
+import com.macerce.switchguard.desktop.ui.nextGlass
 import com.macerce.switchguard.desktop.ui.LocalDarkTheme
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Thermostat
@@ -63,6 +71,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.draw.shadow
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextField
 import androidx.compose.material.icons.rounded.TimerOff
@@ -75,6 +90,9 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.foundation.selection.selectable
@@ -118,7 +136,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Share
+
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.AutoMode
 import androidx.compose.material.icons.rounded.Delete
@@ -129,7 +147,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -187,23 +204,28 @@ const val NEW_AUTOMATION = "new"
 
 @Composable
 private fun EmptyAutomations() {
-    Column(Modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Icons.Rounded.AutoMode, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.automations_empty), style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.height(12.dp))
-        Text(
-            stringResource(R.string.automations_empty_desc),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+    val dark = LocalDarkTheme.current
+    val silk = if (dark) Brush.verticalGradient(listOf(Color(0xFF1C2B34), Color(0xFF1A2230), Color(0xFF1F1F36)))
+    else Brush.verticalGradient(listOf(Color(0xFFEEF8F5), Color(0xFFF7FAFC), Color(0xFFF3F1FB)))
+    GlassCard(Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = RoundedCornerShape(26.dp), brush = silk) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 28.dp, horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            HueIcon(Icons.Rounded.AutoMode, Hue.TEAL, size = 52.dp)
+            Spacer(Modifier.height(14.dp))
+            Text(stringResource(R.string.automations_empty), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.automations_empty_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
 /**
- * Otomasyon kartı (Otomasyon sekmesinde ve Uyarılar'daki koşullu uyarılarda): eylemin renkli simgesi, adı ve
- * "Eğer … / O zaman …" satırları (akıllı ev senaryosu dili).
+ * Otomasyon kartı (Otomasyon sekmesinde ve Uyarılar'daki koşullu uyarılarda): eylemin ışıklı simgesi, adı ve
+ * akış satırları: EĞER (kehribar) → YALNIZCA (mor) → O ZAMAN (camgöbeği), altta cam "Şimdi çalıştır" ve "Geçmiş" hapları.
  */
 @Composable
 fun AutomationCard(
@@ -216,37 +238,133 @@ fun AutomationCard(
     val icon = a.action.kind.icon()
     val hue = a.action.kind.hue()
     val context = LocalContext.current
-    val (whenText, thenText) = describe(a, devices)
+    val scheme = MaterialTheme.colorScheme
+    val orWord = " " + stringResource(R.string.cond_join_or) + " "
+    val triggersText = a.allTriggers.map { triggerText(it, devices) }.joinToString(orWord)
+    val extras = buildList {
+        a.window?.let { add(windowText(it)) }
+        if (a.conditions.isNotEmpty()) add(conditionsText(a.conditions, a.conditionMatch, devices, a.groupMatch))
+        a.presence?.let { add(stringResource(if (it == PresenceRule.AWAY) R.string.presence_only_away else R.string.presence_only_home)) }
+    }.joinToString(" · ")
+    val thenText = describe(a, devices).second
     val shape = RoundedCornerShape(24.dp)
-    Row(
-        modifier.fillMaxWidth()
-            .tvFocusRing(shape)
-            .clip(shape)
-            .background(tileColor())
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.Top,
+    var showTrace by remember { mutableStateOf(false) }
+    if (showTrace) TraceSheet(a, devices) { showTrace = false }
+    // Etkinken kart boyunca çok hafif deniz köpüğü → lavanta yıkaması; açıp kapatınca yumuşakça belirir/söner.
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val wash by animateFloatAsState(
+        if (a.enabled) 1f else 0f,
+        tween(durationMillis = 380, easing = FastOutSlowInEasing),
+        label = "ruleWash",
+    )
+    val silk = Brush.linearGradient(
+        listOf(
+            scheme.primary.copy(alpha = (if (dark) 0.10f else 0.07f) * wash).compositeOver(next.glassElevated),
+            scheme.tertiary.copy(alpha = (if (dark) 0.04f else 0.03f) * wash).compositeOver(next.glassElevated),
+            next.glassFill,
+        ),
+    )
+    GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        brush = silk,
+        onClick = onClick,
     ) {
-        Box(Modifier.alpha(if (a.enabled) 1f else 0.45f)) { HueIcon(icon, hue, size = 40.dp) }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(a.name, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(6.dp))
-            Clause(stringResource(R.string.auto_if), whenText)
-            Spacer(Modifier.height(2.dp))
-            Clause(stringResource(R.string.auto_then), thenText)
-            LastRunLine(a.id)
+        Row(Modifier.padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.Top) {
+            Box(Modifier.alpha(if (a.enabled) 1f else 0.45f)) { HueIcon(icon, hue, size = 40.dp) }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    a.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (a.enabled) scheme.onSurface else scheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                FlowLine(stringResource(R.string.auto_if), Brand.amber, Color(0xFF241800), triggersText)
+                if (extras.isNotEmpty()) {
+                    Spacer(Modifier.height(5.dp))
+                    FlowLine(stringResource(R.string.auto_only), scheme.tertiary, scheme.onTertiary, extras)
+                }
+                Spacer(Modifier.height(5.dp))
+                FlowLine(stringResource(R.string.auto_then), scheme.primary, scheme.onPrimary, thenText)
+                LastRunLine(a.id)
+            }
+            Spacer(Modifier.width(8.dp))
+            Switch(checked = a.enabled, onCheckedChange = onToggle, modifier = Modifier.tvFocusRing())
         }
-        Spacer(Modifier.width(8.dp))
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Switch(checked = a.enabled, onCheckedChange = onToggle)
-            // Şimdi çalıştır: tetikleyici ve koşullar atlanır, adımlar hemen başlar.
-            val started = stringResource(R.string.rule_run_now_done, a.name)
-            IconButton(modifier = Modifier.tvFocusRing(), onClick = {
+        // Hızlı eylemler: şimdi çalıştır (tetikleyici ve koşullar atlanır, adımlar hemen başlar) ve çalışma geçmişi.
+        val started = stringResource(R.string.rule_run_now_done, a.name)
+        Row(
+            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RuleActionPill(stringResource(R.string.rule_run_now), Icons.Rounded.PlayArrow, scheme.primary) {
                 MonitorService.runRule(context, a.id)
                 Toast.makeText(context, started, Toast.LENGTH_SHORT).show()
-            }) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.rule_run_now), tint = MaterialTheme.colorScheme.primary) }
+            }
+            RuleActionPill(stringResource(R.string.trace_title), Icons.Rounded.History, scheme.secondary) { showTrace = true }
         }
+    }
+}
+
+/**
+ * Sahne / grup / döngü / yardımcı kutucuklarının ipeksi pastel yıkaması: köşeden çaprazlama sönen çok hafif renk,
+ * keskin neon kenar yerine (kenar fısıltı cam çizgisi kalır).
+ */
+@Composable
+internal fun pastelTileWash(tint: Color, strength: Float = 1f): Brush {
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    return Brush.linearGradient(
+        listOf(
+            tint.copy(alpha = (if (dark) 0.13f else 0.09f) * strength).compositeOver(next.glassElevated),
+            tint.copy(alpha = (if (dark) 0.04f else 0.025f) * strength).compositeOver(next.glassElevated),
+            next.glassFill,
+        ),
+    )
+}
+
+/** Akış satırı: renkli hap rozet (EĞER / YALNIZCA / O ZAMAN) + açıklama metni. */
+@Composable
+private fun FlowLine(label: String, badge: Color, onBadge: Color, text: String) {
+    Row(verticalAlignment = Alignment.Top) {
+        PillBadge(label, badge, Modifier.widthIn(min = 56.dp), onColor = onBadge)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f).padding(top = 3.dp),
+        )
+    }
+}
+
+/** Kural kartının altındaki ince cam eylem hapı (simge + kısa metin). */
+@Composable
+internal fun RuleActionPill(text: String, icon: ImageVector, tint: Color, onClick: () -> Unit) {
+    val shape = CircleShape
+    Row(
+        Modifier
+            .tvFocusRing(shape)
+            .heightIn(min = 36.dp)
+            .nextGlass(
+                shape = shape,
+                brush = Brush.horizontalGradient(
+                    listOf(
+                        tint.copy(alpha = if (LocalDarkTheme.current) 0.10f else 0.06f).compositeOver(LocalNextColors.current.glassElevated),
+                        LocalNextColors.current.glassElevated,
+                    ),
+                ),
+            )
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -262,6 +380,109 @@ private fun Clause(label: String, text: String) {
         },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/**
+ * Kural provası: saat (ve birden çok tetikleyici varsa hangisi) seçilir; koşulların o anki cihaz durumlarıyla
+ * sonucu, eylemlerin zaman çizelgesi ve aynı cihaza ters komut veren kurallar gösterilir. Hiçbir komut gönderilmez.
+ */
+@Composable
+private fun RuleRehearsalDialog(rule: Automation, devices: List<DeviceSnapshot>, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val store = Store.get(context)
+    val picker = rememberTimePicker()
+    val nowCal = remember { java.util.Calendar.getInstance() }
+    var minute by remember { mutableStateOf(nowCal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + nowCal.get(java.util.Calendar.MINUTE)) }
+    var trigger by remember { mutableStateOf(0) }
+    val at = remember(minute) {
+        (nowCal.clone() as java.util.Calendar).apply {
+            set(java.util.Calendar.HOUR_OF_DAY, minute / 60); set(java.util.Calendar.MINUTE, minute % 60)
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+    val result = remember(rule, at, trigger) {
+        val env = com.macerce.switchguard.core.Environment(store.latitude, store.longitude)
+        com.macerce.switchguard.core.RuleRehearsal.run(
+            rule, store.snapshotsForRules.associateBy { it.id }, at, store.automations,
+            away = store.isAway(at), dark = com.macerce.switchguard.core.isDark(at, env), triggerIndex = trigger,
+        )
+    }
+    val ok = MaterialTheme.colorScheme.primary
+    val bad = MaterialTheme.colorScheme.error
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.Science, null) },
+        title = { Text(stringResource(R.string.rehearsal_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.rehearsal_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(10.dp))
+                val title = stringResource(R.string.rehearsal_time)
+                TimeChip(title, formatMinute(context, minute), Modifier.fillMaxWidth()) { picker.pick(title, minute) { minute = it } }
+                if (rule.allTriggers.size > 1) {
+                    Spacer(Modifier.height(6.dp))
+                    OptionChips(rule.allTriggers.indices.toList(), trigger, { Icons.Rounded.Bolt }, { stringResource(R.string.cond_trigger_n, it + 1) }) { trigger = it }
+                }
+                Spacer(Modifier.height(10.dp))
+                Clause(stringResource(R.string.auto_if), triggerText(rule.allTriggers[trigger], devices))
+                Spacer(Modifier.height(8.dp))
+                // Koşullar tek tek: geçti / geçmedi.
+                val v = result.verdict
+                @Composable fun check(passed: Boolean, text: String) = Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                    Icon(if (passed) Icons.Rounded.CheckCircle else Icons.Rounded.Cancel, null, tint = if (passed) ok else bad, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(text, style = MaterialTheme.typography.bodyMedium)
+                }
+                rule.window?.let { check(v.windowOk, windowText(it)) }
+                rule.conditions.forEachIndexed { i, c -> check(v.conds.getOrElse(i) { false }, conditionText(c, devices)) }
+                rule.presence?.let { check(v.presenceOk, stringResource(if (it == PresenceRule.AWAY) R.string.presence_only_away else R.string.presence_only_home)) }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(if (result.runs) R.string.rehearsal_runs else R.string.rehearsal_blocked),
+                    style = MaterialTheme.typography.titleSmall, color = if (result.runs) ok else bad,
+                )
+                if (result.runs) {
+                    Spacer(Modifier.height(6.dp))
+                    val clock = DateFormat.getTimeFormat(context)
+                    for (st in result.steps) {
+                        Row(Modifier.padding(vertical = 2.dp)) {
+                            Text((if (st.uncertain) "≈ " else "") + clock.format(java.util.Date(st.at)),
+                                style = MaterialTheme.typography.labelLarge, color = ok, modifier = Modifier.width(64.dp))
+                            Text(actionText(st.action, devices), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+                if (result.conflicts.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(stringResource(R.string.rehearsal_conflicts), style = MaterialTheme.typography.titleSmall, color = Brand.amber)
+                    for (c in result.conflicts) {
+                        val dev = devices.firstOrNull { it.id == c.deviceId }?.name ?: c.deviceId
+                        Text(stringResource(if (c.on) R.string.rehearsal_conflict_on else R.string.rehearsal_conflict_off, c.rule.name, dev),
+                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 2.dp))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.rehearsal_no_commands), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
+}
+
+/** Kural düzenleyicisinin üstteki sabit özet satırı: en çok iki satır, taşan kısım "…". */
+@Composable
+private fun SummaryClause(label: String, text: String) {
+    val accent = MaterialTheme.colorScheme.primary
+    Text(
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)) { append(label) }
+            append("  ")
+            append(text)
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 2, overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -318,6 +539,8 @@ internal fun triggerText(t: Trigger, devices: List<DeviceSnapshot>): String {
         TriggerKind.SENSOR_ACTIVE, TriggerKind.SENSOR_CLEAR -> t.sensor?.let { stringResource(it.stateLabel(t.kind == TriggerKind.SENSOR_ACTIVE)) }
             ?: stringResource(t.kind.title())
         TriggerKind.STAYED_ON, TriggerKind.STAYED_OFF -> stringResource(t.kind.title()) + " " + pluralStringResource(R.plurals.minutes_n, t.minutes, t.minutes)
+        // "Salon sensörü · 2 saat veri yok".
+        TriggerKind.SENSOR_SILENT -> stringResource(R.string.trigger_silent_for, holdLabel(t.minutes.coerceAtLeast(1)))
         TriggerKind.POWER_ABOVE, TriggerKind.POWER_BELOW -> stringResource(t.kind.title()) + " " + formatWatts(t.watts) +
             (if (t.minutes > 0) " " + stringResource(R.string.automation_power_for, holdLabel(t.minutes)) else "")
         TriggerKind.CHANNEL_POWER_LOW -> stringResource(t.kind.title()) + " " + formatWatts(t.watts) + " " +
@@ -513,6 +736,7 @@ fun TriggerKind.title(): Int = when (this) {
     TriggerKind.BUTTON_PRESS -> R.string.trigger_button
     TriggerKind.SENSOR_RISING -> R.string.trigger_sensor_rising
     TriggerKind.SENSOR_FALLING -> R.string.trigger_sensor_falling
+    TriggerKind.SENSOR_SILENT -> R.string.trigger_sensor_silent
 }
 
 /** "tek basılınca", "uzun basılınca". */
@@ -603,6 +827,7 @@ fun AutomationEditor(
     if (zoneId.isEmpty() && zones.size == 1) zoneId = zones[0].id
     val timePicker = rememberTimePicker()
     var holdMinutes by rememberSaveable { mutableStateOf(initial?.trigger?.takeIf { it.kind.allowsHold }?.minutes ?: 0) }
+    var silentMinutes by rememberSaveable { mutableStateOf(initial?.trigger?.takeIf { it.kind.isSilence }?.minutes ?: 120) }
     var lowMinutes by rememberSaveable { mutableStateOf(initial?.trigger?.takeIf { it.kind.usesChannelPower }?.minutes ?: 1) }
     // Kayıtlı 0 ("bekleme yok") korunur; yalnızca yeni ya da başka türden otomasyonda varsayılan 2 dk.
     var grace by rememberSaveable { mutableStateOf(initial?.trigger?.takeIf { it.kind.usesChannelPower }?.graceMinutes ?: 2) }
@@ -665,6 +890,7 @@ fun AutomationEditor(
             it.usesZone -> false
             src != null && DeviceCategory.isCategory(src.id) -> !it.usesDevice || it in DeviceCategory.TRIGGER_KINDS
             it.usesButton -> buttonInputs > 0
+            it.isSilence -> src?.hasSensors == true
             it.usesChannelPower -> src?.hasChannelPower == true
             it.usesWatts -> src?.hasEnergy == true
             it.usesSensorValue -> src?.sensors?.keys?.any { k -> !k.binary } == true
@@ -709,6 +935,7 @@ fun AutomationEditor(
                 triggerKind.usesMinutes -> minutes
                 triggerKind.usesChannelPower -> lowMinutes
                 triggerKind.allowsHold -> holdMinutes
+                triggerKind.isSilence -> silentMinutes
                 triggerKind.isSun -> offset
                 else -> 0
             },
@@ -741,6 +968,7 @@ fun AutomationEditor(
             t.kind.usesMinutes -> minutes = t.minutes.coerceAtLeast(1)
             t.kind.usesChannelPower -> { lowMinutes = t.minutes; grace = t.graceMinutes }
             t.kind.allowsHold -> holdMinutes = t.minutes
+            t.kind.isSilence -> silentMinutes = t.minutes.coerceAtLeast(30)
             t.kind.isSun -> offset = t.minutes
         }
         when {
@@ -813,6 +1041,8 @@ fun AutomationEditor(
 
     var showShare by remember { mutableStateOf(false) }
     if (showShare && existing != null) RuleShareDialog(existing) { showShare = false }
+    var showRehearsal by remember { mutableStateOf(false) }
+    if (showRehearsal) RuleRehearsalDialog(draft, devices) { showRehearsal = false }
     // Basit saatli kural cihazın kendi zamanlayıcısına da yazılabilir (telefon kapalıyken de çalışsın).
     val toDeviceContext = LocalContext.current
     val toDevice = remember(existing) {
@@ -831,25 +1061,39 @@ fun AutomationEditor(
             navigationIcon = { Box(Modifier.focusRequester(entry).focusGroup()) { BackButton(onBack) } },
             small = true,
             actions = {
+                // Kural provası: kaydetmeden, komut göndermeden seçilen anda ne olacağını gösterir.
+                if (src != null || !triggerKind.usesDevice) GlassIconButton(
+                    onClick = { showRehearsal = true }, contentDescription = stringResource(R.string.rehearsal_title),
+                    icon = Icons.Rounded.Science, modifier = Modifier.padding(horizontal = 2.dp),
+                )
                 if (existing != null) {
                     val runContext = LocalContext.current
                     val started = stringResource(R.string.rule_run_now_done, existing.name)
-                    IconButton(modifier = Modifier.tvFocusRing(), onClick = {
-                        MonitorService.runRule(runContext, existing.id)
-                        Toast.makeText(runContext, started, Toast.LENGTH_SHORT).show()
-                    }) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.rule_run_now)) }
-                    IconButton(modifier = Modifier.tvFocusRing(), onClick = { showTrace = true }) {
-                        Icon(Icons.Rounded.History, stringResource(R.string.trace_title))
-                    }
-                    if (!alert) IconButton(modifier = Modifier.tvFocusRing(), onClick = { showShare = true }) {
-                        Icon(Icons.Rounded.Share, stringResource(R.string.rule_share))
-                    }
-                    if (toDevice != null) IconButton(modifier = Modifier.tvFocusRing(), onClick = { askToDevice = true }) {
-                        Icon(Icons.Rounded.Memory, stringResource(R.string.rule_to_device))
-                    }
-                    IconButton(modifier = Modifier.tvFocusRing(), onClick = { confirmDelete = true }) {
-                        Icon(Icons.Rounded.Delete, stringResource(R.string.action_delete))
-                    }
+                    GlassIconButton(
+                        onClick = {
+                            MonitorService.runRule(runContext, existing.id)
+                            Toast.makeText(runContext, started, Toast.LENGTH_SHORT).show()
+                        },
+                        contentDescription = stringResource(R.string.rule_run_now), icon = Icons.Rounded.PlayArrow,
+                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                    GlassIconButton(
+                        onClick = { showTrace = true }, contentDescription = stringResource(R.string.trace_title),
+                        icon = Icons.Rounded.History, modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                    if (!alert) GlassIconButton(
+                        onClick = { showShare = true }, contentDescription = stringResource(R.string.rule_share),
+                        icon = Icons.Rounded.Share, modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                    if (toDevice != null) GlassIconButton(
+                        onClick = { askToDevice = true }, contentDescription = stringResource(R.string.rule_to_device),
+                        icon = Icons.Rounded.Memory, modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                    GlassIconButton(
+                        onClick = { confirmDelete = true }, contentDescription = stringResource(R.string.action_delete),
+                        icon = Icons.Rounded.Delete, tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(start = 2.dp, end = 8.dp),
+                    )
                 }
             },
         )
@@ -857,7 +1101,27 @@ fun AutomationEditor(
             Text(stringResource(R.string.no_devices), Modifier.padding(24.dp))
             return
         }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        // Alttan açılan düzenleme sayfası ("trigger", "action", "step:…"); üstteki sabit özet de bunu açar.
+        var sheet by rememberSaveable { mutableStateOf<String?>(null) }
+        // Uzun kurallarda üstte sabit özet: "EĞER … İSE …"; dokunulan satır ilgili tetikleyiciyi/eylemi açar.
+        if (!tv && (src != null || !triggerKind.usesDevice)) {
+            val (whenText, thenText) = describe(draft, devices)
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                    .nextGlass(shape = RoundedCornerShape(16.dp), fill = LocalNextColors.current.glassElevated, accentBorder = MaterialTheme.colorScheme.primary)
+                    .padding(vertical = 4.dp),
+            ) {
+                Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { editTrigger(0); sheet = "trigger" }.padding(horizontal = 12.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.CenterStart) {
+                    SummaryClause(stringResource(R.string.auto_if), whenText)
+                }
+                Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { sheet = "action" }.padding(horizontal = 12.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.CenterStart) {
+                    SummaryClause(stringResource(R.string.auto_then), thenText)
+                }
+            }
+        }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = tabBottomClearance())) {
             // Ad
             TextField(
                 value = name, onValueChange = { name = it },
@@ -1001,6 +1265,13 @@ fun AutomationEditor(
                     // Ör. "4 saattir hiç çalışmadı" (dondurucu arızası), "6 saattir durmadı" (kompresör).
                     Stepper(stringResource(R.string.automation_hold_short), holdMinutes, MINUTE_STEPS, zeroLabel = stringResource(R.string.automation_now)) { holdMinutes = it }
                 }
+                if (triggerKind.isSilence) {
+                    Stepper(stringResource(R.string.automation_silent_short), silentMinutes, SILENT_STEPS, format = { holdLabel(it) }) { silentMinutes = it }
+                    Text(
+                        stringResource(R.string.automation_silent_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
                 if (triggerKind.usesChannelPower) {
                     Stepper(stringResource(R.string.automation_low_minutes_short), lowMinutes, LOW_STEPS) { lowMinutes = it }
                     Stepper(stringResource(R.string.automation_grace_short), grace, GRACE_STEPS) { grace = it }
@@ -1048,7 +1319,6 @@ fun AutomationEditor(
                     }
                 }
                         }
-            var sheet by rememberSaveable { mutableStateOf<String?>(null) }
             StepCard(Icons.Rounded.Sensors, Hue.TEAL, stringResource(R.string.auto_if), stringResource(R.string.automation_when)) {
                 if (tv) {
                     // Kumandada: hangi tetikleyici düzenleniyor (birden çoksa) ve alanları yerinde.
@@ -1275,8 +1545,7 @@ fun AutomationEditor(
                 val (whenText, thenText) = describe(draft, devices)
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+                        .nextGlass(shape = RoundedCornerShape(20.dp), fill = LocalNextColors.current.glassElevated, accentBorder = MaterialTheme.colorScheme.primary)
                         .padding(16.dp),
                 ) {
                     Text(stringResource(R.string.automation_summary), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -1330,18 +1599,22 @@ private val OFFSET_STEPS = listOf(-240, -180, -120, -90, -60, -45, -30, -20, -15
 private val MINUTE_STEPS = listOf(0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1440)
 internal val DELAY_STEPS = listOf(0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120)
 private val LOW_STEPS = listOf(0, 1, 2, 3, 5, 10, 15, 20, 30)
+/** Sensör sessizliği: 30 dk – 3 gün. */
+internal val SILENT_STEPS = listOf(30, 60, 120, 180, 360, 720, 1440, 2880, 4320)
 private val GRACE_STEPS = listOf(0, 1, 2, 3, 5, 10, 15, 20, 30)
 
 /** Düzenleyicinin bir adımı: renkli simge, büyük başlık (Eğer / O zaman), altında alanlar. */
 @Composable
 internal fun StepCard(icon: ImageVector, hue: Hue, title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
+    val dark = LocalDarkTheme.current
+    val tint = if (dark) hue.dark else hue.light
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(20.dp)).background(tileColor()).padding(16.dp),
+            .nextGlass(shape = RoundedCornerShape(22.dp), accentBorder = tint).padding(16.dp),
     ) {
-        // Videodaki "EĞER" / "İSE" rozetleri: renkli hap + yanında kısa açıklama.
+        // "EĞER" / "İSE" rozetleri: ışıklı renkli hap + yanında kısa açıklama (koyu temada açık tonun üstünde koyu yazı).
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PillBadge(title, if (LocalDarkTheme.current) hue.dark else hue.light)
+            PillBadge(title, tint, onColor = if (dark) Color(0xFF05101A) else Color.White)
             Spacer(Modifier.width(10.dp))
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         }
@@ -1370,9 +1643,12 @@ internal fun DeviceChooser(devices: List<DeviceSnapshot>, selectedId: String, on
             Column(
                 Modifier.width(112.dp)
                     .tvFocusRing(shape)
-                    .clip(shape)
-                    .background(if (selected) scheme.primaryContainer else raisedOnTile())
-                    .then(if (selected) Modifier.border(2.dp, scheme.primary, shape) else Modifier)
+                    .nextGlass(
+                        shape = shape,
+                        fill = if (selected) scheme.primary.copy(alpha = if (LocalDarkTheme.current) 0.20f else 0.12f) else raisedOnTile(),
+                        accentBorder = if (selected) scheme.primary else null,
+                        borderWidth = if (selected) 1.5.dp else 1.dp,
+                    )
                     .selectable(selected = selected, onClick = { onPick(d) }, role = Role.RadioButton)
                     .padding(12.dp),
             ) {
@@ -1387,7 +1663,7 @@ internal fun DeviceChooser(devices: List<DeviceSnapshot>, selectedId: String, on
                 Text(
                     d.name,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
+                    color = scheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     minLines = 2,
@@ -1410,8 +1686,7 @@ internal fun ChannelChooser(device: DeviceSnapshot, selected: Int, onPick: (Int)
             Box(
                 (if (named) Modifier.height(52.dp).widthIn(min = 52.dp) else Modifier.size(52.dp))
                     .tvFocusRing(shape)
-                    .clip(shape)
-                    .background(if (on) scheme.primary else raisedOnTile())
+                    .nextGlass(shape = shape, fill = if (on) scheme.primary else raisedOnTile(), accentBorder = if (on) scheme.primary else null)
                     .selectable(selected = on, onClick = { onPick(ch) }, role = Role.RadioButton),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1447,34 +1722,12 @@ internal fun <T> OptionChips(
     label: @Composable (T) -> String,
     onPick: (T) -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
     androidx.compose.foundation.layout.FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         options.forEach { o ->
-            val on = o == selected
-            val shape = CircleShape
-            Row(
-                Modifier.heightIn(min = 38.dp)
-                    .tvFocusRing(shape)
-                    .clip(shape)
-                    .background(if (on) scheme.primary.copy(alpha = 0.22f) else raisedOnTile())
-                    .border(1.5.dp, if (on) scheme.primary else scheme.outlineVariant, shape)
-                    .selectable(selected = on, onClick = { onPick(o) }, role = Role.RadioButton)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(icon(o), null, tint = if (on) scheme.primary else scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    label(o),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (on) scheme.onSurface else scheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
+            ChoicePill(label(o), selected = o == selected, onClick = { onPick(o) }, icon = icon(o))
         }
     }
 }
@@ -1499,9 +1752,12 @@ internal fun <T> OptionGrid(
                     Row(
                         Modifier.weight(1f).heightIn(min = 56.dp)
                             .tvFocusRing(shape)
-                            .clip(shape)
-                            .background(if (on) scheme.primaryContainer else raisedOnTile())
-                            .then(if (on) Modifier.border(2.dp, scheme.primary, shape) else Modifier)
+                            .nextGlass(
+                                shape = shape,
+                                fill = if (on) scheme.primary.copy(alpha = if (LocalDarkTheme.current) 0.20f else 0.12f) else raisedOnTile(),
+                                accentBorder = if (on) scheme.primary else null,
+                                borderWidth = if (on) 1.5.dp else 1.dp,
+                            )
                             .selectable(selected = on, onClick = { onPick(o) }, role = Role.RadioButton)
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1517,7 +1773,7 @@ internal fun <T> OptionGrid(
                             label(o),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (on) scheme.onPrimaryContainer else scheme.onSurface,
+                            color = scheme.onSurface,
                         )
                     }
                 }
@@ -1545,7 +1801,7 @@ internal fun Stepper(
     var typing by remember { mutableStateOf(false) }
     if (typing) StepInputDialog(label, value, unit, min, max, onDismiss = { typing = false }) { typing = false; onChange(it) }
     Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(raisedOnTile())
+        Modifier.fillMaxWidth().padding(top = 12.dp).nextGlass(shape = RoundedCornerShape(16.dp), fill = raisedOnTile())
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1671,8 +1927,7 @@ private fun runtimeTemp(version: Int): Double? {
 @Composable
 internal fun ToggleLine(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(raisedOnTile())
-            .tvFocusRing(RoundedCornerShape(16.dp))
+        Modifier.fillMaxWidth().padding(top = 12.dp).tvFocusRing(RoundedCornerShape(16.dp)).nextGlass(shape = RoundedCornerShape(16.dp), fill = raisedOnTile())
             .selectable(selected = checked, onClick = { onChange(!checked) }, role = Role.Switch)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1686,7 +1941,7 @@ internal fun ToggleLine(text: String, checked: Boolean, onChange: (Boolean) -> U
 internal fun TimeChip(label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Column(
-        modifier.clip(shape).background(raisedOnTile()).tvFocusRing(shape)
+        modifier.tvFocusRing(shape).nextGlass(shape = shape, fill = raisedOnTile())
             .selectable(selected = false, onClick = onClick, role = Role.Button)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
@@ -1706,9 +1961,9 @@ internal fun DayChips(days: Int, onChange: (Int) -> Unit) {
             val on = days and (1 shl i) != 0
             val shape = CircleShape
             Box(
-                Modifier.weight(1f).aspectRatio(1f).widthIn(max = 44.dp).clip(shape)
-                    .background(if (on) scheme.primary else raisedOnTile())
+                Modifier.weight(1f).aspectRatio(1f).widthIn(max = 44.dp)
                     .tvFocusRing(shape)
+                    .nextGlass(shape = shape, fill = if (on) scheme.primary else raisedOnTile(), accentBorder = if (on) scheme.primary else null)
                     .selectable(selected = on, role = Role.Checkbox, onClick = {
                         val next = days xor (1 shl i)
                         if (next != 0) onChange(next)
@@ -2008,6 +2263,7 @@ private fun TriggerKind.icon(): ImageVector = when (this) {
     TriggerKind.BUTTON_PRESS -> Icons.Rounded.TouchApp
     TriggerKind.SENSOR_RISING -> Icons.AutoMirrored.Rounded.TrendingUp
     TriggerKind.SENSOR_FALLING -> Icons.AutoMirrored.Rounded.TrendingDown
+    TriggerKind.SENSOR_SILENT -> Icons.Rounded.HourglassTop
 }
 
 /** Kutucuklardaki kısa olay adları ("Açık kalınca"). */
@@ -2037,6 +2293,7 @@ fun TriggerKind.shortTitle(): Int = when (this) {
     TriggerKind.BUTTON_PRESS -> R.string.evt_button
     TriggerKind.SENSOR_RISING -> R.string.evt_sensor_rising
     TriggerKind.SENSOR_FALLING -> R.string.evt_sensor_falling
+    TriggerKind.SENSOR_SILENT -> R.string.evt_sensor_silent
 }
 
 internal fun ActionKind.icon(): ImageVector = when (this) {
@@ -2143,9 +2400,13 @@ internal fun ChoiceSummary(text: String, icon: ImageVector, color: Color, onClic
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp)
             .tvFocusRing(shape)
-            .clip(shape)
-            .background(color.copy(alpha = 0.12f))
-            .border(1.5.dp, color, shape)
+            .nextGlass(
+                shape = shape,
+                brush = Brush.horizontalGradient(
+                    listOf(color.copy(alpha = if (LocalDarkTheme.current) 0.14f else 0.10f), color.copy(alpha = if (LocalDarkTheme.current) 0.05f else 0.03f)),
+                ),
+                accentBorder = color,
+            )
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2165,8 +2426,7 @@ private fun CondRow(icon: ImageVector, title: String, value: String, open: Boole
     Row(
         Modifier.fillMaxWidth().padding(top = 8.dp)
             .tvFocusRing(shape)
-            .clip(shape)
-            .background(raisedOnTile())
+            .nextGlass(shape = shape, fill = raisedOnTile())
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

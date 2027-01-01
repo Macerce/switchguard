@@ -79,10 +79,10 @@ class DeviceDetailScreenTest {
     @Test
     fun turningMonitoringOffHidesTheRules() {
         show(Demo.FREEZER)
-        compose.onNodeWithText("When this happens").assertExists()
+        compose.onNodeWithText("When this happens", ignoreCase = true).assertExists()
         compose.onNodeWithTag("monitor-switch").performScrollTo().performClick()
         compose.waitUntil(5_000) { !rules(Demo.FREEZER).monitored }
-        compose.onNodeWithText("When this happens").assertDoesNotExist()
+        compose.onNodeWithText("When this happens", ignoreCase = true).assertDoesNotExist()
         compose.onNodeWithText("Not monitored").assertExists()
     }
 

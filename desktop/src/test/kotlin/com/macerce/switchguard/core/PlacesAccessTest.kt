@@ -2,7 +2,6 @@ package com.macerce.switchguard.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,7 +13,7 @@ class PlacesAccessTest {
         val s = Site("s1", "Ev", SiteKind.HOME,
             rooms = listOf(PlanRoom("a1", 0f, 0f, 4f, 3f, RoomStyle.TILE)),
             doors = listOf(PlanDoor(2f, 0f, false, 1.2f)),
-            pins = listOf(PlanPin("dev1", 1.5f, 1.5f), PlanPin("cam:x", 3f, 2f)))
+            pins = listOf(PlanPin("dev1", 1.5f, 1.5f), PlanPin("dev2", 3f, 2f)))
         val back = Site.listFromJson(Site.listToJson(listOf(s)))
         assertEquals(listOf(s), back)
     }

@@ -119,3 +119,7 @@ object DateFormat {
     @Suppress("UNUSED_PARAMETER")
     fun getTimeFormat(context: Any?): java.text.DateFormat = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
 }
+
+/** Telefonda sekme ekranlarının yüzen menü payı; masaüstünde menü yanda. */
+@Composable
+fun tabBottomClearance(): Dp = 24.dp

@@ -1,5 +1,8 @@
 package com.macerce.switchguard.ui
 
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.widthIn
@@ -89,6 +92,11 @@ import com.macerce.switchguard.desktop.ui.Brand
 import com.macerce.switchguard.desktop.ui.LocalDarkTheme
 import com.macerce.switchguard.desktop.ui.raisedOnTile
 import com.macerce.switchguard.desktop.ui.tileColor
+import com.macerce.switchguard.desktop.ui.GlassCard
+import com.macerce.switchguard.desktop.ui.GlassIconButton
+import com.macerce.switchguard.desktop.ui.LocalNextColors
+import com.macerce.switchguard.desktop.ui.TabularStyle
+import com.macerce.switchguard.desktop.ui.nextGlass
 import java.util.UUID
 
 fun AreaIcon.vector(): ImageVector = when (this) {
@@ -122,129 +130,7 @@ fun areaStatusText(s: AreaSummary): String {
 }
 
 /**
- * Cihazlar ekranındaki alan kartı (Home Assistant'ın alan kartı gibi); dokununca alanın sayfası açılır.
- * Sağ üstte alanın hepsini aç/kapat düğmesi ([group]: alanın sanal grubu; kapatırken onaylı cihaz varsa sorulur).
- * [large]: tam satır; alandaki cihazlar tek dokunuşla açılıp kapanan çipler olarak altında listelenir.
- * [hidden]: ana ekranda gizli (yalnız düzenlemede soluk görünür). [editBar]: düzenleme araçları.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun AreaTile(
-    area: Category,
-    summary: AreaSummary,
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier,
-    large: Boolean = false,
-    group: DeviceSnapshot? = null,
-    members: List<DeviceSnapshot> = emptyList(),
-    controls: Boolean = true,
-    hidden: Boolean = false,
-    editBar: (@Composable () -> Unit)? = null,
-) {
-    val dark = LocalDarkTheme.current
-    val shape = RoundedCornerShape(20.dp)
-    // Cihaz kartlarıyla aynı dil: açık alan düz kalır, simgesi amber dolar, kenarında ince amber çizgi.
-    val lit = summary.anyOn && editBar == null
-    val active = false
-    val accent = com.macerce.switchguard.core.DeviceKind.SWITCH.onColor()
-    val background: Brush =
-        if (lit) SolidColor(accent.copy(alpha = if (dark) 0.10f else 0.08f).compositeOver(tileColor())) else SolidColor(tileColor())
-    val fg = MaterialTheme.colorScheme.onSurface
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        modifier.fillMaxWidth().tvFocusRing(shape).clip(shape)
-            .background(background, shape)
-            .then(
-                when {
-                    summary.water > 0 -> Modifier.border(1.5.dp, Brand.alarm, shape)
-                    lit -> Modifier.border(1.5.dp, accent.copy(alpha = 0.6f), shape)
-                    else -> Modifier
-                }
-            ),
-    ) {
-        Box {
-            Box(Modifier.matchParentSize().clickable(onClick = onOpen))
-            Column(
-                Modifier.fillMaxWidth().heightIn(min = 104.dp).alpha(if (hidden) 0.5f else 1f).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(verticalAlignment = Alignment.Top) {
-                    IconBadge(
-                        area.iconKind.vector(),
-                        tint = if (lit) Color(0xFF1C1C1C) else MaterialTheme.colorScheme.onSurfaceVariant,
-                        background = if (lit) accent else raisedOnTile(),
-                        size = 38,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    if (hidden) Icon(Icons.Rounded.VisibilityOff, stringResource(R.string.layout_show), tint = muted, modifier = Modifier.size(18.dp))
-                    if (controls && group != null && summary.switchesTotal > 0) {
-                        val on = group.switches[0] == true
-                        val control = rememberSwitchControl(group, 0, on)
-                        PowerButton(control.shown, control.busy, group.online, control.toggle, size = 38.dp, onBrand = active)
-                    }
-                }
-                Column {
-                    Text(area.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = fg,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(areaStatusText(summary), style = MaterialTheme.typography.bodySmall,
-                        color = if (summary.offline > 0 && !active) Brand.alarm else muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                if (large && controls && members.isNotEmpty()) {
-                    // Alandaki her anahtar tek dokunuşla (detaya girmeden); çok kanallıda kanal kanal.
-                    val chips = members.flatMap { d -> d.switches.keys.sorted().map { d to it } }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        chips.take(MAX_CHIPS).forEach { (d, ch) -> MemberChip(d, ch, active) }
-                        if (chips.size > MAX_CHIPS) {
-                            Text("+" + (chips.size - MAX_CHIPS), color = muted, style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp))
-                        }
-                    }
-                }
-            }
-        }
-        editBar?.invoke()
-    }
-}
-
-private const val MAX_CHIPS = 12
-
-/** Büyük alan kartında bir anahtar: ad ve durum rengi; dokununca açılır/kapanır (kapatırken onay kuralı geçerli). */
-@Composable
-private fun MemberChip(d: DeviceSnapshot, channel: Int, onBrand: Boolean) {
-    val control = rememberSwitchControl(d, channel, d.switches[channel] == true)
-    val on = control.shown && d.online
-    val shape = RoundedCornerShape(12.dp)
-    val scheme = MaterialTheme.colorScheme
-    val bg = when {
-        on && onBrand -> Color.White.copy(alpha = 0.25f)
-        on -> scheme.primaryContainer
-        onBrand -> Color.Black.copy(alpha = 0.12f)
-        else -> raisedOnTile()
-    }
-    val fg = when {
-        !d.online -> Brand.alarm
-        onBrand -> Brand.onActive
-        on -> scheme.onPrimaryContainer
-        else -> scheme.onSurfaceVariant
-    }
-    val name = if (d.isMultiChannel) "${d.name} · ${channel + 1}" else d.name
-    val state = stringResource(if (!d.online) R.string.label_offline_title else if (on) R.string.state_on_title else R.string.state_off_title)
-    Row(
-        Modifier.tvFocusRing(shape).clip(shape).background(bg, shape)
-            .clickable(enabled = d.online, role = androidx.compose.ui.semantics.Role.Switch) { if (!control.busy) control.toggle(!control.shown) }
-            .semantics(mergeDescendants = true) { contentDescription = "$name, $state" }
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(if (d.online) Icons.Rounded.PowerSettingsNew else Icons.Rounded.CloudOff, null, tint = fg, modifier = Modifier.size(14.dp).alpha(if (control.busy) 0.4f else 1f))
-        Spacer(Modifier.width(6.dp))
-        Text(name, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 150.dp))
-    }
-}
-
-/**
- * Düzenleme modunda alan kartının altındaki araçlar: sola/sağa taşı, küçük/büyük, simge, ana ekranda gizle,
+ * Düzenleme modunda alan satırının altındaki araçlar: yukarı/aşağı taşı, simge, ana ekranda gizle,
  * yeniden adlandır, sil (cihazlar silinmez, alansız kalır).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -256,24 +142,18 @@ fun AreaEditBar(area: Category, layout: DeviceLayout, canBack: Boolean, canForwa
     RowDivider(inset = 0.dp)
     FlowRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { onChange(layout.moveCategory(area.id, -1)) }, enabled = canBack, modifier = Modifier.tvFocusRing()) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.layout_move_up))
+            Icon(Icons.Rounded.ArrowUpward, stringResource(R.string.layout_move_up))
         }
         IconButton(onClick = { onChange(layout.moveCategory(area.id, +1)) }, enabled = canForward, modifier = Modifier.tvFocusRing()) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.layout_move_down))
+            Icon(Icons.Rounded.ArrowDownward, stringResource(R.string.layout_move_down))
         }
-        val large = area.id in layout.areaLarge
-        AssistChip(
-            onClick = { onChange(layout.toggleAreaLarge(area.id)) },
-            label = { Text(stringResource(if (large) R.string.layout_large else R.string.layout_compact), maxLines = 1) },
-            leadingIcon = { Icon(if (large) Icons.Rounded.CropLandscape else Icons.Rounded.CropSquare, null, Modifier.size(18.dp)) },
-            modifier = Modifier.padding(horizontal = 4.dp).tvFocusRing(RoundedCornerShape(8.dp)),
-        )
         Box {
-            AssistChip(
+            ChoicePill(
+                text = stringResource(R.string.area_icon),
+                selected = false,
                 onClick = { iconMenu = true },
-                label = { Text(stringResource(R.string.area_icon), maxLines = 1) },
-                leadingIcon = { Icon(area.iconKind.vector(), null, Modifier.size(18.dp)) },
-                modifier = Modifier.padding(horizontal = 4.dp).tvFocusRing(RoundedCornerShape(8.dp)),
+                icon = area.iconKind.vector(),
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
         Spacer(Modifier.weight(1f))
@@ -301,6 +181,11 @@ fun AreaEditBar(area: Category, layout: DeviceLayout, canBack: Boolean, canForwa
                     Box(
                         Modifier.size(52.dp).tvFocusRing(shape).clip(shape)
                             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else raisedOnTile(), shape)
+                            .border(
+                                1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else LocalNextColors.current.glassBorderBottom,
+                                shape,
+                            )
                             .clickable { onChange(layout.setAreaIcon(area.id, icon)); iconMenu = false },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -325,24 +210,12 @@ fun AreaEditBar(area: Category, layout: DeviceLayout, canBack: Boolean, canForwa
     )
 }
 
-/** Hiç alan yokken Cihazlar ekranında bir kez görünen davet kartı. */
+/**
+ * Seçili alanın başlığı (çiplerle seçilir): ad ve özet, ⋯ menüsünde cihaz seç / hariç tut / yeniden adlandır,
+ * altında hepsini aç/kapat.
+ */
 @Composable
-fun AreaInviteCard(onCreate: () -> Unit, onDismiss: () -> Unit) {
-    SectionCard(horizontalPadding = 0) {
-        Column {
-            InfoRow(Icons.Rounded.MeetingRoom, stringResource(R.string.areas_invite_title), stringResource(R.string.areas_invite_desc),
-                Modifier.clickable(onClick = onCreate))
-            Row(Modifier.fillMaxWidth().padding(start = 52.dp, end = 8.dp, bottom = 4.dp)) {
-                TextButton(onClick = onCreate, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.area_new)) }
-                TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_hide)) }
-            }
-        }
-    }
-}
-
-/** Alan sayfasının üstündeki kart: özet, hepsini aç/kapat, cihaz seç, yeniden adlandır. */
-@Composable
-fun AreaHero(
+fun AreaHeader(
     area: Category,
     summary: AreaSummary,
     onAll: (Boolean) -> Unit,
@@ -351,50 +224,106 @@ fun AreaHero(
     excluded: Int = 0,
     onExclude: () -> Unit = {},
 ) {
-    SectionCard(horizontalPadding = 0) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBadge(area.iconKind.vector(), MaterialTheme.colorScheme.onPrimaryContainer,
-                    MaterialTheme.colorScheme.primaryContainer, 44)
-                Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                    Text(area.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(areaStatusText(summary), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    // İpeksi çapraz yıkama: sorunsuzken deniz köpüğü sisi, çevrimdışı varsa pastel gül; geçiş yumuşakça akar.
+    val accent by androidx.compose.animation.animateColorAsState(
+        if (summary.offline > 0) Brand.alarm else scheme.primary,
+        androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "areaAccent",
+    )
+    val silk = androidx.compose.ui.graphics.Brush.linearGradient(
+        listOf(
+            accent.copy(alpha = if (dark) 0.12f else 0.08f).compositeOver(next.glassElevated),
+            accent.copy(alpha = if (dark) 0.04f else 0.02f).compositeOver(next.glassElevated),
+            next.glassElevated,
+        ),
+    )
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        brush = silk,
+    ) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            HueIcon(area.iconKind.vector(), if (summary.offline > 0) Hue.RED else Hue.TEAL, size = 42.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f).padding(vertical = 2.dp)) {
+                Text(
+                    area.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                val status = areaStatusText(summary)
+                val extra = if (excluded > 0 && summary.switchesTotal > 0) stringResource(R.string.area_excluded_count, excluded) else ""
+                Text(
+                    listOf(status, extra).filter { it.isNotEmpty() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall.merge(TabularStyle),
+                    color = if (summary.offline > 0) (if (dark) scheme.error else Brand.alarm) else scheme.onSurfaceVariant,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
             }
-            if (summary.switchesTotal > 0) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = { onAll(true) }, modifier = Modifier.weight(1f).tvFocusRing()) {
-                        Icon(Icons.Rounded.PowerSettingsNew, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.area_all_on), maxLines = 1)
-                    }
-                    OutlinedButton(onClick = { onAll(false) }, modifier = Modifier.weight(1f).tvFocusRing()) {
-                        Text(stringResource(R.string.area_all_off), maxLines = 1)
-                    }
-                }
-                if (excluded > 0) {
-                    Text(stringResource(R.string.area_excluded_count, excluded), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onMembers, modifier = Modifier.tvFocusRing()) {
-                    Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.area_choose_devices))
-                }
-                if (summary.switchesTotal > 0) TextButton(onClick = onExclude, modifier = Modifier.tvFocusRing()) {
-                    Icon(Icons.Rounded.Block, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.area_exclude))
-                }
-                TextButton(onClick = onRename, modifier = Modifier.tvFocusRing()) {
-                    Icon(Icons.Rounded.Edit, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.action_rename))
+            var menu by remember { mutableStateOf(false) }
+            Box {
+                GlassIconButton(
+                    onClick = { menu = true },
+                    contentDescription = stringResource(R.string.action_more),
+                    icon = Icons.Rounded.MoreHoriz,
+                    active = menu,
+                )
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.area_choose_devices)) }, leadingIcon = { Icon(Icons.Rounded.Add, null) },
+                        modifier = Modifier.tvFocusRing(), onClick = { menu = false; onMembers() })
+                    if (summary.switchesTotal > 0) DropdownMenuItem(text = { Text(stringResource(R.string.area_exclude)) }, leadingIcon = { Icon(Icons.Rounded.Block, null) },
+                        modifier = Modifier.tvFocusRing(), onClick = { menu = false; onExclude() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.action_rename)) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) },
+                        modifier = Modifier.tvFocusRing(), onClick = { menu = false; onRename() })
                 }
             }
         }
+        if (summary.devices == 0) {
+            // Boş alan: cihaz seçmek ⋯ menüsünde gizli kalmasın.
+            PillButton(
+                text = stringResource(R.string.area_choose_devices),
+                onClick = onMembers,
+                style = PillStyle.TONAL,
+                icon = Icons.Rounded.Add,
+                modifier = Modifier.padding(top = 12.dp, end = 6.dp).fillMaxWidth(),
+            )
+        } else if (summary.switchesTotal > 0) {
+            Row(Modifier.padding(top = 12.dp, end = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton(
+                    text = stringResource(R.string.area_all_on),
+                    onClick = { onAll(true) },
+                    icon = Icons.Rounded.PowerSettingsNew,
+                    modifier = Modifier.weight(1f),
+                )
+                PillButton(
+                    text = stringResource(R.string.area_all_off),
+                    onClick = { onAll(false) },
+                    style = PillStyle.OUTLINED,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+    }
+}
+
+/** Düzenleme modunda bir alan: simge, ad, özet ve altında [editBar] (sıra, simge, gizle, yeniden adlandır, sil). */
+@Composable
+fun AreaEditRow(area: Category, summary: AreaSummary, hidden: Boolean, editBar: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().nextGlass(shape = RoundedCornerShape(18.dp))) {
+        Row(Modifier.alpha(if (hidden) 0.5f else 1f).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            HueIcon(area.iconKind.vector(), Hue.SLATE, size = 40.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(area.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(areaStatusText(summary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        editBar()
     }
 }
 

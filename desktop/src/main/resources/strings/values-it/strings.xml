@@ -182,7 +182,7 @@
     <string name="action_rename">Rinomina</string>
     <string name="section_priority">Priorità</string>
     <string name="section_other">Altri</string>
-    <string name="layout_hint">Stella = tieni in alto · frecce = sposta · dimensione scheda = piccola o grande · etichetta = categoria. Tieni premuta una scheda per tornare qui.</string>
+    <string name="layout_hint">Stella = tieni in alto · frecce = sposta · etichetta = area. Puoi anche tenere premuta una scheda e trascinarla, anche in un\'altra area.</string>
     <string name="layout_priority">Segna come prioritario</string>
     <string name="layout_unpriority">Rimuovi priorità</string>
     <string name="layout_move_up">Sposta su</string>
@@ -2123,7 +2123,7 @@ L\'accensione e lo spegnimento dei dispositivi e le scene devono essere consenti
     <string name="pending_off_in">Si spegne tra %1$s</string>
     <string name="step_input_range">Fuori dall\'intervallo consentito</string>
     <string name="app_name" translatable="false">SwitchGuard</string>
-    <string name="loc_consent_title">Dati sulla posizione</string>
+    <string name="loc_consent_title">Come SwitchGuard usa la tua posizione</string>
     <string name="loc_consent_zone">SwitchGuard raccoglie dati sulla posizione per abilitare le automazioni a zone (accendere o spegnere i tuoi dispositivi quando entri in una zona scelta o ne esci), anche quando l\'app è chiusa o non è in uso. La tua posizione resta su questo telefono e non viene mai inviata a nessun server né condivisa con nessuno.</string>
     <string name="loc_consent_weather">SwitchGuard raccoglie la tua posizione approssimativa per abilitare le regole di alba, tramonto e temperatura esterna. Viene letta una sola volta, adesso, e conservata su questo dispositivo; per la temperatura viene inviata a Open-Meteo arrotondata a circa 100 m.</string>
     <string name="loc_consent_map">SwitchGuard usa la tua posizione per centrare la mappa dove ti trovi mentre scegli una zona. Viene letta una sola volta, adesso, solo per spostare la mappa.</string>

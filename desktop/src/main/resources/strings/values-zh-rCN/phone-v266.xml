@@ -307,9 +307,9 @@
     <string name="reach_guide">什么在哪里可用?</string>
     <string name="reach_guide_desc">哪些设备在家、外出和断网时可用</string>
     <string name="reach_guide_intro">SwitchGuard 通过两种方式与设备通信:直接通过家里的 Wi-Fi(本地)或通过厂商服务器(互联网)。下面列出在家、外出和断网时可用的设备。</string>
-    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN);没有外部地址的 Home Assistant 和 3D 打印机。</string>
+    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN);没有外部地址的 Home Assistant。</string>
     <string name="reach_brands_cloud">eWeLink(关闭本地控制时)、Tuya / Smart Life(无本地密钥)。</string>
-    <string name="reach_brands_both">eWeLink(默认)、有本地密钥的 Tuya、有外部地址的 Home Assistant 和 3D 打印机。</string>
+    <string name="reach_brands_both">eWeLink(默认)、有本地密钥的 Tuya、有外部地址的 Home Assistant。</string>
     <string name="reach_rules_title">规则在哪里运行?</string>
     <string name="reach_rules_body">规则、警报和监控都在这部手机上运行。如果规则用到仅限家庭网络的设备,只有手机在家时才会运行。要始终监控所有设备,请把 SwitchGuard 装在一台留在家里、开机并充电的手机或平板上。</string>
     <string name="reach_remote_title">外出时使用本地设备</string>

@@ -21,8 +21,8 @@ enum class Reach {
         /**
          * Cihazın erişim yolu. [local]: yerel ağdan eklenmiş cihazın kaydı (yoksa bulut cihazı). [route]: eWeLink
          * cihazının kontrol yolu ([ControlRoute]; yerel ağ kontrolü kapalıysa CLOUD). [tuyaLocalKey]: Tuya cihazının
-         * yerel anahtarı var. [haRemote]: Home Assistant'a dış adres yazılmış. [printerRemote]: yazıcıya dış adres
-         * ya da bulut. Yardımcı ve deneme cihazlarında null (telefonun içinde, ağ gerekmez).
+         * yerel anahtarı var. [haRemote]: Home Assistant'a dış adres yazılmış.
+         * Yardımcı ve deneme cihazlarında null (telefonun içinde, ağ gerekmez).
          */
         fun of(
             d: DeviceSnapshot,
@@ -30,7 +30,6 @@ enum class Reach {
             route: ControlRoute = ControlRoute.AUTO,
             tuyaLocalKey: Boolean = false,
             haRemote: Boolean = false,
-            printerRemote: Boolean = false,
         ): Reach? = when (d.cloud) {
             Cloud.HELPER, Cloud.DEMO -> null
             Cloud.EWELINK -> when (route) {
@@ -42,7 +41,6 @@ enum class Reach {
             Cloud.LAN -> when {
                 local == null -> LOCAL
                 local.brand == LocalDevice.BRAND_HA -> if (haRemote) BOTH else LOCAL
-                local.isPrinter -> if (printerRemote) BOTH else LOCAL
                 else -> LOCAL
             }
         }

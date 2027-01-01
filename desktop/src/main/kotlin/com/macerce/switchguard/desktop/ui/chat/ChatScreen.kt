@@ -430,7 +430,7 @@ private fun LiveStrip(graph: AppGraph, strings: Strings, version: Any?, onAsk: (
             add(Chip("🟢 $onWord $on", cmd("Neler açık?", "What is on?")))
             val energy = devices.filter { it.online && it.hasEnergy }
             if (energy.isNotEmpty()) {
-                val w = energy.sumOf { it.power ?: 0.0 }
+                val w = com.macerce.switchguard.core.HomeEnergy.livePower(devices) ?: 0.0
                 add(Chip("⚡ " + (if (w >= 100) w.toInt().toString() else String.format(strings.locale, "%.1f", w)) + " W", cmd("Güç", "Power")))
             }
             graph.runtime.outdoorTemp?.takeIf { store.latitude != null }?.let { t ->

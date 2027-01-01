@@ -97,7 +97,7 @@ fun PowerOnSection(device: DeviceSnapshot, actions: DeviceActions) {
                             selected = value == o,
                             onClick = { save(channel, o) },
                             enabled = !busy,
-                            shape = SegmentedButtonDefaults.itemShape(j, options.size, baseShape = RoundedCornerShape(4.dp)),
+                            shape = SegmentedButtonDefaults.itemShape(j, options.size, baseShape = RoundedCornerShape(20.dp)),
                             modifier = Modifier.testTag("power-on-$channel-${o.name}"),
                         ) {
                             Text(str(o.titleKey()), fontWeight = if (value == o) FontWeight.SemiBold else null)

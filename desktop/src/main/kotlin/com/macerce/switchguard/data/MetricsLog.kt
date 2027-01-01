@@ -179,12 +179,22 @@ class MetricsLog(file: Path) : AutoCloseable {
             ps.executeQuery().use { rs -> if (rs.next()) rs.getLong(1).takeUnless { rs.wasNull() }?.let(EnergyCounter::eraStart) else null }
         }
 
+    /**
+     * [from, to) aralığının sayaç kayıtları + aralıktan önceki son kayıt: ilk kaydın dilimi önceki kayıtta başlar,
+     * böylece aynı dilim ayrı gün raporlarında ve birleşik raporda aynı hesaplanır.
+     */
     @Synchronized
-    private fun counterReadings(deviceId: String, from: Long, to: Long): List<CounterReading> =
-        db.prepareStatement("SELECT ts, kwh FROM counter WHERE device_id=? AND ts>=? AND ts<? ORDER BY ts").use { ps ->
+    private fun counterReadings(deviceId: String, from: Long, to: Long): List<CounterReading> {
+        val prev = db.prepareStatement("SELECT ts, kwh FROM counter WHERE device_id=? AND ts<? ORDER BY ts DESC LIMIT 1").use { ps ->
+            ps.setString(1, deviceId); ps.setLong(2, from)
+            ps.executeQuery().use { rs -> if (rs.next()) CounterReading(rs.getLong(1), rs.getDouble(2)) else null }
+        }
+        val inRange = db.prepareStatement("SELECT ts, kwh FROM counter WHERE device_id=? AND ts>=? AND ts<? ORDER BY ts").use { ps ->
             ps.setString(1, deviceId); ps.setLong(2, from); ps.setLong(3, to)
             ps.executeQuery().use { rs -> buildList { while (rs.next()) add(CounterReading(rs.getLong(1), rs.getDouble(2))) } }
         }
+        return listOfNotNull(prev) + inRange
+    }
 
     /**
      * Enerji hesabının girdisi. Sayacı olan cihazda sayaç dönemi sayaçtan (eşdeğer güç dilimleri), öncesi watt
@@ -222,11 +232,17 @@ class MetricsLog(file: Path) : AutoCloseable {
         val era = counterEra(deviceId)
         val energy = make(energySamples(deviceId, from, minOf(to, now), era), tariff)
         if (era == null) return energy
-        val measured = make(powerSamples(deviceId, from, minOf(to, now)), null)
+        val watts = powerSamples(deviceId, from, minOf(to, now))
+        val measured = make(watts, null)
+        // Sayaçla doğrulanmış süre: sayaç dönemi başından son eşitlemeye kadar (sonrası henüz eksik veri).
+        val verified = minOf(now, counterSyncedUntil(deviceId) ?: now)
         return energy.copy(buckets = energy.buckets.mapIndexed { i, b ->
             if (b.end <= era) return@mapIndexed b
             val peak = measured.buckets[i]
-            val covered = (minOf(b.end, now) - maxOf(b.start, era)).coerceAtLeast(0) + if (b.start < era) peak.coveredMs else 0
+            // Geçişten önce yalnız gerçekten ölçülen süre, sonra yalnız sayaçla doğrulanan süre (bulgu 7: 90 dk/60 dk olmasın).
+            val counted = (minOf(b.end, verified) - maxOf(b.start, era)).coerceAtLeast(0)
+            val before = if (b.start < era) EnergyReport.coveredMs(watts, b.start, minOf(b.end, era, now)) else 0L
+            val covered = (counted + before).coerceAtMost((minOf(b.end, now) - b.start).coerceAtLeast(0))
             b.copy(
                 coveredMs = covered,
                 avgWatts = if (covered > 0) b.kwh * 1000 * 3_600_000.0 / covered else null,

@@ -1,5 +1,8 @@
 package com.macerce.switchguard.ui
 
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -119,13 +122,13 @@ fun QrCommandsPage() {
                 Text(stringResource(R.string.qr_result_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 // Masaüstü: yazdırılabilir PNG Resimler\SwitchGuard'a kaydedilir; bağlantı panoya kopyalanır.
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = {
+                    RuleActionPill(stringResource(R.string.action_save), Icons.Rounded.Download, MaterialTheme.colorScheme.primary) {
                         saveQr(link, title, sub)?.let { Toast.makeText(context, it.toString(), Toast.LENGTH_LONG).show() }
-                    }) { Text(stringResource(R.string.action_save)) }
-                    FilledTonalButton(onClick = {
+                    }
+                    RuleActionPill(stringResource(R.string.ai_copy), Icons.Rounded.ContentCopy, MaterialTheme.colorScheme.secondary) {
                         Clipboard.set(link)
                         Toast.makeText(context, R.string.desktop_copied, Toast.LENGTH_SHORT).show()
-                    }) { Text(stringResource(R.string.ai_copy)) }
+                    }
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.macerce.switchguard.desktop.ui.settings
 
+import androidx.compose.material.icons.rounded.SyncAlt
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -48,11 +49,11 @@ import java.net.URI
 internal const val CONTACT_EMAIL = "switchguardapp@gmail.com"
 /** Gizlilik politikası sitede (telefon 2.73.2; Play kaydındaki adresle aynı). */
 internal fun privacyUrl(language: String): String =
-    "https://switchguard.macerce.workers.dev/" + if (language == "tr") "gizlilik/" else "privacy/"
+    "https://switchguardapp.com/" + if (language == "tr") "gizlilik/" else "privacy/"
 
 /** Tanıtım sitesi: Türkçe kökte, diğer diller /en/ altında. */
 internal fun websiteUrl(language: String): String =
-    "https://switchguard.macerce.workers.dev/" + if (language == "tr") "" else "en/"
+    "https://switchguardapp.com/" + if (language == "tr") "" else "en/"
 
 /**
  * Ayarlar → Yardım ve hakkında (telefondaki AboutPage): resimli rehberler, uygulama içi kurulum anlatımları
@@ -64,6 +65,7 @@ fun AboutPage(graph: AppGraph, strings: Strings) {
     var note by remember { mutableStateOf<Pair<String, String>?>(null) } // bölüm → not
     var aiHelp by remember { mutableStateOf(false) }
     var reachGuide by remember { mutableStateOf(false) }
+    var remoteAccess by remember { mutableStateOf(false) }
     var testedDevices by remember { mutableStateOf(false) }
     fun openLink(at: String, url: String) {
         note = if (Links.open(url)) null else at to strings["desktop_link_copied"]
@@ -87,6 +89,9 @@ fun AboutPage(graph: AppGraph, strings: Strings) {
         // Telefon 2.66: hangi cihaz evde / dışarıda / internet kesilince çalışır.
         InfoRow(Icons.Rounded.Home, str("reach_guide"), str("reach_guide_desc"), Modifier.clickable { reachGuide = true }.testTag("reach-guide"))
         RowDivider()
+        // Telefon 2.83: yerel cihazlara dışarıdan erişim (Tailscale + sabit IP), adım adım.
+        InfoRow(Icons.Rounded.SyncAlt, str("remote_access"), str("remote_access_desc"), Modifier.clickable { remoteAccess = true }.testTag("remote-access"))
+        RowDivider()
         // Telefon 2.68: gerçek kurulumda çalıştığı doğrulanan modeller.
         InfoRow(Icons.Rounded.CheckCircle, str("tested_title"), str("tested_desc"), Modifier.clickable { testedDevices = true }.testTag("tested-devices"))
         RowDivider()
@@ -101,6 +106,7 @@ fun AboutPage(graph: AppGraph, strings: Strings) {
     }
     if (aiHelp) AiHelpDialog(strings) { aiHelp = false }
     if (reachGuide) com.macerce.switchguard.ui.ReachGuideDialog { reachGuide = false }
+    if (remoteAccess) com.macerce.switchguard.ui.RemoteAccessDialog { remoteAccess = false }
     if (testedDevices) com.macerce.switchguard.ui.TestedDevicesDialog { testedDevices = false }
     note?.takeIf { it.first == "help" }?.let { PageIntro(it.second, Modifier.padding(top = 8.dp)) }
 

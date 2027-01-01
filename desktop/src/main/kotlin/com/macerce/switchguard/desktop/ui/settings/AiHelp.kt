@@ -108,7 +108,7 @@ fun AiHelpDialog(strings: Strings, onDismiss: () -> Unit) {
                 Column {
                     Text(strings["desktop_ai_prompt_hint"], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(max = 340.dp),
                     ) {

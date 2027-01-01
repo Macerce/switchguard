@@ -210,7 +210,7 @@ private fun TimeField(
     val focused by interaction.collectIsFocusedAsState()
     val focusManager = LocalFocusManager.current
     var typed by remember { mutableStateOf<Int?>(null) }
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(14.dp)
     val arrowTint = if (focused) scheme.primary else scheme.onSurfaceVariant
     val self = remember { FocusRequester() }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {

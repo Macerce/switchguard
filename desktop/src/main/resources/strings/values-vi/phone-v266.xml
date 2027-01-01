@@ -307,9 +307,9 @@
     <string name="reach_guide">Cái gì dùng được từ đâu?</string>
     <string name="reach_guide_desc">Thiết bị nào hoạt động ở nhà, bên ngoài và khi không có internet</string>
     <string name="reach_guide_intro">SwitchGuard nói chuyện với thiết bị theo hai cách: trực tiếp qua Wi-Fi nhà (nội bộ) hoặc qua máy chủ nhà sản xuất (internet). Dưới đây là thiết bị nào hoạt động ở nhà, bên ngoài và khi mất internet.</string>
-    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); Home Assistant và máy in 3D không có địa chỉ từ xa.</string>
+    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); Home Assistant không có địa chỉ từ xa.</string>
     <string name="reach_brands_cloud">eWeLink (khi tắt điều khiển nội bộ), Tuya / Smart Life (không có khóa nội bộ).</string>
-    <string name="reach_brands_both">eWeLink (mặc định), Tuya có khóa nội bộ, Home Assistant và máy in 3D có địa chỉ từ xa.</string>
+    <string name="reach_brands_both">eWeLink (mặc định), Tuya có khóa nội bộ, Home Assistant có địa chỉ từ xa.</string>
     <string name="reach_rules_title">Quy tắc chạy ở đâu?</string>
     <string name="reach_rules_body">Quy tắc, báo động và giám sát chạy trên điện thoại này. Nếu quy tắc dùng thiết bị chỉ có trong mạng nhà, nó chỉ chạy khi điện thoại ở nhà. Để luôn giám sát mọi thứ, hãy cài SwitchGuard trên điện thoại hoặc máy tính bảng để ở nhà, luôn bật và sạc.</string>
     <string name="reach_remote_title">Dùng thiết bị nội bộ khi ra ngoài</string>

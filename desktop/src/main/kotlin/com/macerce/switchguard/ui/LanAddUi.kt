@@ -1,5 +1,8 @@
 package com.macerce.switchguard.ui
 
+import com.macerce.switchguard.desktop.ui.TabularStyle
+import com.macerce.switchguard.desktop.ui.NextSectionOverline
+import com.macerce.switchguard.desktop.ui.nextGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +25,7 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
@@ -48,9 +52,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.macerce.switchguard.R
-import com.macerce.switchguard.api.BambuLan
 import com.macerce.switchguard.api.EwelinkLan
-import com.macerce.switchguard.api.HttpPrinterLan
 import com.macerce.switchguard.api.HaLan
 import com.macerce.switchguard.api.HueLan
 import com.macerce.switchguard.api.LanScan
@@ -97,13 +99,6 @@ private val BRANDS = listOf(
     Triple(LocalDevice.BRAND_KASA, R.string.lan_brand_kasa_desc, Hue.INDIGO),
     Triple(LocalDevice.BRAND_TAPO, R.string.lan_brand_tapo_desc, Hue.PURPLE),
     Triple(LocalDevice.BRAND_HA, R.string.lan_brand_ha_desc, Hue.ORANGE),
-    // 3D yazıcılar.
-    Triple(LocalDevice.BRAND_BAMBU, R.string.lan_brand_bambu_desc, Hue.GREEN),
-    Triple(LocalDevice.BRAND_PRUSALINK, R.string.lan_brand_prusa_desc, Hue.ORANGE),
-    Triple(LocalDevice.BRAND_CREALITY, R.string.lan_brand_creality_desc, Hue.BLUE),
-    Triple(LocalDevice.BRAND_ELEGOO, R.string.lan_brand_elegoo_desc, Hue.INDIGO),
-    Triple(LocalDevice.BRAND_MOONRAKER, R.string.lan_brand_moonraker_desc, Hue.SLATE),
-    Triple(LocalDevice.BRAND_OCTOPRINT, R.string.lan_brand_octoprint_desc, Hue.TEAL),
 )
 
 fun brandName(brand: String) = when (brand) {
@@ -114,12 +109,6 @@ fun brandName(brand: String) = when (brand) {
     LocalDevice.BRAND_KASA -> "TP-Link Kasa"
     LocalDevice.BRAND_TAPO -> "TP-Link Tapo"
     LocalDevice.BRAND_HA -> "Home Assistant"
-    LocalDevice.BRAND_BAMBU -> "Bambu Lab"
-    LocalDevice.BRAND_OCTOPRINT -> "OctoPrint"
-    LocalDevice.BRAND_MOONRAKER -> "Klipper (Moonraker)"
-    LocalDevice.BRAND_PRUSALINK -> "Prusa (PrusaLink)"
-    LocalDevice.BRAND_ELEGOO -> "Elegoo"
-    LocalDevice.BRAND_CREALITY -> "Creality"
     else -> "Sonoff"
 }
 
@@ -131,12 +120,6 @@ private fun brandSteps(brand: String): List<Int> = when (brand) {
     LocalDevice.BRAND_KASA -> listOf(R.string.lan_kasa_step1, R.string.lan_kasa_step2, R.string.lan_kasa_step3)
     LocalDevice.BRAND_TAPO -> listOf(R.string.lan_tapo_step1, R.string.lan_tapo_step2, R.string.lan_tapo_step3)
     LocalDevice.BRAND_HA -> listOf(R.string.lan_ha_step1, R.string.lan_ha_step2, R.string.lan_ha_step3)
-    LocalDevice.BRAND_BAMBU -> listOf(R.string.lan_bambu_step1, R.string.lan_bambu_step2, R.string.lan_bambu_step3)
-    LocalDevice.BRAND_OCTOPRINT -> listOf(R.string.lan_octoprint_step1, R.string.lan_octoprint_step2, R.string.lan_printer_remote_step)
-    LocalDevice.BRAND_MOONRAKER -> listOf(R.string.lan_moonraker_step1, R.string.lan_moonraker_step2, R.string.lan_printer_remote_step)
-    LocalDevice.BRAND_PRUSALINK -> listOf(R.string.lan_prusa_step1, R.string.lan_prusa_step2, R.string.lan_printer_remote_step)
-    LocalDevice.BRAND_ELEGOO -> listOf(R.string.lan_elegoo_step1, R.string.lan_elegoo_step2, R.string.lan_ws_printer_remote_step)
-    LocalDevice.BRAND_CREALITY -> listOf(R.string.lan_creality_step1, R.string.lan_creality_step2, R.string.lan_ws_printer_remote_step)
     else -> listOf(R.string.lan_sonoff_step1, R.string.lan_sonoff_step2, R.string.lan_sonoff_step3)
 }
 
@@ -150,16 +133,13 @@ private fun BrandPicker(onDismiss: () -> Unit, onPick: (String) -> Unit) {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.lan_brand_hint), style = MaterialTheme.typography.bodyMedium)
                 BRANDS.forEach { (b, desc, hue) ->
-                    val printer = b in LocalDevice.PRINTER_BRANDS
-                    if (b == LocalDevice.BRAND_BAMBU) Text(
-                        stringResource(R.string.lan_printers_header), style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp),
-                    )
                     Row(
-                        Modifier.fillMaxWidth().tvFocusRing(RoundedCornerShape(12.dp)).clickable { onPick(b) }.padding(vertical = 10.dp),
+                        Modifier.fillMaxWidth().tvFocusRing(RoundedCornerShape(14.dp))
+                            .nextGlass(shape = RoundedCornerShape(14.dp))
+                            .clickable { onPick(b) }.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        HueIcon(if (printer) Icons.Rounded.Print else Icons.Rounded.Router, hue, size = 36.dp)
+                        HueIcon(Icons.Rounded.Router, hue, size = 36.dp)
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(brandName(b), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(stringResource(desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -228,7 +208,6 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
             // Home Assistant varlıklarında adres yerine varlık kimliği (switch.pompa) daha anlamlı.
             val where = when {
                 brand == LocalDevice.BRAND_HA && f.extra.contains('.') -> f.extra
-                f.host.isEmpty() -> "Bambu Cloud"
                 else -> f.host
             }
             FoundRow(
@@ -238,8 +217,6 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
                     existing != null -> null
                     f.locked && f.brand == LocalDevice.BRAND_HA -> res.getString(R.string.lan_ha_locked)
                     f.locked && f.extra == HueLan.BRIDGE -> res.getString(R.string.lan_hue_locked)
-                    f.locked && brand == LocalDevice.BRAND_BAMBU -> res.getString(R.string.lan_bambu_locked)
-                    f.locked && (brand == LocalDevice.BRAND_OCTOPRINT || brand == LocalDevice.BRAND_MOONRAKER) -> res.getString(R.string.lan_apikey_locked)
                     f.locked -> res.getString(R.string.lan_locked_generic)
                     !f.supported -> res.getString(R.string.lan_unsupported_generic)
                     else -> null
@@ -278,10 +255,10 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
     var pairHue by remember { mutableStateOf<LanFound?>(null) }
     /** Home Assistant bağlantı penceresi: null kapalı, "" boş adresle, diğerleri o yerel adresle açık. */
     var haConnect by remember { mutableStateOf<String?>(null) }
-    var bambuCloud by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf("") }
     var setup by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
+    var remote by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -311,6 +288,18 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary)
                 }
 
+                // Yerel cihaz dışarıdan da kullanılmak istenirse: Tailscale rehberi (port açma yerine).
+                Row(
+                    Modifier.fillMaxWidth().tvFocusRing(RoundedCornerShape(8.dp)).clickable { remote = true }.padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Public, null, tint = MaterialTheme.colorScheme.primary)
+                    Text(
+                        stringResource(R.string.remote_access_link), style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    )
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary)
+                }
                 Text(
                     stringResource(R.string.lan_found_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 4.dp),
@@ -321,12 +310,6 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
                 }
                 if (brand == LocalDevice.BRAND_HA) TextButton(onClick = { haConnect = "" }, modifier = Modifier.tvFocusRing()) {
                     Text(stringResource(if (store.haServer == null) R.string.ha_connect_open else R.string.ha_connect_edit))
-                }
-                if (brand == LocalDevice.BRAND_BAMBU) {
-                    val account = store.shellyAuth[BambuLan.CLOUD]?.user?.split('|')?.getOrNull(2)
-                    TextButton(onClick = { bambuCloud = true }, modifier = Modifier.tvFocusRing()) {
-                        Text(account?.let { stringResource(R.string.bambu_cloud_signed, it) } ?: stringResource(R.string.bambu_cloud_open))
-                    }
                 }
                 // Çok varlık (Home Assistant, Hue) olduğunda arama kutusu.
                 if (rows.size > 12) OutlinedTextField(
@@ -347,7 +330,7 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
 
                 if (shelly) IpAdd({ h -> ShellyLan.probe(h)?.also { f -> manual = manual + (f.info.id to f) } != null })
                 if (driver != null) {
-                    IpAdd({ h -> driver.probe(h, null, quickly = false)?.also(driver::remember) != null }, allowUrl = driver is HttpPrinterLan)
+                    IpAdd({ h -> driver.probe(h, null, quickly = false)?.also(driver::remember) != null })
                     ScanLine(driver)
                 }
 
@@ -371,7 +354,7 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
     naming?.let { r ->
         // Home Assistant varlıkları sunucunun yerel/dış adres seçimini kullanır: ağ adı ve IP sorulmaz.
         val draft = remember(r) { r.make(r.defaultName, ssid) }
-        val pinnable = draft.brand != LocalDevice.BRAND_HA && !draft.isPrinter
+        val pinnable = draft.brand != LocalDevice.BRAND_HA
         LanAddNameDialog(
             r.defaultName, defaultNetwork = ssid, defaultIp = draft.ip, showNetwork = pinnable,
             // Sonoff (DIY) yalnız kendi duyurusundaki adresle konuşur: sabit IP kullanılmaz.
@@ -380,7 +363,6 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
             val made = r.make(name, ssid)
             val d = when {
                 pinnable -> made.copy(network = network, ip = ip)
-                made.isPrinter -> made.copy(ip = ip?.takeIf { it.isNotBlank() } ?: made.ip?.takeIf { it.isNotBlank() })
                 else -> made
             }
             r.credentials?.let { c ->
@@ -394,19 +376,6 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
             Toast.makeText(context, resources.getString(R.string.lan_added_toast, name), Toast.LENGTH_SHORT).show()
             onDismiss()
         }
-    }
-    if (bambuCloud) BambuCloudDialog(onDismiss = { bambuCloud = false }) { list ->
-        bambuCloud = false
-        list.forEach { cp ->
-            val lanHost = BambuLan.all()[cp.serial]?.host.orEmpty()
-            val c = cp.accessCode?.let { ShellyAuth.Credentials(com.macerce.switchguard.core.BambuProtocol.LAN_USER, it) }
-            BambuLan.remember(LanFound(cp.serial, LocalDevice.BRAND_BAMBU, lanHost, cp.model, 0, supported = true, credentials = c, name = cp.name))
-            // Eklenmiş yazıcının erişim kodu da güncellenir (evdeyken yerel ağdan bağlansın).
-            if (c != null && known.containsKey(cp.serial)) store.shellyAuth = store.shellyAuth + (cp.serial to c)
-        }
-        BambuLan.setCredentials(store.shellyAuth)
-        MonitorService.restartLan(context)
-        Toast.makeText(context, resources.getString(R.string.bambu_cloud_found, list.size), Toast.LENGTH_LONG).show()
     }
     haConnect?.let { pre ->
         HaConnectDialog(pre.ifEmpty { null }, onDismiss = { haConnect = null }) { msg ->
@@ -424,31 +393,18 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
     askGeneric?.let { f ->
         val d = driver
         val tapo = brand == LocalDevice.BRAND_TAPO
-        val keyOnly = brand == LocalDevice.BRAND_BAMBU || brand == LocalDevice.BRAND_OCTOPRINT || brand == LocalDevice.BRAND_MOONRAKER
         if (d != null) LanPasswordDialog(
             "${brandName(brand)} · ${f.host}", onDismiss = { askGeneric = null },
             defaultUser = when {
                 tapo -> ""
-                brand == LocalDevice.BRAND_BAMBU -> com.macerce.switchguard.core.BambuProtocol.LAN_USER
-                keyOnly -> "api"
-                brand == LocalDevice.BRAND_PRUSALINK -> com.macerce.switchguard.core.PrusaLinkProtocol.USER
                 else -> ShellyAuth.DEFAULT_USER
             },
             userLabel = if (tapo) R.string.lan_tapo_email else R.string.lan_shelly_user,
             body = when (brand) {
                 LocalDevice.BRAND_TAPO -> R.string.lan_tapo_pw_body
-                LocalDevice.BRAND_BAMBU -> R.string.lan_bambu_pw_body
-                LocalDevice.BRAND_OCTOPRINT -> R.string.lan_octoprint_pw_body
-                LocalDevice.BRAND_MOONRAKER -> R.string.lan_moonraker_pw_body
-                LocalDevice.BRAND_PRUSALINK -> R.string.lan_prusa_pw_body
                 else -> R.string.lan_pw_body_generic
             },
-            showUser = !keyOnly,
-            passwordLabel = when (brand) {
-                LocalDevice.BRAND_BAMBU -> R.string.lan_bambu_code
-                LocalDevice.BRAND_OCTOPRINT, LocalDevice.BRAND_MOONRAKER -> R.string.lan_api_key
-                else -> R.string.lan_shelly_pw
-            },
+            passwordLabel = R.string.lan_shelly_pw,
         ) { cred ->
             val r = withContext(Dispatchers.IO) { d.probe(f.host, cred, quickly = false) }
             when {
@@ -472,6 +428,7 @@ private fun BrandPage(brand: String, onBack: () -> Unit, onDismiss: () -> Unit) 
             }
         }
     }
+    if (remote) RemoteAccessDialog { remote = false }
     askPassword?.let { f ->
         ShellyPasswordDialog(f, onDismiss = { askPassword = null }) { ok ->
             askPassword = null
@@ -546,8 +503,8 @@ private fun ShellyPasswordDialog(found: ShellyLan.Found, onDismiss: () -> Unit, 
 private fun StepLine(n: Int, text: String) {
     Row(verticalAlignment = Alignment.Top) {
         Text(
-            "$n", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.background(MaterialTheme.colorScheme.primary, CircleShape).size(22.dp).wrapContentSize(Alignment.Center),
+            "$n", style = MaterialTheme.typography.labelMedium.merge(TabularStyle), color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp).nextGlass(shape = CircleShape, accentBorder = MaterialTheme.colorScheme.primary).wrapContentSize(Alignment.Center),
         )
         Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 10.dp).weight(1f))
     }
@@ -556,9 +513,10 @@ private fun StepLine(n: Int, text: String) {
 @Composable
 private fun FoundLine(r: FoundRow, added: Boolean, onAdd: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().tvFocusRing(RoundedCornerShape(8.dp))
+        Modifier.fillMaxWidth().padding(vertical = 3.dp).tvFocusRing(RoundedCornerShape(12.dp))
+            .nextGlass(shape = RoundedCornerShape(12.dp), accentBorder = if (r.addable) MaterialTheme.colorScheme.primary else null)
             .then(if (r.addable) Modifier.clickable(onClick = onAdd) else Modifier)
-            .padding(vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(

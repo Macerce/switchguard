@@ -456,7 +456,6 @@ class Store internal constructor(
             d, local, routeOf(d.id),
             tuyaLocalKey = d.id in tuyaLocalKeys,
             haRemote = haServer?.remote?.isNotBlank() == true,
-            printerRemote = local?.let { com.macerce.switchguard.api.PrinterLan.remoteOf(it) != null } == true || d.printer?.remote == true,
         )
     }
     /** Home Assistant sunucusu (yerel/dış adres + erişim anahtarı). Gizli; yedeğe girmez. */
@@ -660,8 +659,19 @@ class Store internal constructor(
 
     /** Elle kapatılırken onay istenen cihazlar (bkz. [com.macerce.switchguard.core.ConfirmOff]). */
     var confirmOff: Set<String>
-        get() = runCatching { org.json.JSONArray(str("confirmOff", "[]")).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } }.getOrDefault(emptySet())
+        get() = strSet("confirmOff")
         set(v) = edit { put("confirmOff", org.json.JSONArray(v.toList()).toString()) }
+    /** Üzerinde döngü/kural sürerken elle aç/kapada sorulMAYAN cihazlar; varsayılan sorulur (bkz. [com.macerce.switchguard.core.BusyGuard]). */
+    var busyAskOff: Set<String>
+        get() = strSet("busyAskOff")
+        set(v) = edit { put("busyAskOff", org.json.JSONArray(v.toList()).toString()) }
+    /** Üzerinde döngü/kural sürerken toplu işlemlerin (grup, alan, sahne, "hepsi") dokunmadığı cihazlar. */
+    var bulkKeep: Set<String>
+        get() = strSet("bulkKeep")
+        set(v) = edit { put("bulkKeep", org.json.JSONArray(v.toList()).toString()) }
+
+    private fun strSet(key: String): Set<String> =
+        runCatching { org.json.JSONArray(str(key, "[]")).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } }.getOrDefault(emptySet())
 
     /**
      * QR komutlarını imzalayan bu kurulumun anahtarı (32 bayt, base64); ilk istenince üretilir. Yedeğe girer: yeni

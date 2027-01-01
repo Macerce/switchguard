@@ -1,5 +1,6 @@
 package com.macerce.switchguard.desktop.ui.report
 
+import com.macerce.switchguard.desktop.ui.nextGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -127,7 +128,7 @@ fun ReportBody(doc: ReportDoc) {
     val scheme = MaterialTheme.colorScheme
     // Başlık kartı
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(6.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(14.dp))
             .background(scheme.primary).padding(20.dp),
     ) {
         Text(doc.title, style = MaterialTheme.typography.headlineSmall, color = scheme.onPrimary, fontWeight = FontWeight.SemiBold)
@@ -135,7 +136,7 @@ fun ReportBody(doc: ReportDoc) {
     }
     // Bu rapor neyi gösterir
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(10.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(14.dp))
             .background(scheme.primaryContainer.copy(alpha = 0.5f)).padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -179,7 +180,7 @@ fun ReportBody(doc: ReportDoc) {
 @Composable
 private fun KpiCard(k: Kpi, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
-    Row(modifier.height(IntrinsicSize.Min).clip(RoundedCornerShape(10.dp)).background(tileColor())) {
+    Row(modifier.height(IntrinsicSize.Min).nextGlass(shape = RoundedCornerShape(16.dp))) {
         Box(Modifier.width(4.dp).fillMaxHeight().background(toneColor(k.tone)))
         Column(Modifier.padding(12.dp)) {
             Text(k.label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1)
@@ -225,7 +226,7 @@ fun FindingRow(f: Finding) {
 @Composable
 private fun TableBlock(t: ReportTable) {
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.clip(RoundedCornerShape(6.dp))) {
+    Column(Modifier.clip(RoundedCornerShape(14.dp))) {
         TableRow(t.headers, header = true, zebra = false)
         t.rows.forEachIndexed { i, r -> TableRow(r, header = false, zebra = i % 2 == 1) }
     }

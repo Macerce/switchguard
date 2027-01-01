@@ -119,6 +119,12 @@ fun EnergyHistory(
         value = withContext(Dispatchers.IO) { runCatching { metrics.summary(meter, period, start, tariff = tariff) }.getOrNull() }
     }
 
+    val source by produceState("", period, start, if (isCurrent) metricsVersion else -1, meter, strings) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { EnergyFormat.sourceText(strings, metrics.counterEra(meter), metrics.counterSyncedUntil(meter), start) }.getOrDefault("")
+        }
+    }
+
     // Dışa aktarma için seçilen özel aralık [başlangıç, bitiş); null = ekrandaki gün/ay/yıl (telefon 2.75).
     var customRange by remember { mutableStateOf<Pair<Long, Long>?>(null) }
     var pickRange by remember { mutableStateOf(false) }
@@ -148,7 +154,7 @@ fun EnergyHistory(
                     SegmentedButton(
                         selected = period == p,
                         onClick = { period = p },
-                        shape = SegmentedButtonDefaults.itemShape(i, periods.size, baseShape = RoundedCornerShape(4.dp)),
+                        shape = SegmentedButtonDefaults.itemShape(i, periods.size, baseShape = RoundedCornerShape(20.dp)),
                         modifier = Modifier.testTag("period-${p.name}"),
                     ) {
                         Text(strings[when (p) { EnergyPeriod.DAY -> "energy_period_day"; EnergyPeriod.MONTH -> "energy_period_month"; EnergyPeriod.YEAR -> "energy_period_year" }])
@@ -196,6 +202,14 @@ fun EnergyHistory(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag("energy-selection"),
+            )
+            // Veri kaynağı ve kapsama: veri yokluğu sıfır tüketimle karışmasın.
+            val elapsed = (minOf(end, now) - start).coerceAtLeast(1)
+            if (source.isNotEmpty()) Text(
+                str("energy_source") + ": " + source + " · " + str("energy_coverage") + " " +
+                    str("volume_pct", (s.coveredMs * 100 / elapsed).toInt().coerceIn(0, 100)),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("energy-source"),
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -1,5 +1,8 @@
 package com.macerce.switchguard.ui
 
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -53,7 +56,7 @@ fun RuleShareDialog(rule: Automation, onDismiss: () -> Unit) {
                 if (code.length <= QR_MAX) QrCode(code, Modifier.size(220.dp))
                 else Text(stringResource(R.string.rule_share_too_long), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!tv) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = { copy(context, code) }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.ai_copy)) }
+                    RuleActionPill(stringResource(R.string.ai_copy), Icons.Rounded.ContentCopy, MaterialTheme.colorScheme.primary) { copy(context, code) }
                 }
             }
         },

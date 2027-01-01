@@ -1,5 +1,6 @@
 package com.macerce.switchguard.desktop.ui.automations
 
+import com.macerce.switchguard.desktop.ui.nextGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -171,7 +172,7 @@ fun CyclesStrip(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         cycles.forEach { c ->
             val run = runs[c.id]
-            val shape = RoundedCornerShape(6.dp)
+            val shape = RoundedCornerShape(18.dp)
             val scheme = MaterialTheme.colorScheme
             Column(
                 Modifier.width(200.dp).heightIn(min = 112.dp).clip(shape)
@@ -209,9 +210,9 @@ fun CyclesStrip(
                 }
             }
         }
-        val shape = RoundedCornerShape(6.dp)
+        val shape = RoundedCornerShape(18.dp)
         Box(
-            Modifier.width(140.dp).heightIn(min = 112.dp).clip(shape).background(tileColor())
+            Modifier.width(140.dp).heightIn(min = 112.dp).nextGlass(shape = shape)
                 .clickable { onEdit(NEW_CYCLE) }.testTag("add-cycle"),
             contentAlignment = Alignment.Center,
         ) {
@@ -258,7 +259,7 @@ private fun DurationField(label: String, seconds: Int, strings: Strings, tag: St
             },
             label = { Text(label) },
             singleLine = true,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = raisedOnTile(), unfocusedContainerColor = raisedOnTile(),
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
@@ -267,7 +268,7 @@ private fun DurationField(label: String, seconds: Int, strings: Strings, tag: St
         )
         Spacer(Modifier.width(8.dp))
         val scheme = MaterialTheme.colorScheme
-        Row(Modifier.clip(RoundedCornerShape(6.dp)).background(raisedOnTile())) {
+        Row(Modifier.clip(RoundedCornerShape(14.dp)).background(raisedOnTile())) {
             units.forEach { u ->
                 val on = unit == u
                 Box(
@@ -379,7 +380,7 @@ fun CycleEditor(
                     label = { Text(strings["cycle_name"]) },
                     placeholder = { Text(strings["cycle_name_hint"]) },
                     singleLine = true,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = tileColor(), unfocusedContainerColor = tileColor(),
                         focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
@@ -411,7 +412,7 @@ fun CycleEditor(
                     rows.forEach { t ->
                         val checked = t in targets
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                                 .selectable(selected = checked, role = Role.Checkbox, onClick = {
                                     if (checked) targets.remove(t) else targets.add(t)
                                 })
@@ -581,7 +582,7 @@ private fun CustomSteps(steps: MutableList<CycleStep>, targets: List<CycleTarget
     val scheme = MaterialTheme.colorScheme
     steps.forEachIndexed { i, step ->
         key(i, steps.size) {
-            Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(8.dp)).background(raisedOnTile()).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(raisedOnTile()).padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(strings.format("cycle_step_n", i + 1), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     IconButton(enabled = i > 0, onClick = { val s = steps.removeAt(i); steps.add(i - 1, s) }) {
@@ -599,7 +600,7 @@ private fun CustomSteps(steps: MutableList<CycleStep>, targets: List<CycleTarget
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(targetLabel(t, devices, strings), style = MaterialTheme.typography.bodyMedium, maxLines = 1,
                             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Row(Modifier.clip(RoundedCornerShape(6.dp)).background(tileColor())) {
+                        Row(Modifier.clip(RoundedCornerShape(14.dp)).background(tileColor())) {
                             listOf<Boolean?>(null, true, false).forEach { o ->
                                 val on = step.states[t.key] == o
                                 Box(

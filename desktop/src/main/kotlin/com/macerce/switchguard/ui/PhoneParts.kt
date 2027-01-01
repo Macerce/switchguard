@@ -162,19 +162,11 @@ internal fun NameDialog(
     )
 }
 
-/** "X kapatılsın mı?" penceresi (kapatırken onay istenen cihaz, grup ya da alan). */
 @Composable
-fun ConfirmOffDialog(device: DeviceSnapshot, channel: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    val name = if (device.isMultiChannel) "${device.name} · ${channel + 1}" else device.name
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Rounded.PowerSettingsNew, null) },
-        title = { Text(stringResource(R.string.board_confirm_off, name)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.tvFocusRing()) {
-                Text(stringResource(R.string.board_turn_off), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_cancel)) } },
-    )
-}
+internal fun energyPeriodLabel(p: EnergyPeriod): String = stringResource(
+    when (p) {
+        EnergyPeriod.DAY -> R.string.energy_period_day
+        EnergyPeriod.MONTH -> R.string.energy_period_month
+        EnergyPeriod.YEAR -> R.string.energy_period_year
+    },
+)

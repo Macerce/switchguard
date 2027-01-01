@@ -182,7 +182,7 @@
     <string name="action_rename">Renomear</string>
     <string name="section_priority">Prioridade</string>
     <string name="section_other">Outros</string>
-    <string name="layout_hint">Estrela = manter no topo · setas = mover · tamanho do cartão = pequeno ou grande · etiqueta = categoria. Mantenha um cartão pressionado para voltar aqui.</string>
+    <string name="layout_hint">Estrela = manter no topo · setas = mover · etiqueta = área. Você também pode segurar um cartão e arrastá-lo, até para outra área.</string>
     <string name="layout_priority">Marcar como prioridade</string>
     <string name="layout_unpriority">Remover prioridade</string>
     <string name="layout_move_up">Mover para cima</string>
@@ -2123,7 +2123,7 @@ Ligar e desligar dispositivos e executar cenas precisa ser permitido no app (Ale
     <string name="pending_off_in">Desliga em %1$s</string>
     <string name="step_input_range">Fora do intervalo permitido</string>
     <string name="app_name" translatable="false">SwitchGuard</string>
-    <string name="loc_consent_title">Dados de localização</string>
+    <string name="loc_consent_title">Como o SwitchGuard usa sua localização</string>
     <string name="loc_consent_zone">O SwitchGuard coleta dados de localização para habilitar as automações por zona (ligar ou desligar seus dispositivos quando você entra ou sai de uma zona escolhida), mesmo quando o app está fechado ou não está em uso. Sua localização fica neste telefone e nunca é enviada a nenhum servidor nem compartilhada com ninguém.</string>
     <string name="loc_consent_weather">O SwitchGuard coleta sua localização aproximada para habilitar as regras de nascer do sol, pôr do sol e temperatura externa. Ela é lida uma única vez, agora, e fica neste dispositivo; para a temperatura, é enviada ao Open-Meteo arredondada para cerca de 100 m.</string>
     <string name="loc_consent_map">O SwitchGuard usa sua localização para centralizar o mapa onde você está enquanto escolhe uma zona. Ela é lida uma única vez, agora, apenas para mover o mapa.</string>

@@ -60,6 +60,8 @@ object EnergyExport {
         val standby: com.macerce.switchguard.core.Standby.Result? = null,
         /** Kullanıcının seçtiği özel tarih aralığı (gün/ay/yıl yerine). */
         val custom: Boolean = false,
+        /** Veri kaynağı satırı ([EnergyFormat.sourceText]). */
+        val source: String = "",
     ) {
         fun label(locale: Locale): String =
             if (custom) EnergyFormat.rangeLabel(summary.start, summary.end, locale) else EnergyFormat.periodLabel(period, summary.start, locale)
@@ -87,7 +89,8 @@ object EnergyExport {
                 else runCatching { metrics.summary(meter, period, EnergyReport.shift(period, anchor, -1), now, tariff) }.getOrNull()
                     ?.takeIf { it.coveredMs > 0 }
             val standby = runCatching { metrics.standby(meter, now) }.getOrNull()
-            val report = Report(device, summary, usages, tariff, now, previous, standby, custom = range != null)
+            val report = Report(device, summary, usages, tariff, now, previous, standby, custom = range != null,
+                source = EnergyFormat.sourceText(s, metrics.counterEra(meter), metrics.counterSyncedUntil(meter), summary.start))
             when (format) {
                 Format.CSV -> out.write(csv(s, report).toByteArray(Charsets.UTF_8))
                 Format.PDF -> pdf(s, report).apply { writeTo(out); close() }
@@ -123,10 +126,11 @@ object EnergyExport {
                 add(s.str(EnergyFormat.busiestLabel(r.period)) to
                     EnergyFormat.sliceLabel(r.period, b, locale) + " — " + s.formatKwh(b.kwh))
             }
-            val pct = if (r.elapsed > 0) (sm.coveredMs * 100 / r.elapsed).toInt() else 0
+            val pct = if (r.elapsed > 0) (sm.coveredMs * 100 / r.elapsed).toInt().coerceIn(0, 100) else 0
             add(s["energy_coverage"] to s.format("energy_report_coverage_of",
                 DurationText.format(sm.coveredMs, durations), DurationText.format(r.elapsed, durations), pct,
             ))
+            if (r.source.isNotEmpty()) add(s["energy_source"] to r.source)
         }
     }
 

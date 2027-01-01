@@ -16,7 +16,7 @@ class QrCommandTest {
     @Test fun roundTripTrusted() {
         val c = Command(Kind.DEVICE, Op.LEVEL, "1000abc", 2, "Salon · Kanal 3", 40)
         val link = QrCommand.link(c, key)
-        assertTrue(link.startsWith("https://switchguard.macerce.workers.dev/q#1."))
+        assertTrue(link.startsWith("https://switchguardapp.com/q#1."))
         val p = QrCommand.parse(link, key)!!
         assertEquals(c, p.command)
         assertTrue(p.trusted)
@@ -43,10 +43,18 @@ class QrCommandTest {
         cmds.forEach { assertEquals(it, QrCommand.parse(QrCommand.link(it, key), key)!!.command) }
     }
 
+    @Test fun oldSiteCodesStillWork() {
+        val c = Command(Kind.SCENE, Op.ON, "s1", name = "Gece")
+        val old = QrCommand.link(c, key).replace(QrCommand.HOST, QrCommand.OLD_HOST)
+        assertEquals(c, QrCommand.parse(old, key)!!.command)
+        assertTrue(QrCommand.parse(old, key)!!.trusted)
+        assertTrue(QrCommand.parse(old.replace("/q#", "/q/#"), key)!!.trusted)
+    }
+
     @Test fun rejectsForeignOrInvalid() {
         assertNull(QrCommand.parse("https://example.com/q#1.abc.def", key))
         assertNull(QrCommand.parse("hello", key))
-        assertNull(QrCommand.parse("https://switchguard.macerce.workers.dev/q#2.abc.def", key))
+        assertNull(QrCommand.parse("https://switchguardapp.com/q#2.abc.def", key))
         // Sahnede kapatma yok; cihazda kimlik zorunlu.
         assertNull(QrCommand.parse("1." + QrCommand.body(Command(Kind.SCENE, Op.OFF, "s")), key))
         assertNull(QrCommand.parse("1." + QrCommand.body(Command(Kind.DEVICE, Op.ON, "")), key))

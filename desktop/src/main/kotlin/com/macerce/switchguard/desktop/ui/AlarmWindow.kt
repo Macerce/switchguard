@@ -60,8 +60,9 @@ import com.macerce.switchguard.desktop.AppGraph
 import com.macerce.switchguard.desktop.i18n.Strings
 
 // Telefondaki alarm ekranının (AlarmActivity, 2.12) renkleri: koyu kırmızı dikey geçiş, beyaz düğmede kırmızı yazı.
-private val AlarmTop = Color(0xFF7A1010)
-private val AlarmBottom = Color(0xFF2A0606)
+private val AlarmCrimson = Color(0xFFF2788A)
+private val AlarmCore = Color(0xFF5A1D30)
+private val AlarmDeep = Color(0xFF1C0811)
 private val DismissText = Color(0xFF8B1A1A)
 
 /** Alarm penceresi hata verince en çok bu kadar kez baştan kurulur (her seferinde aynı hata veren içerik döngüye girmesin). */
@@ -143,7 +144,14 @@ internal fun AlarmScreen(lines: List<String>, strings: Strings, onDismiss: () ->
     val silentLine = strings["test_alarm_line_silent"]
 
     Box(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(AlarmTop, AlarmBottom))),
+        Modifier.fillMaxSize().background(AlarmDeep).drawBehind {
+            drawRect(
+                Brush.radialGradient(
+                    colorStops = arrayOf(0f to AlarmCore, 0.55f to Color(0xFF34111F), 1f to AlarmDeep),
+                    center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.28f), radius = size.maxDimension * 0.7f,
+                ),
+            )
+        },
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -154,10 +162,12 @@ internal fun AlarmScreen(lines: List<String>, strings: Strings, onDismiss: () ->
             Box(
                 Modifier.size(240.dp).testTag("alarm-waves").drawBehind {
                     val base = 66.dp.toPx()
+                    // Sabit ölçek halkaları (telefondaki sonar).
+                    for (k in 1..4) drawCircle(Color.White.copy(alpha = 0.05f + 0.02f * k), radius = size.minDimension / 2 * k / 4f, style = Stroke(width = 1.dp.toPx()))
                     for (k in 0..2) {
                         val t = (wave.value + k / 3f) % 1f
                         drawCircle(
-                            Color.White.copy(alpha = 0.28f * (1f - t)),
+                            AlarmCrimson.copy(alpha = 0.45f * (1f - t)),
                             radius = base + (size.minDimension / 2 - base) * t,
                             style = Stroke(width = 3.dp.toPx()),
                         )
@@ -171,7 +181,7 @@ internal fun AlarmScreen(lines: List<String>, strings: Strings, onDismiss: () ->
                             scaleX = pulse.value
                             scaleY = pulse.value
                         }
-                        .background(Color.White.copy(alpha = 0.14f), CircleShape),
+                        .background(Brush.linearGradient(listOf(Color(0xFFE0566C), Color(0xFFB83450), Color(0xFF962841))), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Rounded.NotificationsActive, null, tint = Color.White, modifier = Modifier.size(70.dp))

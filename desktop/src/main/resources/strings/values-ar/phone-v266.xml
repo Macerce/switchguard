@@ -307,9 +307,9 @@
     <string name="reach_guide">ما الذي يعمل ومن أين؟</string>
     <string name="reach_guide_desc">أي الأجهزة تعمل في المنزل وخارجه ودون إنترنت</string>
     <string name="reach_guide_intro">يتحدث SwitchGuard مع الأجهزة بطريقتين: مباشرة عبر Wi-Fi المنزل (محليًا) أو عبر خادم الشركة المصنعة (الإنترنت). أدناه ترى أي الأجهزة تعمل في المنزل وخارجه وعند انقطاع الإنترنت.</string>
-    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN)؛ Home Assistant والطابعات ثلاثية الأبعاد دون عنوان خارجي.</string>
+    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN)؛ Home Assistant دون عنوان خارجي.</string>
     <string name="reach_brands_cloud">eWeLink (عند إيقاف التحكم المحلي)، Tuya / Smart Life (دون مفتاح محلي).</string>
-    <string name="reach_brands_both">eWeLink (افتراضيًا)، Tuya مع مفتاح محلي، Home Assistant والطابعات ثلاثية الأبعاد مع عنوان خارجي.</string>
+    <string name="reach_brands_both">eWeLink (افتراضيًا)، Tuya مع مفتاح محلي، Home Assistant مع عنوان خارجي.</string>
     <string name="reach_rules_title">أين تعمل القواعد؟</string>
     <string name="reach_rules_body">تعمل القواعد والإنذارات والمراقبة على هذا الهاتف. إذا استخدمت قاعدة جهازًا يعمل على شبكة المنزل فقط، فلن تعمل إلا والهاتف في المنزل. لمراقبة كل شيء دائمًا، ثبّت SwitchGuard على هاتف أو جهاز لوحي يبقى في المنزل قيد التشغيل والشحن.</string>
     <string name="reach_remote_title">استخدام الأجهزة المحلية من الخارج</string>

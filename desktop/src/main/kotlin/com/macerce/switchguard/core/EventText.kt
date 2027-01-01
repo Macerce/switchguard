@@ -53,6 +53,10 @@ class EventStrings(
     val automationGaveUp: (text: String, error: String, attempts: Int, on: Boolean) -> String = { t, e, _, _ -> automationFailed(t, e) },
     /** Otomasyon komutu [attempt]. denemede gitti. */
     val automationRetried: (text: String, attempt: Int) -> String = { t, _ -> t },
+    /** Bekleyen yeniden deneme kullanıcı tarafından iptal edildi. */
+    val automationCancelled: (text: String) -> String = { it },
+    /** Sessizlik uyarısından sonra sensör verisi yeniden geliyor. */
+    val sensorDataBack: (name: String) -> String = { "$it: sensor data is coming in again" },
 )
 
 /**
@@ -66,6 +70,7 @@ sealed class EventArgs {
     data object ShortDrop : EventArgs()
     data object Test : EventArgs()
     data object PowerStale : EventArgs()
+    data object SensorDataBack : EventArgs()
     data class AutoMissing(val automation: String) : EventArgs()
     data class AutoSwitch(
         val automation: String, val channel: Int, val multi: Boolean, val on: Boolean,
@@ -75,6 +80,8 @@ sealed class EventArgs {
         val retrying: Boolean = false,
         /** Kaçıncı deneme (ilk gönderim 1). */
         val attempt: Int = 1,
+        /** Kullanıcı bekleyen yeniden denemeyi iptal etti. */
+        val cancelled: Boolean = false,
     ) : EventArgs()
     data class AutoAlert(val automation: String, val source: String?) : EventArgs()
     /** İzleme [from]–[to] arasında çalışmadı (servis kapatıldı, telefon kapalıydı). */
@@ -122,11 +129,13 @@ sealed class EventArgs {
         ShortDrop -> s.shortDrop(deviceName)
         Test -> s.test
         PowerStale -> s.powerStale(deviceName)
+        SensorDataBack -> s.sensorDataBack(deviceName)
         is AutoMissing -> "${s.automationFired(automation)}: ${s.deviceMissing}"
         is AutoSwitch -> {
             val label = if (multi) s.labels.channel(deviceName, channel + 1) else deviceName
             val text = "${s.automationFired(automation)}: $label → ${if (on) s.labels.on else s.labels.off}"
             when {
+                cancelled -> s.automationCancelled(text)
                 error != null && retrying -> s.automationRetrying(text, error)
                 error != null && attempt > 1 -> s.automationGaveUp(text, error, attempt, on)
                 error != null -> s.automationFailed(text, error)
@@ -168,12 +177,14 @@ sealed class EventArgs {
             ShortDrop -> put("t", "short_drop")
             Test -> put("t", "test")
             PowerStale -> put("t", "power_stale")
+            SensorDataBack -> put("t", "sensor_back")
             is AutoMissing -> { put("t", "auto_missing"); put("auto", a.automation) }
             is AutoSwitch -> {
                 put("t", "auto_switch"); put("auto", a.automation); put("ch", a.channel); put("multi", a.multi); put("on", a.on)
                 a.error?.let { put("err", it) }
                 if (a.retrying) put("retry", true)
                 if (a.attempt > 1) put("try", a.attempt)
+                if (a.cancelled) put("cancel", true)
             }
             is AutoAlert -> { put("t", "auto_alert"); put("auto", a.automation); a.source?.let { put("src", it) } }
             is MonitorGap -> { put("t", "gap"); put("from", a.from); put("to", a.to) }
@@ -216,11 +227,12 @@ sealed class EventArgs {
                     "short_drop" -> ShortDrop
                     "test" -> Test
                     "power_stale" -> PowerStale
+                    "sensor_back" -> SensorDataBack
                     "auto_missing" -> AutoMissing(o.getString("auto"))
                     "auto_switch" -> AutoSwitch(
                         o.getString("auto"), o.getInt("ch"), o.getBoolean("multi"), o.getBoolean("on"),
                         if (o.has("err")) o.getString("err") else null,
-                        o.optBoolean("retry"), o.optInt("try", 1),
+                        o.optBoolean("retry"), o.optInt("try", 1), o.optBoolean("cancel"),
                     )
                     "auto_alert" -> AutoAlert(o.getString("auto"), if (o.has("src")) o.getString("src") else null)
                     "gap" -> MonitorGap(o.getLong("from"), o.getLong("to"))

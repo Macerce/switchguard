@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performMouseInput
 import com.macerce.switchguard.desktop.AppGraph
+import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -104,12 +105,11 @@ class DevicesDragTest {
     }
 
     @Test
-    fun aCardDoesNotMoveIntoAnotherSection() {
-        // Öncelikli bölümdeki kart, öbür bölümdeki kartın üstüne bırakılsa da sıra değişmez.
+    fun aCardDroppedOnAnotherSectionMovesThere() {
+        // Öncelikli bölümdeki kart öbür bölümdeki kartın üstüne bırakılınca o bölüme geçer (telefon 2.84).
         val ids = graph.store.deviceLayout.sorted(graph.store.snapshots).map { it.id }
         graph.store.deviceLayout = graph.store.deviceLayout.togglePriority(ids[1])
         compose.onNodeWithTag("edit-layout").performClick()
-        val before = graph.store.deviceLayout.sorted(graph.store.snapshots).map { it.id }
         val from = compose.onNodeWithTag("drag-${ids[1]}").fetchSemanticsNode().boundsInRoot.center
         val to = compose.onNodeWithTag("drag-${ids[2]}").fetchSemanticsNode().boundsInRoot.center
         val step = (to - from) / 20f
@@ -122,6 +122,6 @@ class DevicesDragTest {
         root.performMouseInput { release() }
         compose.waitForIdle()
 
-        assertEquals(before, graph.store.deviceLayout.sorted(graph.store.snapshots).map { it.id })
+        assertTrue(ids[1] !in graph.store.deviceLayout.priority)
     }
 }

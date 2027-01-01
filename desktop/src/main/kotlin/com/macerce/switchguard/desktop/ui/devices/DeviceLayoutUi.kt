@@ -1,5 +1,10 @@
 package com.macerce.switchguard.desktop.ui.devices
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import com.macerce.switchguard.desktop.ui.GlassCard
+import com.macerce.switchguard.desktop.ui.NextSectionOverline
+import com.macerce.switchguard.desktop.ui.TabularStyle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -84,35 +89,39 @@ fun sectionTitle(section: DeviceSection): String = when (section.kind) {
 /** Bölüm başlığı; tıklayınca bölüm katlanır/açılır. */
 @Composable
 fun LayoutSectionHeader(title: String, count: Int, collapsed: Boolean, onToggle: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
-            .clickable(onClick = onToggle).padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-        Text("$count", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Icon(
-            Icons.Rounded.ExpandMore,
-            contentDescription = str(if (collapsed) "action_expand" else "action_collapse"),
-            modifier = Modifier.padding(start = 4.dp).rotate(if (collapsed) 0f else 180f),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    // Işıklı dikey vurgu çubuklu bölüm başlığı; sağda sayaç ve katla/aç oku (telefon 2.86).
+    val scheme = MaterialTheme.colorScheme
+    NextSectionOverline(
+        text = title,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onToggle).padding(start = 4.dp, end = 2.dp, top = 14.dp, bottom = 2.dp),
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "$count", style = MaterialTheme.typography.labelMedium.merge(TabularStyle), fontWeight = FontWeight.Bold, color = scheme.onSurfaceVariant,
+                    modifier = Modifier.clip(CircleShape).background(scheme.onSurfaceVariant.copy(alpha = 0.11f), CircleShape).padding(horizontal = 8.dp, vertical = 1.dp),
+                )
+                Icon(
+                    Icons.Rounded.ExpandMore,
+                    contentDescription = str(if (collapsed) "action_expand" else "action_collapse"),
+                    modifier = Modifier.padding(start = 4.dp).rotate(if (collapsed) 0f else 180f),
+                    tint = scheme.onSurfaceVariant,
+                )
+            }
+        },
+    )
 }
 
 /** Düzenleme modunda ekranın üstündeki açıklama ve kategori yönetimi girişi. */
 @Composable
 fun LayoutEditHint(onCategories: () -> Unit, onAddGroup: (() -> Unit)? = null) {
-    Card(
+    GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        shape = RoundedCornerShape(22.dp),
+        accent = MaterialTheme.colorScheme.secondary,
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text(str("desktop_layout_hint"), style = MaterialTheme.typography.bodyMedium)
+            Text(str("layout_hint"), style = MaterialTheme.typography.bodyMedium)
             TextButton(onClick = onCategories, modifier = Modifier.padding(top = 4.dp)) {
                 Icon(Icons.AutoMirrored.Rounded.Label, null)
                 Spacer(Modifier.width(8.dp))
@@ -131,7 +140,7 @@ fun LayoutEditHint(onCategories: () -> Unit, onAddGroup: (() -> Unit)? = null) {
 
 /**
  * Düzenleme modunda kartın altındaki araçlar: sürükleme tutamağı ([dragHandle], ızgaranın sürükle-bırak
- * düzeninden), öncelik, sıra okları, kart boyutu ve kategori.
+ * düzeninden), öncelik, gizleme, sıra okları ve alan.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -202,14 +211,6 @@ fun LayoutEditBar(
         ) {
             Icon(Icons.Rounded.ArrowDownward, str("layout_move_down"))
         }
-        // Kart boyutu: düzenlemede tüm kartlar tam satır görünür, gerçek boyut bu düğmenin yazısıdır.
-        val large = layout.isLarge(device)
-        AssistChip(
-            onClick = { onChange(layout.toggleSize(device)) },
-            label = { Text(str(if (large) "layout_large" else "layout_compact"), maxLines = 1) },
-            leadingIcon = { Icon(if (large) Icons.Rounded.CropLandscape else Icons.Rounded.CropSquare, null, Modifier.size(18.dp)) },
-            modifier = Modifier.padding(start = 4.dp).testTag("size-$id"),
-        )
         Spacer(Modifier.weight(1f))
         val current = layout.categories.firstOrNull { it.id == layout.categoryOf[id] }
         Column {

@@ -1,7 +1,9 @@
 package com.macerce.switchguard.ui
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,35 +21,29 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Print
-import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.AcUnit
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DoorFront
 import androidx.compose.material.icons.rounded.ElectricalServices
-import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Power
 import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.PriorityHigh
+import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.Workspaces
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -57,7 +52,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -67,15 +66,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.macerce.switchguard.R
 import com.macerce.switchguard.core.DeviceKind
 import com.macerce.switchguard.data.ConnState
 import com.macerce.switchguard.desktop.ui.Brand
+import com.macerce.switchguard.desktop.ui.upperUi
+import com.macerce.switchguard.desktop.ui.GlassIconButton
 import com.macerce.switchguard.desktop.ui.LocalDarkTheme
+import com.macerce.switchguard.desktop.ui.LocalNextColors
+import com.macerce.switchguard.desktop.ui.NextSectionOverline
 import com.macerce.switchguard.desktop.ui.StatusColors
-import com.macerce.switchguard.desktop.ui.tileColor
+import com.macerce.switchguard.desktop.ui.TelemetryBeacon
+import com.macerce.switchguard.desktop.ui.nextGlass
 
-/** Sekme ekranlarının üst çubuğu: büyük, kalın başlık; zemin sayfayla aynı. */
+/** Sekme ekranlarının üst çubuğu: büyük, net başlık; saydam zemin üstteki telemetri parıltısını gösterir. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppTopBar(
@@ -99,51 +104,54 @@ fun AppTopBar(
         navigationIcon = navigationIcon,
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            scrolledContainerColor = MaterialTheme.colorScheme.background,
+            containerColor = Color.Transparent,
+            scrolledContainerColor = LocalNextColors.current.dockFill,
         ),
     )
 }
 
-/** Bölüm başlığı. */
+/** Bölüm başlığı: ışıklı dikey vurgu çubuğu + aralıklı büyük harf telemetri başlığı. */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp),
+    NextSectionOverline(
+        text = text,
+        modifier = modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
     )
 }
 
-/** Yuvarlatılmış kart içinde gruplanmış satırlar. */
+/** Yuvarlatılmış ipeksi cam kart içinde gruplanmış satırlar. */
 @Composable
 fun SectionCard(modifier: Modifier = Modifier, horizontalPadding: Int = 16, content: @Composable () -> Unit) {
-    Card(
-        modifier = modifier.fillMaxWidth().padding(horizontal = horizontalPadding.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = tileColor()),
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding.dp)
+            .nextGlass(shape = RoundedCornerShape(24.dp)),
     ) {
-        Column { content() }
+        content()
     }
 }
 
-/** Yuvarlak zemin üzerinde simge. */
+/** Yuvarlak cam zemin üzerinde simge. */
 @Composable
 fun IconBadge(icon: ImageVector, tint: Color, background: Color, size: Int = 44) {
     Box(
-        Modifier.size(size.dp).background(background, CircleShape),
+        Modifier
+            .size(size.dp)
+            .clip(CircleShape)
+            .background(background, CircleShape)
+            .border(0.8.dp, tint.copy(alpha = 0.18f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size((size * 0.55).dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size((size * 0.54).dp))
     }
 }
 
-/** Renkli nokta + metin. */
+/** Renkli telemetri LED noktası + metin. */
 @Composable
 fun StatusDot(color: Color, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).background(color, CircleShape))
+        TelemetryBeacon(color = color, active = color == StatusColors.online, size = 10.dp)
         Spacer(Modifier.width(6.dp))
         Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -182,8 +190,11 @@ fun InfoRow(
     trailing: @Composable (() -> Unit)? = null,
 ) {
     Row(
-        Modifier.tvFocusRing(RoundedCornerShape(14.dp), inside = true).then(modifier)
-            .fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        Modifier
+            .tvFocusRing(RoundedCornerShape(14.dp), inside = true)
+            .then(modifier)
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -199,44 +210,62 @@ fun InfoRow(
 }
 
 /**
- * Açık cihazın durum rengi (Home Assistant dili; ana ekranda ve bekleme panosunda aynı): ışık/priz amber, su ve
- * soğutma mavi, hava camgöbeği, ısıtma turuncu, kapı mor.
+ * Açık cihazın durum rengi (pastel-parıltılı palet; ana ekranda ve bekleme panosunda aynı):
+ * ışık/priz yumuşak altın, su ve soğutma gökyüzü sisi, hava su mavisi, ısıtma şeftali, kapı lavanta.
  */
 fun DeviceKind.onColor(): Color = when (this) {
-    DeviceKind.WATER, DeviceKind.COLD -> Color(0xFF2196F3)
-    DeviceKind.AIR -> Color(0xFF00BCD4)
-    DeviceKind.HEAT -> Color(0xFFFF9800)
-    DeviceKind.DOOR -> Color(0xFF9C27B0)
-    else -> Color(0xFFFFC107)
+    DeviceKind.WATER, DeviceKind.COLD -> Color(0xFF6EB8EE)
+    DeviceKind.AIR -> Color(0xFF6CD2DA)
+    DeviceKind.HEAT -> Color(0xFFEEA468)
+    DeviceKind.DOOR -> Color(0xFFB99BEF)
+    else -> Color(0xFFECC36F)
 }
 
-/** Ayarlar menüsündeki kategori satırının simge kutusu renkleri. */
+/** Ayarlar menüsündeki kategori satırının simge kutusu renkleri (pastel-dingin açık/koyu çiftler). */
 enum class Hue(val light: Color, val dark: Color) {
-    TEAL(Color(0xFF00897B), Color(0xFF26A69A)),
-    BLUE(Color(0xFF1E88E5), Color(0xFF42A5F5)),
-    INDIGO(Color(0xFF5C6BC0), Color(0xFF7986CB)),
-    PURPLE(Color(0xFF8E24AA), Color(0xFFAB47BC)),
-    RED(Color(0xFFE53935), Color(0xFFEF5350)),
-    ORANGE(Color(0xFFF4511E), Color(0xFFFF7043)),
-    AMBER(Color(0xFFF9A825), Color(0xFFFBC02D)),
-    GREEN(Color(0xFF43A047), Color(0xFF66BB6A)),
-    SLATE(Color(0xFF546E7A), Color(0xFF78909C)),
+    TEAL(Color(0xFF2B8E82), Color(0xFF74D7C5)),
+    BLUE(Color(0xFF467EC2), Color(0xFF8AB9EE)),
+    INDIGO(Color(0xFF5D66CA), Color(0xFF9EA6F2)),
+    PURPLE(Color(0xFF7E5AC7), Color(0xFFB8AAEE)),
+    RED(Color(0xFFCC4B5C), Color(0xFFEE838D)),
+    ORANGE(Color(0xFFD16D3C), Color(0xFFF0A27A)),
+    AMBER(Color(0xFFA86A28), Color(0xFFE9BA77)),
+    GREEN(Color(0xFF2E956C), Color(0xFF6ED4AA)),
+    SLATE(Color(0xFF586E82), Color(0xFF9CB0C4)),
 }
 
-/** Renkli, köşeleri yuvarlatılmış kare içinde beyaz simge (akıllı ev uygulamalarının menü dili). */
+/** İpeksi yarı saydam pastel kare (squircle) içinde kategori simgesi. */
 @Composable
 fun HueIcon(icon: ImageVector, hue: Hue, size: Dp = 36.dp) {
     val dark = LocalDarkTheme.current
+    val tint = if (dark) hue.dark else hue.light
+    val shape = RoundedCornerShape(size * 0.34f)
+    val fillBrush = Brush.verticalGradient(
+        listOf(
+            tint.copy(alpha = if (dark) 0.18f else 0.14f),
+            tint.copy(alpha = if (dark) 0.10f else 0.08f),
+        ),
+    )
+    val borderBrush = Brush.verticalGradient(
+        listOf(
+            tint.copy(alpha = 0.24f),
+            tint.copy(alpha = 0.06f),
+        ),
+    )
     Box(
-        Modifier.size(size).background(if (dark) hue.dark else hue.light, RoundedCornerShape(size * 0.3f)),
+        Modifier
+            .size(size)
+            .clip(shape)
+            .background(fillBrush, shape)
+            .border(0.8.dp, borderBrush, shape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.58f))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.56f))
     }
 }
 
 /**
- * Menü satırı: renkli simge, başlık, kısa durum özeti ve sağda ok (ya da [trailing]).
+ * Menü satırı: ışıklı cam simge, başlık, kısa durum özeti ve sağda ok (ya da [trailing]).
  * [warning] doluysa özetin yerine uyarı rengiyle o yazılır (ör. "2 izin eksik").
  */
 @Composable
@@ -264,10 +293,11 @@ fun MenuRow(
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val line = warning ?: summary
             if (line != null) {
+                val warnColor = if (LocalDarkTheme.current) StatusColors.warning else Hue.AMBER.light
                 Text(
                     line,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (warning != null) StatusColors.warning else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (warning != null) warnColor else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -275,7 +305,11 @@ fun MenuRow(
         }
         Spacer(Modifier.width(8.dp))
         if (trailing != null) trailing()
-        else Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        else Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+        )
     }
 }
 
@@ -293,14 +327,12 @@ fun DeviceKind.icon(): ImageVector = when (this) {
     DeviceKind.GROUP -> Icons.Rounded.Workspaces
     DeviceKind.CATEGORY -> Icons.AutoMirrored.Rounded.Label
     DeviceKind.SENSOR -> Icons.Rounded.Thermostat
-    DeviceKind.PRINTER -> Icons.Rounded.Print
     DeviceKind.HUB -> Icons.Rounded.Router
 }
 
 /**
- * Yuvarlak güç düğmesi. Açıkken dolu (marka rengi ya da [onBrand] zeminde beyaz), kapalıyken çerçeveli.
- * İstek sürerken çevresinde ilerleme halkası döner; basış yok sayılır (kumandada odak düşmesin diye
- * düğme pasifleştirilmez). Çevrimdışı cihazda pasiftir.
+ * İpeksi güç küresi. Açıkken çapraz pastel geçişli çekirdek ve yumuşak radyal hale (marka rengi ya da [onBrand] zeminde beyaz),
+ * kapalıyken buzlu cam çerçeve. İstek sürerken çevresinde ilerleme halkası döner; basış yok sayılır.
  */
 @Composable
 fun PowerButton(
@@ -314,37 +346,87 @@ fun PowerButton(
     label: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val fill by animateColorAsState(
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val animSpec = tween<Color>(durationMillis = 380, easing = FastOutSlowInEasing)
+    val fillStart by animateColorAsState(
         when {
             !enabled -> Color.Transparent
             on && onBrand -> Color.White
             on -> scheme.primary
-            onBrand -> Color.White.copy(alpha = 0.18f)
-            else -> Color.Transparent
+            onBrand -> Color.White.copy(alpha = 0.20f)
+            else -> next.glassElevated
         },
-        label = "powerFill",
+        animationSpec = animSpec,
+        label = "powerFillStart",
     )
-    val tint = when {
-        !enabled -> scheme.outline
-        on && onBrand -> Brand.deep
-        on -> scheme.onPrimary
-        onBrand -> Color.White
-        else -> scheme.onSurfaceVariant
+    val fillEnd by animateColorAsState(
+        when {
+            !enabled -> Color.Transparent
+            on && onBrand -> Color(0xFFEEF6F7)
+            on -> lerp(scheme.primary, scheme.secondary, 0.36f)
+            onBrand -> Color.White.copy(alpha = 0.12f)
+            else -> next.glassFill
+        },
+        animationSpec = animSpec,
+        label = "powerFillEnd",
+    )
+    val tint by animateColorAsState(
+        when {
+            !enabled -> scheme.outline
+            on && onBrand -> Brand.deep
+            on -> scheme.onPrimary
+            onBrand -> Color.White
+            else -> scheme.onSurfaceVariant
+        },
+        animationSpec = animSpec,
+        label = "powerTint",
+    )
+    val haloAlpha by animateFloatAsState(
+        targetValue = if (on && enabled) (if (dark) 0.28f else 0.18f) else 0f,
+        animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing),
+        label = "powerHalo",
+    )
+    val borderBrush = when {
+        !enabled -> Brush.verticalGradient(listOf(scheme.outlineVariant, scheme.outlineVariant))
+        on && onBrand -> Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0.55f)))
+        on -> Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = if (dark) 0.34f else 0.28f),
+                scheme.primary.copy(alpha = 0.14f),
+            ),
+        )
+        onBrand -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.44f), Color.White.copy(alpha = 0.16f)))
+        else -> Brush.verticalGradient(listOf(next.glassBorderTop, next.glassBorderBottom))
     }
-    val edge = when {
-        on && enabled -> Color.Transparent
-        onBrand -> Color.White.copy(alpha = 0.6f)
-        else -> scheme.outlineVariant
-    }
+    val glowColor = if (onBrand) Color.White else scheme.primary
     val stateText = stringResource(if (on) R.string.label_on else R.string.label_off)
     val description = label ?: stringResource(R.string.power)
     Box(
         modifier
             .tvFocusRing(CircleShape)
             .size(size)
+            .drawBehind {
+                if (haloAlpha > 0.005f) {
+                    val haloRadius = this.size.minDimension * 0.78f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.0f to glowColor.copy(alpha = haloAlpha),
+                                0.55f to glowColor.copy(alpha = haloAlpha * 0.38f),
+                                1.0f to Color.Transparent,
+                            ),
+                            center = center,
+                            radius = haloRadius,
+                        ),
+                        radius = haloRadius,
+                        center = center,
+                    )
+                }
+            }
             .clip(CircleShape)
-            .background(fill)
-            .border(1.5.dp, edge, CircleShape)
+            .background(Brush.linearGradient(listOf(fillStart, fillEnd)), CircleShape)
+            .border(0.85.dp, borderBrush, CircleShape)
             .clickable(enabled = enabled, role = Role.Switch) { if (!busy) onToggle(!on) }
             .semantics {
                 contentDescription = description
@@ -375,28 +457,30 @@ fun PowerButton(
     }
 }
 
-/** Alt sayfaların geri oku. */
+/** Alt sayfaların buzlu cam geri düğmesi. */
 @Composable
 fun BackButton(onBack: () -> Unit) {
-    IconButton(modifier = Modifier.tvFocusRing(), onClick = onBack) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back))
-    }
+    GlassIconButton(
+        onClick = onBack,
+        contentDescription = stringResource(R.string.action_back),
+        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+        modifier = Modifier.padding(start = 8.dp),
+    )
 }
 
-/** Kart içindeki satırların ayracı: ince ve (simgeli satırlarda) simgeden sonra başlar. */
+/** Kart içindeki satırların ince fısıltı ayracı. */
 @Composable
 fun RowDivider(inset: Dp = 56.dp) = HorizontalDivider(
     Modifier.padding(start = inset),
-    thickness = 1.dp,
-    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (LocalDarkTheme.current) 0.7f else 0.6f),
+    thickness = 0.8.dp,
+    color = LocalNextColors.current.subtleDivider,
 )
 
-/** Büyük hap düğmenin türü: dolu (ana eylem), çerçeveli (ikinci seçenek), tonlu (üçüncü, sakin). */
+/** Büyük hap düğmenin türü: dolu (ana eylem), çerçeveli (ikinci seçenek), tonlu (üçüncü, cam). */
 enum class PillStyle { FILLED, OUTLINED, TONAL }
 
 /**
- * Tanıtım videosundaki büyük hap düğme: 54dp yükseklik, tam yuvarlak köşe, ortada simge + yazı.
- * Karşılama, kurulum adımları ve düzenleyicilerin "Kaydet" düğmesi bunu kullanır.
+ * 54dp büyük ipeksi hap düğme: dolu stilde yumuşak geçiş, çerçeveli ve tonluda buzlu cam yüzey.
  */
 @Composable
 fun PillButton(
@@ -408,54 +492,157 @@ fun PillButton(
     enabled: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
     val shape = CircleShape
-    val m = modifier.tvFocusRing(shape).heightIn(min = 54.dp)
-    val inner: @Composable RowScope.() -> Unit = {
+
+    val contentColor = when {
+        !enabled -> scheme.outline
+        style == PillStyle.FILLED -> scheme.onPrimary
+        style == PillStyle.OUTLINED -> scheme.primary
+        else -> scheme.onSurface
+    }
+
+    val shadowMod = if (!dark && enabled && style != PillStyle.OUTLINED) {
+        Modifier.shadow(
+            elevation = if (style == PillStyle.FILLED) 6.dp else 4.dp,
+            shape = shape,
+            ambientColor = Color(0xFF1C3554).copy(alpha = 0.08f),
+            spotColor = Color(0xFF1C3554).copy(alpha = 0.08f),
+        )
+    } else {
+        Modifier
+    }
+
+    val backgroundModifier = when {
+        !enabled -> Modifier
+            .background(scheme.surfaceContainerHighest.copy(alpha = 0.55f), shape)
+            .border(0.85.dp, next.subtleDivider, shape)
+        style == PillStyle.FILLED -> {
+            val fillBrush = Brush.horizontalGradient(
+                listOf(scheme.primary, lerp(scheme.primary, scheme.secondary, 0.38f)),
+            )
+            val edgeBrush = Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = if (dark) 0.28f else 0.24f), Color.Transparent),
+            )
+            Modifier
+                .background(fillBrush, shape)
+                .border(0.85.dp, edgeBrush, shape)
+        }
+        style == PillStyle.OUTLINED -> {
+            val edgeBrush = Brush.verticalGradient(
+                listOf(scheme.primary.copy(alpha = 0.44f), scheme.primary.copy(alpha = 0.16f)),
+            )
+            Modifier
+                .background(next.glassFill, shape)
+                .border(1.dp, edgeBrush, shape)
+        }
+        else -> {
+            val fillBrush = Brush.verticalGradient(listOf(next.glassElevated, next.glassFill))
+            val edgeBrush = Brush.verticalGradient(listOf(next.glassBorderTop, next.glassBorderBottom))
+            Modifier
+                .background(fillBrush, shape)
+                .border(0.85.dp, edgeBrush, shape)
+        }
+    }
+
+    Row(
+        modifier = modifier
+            .tvFocusRing(shape)
+            .heightIn(min = 54.dp)
+            .then(shadowMod)
+            .clip(shape)
+            .then(backgroundModifier)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
         if (icon != null) {
-            Icon(icon, null, modifier = Modifier.size(20.dp))
+            Icon(icon, null, tint = contentColor, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
         }
-        Text(text, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-    when (style) {
-        PillStyle.FILLED -> Button(onClick, m, enabled = enabled, shape = shape, content = inner)
-        PillStyle.OUTLINED -> OutlinedButton(
-            onClick, m, enabled = enabled, shape = shape,
-            border = BorderStroke(1.5.dp, if (enabled) scheme.primary else scheme.outlineVariant),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.primary),
-            content = inner,
-        )
-        PillStyle.TONAL -> Button(
-            onClick, m, enabled = enabled, shape = shape,
-            colors = ButtonDefaults.buttonColors(containerColor = raisedTone(), contentColor = scheme.onSurface),
-            content = inner,
+        Text(
+            text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = contentColor,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** Kart üstündeki sakin düğme/zemin tonu (videodaki koyu gri). */
-@Composable
-private fun raisedTone(): Color = com.macerce.switchguard.desktop.ui.raisedOnTile()
-
-/** Halkalı daire içinde simge: karşılama logosu, adım başlıkları, alarm çanı. */
+/** Çok halkalı yumuşak aurora amblemi: karşılama logosu, adım başlıkları, alarm çanı. */
 @Composable
 fun HaloIcon(
     icon: ImageVector,
     modifier: Modifier = Modifier,
     size: Dp = 116.dp,
-    color: Color = Color(0xFF0D7C6B),
+    color: Color = Color(0xFF2B8E82),
     tint: Color = Color.White,
 ) {
-    Box(modifier.size(size).background(color.copy(alpha = 0.35f), CircleShape), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(size * 0.74f).background(color, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.46f))
+    val dark = LocalDarkTheme.current
+    Box(
+        modifier
+            .size(size)
+            .drawBehind {
+                val radius = this.size.minDimension * 0.72f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colorStops = arrayOf(
+                            0.0f to color.copy(alpha = if (dark) 0.24f else 0.15f),
+                            0.55f to color.copy(alpha = if (dark) 0.09f else 0.05f),
+                            1.0f to Color.Transparent,
+                        ),
+                        center = center,
+                        radius = radius,
+                    ),
+                    radius = radius,
+                    center = center,
+                )
+            }
+            .clip(CircleShape)
+            .background(color.copy(alpha = if (dark) 0.11f else 0.08f), CircleShape)
+            .border(
+                0.8.dp,
+                Brush.verticalGradient(listOf(color.copy(alpha = 0.26f), color.copy(alpha = 0.06f))),
+                CircleShape,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(size * 0.80f)
+                .clip(CircleShape)
+                .background(color.copy(alpha = if (dark) 0.18f else 0.14f), CircleShape)
+                .border(0.8.dp, color.copy(alpha = 0.18f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .size(size * 0.62f)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(listOf(color, color.copy(alpha = 0.78f))),
+                        CircleShape,
+                    )
+                    .border(
+                        0.8.dp,
+                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.Transparent)),
+                        CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.36f))
+            }
         }
     }
 }
 
 /**
- * Hap biçimli seçim çipi (videodaki "Geri sayım", "Kritik", "Alarm" çipleri): seçiliyken koyu turkuaz
- * zemin + marka çerçevesi, değilken kart tonu + ince gri çerçeve. [accent] seçili rengi değiştirir.
+ * İpeksi cam hap biçimli seçim çipi: seçiliyken yumuşak pastel dolgu + fısıltı kenar,
+ * değilken nötr cam zemin. [accent] seçili rengi değiştirir.
  */
 @Composable
 fun ChoicePill(
@@ -469,17 +656,45 @@ fun ChoicePill(
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val animSpec = tween<Color>(durationMillis = 300, easing = FastOutSlowInEasing)
     val fill by animateColorAsState(
-        if (selected) accent.copy(alpha = if (dark) 0.28f else 0.16f) else tileColor(),
+        targetValue = if (selected) accent.copy(alpha = if (dark) 0.18f else 0.12f) else next.glassFill,
+        animationSpec = animSpec,
         label = "pillFill",
+    )
+    val borderTop by animateColorAsState(
+        targetValue = if (selected) accent.copy(alpha = if (dark) 0.40f else 0.32f) else next.glassBorderTop,
+        animationSpec = animSpec,
+        label = "pillBorderTop",
+    )
+    val borderBottom by animateColorAsState(
+        targetValue = if (selected) accent.copy(alpha = if (dark) 0.14f else 0.10f) else next.glassBorderBottom,
+        animationSpec = animSpec,
+        label = "pillBorderBottom",
+    )
+    val textColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> scheme.outline
+            selected && dark -> scheme.onSurface
+            selected -> accent
+            else -> scheme.onSurfaceVariant
+        },
+        animationSpec = animSpec,
+        label = "pillText",
+    )
+    val iconColor by animateColorAsState(
+        targetValue = if (selected) accent else scheme.onSurfaceVariant,
+        animationSpec = animSpec,
+        label = "pillIcon",
     )
     Row(
         modifier
             .tvFocusRing(CircleShape)
             .heightIn(min = 36.dp)
             .clip(CircleShape)
-            .background(fill)
-            .border(1.5.dp, if (selected) accent else scheme.outlineVariant, CircleShape)
+            .background(fill, CircleShape)
+            .border(0.85.dp, Brush.verticalGradient(listOf(borderTop, borderBottom)), CircleShape)
             .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .semantics { stateDescription = if (selected) "✓" else "" }
             .padding(horizontal = 14.dp, vertical = 7.dp),
@@ -487,47 +702,56 @@ fun ChoicePill(
         horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = if (selected) accent else scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            Icon(icon, null, tint = iconColor, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
         }
         Text(
             text,
             style = MaterialTheme.typography.labelLarge,
-            color = when {
-                !enabled -> scheme.outline
-                selected -> scheme.onSurface
-                else -> scheme.onSurfaceVariant
-            },
+            color = textColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** Renkli hap rozet (kural düzenleyicideki "EĞER" / "İSE", kategori etiketi). */
+/** Yumuşak pastel cam hap rozet (kural düzenleyicideki "EĞER" / "İSE", kategori etiketi). */
 @Composable
 fun PillBadge(text: String, color: Color, modifier: Modifier = Modifier, onColor: Color = Color.White) {
     Text(
-        text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Bold,
+        text.upperUi(),
+        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.05.em),
+        fontWeight = FontWeight.SemiBold,
         color = onColor,
-        modifier = modifier.background(color, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Brush.verticalGradient(listOf(color, color.copy(alpha = 0.88f))), CircleShape)
+            .border(0.8.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+            .padding(horizontal = 12.dp, vertical = 4.dp),
     )
 }
 
-/** İzin ve hazırlık satırlarının sağındaki daire: tamamsa marka renginde tik, değilse turuncu ünlem. */
+/** İzin ve hazırlık satırlarının sağındaki yumuşak durum küresi: tamamsa marka renginde tik, değilse bal ünlem. */
 @Composable
 fun CheckDot(ok: Boolean = true, size: Dp = 26.dp) {
+    val scheme = MaterialTheme.colorScheme
+    val color = if (ok) scheme.primary else StatusColors.warning
     Box(
-        Modifier.size(size).background(if (ok) MaterialTheme.colorScheme.primary else StatusColors.warning, CircleShape),
+        Modifier
+            .size(size)
+            .drawBehind {
+                drawCircle(color.copy(alpha = 0.16f), radius = this.size.minDimension * 0.62f, center = center)
+            }
+            .clip(CircleShape)
+            .background(color, CircleShape)
+            .border(0.8.dp, Color.White.copy(alpha = 0.22f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             if (ok) Icons.Rounded.Check else Icons.Rounded.PriorityHigh,
             contentDescription = null,
-            tint = if (ok) MaterialTheme.colorScheme.onPrimary else Color.White,
-            modifier = Modifier.size(size * 0.62f),
+            tint = if (ok) scheme.onPrimary else Color.White,
+            modifier = Modifier.size(size * 0.60f),
         )
     }
 }

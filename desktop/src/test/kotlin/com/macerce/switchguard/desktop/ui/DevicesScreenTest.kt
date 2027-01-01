@@ -78,7 +78,7 @@ class DevicesScreenTest {
     }
 
     @Test
-    fun editModeSetsPriorityAndCardSize() {
+    fun editModeSetsPriorityAndHides() {
         show()
         compose.onNodeWithTag("edit-layout").performClick()
         compose.onNodeWithText("Arrange devices").assertExists()
@@ -88,9 +88,9 @@ class DevicesScreenTest {
         compose.onNodeWithTag("priority-${Demo.LIGHT}").performClick()
         compose.waitUntil(5_000) { Demo.LIGHT in graph.store.deviceLayout.priority }
 
-        compose.onNodeWithTag("devices-grid").performScrollToNode(hasTestTag("size-${Demo.FREEZER}"))
-        compose.onNodeWithTag("size-${Demo.FREEZER}").performClick()
-        compose.waitUntil(5_000) { Demo.FREEZER in graph.store.deviceLayout.large }
+        compose.onNodeWithTag("devices-grid").performScrollToNode(hasTestTag("hide-${Demo.FREEZER}"))
+        compose.onNodeWithTag("hide-${Demo.FREEZER}").performClick()
+        compose.waitUntil(5_000) { Demo.FREEZER in graph.store.deviceLayout.hidden }
 
         compose.onNodeWithTag("edit-done").performClick()
         compose.onNodeWithTag("guard-card").assertExists()
@@ -149,7 +149,7 @@ class DevicesScreenTest {
         compose.onNodeWithTag("monitoring-start").assertExists()
         compose.onNodeWithTag("monitoring-stop").assertDoesNotExist()
         // Sayfa başlığı ve koruma kartındaki sayı etiketi.
-        compose.onAllNodesWithText("Devices").assertCountEquals(2)
+        compose.onAllNodesWithText("Devices", ignoreCase = true).assertCountEquals(2)
 
         // Motor başlatılmadan yalnızca ayar: kart "durdur" düğmesine geçer.
         graph.store.monitoringEnabled = true

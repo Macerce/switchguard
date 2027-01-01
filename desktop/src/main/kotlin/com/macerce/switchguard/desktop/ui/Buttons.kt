@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 // Windows 11 / Fluent ölçüsü: 4 dp köşe (hap değil), 32 dp yükseklik, dar iç boşluk, gölgesiz. Ekranlar
 // `androidx.compose.material3.Button` yerine bunları kullanır.
 
-private val FluentShape = RoundedCornerShape(4.dp)
+private val FluentShape = RoundedCornerShape(20.dp)
 private val FluentPadding = PaddingValues(horizontal = 14.dp, vertical = 5.dp)
 private val TextPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)
 private val MinHeight = 32.dp

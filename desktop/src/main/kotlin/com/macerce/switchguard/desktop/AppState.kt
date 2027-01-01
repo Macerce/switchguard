@@ -57,6 +57,9 @@ class AppState {
         tab.value = t
     }
 
+    /** "İzlemeyi durdur" onayı açık: kenar çubuğu ve tepsi menüsü aynı pencereyi açar (telefon 2.84). */
+    val askStop = MutableStateFlow(false)
+
     /** Bekleme ekranı ([com.macerce.switchguard.desktop.ui.StandbyWindow]) açık mı. */
     val standbyOpen = MutableStateFlow(false)
 

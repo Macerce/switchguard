@@ -307,9 +307,9 @@
     <string name="reach_guide">¿Qué funciona desde dónde?</string>
     <string name="reach_guide_desc">Qué dispositivos funcionan en casa, fuera y sin internet</string>
     <string name="reach_guide_intro">SwitchGuard habla con los dispositivos de dos maneras: directamente por tu Wi-Fi de casa (local) o por el servidor del fabricante (internet). Abajo ves qué dispositivos funcionan en casa, fuera y sin internet.</string>
-    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); Home Assistant e impresoras 3D sin dirección remota.</string>
+    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); Home Assistant sin dirección remota.</string>
     <string name="reach_brands_cloud">eWeLink (con el control local desactivado), Tuya / Smart Life (sin clave local).</string>
-    <string name="reach_brands_both">eWeLink (por defecto), Tuya con clave local, Home Assistant e impresoras 3D con dirección remota.</string>
+    <string name="reach_brands_both">eWeLink (por defecto), Tuya con clave local, Home Assistant con dirección remota.</string>
     <string name="reach_rules_title">¿Dónde se ejecutan las reglas?</string>
     <string name="reach_rules_body">Las reglas, alarmas y la supervisión se ejecutan en este teléfono. Si una regla usa un dispositivo solo de la red de casa, solo funciona cuando el teléfono está en casa. Para vigilar todo siempre, instala SwitchGuard en un teléfono o tableta que se quede en casa, encendido y cargando.</string>
     <string name="reach_remote_title">Usar dispositivos locales fuera de casa</string>

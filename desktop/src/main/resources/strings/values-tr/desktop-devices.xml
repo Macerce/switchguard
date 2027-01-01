@@ -7,7 +7,6 @@
     <string name="desktop_no_account_title">Bağlı hesap yok</string>
     <string name="desktop_no_account_body">Cihazlarınızı izlemek için Ayarlar › Hesaplar\'dan eWeLink ya da Tuya hesabınızı bağlayın. Kurulum yapmadan denemek için demo cihazları açabilirsiniz.</string>
     <string name="desktop_add_account">Hesap ekle</string>
-    <string name="desktop_layout_hint">Yıldız = en üstte tut · oklar ya da tutamaktan sürükle = taşı (bir kartı basılı tutup da sürükleyebilirsiniz) · kart boyutu = küçük ya da büyük · etiket = kategori.</string>
     <string name="desktop_drag_handle">Taşımak için sürükleyin</string>
 
     <!-- Cihaz sayfası -->

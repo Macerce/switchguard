@@ -76,8 +76,8 @@ object KasaProtocol {
         val sw = LinkedHashMap<Int, Boolean>()
         val kids = s.optJSONArray("children")
         when {
-            kids != null && kids.length() > 0 -> for (i in 0 until minOf(kids.length(), channels.coerceIn(1, 4))) sw[i] = kids.getJSONObject(i).optInt("state") == 1
-            s.has("light_state") -> sw[0] = s.getJSONObject("light_state").optInt("on_off") == 1
+            kids != null && kids.length() > 0 -> for (i in 0 until minOf(kids.length(), channels.coerceIn(1, 4))) sw[i] = kids.optJSONObject(i)?.optInt("state") == 1
+            s.optJSONObject("light_state") != null -> sw[0] = s.optJSONObject("light_state")?.optInt("on_off") == 1
             s.has("relay_state") -> sw[0] = s.optInt("relay_state") == 1
         }
         if (sw.isEmpty()) return null
@@ -85,8 +85,8 @@ object KasaProtocol {
             ?.takeIf { it.optInt("err_code", 0) == 0 }
         fun v(milli: String, unit: String): Double? = when {
             rt == null -> null
-            rt.has(milli) -> rt.getDouble(milli) / 1000.0
-            rt.has(unit) -> rt.getDouble(unit)
+            rt.has(milli) -> rt.optDouble(milli).takeIf { !it.isNaN() }?.div(1000.0)
+            rt.has(unit) -> rt.optDouble(unit).takeIf { !it.isNaN() }
             else -> null
         }
         return LocalReading(sw, power = v("power_mw", "power"), voltage = v("voltage_mv", "voltage"), current = v("current_ma", "current"))

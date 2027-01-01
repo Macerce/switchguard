@@ -1,5 +1,10 @@
 package com.macerce.switchguard.desktop.ui.settings
 
+import com.macerce.switchguard.desktop.ui.StatusColors
+import com.macerce.switchguard.desktop.ui.TelemetryBeacon
+import com.macerce.switchguard.desktop.ui.TabularStyle
+import com.macerce.switchguard.desktop.ui.GlassCard
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -184,7 +189,7 @@ private fun SettingsHome(graph: AppGraph, strings: Strings, onOpen: (SettingsPag
     val s = remember(version, strings) { HomeSummaries(store, strings) }
 
     SettingsPageFrame(str("tab_settings"), onBack = null) {
-        AppCard()
+        AppCard(graph.store.monitoringEnabled)
 
         SectionTitle(str("settings_group_connections"))
         SectionCard {
@@ -223,28 +228,38 @@ private fun SettingsHome(graph: AppGraph, strings: Strings, onOpen: (SettingsPag
     }
 }
 
-/** Ayarların başındaki uygulama kartı (telefondaki AppCard): logo, ad ve sürüm. Tam sürüm, lisans gerekmez. */
+/** Ayarların başındaki kimlik kartı (telefondaki AppCard): kalkan, ad, sürüm hapı ve izleme açıksa nefes alan nokta. */
 @Composable
-private fun AppCard() {
+private fun AppCard(monitoring: Boolean) {
     val dark = LocalDarkTheme.current
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(tileColor())
-            .testTag("plan-card")
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val scheme = MaterialTheme.colorScheme
+    val silk = if (dark) listOf(Color(0xFF1B3036), Color(0xFF1A2836), Color(0xFF221F3A)) else listOf(Color(0xFFE4F6F0), Color(0xFFEDF4FC), Color(0xFFF1EEFC))
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag("plan-card"),
+        shape = RoundedCornerShape(24.dp),
+        brush = Brush.linearGradient(silk),
     ) {
-        Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(Brand.guard(dark)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.Shield, null, tint = Color.White, modifier = Modifier.size(32.dp))
-        }
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(str("app_name"), style = MaterialTheme.typography.titleLarge)
-            Text(appVersion(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Brand.guard(dark)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Shield, null, tint = Color.White, modifier = Modifier.size(30.dp))
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(str("app_name"), style = MaterialTheme.typography.titleLarge, color = scheme.onSurface)
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        appVersion(), style = MaterialTheme.typography.labelMedium.merge(TabularStyle), color = scheme.onSurface,
+                        modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(scheme.primary.copy(alpha = 0.13f)).padding(horizontal = 10.dp, vertical = 3.dp),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    TelemetryBeacon(color = if (monitoring) StatusColors.online else scheme.outline, active = monitoring, size = 9.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text(str(if (monitoring) "state_live_title" else "state_stopped"), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+                }
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.macerce.switchguard.desktop.ui
 
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -199,18 +200,18 @@ fun StandbyWindow(graph: AppGraph) {
 }
 
 // Telefon 2.31 TV panosuyla aynı görünüm: koyu zemin, yavaş süzülen ışıklar, cam kartlar, durumla değişen tek vurgu rengi.
-private val Bg = Color(0xFF04070A)
-private val Ink = Color(0xFFEAF2F2)
-private val Dim = Color(0xFF8A9A9C)
+private val Bg = Color(0xFF10151E)
+private val Ink = Color(0xFFEEF3F8)
+private val Dim = Color(0xFFA3B3C6)
 private val Faint = Color.White.copy(alpha = 0.055f)
 private val Edge = Color.White.copy(alpha = 0.08f)
-private val Muted = Color(0xFF55646A)
-private val Teal = Color(0xFF2EE6C0)
-private val Deep = Color(0xFF1B6DFF)
-private val Amber = Color(0xFFFFB648)
-private val Red = Color(0xFFFF5A5F)
-private val Idle = Color(0xFF7D8A90)
-private val Sheet = Color(0xF2101619)
+private val Muted = Color(0xFF66788C)
+private val Teal = Color(0xFF74D7C5)
+private val Deep = Color(0xFF8AB9EE)
+private val Amber = Color(0xFFE9BA77)
+private val Red = Color(0xFFEE838D)
+private val Idle = Color(0xFFA3B3C6)
+private val Sheet = Color(0xF7161F2D)
 
 /** Cam kart: hafif beyaz zemin + ince kenar; [tint] verilirse o renkte yatay ışık (uyarı/alarm). */
 private fun Modifier.glass(radius: Int = 22, tint: Color? = null): Modifier {
@@ -275,7 +276,7 @@ private val CellTarget = 44.dp
 
 /** Satır yüksekliği (telefon 2.50: Home Assistant bölüm ızgarası gibi satırlar sütundan uzun; telefonda 56/38 dp). */
 private val RowH = 64.dp
-private val Gap = 6.dp
+private val Gap = 10.dp
 
 private fun channelsOf(d: DeviceSnapshot): List<Int> =
     if (d.isMultiChannel) d.switches.keys.sorted() else listOf(d.switches.keys.minOrNull() ?: 0)
@@ -334,8 +335,9 @@ internal fun StandbyBoardScreen(graph: AppGraph, strings: Strings, onOpenApp: ()
             graph.runtime.templateRuns, lat, lon, System.currentTimeMillis(),
         ).take(10)
     }
-    val energyIds = remember(snapshots) { snapshots.filter { it.hasEnergy && !DeviceGroup.isGroup(it.id) }.map { it.id } }
-    val livePower = remember(snapshots) { snapshots.filter { it.online && !DeviceGroup.isGroup(it.id) }.sumOf { it.power ?: 0.0 } }
+    // Ev toplamı Ev enerjisi ekranıyla aynı kaynaktan: ana sayaç varsa yalnız sayaç (prizler iki kez sayılmaz).
+    val energyIds = remember(snapshots) { com.macerce.switchguard.core.HomeEnergy.totalIds(snapshots).toList() }
+    val livePower = remember(snapshots) { com.macerce.switchguard.core.HomeEnergy.livePower(snapshots) ?: 0.0 }
     val power by produceState<PowerView?>(null, energyIds, minute) {
         if (energyIds.isEmpty()) { value = null; return@produceState }
         value = withContext(Dispatchers.IO) {
@@ -373,9 +375,9 @@ internal fun StandbyBoardScreen(graph: AppGraph, strings: Strings, onOpenApp: ()
     val dimmed = brightness != null && idle
     // Kart başına dokunuş kipi (aç/kapat, onay iste, kontrol etme).
     val controls = remember(version) { com.macerce.switchguard.core.StandbyControl.parse(store.standbyControl) }
-    var confirmTap by remember { mutableStateOf<Triple<DeviceSnapshot, Int, () -> Unit>?>(null) }
-    confirmTap?.let { (d, ch, go) ->
-        com.macerce.switchguard.ui.ConfirmOffDialog(d, ch, onDismiss = { confirmTap = null }) { confirmTap = null; go() }
+    var confirmTap by remember { mutableStateOf<ConfirmTap?>(null) }
+    confirmTap?.let { (d, ch, ask, go) ->
+        com.macerce.switchguard.ui.ConfirmSwitchDialog(d, ch, ask, onDismiss = { confirmTap = null }) { confirmTap = null; go() }
     }
     // Yanma (burn-in) olmasın: içerik her dakika birkaç dp kayar.
     val shifts = listOf(0 to 0, 6 to 4, -5 to 8, 4 to -6, -7 to -3, 2 to 7)
@@ -466,7 +468,7 @@ internal fun StandbyBoardScreen(graph: AppGraph, strings: Strings, onOpenApp: ()
                                         DeviceWidget(
                                             d, ch, accent, w, h, editing, strings, mode,
                                             stale = stale && d.cloud != com.macerce.switchguard.core.Cloud.LAN,
-                                            onConfirm = { go -> confirmTap = Triple(d, ch, go) },
+                                            onConfirm = { go -> confirmTap = ConfirmTap(d, ch, com.macerce.switchguard.ui.SwitchAsk(d.switches[ch] != true, emptyList()), go) },
                                             onMode = { m -> store.standbyControl = com.macerce.switchguard.core.StandbyControl.format(com.macerce.switchguard.core.StandbyControl.with(controls, id, m)) },
                                         )
                                     }
@@ -478,7 +480,8 @@ internal fun StandbyBoardScreen(graph: AppGraph, strings: Strings, onOpenApp: ()
                                             st, snapshots, store,
                                             onToggle = if (editing) null else { d, ch, on ->
                                                 val go = { graph.engine.control(d.id, ch, on) }
-                                                if (store.needsConfirm(d.id, on)) confirmTap = Triple(d, ch, go) else go()
+                                                val ask = com.macerce.switchguard.ui.switchAsk(com.macerce.switchguard.ui.DesktopContext, d.id, ch, on)
+                                                if (ask != null) confirmTap = ConfirmTap(d, ch, ask, go) else go()
                                             },
                                             // Alana yeniden tıklayınca uygulama o mekânın planıyla açılır.
                                             onOpenApp = if (editing) null else { _ -> onOpenApp() },
@@ -744,6 +747,9 @@ private fun widgetName(id: String, devices: List<DeviceSnapshot>, strings: Strin
 @Composable
 private fun dpSp(v: Float): TextUnit = with(LocalDensity.current) { v.dp.toSp() }
 
+/** Onay bekleyen dokunuş: cihaz, kanal, soru ve onaylanınca yapılacak iş. */
+private data class ConfirmTap(val device: DeviceSnapshot, val channel: Int, val ask: com.macerce.switchguard.ui.SwitchAsk, val go: () -> Unit)
+
 /**
  * Cihaz widget'ı (telefon TV panosundaki kartın eşi): açıkken altından vurgu renginde ışık yükselir, simge dolu daire
  * olur; fare üstüne gelince kenar aydınlanır. Küçükken simge + ad, yatayda simge yanında durum, büyükken TV kartı.
@@ -761,11 +767,19 @@ private fun DeviceWidget(
     val on = control.shown && online
     val lit = if (online) accent else Muted
     val kind = remember(d.name, d.isMultiChannel, d.hasEnergy, d.cloud, d.sensorOnly) { DeviceKinds.of(d) }
-    val name = if (d.isMultiChannel) "${d.name} · ${ch + 1}" else d.name
+    // Çok kanallıda kanal numarası başta (uzun adda kesilmesin) ve kanalın kendi adı; güç yalnız o kanalınki.
+    val name = if (d.isMultiChannel) strings.format("channel_short", ch + 1) + "  " + (d.channelNames[ch]?.takeIf { it.isNotBlank() } ?: d.name) else d.name
+    val chPower = d.channelPowerOf(ch)
+    val watts = when {
+        !on -> ""
+        chPower != null -> chPower.takeIf { it >= 1 }?.let { " · " + com.macerce.switchguard.ui.formatWatts(it) }.orEmpty()
+        d.isMultiChannel && d.hasChannelPower -> " · –"
+        else -> ""
+    }
     val state = when {
         !online -> strings["label_offline_title"]
         control.busy -> "…"
-        control.shown -> strings["state_on_title"]
+        control.shown -> strings["state_on_title"] + watts
         else -> strings["state_off_title"]
     }
     val stateColor = when { !online -> Red.copy(alpha = 0.85f); on -> lit; else -> Ink }
@@ -798,8 +812,8 @@ private fun DeviceWidget(
             .hoverable(hover)
             .clickable(enabled = online && !control.busy && !editing && mode != com.macerce.switchguard.core.StandbyControl.Mode.NONE) {
                 val target = !control.shown
-                // "Onay iste": açarken de sorulur; kapatırken onaylı cihazda zaten anahtar denetimi sorar.
-                if (mode == com.macerce.switchguard.core.StandbyControl.Mode.CONFIRM && !(target == false && com.macerce.switchguard.ui.PhoneShim.graph.store.needsConfirm(d.id, false))) {
+                // "Onay iste": hep sorulur; onaylı ya da döngüsü süren cihazda zaten anahtar denetimi sorar.
+                if (mode == com.macerce.switchguard.core.StandbyControl.Mode.CONFIRM && com.macerce.switchguard.ui.switchAsk(com.macerce.switchguard.ui.DesktopContext, d.id, ch, target) == null) {
                     onConfirm { control.toggle(target) }
                 } else control.toggle(target)
             }
@@ -1096,6 +1110,7 @@ private fun Upcoming(list: List<StandbyBoard.Upcoming>, now: Long, strings: Stri
             val (icon, kind) = when (u.kind) {
                 UpcomingKind.SUNRISE -> Icons.Rounded.WbTwilight to "board_kind_sunrise"
                 UpcomingKind.SUNSET -> Icons.Rounded.WbTwilight to "board_kind_sunset"
+                UpcomingKind.CLOCK -> Icons.Rounded.Schedule to "board_kind_clock"
                 UpcomingKind.CYCLE_START -> Icons.Rounded.Autorenew to "board_kind_cycle_start"
                 UpcomingKind.CYCLE_STEP -> Icons.Rounded.Autorenew to "board_kind_cycle_step"
                 UpcomingKind.CYCLE_END -> Icons.Rounded.Autorenew to "board_kind_cycle_end"
@@ -1107,7 +1122,8 @@ private fun Upcoming(list: List<StandbyBoard.Upcoming>, now: Long, strings: Stri
                 icon = icon, tint = Teal,
                 text = "${u.name} · ${strings[kind]}",
                 time = DateFormat.getTimeInstance(DateFormat.SHORT, strings.locale).format(Date(u.time)),
-                sub = strings.format("board_in", DurationText.format(left, durations)),
+                // Koşulları o an değerlendirilecek kural: "Planlandı" (çalışması kesin değil).
+                sub = strings.format("board_in", DurationText.format(left, durations)) + if (u.planned) " · " + strings["board_planned"] else "",
             )
         }
     }

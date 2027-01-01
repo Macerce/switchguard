@@ -182,7 +182,7 @@
     <string name="action_rename">Đổi tên</string>
     <string name="section_priority">Ưu tiên</string>
     <string name="section_other">Khác</string>
-    <string name="layout_hint">Ngôi sao = giữ ở trên cùng · mũi tên = di chuyển · kích thước thẻ = nhỏ hoặc lớn · nhãn = danh mục. Nhấn giữ một thẻ để quay lại đây.</string>
+    <string name="layout_hint">Ngôi sao = ghim trên cùng · mũi tên = di chuyển · nhãn = khu vực. Bạn cũng có thể nhấn giữ và kéo thẻ, kể cả sang khu vực khác.</string>
     <string name="layout_priority">Đánh dấu ưu tiên</string>
     <string name="layout_unpriority">Bỏ ưu tiên</string>
     <string name="layout_move_up">Di chuyển lên</string>
@@ -2047,7 +2047,7 @@ Việc bật/tắt thiết bị và kịch bản phải được cho phép trong
     <string name="pending_off_in">Tắt sau %1$s</string>
     <string name="step_input_range">Ngoài phạm vi cho phép</string>
     <string name="app_name" translatable="false">SwitchGuard</string>
-    <string name="loc_consent_title">Dữ liệu vị trí</string>
+    <string name="loc_consent_title">Cách SwitchGuard dùng vị trí của bạn</string>
     <string name="loc_consent_zone">SwitchGuard thu thập dữ liệu vị trí để bật tự động hóa theo vùng (bật hoặc tắt thiết bị của bạn khi bạn đến hoặc rời một vùng đã chọn), ngay cả khi ứng dụng đã đóng hoặc không được sử dụng. Vị trí của bạn nằm lại trên điện thoại này và không bao giờ được gửi đến máy chủ nào hay chia sẻ với bất kỳ ai.</string>
     <string name="loc_consent_weather">SwitchGuard thu thập vị trí gần đúng của bạn để bật các quy tắc theo bình minh, hoàng hôn và nhiệt độ ngoài trời. Vị trí được đọc một lần, ngay bây giờ, và lưu trên thiết bị này; để lấy nhiệt độ, vị trí được gửi đến Open-Meteo sau khi làm tròn khoảng 100 m.</string>
     <string name="loc_consent_map">SwitchGuard dùng vị trí của bạn để đưa bản đồ về nơi bạn đang đứng khi bạn chọn vùng. Vị trí được đọc một lần, ngay bây giờ, chỉ để di chuyển bản đồ.</string>

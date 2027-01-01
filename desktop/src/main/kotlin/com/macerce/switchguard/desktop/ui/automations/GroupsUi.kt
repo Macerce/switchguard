@@ -1,5 +1,6 @@
 package com.macerce.switchguard.desktop.ui.automations
 
+import com.macerce.switchguard.desktop.ui.nextGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -78,10 +79,10 @@ fun GroupsStrip(groups: List<DeviceGroup>, devices: List<DeviceSnapshot>, string
     val byId = remember(devices) { devices.associateBy { it.id } }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         groups.forEach { g ->
-            val shape = RoundedCornerShape(6.dp)
+            val shape = RoundedCornerShape(18.dp)
             val (on, total) = g.counts(byId)
             Column(
-                Modifier.width(180.dp).heightIn(min = 92.dp).clip(shape).background(tileColor())
+                Modifier.width(180.dp).heightIn(min = 92.dp).nextGlass(shape = shape)
                     .clickable { onEdit(g.id) }
                     .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 14.dp)
                     .testTag("group-${g.id}"),
@@ -95,9 +96,9 @@ fun GroupsStrip(groups: List<DeviceGroup>, devices: List<DeviceSnapshot>, string
                 )
             }
         }
-        val shape = RoundedCornerShape(6.dp)
+        val shape = RoundedCornerShape(18.dp)
         Box(
-            Modifier.width(140.dp).heightIn(min = 92.dp).clip(shape).background(tileColor())
+            Modifier.width(140.dp).heightIn(min = 92.dp).nextGlass(shape = shape)
                 .clickable { onEdit(NEW_GROUP) }.testTag("add-group"),
             contentAlignment = Alignment.Center,
         ) {
@@ -141,7 +142,7 @@ fun GroupEditor(
                     label = { Text(strings["group_name"]) },
                     placeholder = { Text(strings["group_name_hint"]) },
                     singleLine = true,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = tileColor(), unfocusedContainerColor = tileColor(),
                         focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
@@ -186,7 +187,7 @@ fun GroupEditor(
                 Button(
                     enabled = valid,
                     onClick = { onSave(DeviceGroup(initial?.id ?: UUID.randomUUID().toString(), name.trim(), chosen.toList())) },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).height(36.dp).testTag("save-group"),
                 ) {
                     Icon(Icons.Rounded.Check, null)

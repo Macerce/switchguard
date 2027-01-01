@@ -54,7 +54,7 @@ class HistoryScreenTest {
     @Test
     fun showsEventsUnderTodayAndFiltersByDevice() {
         waitForText("Garden light: OFF → ON")
-        compose.onNodeWithText("Today").assertExists()
+        compose.onNodeWithText("Today", ignoreCase = true).assertExists()
         compose.onNodeWithText("Pump panel: ONLINE → OFFLINE").assertExists()
 
         compose.onNodeWithTag("filter-${Demo.LIGHT}").performClick()

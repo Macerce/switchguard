@@ -182,7 +182,7 @@
     <string name="action_rename">이름 변경</string>
     <string name="section_priority">우선순위</string>
     <string name="section_other">기타</string>
-    <string name="layout_hint">별 = 맨 위에 고정 · 화살표 = 이동 · 카드 크기 = 작게 또는 크게 · 태그 = 카테고리. 카드를 길게 누르면 여기로 돌아옵니다.</string>
+    <string name="layout_hint">별 = 맨 위 고정 · 화살표 = 이동 · 태그 = 영역. 카드를 길게 눌러 끌어서 옮길 수도 있습니다(다른 영역으로도).</string>
     <string name="layout_priority">우선순위로 지정</string>
     <string name="layout_unpriority">우선순위 해제</string>
     <string name="layout_move_up">위로 이동</string>
@@ -2047,7 +2047,7 @@
     <string name="pending_off_in">%1$s 후 꺼짐</string>
     <string name="step_input_range">허용 범위를 벗어났습니다</string>
     <string name="app_name" translatable="false">SwitchGuard</string>
-    <string name="loc_consent_title">위치 데이터</string>
+    <string name="loc_consent_title">SwitchGuard가 위치를 사용하는 방법</string>
     <string name="loc_consent_zone">SwitchGuard는 구역 자동화(선택한 구역에 도착하거나 떠날 때 기기를 켜고 끄는 기능)를 사용할 수 있도록 앱이 닫혀 있거나 사용 중이 아닐 때에도 위치 데이터를 수집합니다. 위치는 이 휴대전화에만 남으며 어떤 서버로도 전송되지 않고 누구와도 공유되지 않습니다.</string>
     <string name="loc_consent_weather">SwitchGuard는 일출, 일몰 및 외부 온도 규칙을 사용할 수 있도록 대략적인 위치를 수집합니다. 위치는 지금 한 번만 읽어 이 기기에 저장되며, 온도 확인을 위해 약 100m 단위로 반올림되어 Open-Meteo로 전송됩니다.</string>
     <string name="loc_consent_map">SwitchGuard는 구역을 선택할 때 지도를 현재 위치로 옮기기 위해 위치를 사용합니다. 위치는 지금 한 번, 지도를 옮기는 데에만 읽습니다.</string>

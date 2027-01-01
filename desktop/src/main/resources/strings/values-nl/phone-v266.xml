@@ -307,9 +307,9 @@
     <string name="reach_guide">Wat werkt waarvandaan?</string>
     <string name="reach_guide_desc">Welke apparaten thuis, onderweg en zonder internet werken</string>
     <string name="reach_guide_intro">SwitchGuard praat op twee manieren met apparaten: rechtstreeks via je thuiswifi (lokaal) of via de server van de fabrikant (internet). Hieronder zie je welke apparaten thuis, onderweg en zonder internet werken.</string>
-    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); Home Assistant en 3D-printers zonder extern adres.</string>
+    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); Home Assistant zonder extern adres.</string>
     <string name="reach_brands_cloud">eWeLink (als lokale bediening uit staat), Tuya / Smart Life (zonder lokale sleutel).</string>
-    <string name="reach_brands_both">eWeLink (standaard), Tuya met lokale sleutel, Home Assistant en 3D-printers met extern adres.</string>
+    <string name="reach_brands_both">eWeLink (standaard), Tuya met lokale sleutel, Home Assistant met extern adres.</string>
     <string name="reach_rules_title">Waar draaien regels?</string>
     <string name="reach_rules_body">Regels, alarmen en bewaking draaien op deze telefoon. Gebruikt een regel een apparaat dat alleen in het thuisnetwerk werkt, dan draait hij alleen als de telefoon thuis is. Wil je alles altijd bewaken, installeer SwitchGuard dan op een telefoon of tablet die thuis blijft, aan en aan de lader.</string>
     <string name="reach_remote_title">Lokale apparaten onderweg gebruiken</string>

@@ -94,28 +94,15 @@ fun PageHeader(
     }
 }
 
-/** Bölüm başlığı. */
+/** Bölüm başlığı: dikey vurgu çubuğu + aralıklı büyük harf. */
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp),
-    )
-}
+fun SectionTitle(text: String, modifier: Modifier = Modifier) =
+    NextSectionOverline(text, modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp))
 
-/** Yuvarlatılmış kart içinde gruplanmış satırlar. */
+/** Yuvarlatılmış cam kart içinde gruplanmış satırlar. */
 @Composable
 fun SectionCard(modifier: Modifier = Modifier, horizontalPadding: Dp = 16.dp, content: @Composable () -> Unit) {
-    Card(
-        modifier = modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = tileColor()),
-        border = androidx.compose.foundation.BorderStroke(1.dp, cardStroke()),
-    ) {
-        Column { content() }
-    }
+    Column(modifier.fillMaxWidth().padding(horizontal = horizontalPadding).nextGlass(shape = RoundedCornerShape(18.dp))) { content() }
 }
 
 /** Yuvarlak zemin üzerinde simge. */
@@ -186,30 +173,11 @@ fun InfoRow(
     }
 }
 
-/** Ayarlar menüsündeki kategori satırının simge kutusu renkleri. */
-enum class Hue(val light: Color, val dark: Color) {
-    TEAL(Color(0xFF00897B), Color(0xFF26A69A)),
-    BLUE(Color(0xFF1E88E5), Color(0xFF42A5F5)),
-    INDIGO(Color(0xFF5C6BC0), Color(0xFF7986CB)),
-    PURPLE(Color(0xFF8E24AA), Color(0xFFAB47BC)),
-    RED(Color(0xFFE53935), Color(0xFFEF5350)),
-    ORANGE(Color(0xFFF4511E), Color(0xFFFF7043)),
-    AMBER(Color(0xFFF9A825), Color(0xFFFBC02D)),
-    GREEN(Color(0xFF43A047), Color(0xFF66BB6A)),
-    SLATE(Color(0xFF546E7A), Color(0xFF78909C)),
-}
+/** Menü simgelerinin renkleri ve kutusu telefondakiyle aynı dosyadan. */
+typealias Hue = com.macerce.switchguard.ui.Hue
 
-/** Renkli, köşeleri yuvarlatılmış kare içinde beyaz simge (akıllı ev uygulamalarının menü dili). */
 @Composable
-fun HueIcon(icon: ImageVector, hue: Hue, size: Dp = 36.dp) {
-    val dark = LocalDarkTheme.current
-    Box(
-        Modifier.size(size).background(if (dark) hue.dark else hue.light, RoundedCornerShape(size * 0.3f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.58f))
-    }
-}
+fun HueIcon(icon: ImageVector, hue: Hue, size: Dp = 36.dp) = com.macerce.switchguard.ui.HueIcon(icon, hue, size)
 
 /**
  * Menü satırı: renkli simge, başlık, kısa durum özeti ve sağda ok (ya da [trailing]).
@@ -268,14 +236,10 @@ fun DeviceKind.icon(): ImageVector = when (this) {
     DeviceKind.GROUP -> Icons.Rounded.Workspaces
     DeviceKind.CATEGORY -> Icons.AutoMirrored.Rounded.Label
     DeviceKind.SENSOR -> Icons.Rounded.Thermostat
-    DeviceKind.PRINTER -> Icons.Rounded.Print
     DeviceKind.HUB -> Icons.Rounded.Router
 }
 
-/**
- * Yuvarlak güç düğmesi. Açıkken dolu (marka rengi ya da [onBrand] zeminde beyaz), kapalıyken çerçeveli.
- * İstek sürerken çevresinde ilerleme halkası döner, basış yok sayılır. Çevrimdışı cihazda pasiftir.
- */
+/** Güç düğmesi (telefondakiyle aynı: açıkken geçişli dolgu ve hale, kapalıyken cam çerçeve). */
 @Composable
 fun PowerButton(
     on: Boolean,
@@ -286,67 +250,7 @@ fun PowerButton(
     size: Dp = 44.dp,
     onBrand: Boolean = false,
     label: String? = null,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val fill by animateColorAsState(
-        when {
-            !enabled -> Color.Transparent
-            on && onBrand -> Color.White
-            on -> scheme.primary
-            onBrand -> Color.White.copy(alpha = 0.18f)
-            else -> Color.Transparent
-        },
-        label = "powerFill",
-    )
-    val tint = when {
-        !enabled -> scheme.outline
-        on && onBrand -> Brand.deep
-        on -> scheme.onPrimary
-        onBrand -> Color.White
-        else -> scheme.onSurfaceVariant
-    }
-    val edge = when {
-        on && enabled -> Color.Transparent
-        onBrand -> Color.White.copy(alpha = 0.6f)
-        else -> scheme.outlineVariant
-    }
-    val stateText = str(if (on) "label_on" else "label_off")
-    val description = label ?: str("power")
-    Box(
-        modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(fill)
-            .border(1.5.dp, edge, CircleShape)
-            .clickable(enabled = enabled, role = Role.Switch) { if (!busy) onToggle(!on) }
-            .semantics {
-                contentDescription = description
-                stateDescription = stateText
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (label != null && size >= 56.dp) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.PowerSettingsNew, null, tint = tint, modifier = Modifier.size(size * 0.34f))
-                Text(label, style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        } else {
-            Icon(Icons.Rounded.PowerSettingsNew, null, tint = tint, modifier = Modifier.size(size * 0.5f))
-        }
-        if (busy) {
-            CircularProgressIndicator(
-                Modifier.size(size - 4.dp),
-                strokeWidth = 2.dp,
-                color = when {
-                    onBrand && on -> Brand.deep
-                    onBrand -> Color.White
-                    on && enabled -> scheme.onPrimary
-                    else -> scheme.primary
-                },
-            )
-        }
-    }
-}
+) = com.macerce.switchguard.ui.PowerButton(on, busy, enabled, onToggle, modifier, size, onBrand, label)
 
 /** Alt sayfaların geri oku. */
 @Composable
@@ -361,5 +265,5 @@ fun BackButton(onBack: () -> Unit) {
 fun RowDivider(inset: Dp = 56.dp) = HorizontalDivider(
     Modifier.padding(start = inset),
     thickness = 1.dp,
-    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (LocalDarkTheme.current) 0.7f else 0.6f),
+    color = LocalNextColors.current.subtleDivider,
 )

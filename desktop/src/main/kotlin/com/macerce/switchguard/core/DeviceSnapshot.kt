@@ -37,12 +37,6 @@ data class DeviceSnapshot(
     val brightness: Int? = null,
     /** Parlaklığın cihazdaki adı (Tuya DP kodu ya da eWeLink parametresi); komut gönderirken gerekir. */
     val levelKey: String? = null,
-    /** 3D yazıcı durumu (yalnız yazıcılarda; kalıcı kaydedilmez). */
-    val printer: PrinterInfo? = null,
-    /** Tuya kategori kodu (dj, cz, jtmspro, videolock ...); diğer bulutlarda null. */
-    val category: String? = null,
-    /** Tuya akıllı kilidin son durumu; kilit olmayan cihazda null. Bkz. [TuyaLock]. */
-    val lock: TuyaLockState? = null,
     /** Alt cihazın ana birimi (SPM-4Relay → SPM-Main deviceid); bağımsız cihazda null. */
     val parentId: String? = null,
     /** Kanal numarası → kullanıcının verdiği ad (eWeLink `ck_channel_name`, eWeLink uygulamasıyla ortak). */
@@ -52,6 +46,10 @@ data class DeviceSnapshot(
      * komut yine gerçek cihaza o kanal numarasıyla gider. Kaydedilmez; yalnız ekranda üretilir ([channelView]).
      */
     val viewChannel: Int? = null,
+    /** Tuya kategori kodu (dj, cz, jtmspro, videolock ...); diğer bulutlarda null. */
+    val category: String? = null,
+    /** Tuya akıllı kilidin son durumu; kilit olmayan cihazda null. Bkz. [TuyaLock]. */
+    val lock: TuyaLockState? = null,
 ) {
     val dimmable: Boolean get() = brightness != null
 

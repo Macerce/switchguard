@@ -1,5 +1,13 @@
 package com.macerce.switchguard.desktop.ui.history
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.testTag
+import com.macerce.switchguard.desktop.ui.Hue
+import com.macerce.switchguard.desktop.ui.LocalDarkTheme
+import com.macerce.switchguard.desktop.ui.LocalNextColors
+import com.macerce.switchguard.desktop.ui.TextButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,18 +86,62 @@ fun AlertAction.titleKey(): String = when (this) {
 
 /** Geçmiş satırı: renkli dairede simge (alarm kırmızı, bildirim turkuaz), metin, saat ve yapılan işlem rozeti. */
 @Composable
-fun EventRow(e: LoggedEvent, showDevice: Boolean) {
+fun EventRow(e: LoggedEvent, showDevice: Boolean, first: Boolean = true, last: Boolean = true) {
     val strings = LocalStrings.current
     val eventStrings = remember(strings) { strings.eventStrings() }
     val action = runCatching { AlertAction.valueOf(e.action) }.getOrNull()
     val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val connector = next.glassBorderTop
     // Simge zemini olayın sonucunu söyler: alarm kırmızı, bildirim turkuaz, diğerleri sade.
     val (bg, fg) = when (action) {
-        AlertAction.ALARM -> scheme.errorContainer to scheme.onErrorContainer
-        AlertAction.NOTIFY -> scheme.primaryContainer to scheme.onPrimaryContainer
+        AlertAction.ALARM -> next.glowAlarm.copy(alpha = if (dark) 0.16f else 0.12f) to (if (dark) next.glowAlarm else Hue.RED.light)
+        AlertAction.NOTIFY -> scheme.primary.copy(alpha = if (dark) 0.15f else 0.11f) to scheme.primary
         else -> raisedOnTile() to scheme.onSurfaceVariant
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    val halo = action == AlertAction.ALARM || action == AlertAction.NOTIFY
+    Row(
+        Modifier.fillMaxWidth()
+            .drawBehind {
+                val x = 16.dp.toPx() + 20.dp.toPx()
+                val mid = size.height / 2f
+                val w = 1.5.dp.toPx()
+                // Dikey zaman çizgisi: ilk satırda yalnız küreden aşağı, son satırda yalnız küreye kadar.
+                // Uçlara doğru yumuşakça söner; sert çizgi bırakmaz.
+                if (!(first && last)) {
+                    val top = if (first) mid else 0f
+                    val bottom = if (last) mid else size.height
+                    drawLine(
+                        Brush.verticalGradient(
+                            listOf(
+                                connector.copy(alpha = connector.alpha * (if (first) 0.9f else 0.6f)),
+                                connector,
+                                connector.copy(alpha = connector.alpha * (if (last) 0.9f else 0.6f)),
+                            ),
+                            startY = top, endY = bottom,
+                        ),
+                        Offset(x, top), Offset(x, bottom), strokeWidth = w, cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    )
+                }
+                if (halo) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.0f to fg.copy(alpha = if (dark) 0.22f else 0.14f),
+                                0.55f to fg.copy(alpha = if (dark) 0.07f else 0.04f),
+                                1.0f to Color.Transparent,
+                            ),
+                            center = Offset(x, mid), radius = 30.dp.toPx(),
+                        ),
+                        radius = 30.dp.toPx(),
+                        center = Offset(x, mid),
+                    )
+                }
+            }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         IconBadge(e.icon(), fg, bg, size = 40.dp)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(e.text(eventStrings), style = MaterialTheme.typography.bodyLarge)
@@ -104,6 +156,19 @@ fun EventRow(e: LoggedEvent, showDevice: Boolean) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Komut takibi: yeniden denenecek otomasyon komutu iptal edilebilir.
+            val retry = remember(e.args) {
+                (com.macerce.switchguard.core.EventArgs.parse(e.args) as? com.macerce.switchguard.core.EventArgs.AutoSwitch)?.takeIf { it.retrying && !it.cancelled }
+            }
+            if (retry != null) TextButton(
+                onClick = {
+                    val graph = com.macerce.switchguard.ui.PhoneShim.graph
+                    val done = retry.copy(retrying = false, cancelled = true)
+                    graph.eventLog.update(e.id, done.render(e.deviceName, eventStrings), done, e.time)
+                    if (graph.store.monitoringEnabled) graph.engine.cancelRetry(e.deviceId, retry.channel)
+                },
+                modifier = Modifier.testTag("cancel-retry"),
+            ) { Text(str("action_cancel_retry")) }
         }
         ActionBadge(action)
     }

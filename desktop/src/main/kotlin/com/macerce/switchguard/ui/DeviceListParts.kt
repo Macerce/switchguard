@@ -1,0 +1,1194 @@
+package com.macerce.switchguard.ui
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.AlarmOff
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import com.macerce.switchguard.R
+import com.macerce.switchguard.core.Category
+import com.macerce.switchguard.core.DeviceGroup
+import com.macerce.switchguard.core.DeviceKinds
+import com.macerce.switchguard.core.DeviceSnapshot
+import com.macerce.switchguard.core.SensorKind
+import com.macerce.switchguard.data.ConnState
+import com.macerce.switchguard.data.Store
+import com.macerce.switchguard.desktop.ui.Brand
+import com.macerce.switchguard.desktop.ui.FuturisticStatPod
+import com.macerce.switchguard.desktop.ui.GlassCard
+import com.macerce.switchguard.desktop.ui.LocalDarkTheme
+import com.macerce.switchguard.desktop.ui.LocalNextColors
+import com.macerce.switchguard.desktop.ui.StatusColors
+import com.macerce.switchguard.desktop.ui.TabularStyle
+import com.macerce.switchguard.desktop.ui.TelemetryBeacon
+import com.macerce.switchguard.desktop.ui.nextGlass
+import com.macerce.switchguard.desktop.ui.raisedOnTile
+import com.macerce.switchguard.desktop.ui.upperUi
+import kotlinx.coroutines.delay
+
+// Telefondaki DevicesScreen.kt'nin (2.88) parçaları: durum plakası, çevrimdışı şeridi, süzgeç çipleri, cihaz satırı.
+// Masaüstü farkları: TV odağı yok, uzun basma yok (sürükleme DevicesScreen'de), izleme komutları motora gider.
+
+@Composable
+fun AlarmBanner(lines: List<String>, onDismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    // İpeksi gül-kızıl çapraz geçiş: koyuda kadife gül-alacakaranlık, açıkta pastel gül sisi; yazı yüksek kontrastlı.
+    val silk = if (dark) {
+        Brush.linearGradient(listOf(Color(0xFF3A2230), Color(0xFF2E1E2A), Color(0xFF221D2B)))
+    } else {
+        Brush.linearGradient(listOf(Color(0xFFFCE6EA), Color(0xFFFBEEF1), Color(0xFFF7F1F7)))
+    }
+    val fg = scheme.onErrorContainer
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        shape = RoundedCornerShape(26.dp),
+        brush = silk,
+    ) {
+        Column(Modifier.padding(start = 20.dp, end = 18.dp, top = 18.dp, bottom = 18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TelemetryBeacon(color = next.glowAlarm, active = true, size = 14.dp)
+                Spacer(Modifier.width(12.dp))
+                Icon(Icons.Rounded.Alarm, null, tint = fg, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    pluralStringResource(R.plurals.alarm_banner_title, lines.size, lines.size),
+                    style = MaterialTheme.typography.titleLarge.merge(TabularStyle),
+                    fontWeight = FontWeight.Bold,
+                    color = fg,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            HairlineDivider(fg.copy(alpha = 0.14f))
+            Spacer(Modifier.height(10.dp))
+            lines.reversed().take(6).forEach {
+                Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(5.dp).clip(CircleShape).background(next.glowAlarm.copy(alpha = 0.85f)))
+                    Spacer(Modifier.width(10.dp))
+                    Text(it, style = MaterialTheme.typography.bodyMedium.merge(TabularStyle), color = fg)
+                }
+            }
+            if (lines.size > 6) {
+                Text(
+                    stringResource(R.string.alarm_banner_more, lines.size - 6),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = fg.copy(alpha = 0.8f),
+                    modifier = Modifier.padding(start = 15.dp, top = 2.dp),
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            val shape = CircleShape
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .tvFocusRing(shape)
+                    .height(54.dp)
+                    .clip(shape)
+                    .background(Brush.horizontalGradient(listOf(Brand.alarm, Color(0xFFC94A5E))), shape)
+                    .border(0.85.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.Transparent)), shape)
+                    .clickable(role = Role.Button, onClick = onDismiss),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(Icons.Rounded.AlarmOff, null, tint = Brand.onAlarm)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    stringResource(R.string.action_dismiss_alarm),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Brand.onAlarm,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Durum plakası: izlemenin durumu ve son güncelleme tek satırda, altında ev gücü büyük sayı, sağda sayılar.
+ * Süzme alttaki çiplerde; güce dokununca Ev enerjisi açılır. Sorun varken plaka hata tonunda.
+ */
+@Composable
+fun StatusPlate(
+    state: ConnState, detail: String, lastSync: Long, monitoring: Boolean, devices: List<DeviceSnapshot>, onEnergy: () -> Unit,
+    onStart: () -> Unit, onStop: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
+    // "2 dk önce" metni kendiliğinden güncellensin.
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) { delay(30_000); value = System.currentTimeMillis() }
+    }
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val shown = if (monitoring) state else ConnState.STOPPED
+    val problem = shown in setOf(ConnState.NO_INTERNET, ConnState.AUTH_ERROR, ConnState.ERROR)
+    val live = shown != ConnState.STOPPED && !problem
+    val polling = shown == ConnState.POLLING || shown == ConnState.CONNECTING
+    // Kadife çok duraklı ipek geçiş: canlıyken koyuda alacakaranlık-deniz köpüğü sisi, açıkta nane-bulut ipeği;
+    // sorun varken pastel gül, bağlanırken bal sisi. Renkler durum değişince yumuşakça akar; yazılar onSurface.
+    val content = scheme.onSurface
+    val muted = scheme.onSurfaceVariant
+    val accentTarget = when {
+        problem -> next.glowAlarm
+        polling -> next.glowAmber
+        live -> scheme.primary
+        else -> scheme.outline
+    }
+    val silkStops: List<Color> = when {
+        problem -> if (dark) listOf(Color(0xFF34222B), Color(0xFF2A1F2A), Color(0xFF221E2C))
+        else listOf(Color(0xFFFCEDEF), Color(0xFFFBF3F5), Color(0xFFF6F2F9))
+        polling -> if (dark) listOf(Color(0xFF2E2A21), Color(0xFF25252E), Color(0xFF1E2333))
+        else listOf(Color(0xFFFDF4E5), Color(0xFFF9F7F2), Color(0xFFF1F5FA))
+        live -> if (dark) listOf(Color(0xFF1B3036), Color(0xFF1A2733), Color(0xFF1F2339))
+        else listOf(Color(0xFFE5F6F0), Color(0xFFF0F8FA), Color(0xFFEEF1FB))
+        else -> if (dark) listOf(Color(0xFF1F2633), Color(0xFF1B2230), Color(0xFF1C2132))
+        else listOf(Color(0xFFFFFFFF), Color(0xFFF6F8FB), Color(0xFFF1F4F9))
+    }
+    val silkSpec = tween<Color>(durationMillis = 380, easing = FastOutSlowInEasing)
+    val s0 by animateColorAsState(silkStops[0], silkSpec, label = "plateSilk0")
+    val s1 by animateColorAsState(silkStops[1], silkSpec, label = "plateSilk1")
+    val s2 by animateColorAsState(silkStops[2], silkSpec, label = "plateSilk2")
+    val accent by animateColorAsState(accentTarget, silkSpec, label = "plateAccent")
+    val silk = Brush.linearGradient(colorStops = arrayOf(0f to s0, 0.55f to s1, 1f to s2))
+
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().testTag("guard-card"),
+        shape = RoundedCornerShape(26.dp),
+        brush = silk,
+    ) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TelemetryBeacon(color = accent, active = live || problem, size = 14.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f).padding(vertical = 2.dp)) {
+                // Net durum hapı: "CANLI İZLEME" / "BAĞLANTI YOK" — yarı saydam yumuşak dolgu, fısıltı kenar.
+                // Açık temada yazı koyu tonda: pastel zeminde WCAG-AA okunurluk korunur.
+                val pillTextTarget = when {
+                    problem -> if (dark) scheme.onSurface else scheme.onErrorContainer
+                    live && !dark -> Brand.deep
+                    live -> scheme.onSurface
+                    else -> muted
+                }
+                val pillText by animateColorAsState(pillTextTarget, silkSpec, label = "platePillText")
+                Text(
+                    stringResource(connTitle(shown)).upperUi(),
+                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.06.em),
+                    fontWeight = FontWeight.Bold,
+                    color = pillText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(accent.copy(alpha = if (dark) 0.15f else 0.12f), accent.copy(alpha = if (dark) 0.07f else 0.05f)),
+                            ),
+                            CircleShape,
+                        )
+                        .border(0.85.dp, accent.copy(alpha = if (dark) 0.22f else 0.18f), CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                )
+                Spacer(Modifier.height(5.dp))
+                val sub = when {
+                    !monitoring -> stringResource(R.string.monitoring_off_hint)
+                    detail.isNotEmpty() -> detail
+                    lastSync > 0 -> stringResource(
+                        R.string.last_update,
+                        // "now" 30 sn'de bir tazelenir; arada gelen senkron onu geçerse "… sonra" yazmasın.
+                        DateUtils.getRelativeTimeSpanString(lastSync, maxOf(now, lastSync), DateUtils.SECOND_IN_MILLIS).toString(),
+                    )
+                    else -> stringResource(R.string.guard_ready)
+                }
+                Text(sub, style = MaterialTheme.typography.bodySmall.merge(TabularStyle), color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            // İzleme açıkken etiketli "Durdur" (en az 48 dp); sonucu açıklayan pencereyi açar, doğrudan durdurmaz.
+            if (monitoring) {
+                var askStop by remember { mutableStateOf(false) }
+                val stopShape = CircleShape
+                Row(
+                    Modifier
+                        .tvFocusRing(stopShape)
+                        .heightIn(min = 48.dp)
+                        .padding(vertical = 4.dp)
+                        .nextGlass(shape = stopShape, fill = next.glassElevated)
+                        .clickable(role = Role.Button) { askStop = true }
+                        .testTag("monitoring-stop")
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Stop, null, tint = muted, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.action_stop_short), style = MaterialTheme.typography.labelLarge, color = content)
+                }
+                if (askStop) StopMonitoringDialog(onStop) { askStop = false }
+            }
+        }
+        if (devices.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            HairlineDivider(next.subtleDivider)
+            Spacer(Modifier.height(12.dp))
+            val real = devices.filterNot { DeviceGroup.isGroup(it.id) }
+            val on = real.count { DeviceFilter.ON.matches(it) }
+            val offline = real.count { DeviceFilter.OFFLINE.matches(it) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (devices.any { it.hasEnergy }) {
+                    // Ev toplamı: ana sayaç varsa sayaç, yoksa ölçen cihazlar (Ev enerjisi ile aynı hesap).
+                    val power = com.macerce.switchguard.core.HomeEnergy.livePower(devices) ?: 0.0
+                    val fromMeter = com.macerce.switchguard.core.HomeEnergy.meterIds(devices).isNotEmpty()
+                    val shape = RoundedCornerShape(14.dp)
+                    Column(
+                        Modifier.weight(1f).tvFocusRing(shape).clip(shape).clickable(role = Role.Button, onClick = onEnergy)
+                            .padding(start = 2.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Bolt, null, tint = scheme.primary, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                stringResource(if (fromMeter) R.string.stat_power_meter else R.string.stat_power).upperUi(),
+                                style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Text(
+                            formatWatts(power),
+                            style = MaterialTheme.typography.headlineMedium.merge(TabularStyle),
+                            fontWeight = FontWeight.Bold,
+                            color = content,
+                            maxLines = 1,
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                FuturisticStatPod(real.size.toString(), stringResource(R.string.stat_devices), Modifier.padding(start = 12.dp), valueColor = content, alignEnd = true)
+                FuturisticStatPod(
+                    on.toString(), stringResource(R.string.stat_on), Modifier.padding(start = 14.dp),
+                    valueColor = if (on > 0) scheme.primary else content, alignEnd = true,
+                )
+                FuturisticStatPod(
+                    offline.toString(), stringResource(R.string.stat_offline), Modifier.padding(start = 14.dp),
+                    valueColor = if (offline > 0) (if (dark) scheme.error else StatusColors.offline) else content, alignEnd = true,
+                )
+            }
+        }
+        if (!monitoring) {
+            Spacer(Modifier.height(14.dp))
+            PillButton(
+                text = stringResource(R.string.action_start_monitoring),
+                onClick = { onStart() },
+                icon = Icons.Rounded.PlayArrow,
+                modifier = Modifier.fillMaxWidth().testTag("monitoring-start"),
+            )
+        }
+    }
+    }
+}
+
+/** Kenarlara doğru sönen 1dp cam ayraç. */
+@Composable
+private fun HairlineDivider(color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(Brush.horizontalGradient(listOf(Color.Transparent, color, color, Color.Transparent))),
+    )
+}
+
+/**
+ * İzlemeyi durdurma penceresi: durunca bu telefondaki kuralların ve alarm takibinin duracağını söyler. Etkin alarm
+ * varsa "Yalnız sesi sustur" ayrı seçenektir (izleme sürer); Vazgeç'te hiçbir şey değişmez.
+ */
+@Composable
+fun StopMonitoringDialog(onStop: () -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val alarm = remember { Store.get(context).pendingAlarm.isNotEmpty() }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.Stop, null) },
+        title = { Text(stringResource(R.string.stop_monitoring_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.stop_monitoring_body))
+                if (alarm) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.stop_monitoring_alarm), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onDismiss(); onStop() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_stop_monitoring))
+            }
+        },
+        dismissButton = {
+            Row {
+                if (alarm) TextButton(onClick = { onDismiss(); PhoneShim.graph.dismissAlarm() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.action_silence_only))
+                }
+                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
+    )
+}
+
+/**
+ * Çevrimdışı cihaz şeridi (plakanın altında): tek cihazsa adı ve ne zamandır bağlı olmadığı ("Son bağlantı 09.32 ·
+ * 9 dk önce"), birden fazlaysa sayısı. Dokununca liste çevrimdışılara daralır.
+ */
+@Composable
+fun OfflineStrip(devices: List<DeviceSnapshot>, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val dark = LocalDarkTheme.current
+    val offline = devices.filter { !it.online && !DeviceGroup.isGroup(it.id) }
+    if (offline.isEmpty()) return
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) { delay(30_000); value = System.currentTimeMillis() }
+    }
+    val since = remember(offline.map { it.id }) { PhoneShim.graph.runtime.offlineSince }
+    val next = LocalNextColors.current
+    val fg = Brand.onWarnContainer(dark)
+    val shape = RoundedCornerShape(24.dp)
+    // Yumuşak bal-kayısı yatay ipek kapsül: keskin ray ya da neon kenar yok, yalnız fısıltı kenar.
+    val honeySilk = if (dark) {
+        Brush.horizontalGradient(listOf(Color(0xFF3A2E1F), Color(0xFF342620), Color(0xFF282028)))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFFFEF0DA), Color(0xFFFDEDE3), Color(0xFFFCF6F0)))
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .tvFocusRing(shape)
+            .nextGlass(shape = shape, brush = honeySilk)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 14.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        listOf(next.glowAmber.copy(alpha = if (dark) 0.24f else 0.22f), next.glowAmber.copy(alpha = if (dark) 0.10f else 0.08f)),
+                    ),
+                    CircleShape,
+                )
+                .border(0.85.dp, next.glowAmber.copy(alpha = 0.22f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.CloudOff, null, tint = fg, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            val title = if (offline.size == 1) stringResource(R.string.offline_notice_one, offline[0].name)
+            else stringResource(R.string.offline_notice_many, offline.size)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val at = offline.mapNotNull { since[it.id] }.minOrNull()
+            if (at != null) {
+                val clock = DateFormat.getTimeFormat(context).format(java.util.Date(at))
+                val ago = DateUtils.getRelativeTimeSpanString(at, maxOf(now, at), DateUtils.MINUTE_IN_MILLIS).toString()
+                Text(
+                    stringResource(R.string.offline_notice_since, clock, ago),
+                    style = MaterialTheme.typography.bodySmall.merge(TabularStyle),
+                    color = fg.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "${offline.size}",
+            style = MaterialTheme.typography.titleMedium.merge(TabularStyle),
+            fontWeight = FontWeight.Bold,
+            color = Brand.onAlarm,
+            modifier = Modifier
+                .widthIn(min = 30.dp)
+                .clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(Brand.alarm, Color(0xFFD46A5A))), CircleShape)
+                .padding(horizontal = 9.dp, vertical = 2.dp),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+fun EmptyDevices(showTuyaHint: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    // Dingin bulut ipeği: deniz köpüğünden lavanta sisine çok hafif dikey geçiş.
+    val silk = if (dark) {
+        Brush.verticalGradient(listOf(Color(0xFF1C2B34), Color(0xFF1A2230), Color(0xFF1D2034)))
+    } else {
+        Brush.verticalGradient(listOf(Color(0xFFEEF8F5), Color(0xFFF7FAFC), Color(0xFFF3F2FB)))
+    }
+    GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(26.dp), brush = silk) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            HaloIcon(Icons.Rounded.CloudOff, size = 84.dp, color = scheme.primary, tint = scheme.onPrimary)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                stringResource(R.string.no_devices),
+                style = MaterialTheme.typography.titleMedium,
+                color = scheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            if (showTuyaHint) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.tuya_shared_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Cihaz satırı: simge, ad, durum ve tek kanallıysa sağda aç/kapa düğmesi. Çok kanallı cihazda her kanal kendi
+ * satırında (numara, ad, durum ve güç, düğme). Çevrimdışı cihaz kırmızımsı zeminle öne çıkar.
+ *
+ * Dokunmatikte satırın tamamı detayı açar (uzun basış düzenleme). Kumandada satır bir odak grubudur:
+ * zemin detayı açar, düğmeler ayrı ayrı seçilir; içlerinden biri seçiliyken satırın çerçevesi yanar.
+ */
+@Composable
+fun DeviceTile(
+    device: DeviceSnapshot,
+    monitored: Boolean,
+    priority: Boolean,
+    onClick: () -> Unit,
+    editBar: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+    /** Grup satırı: (açık, toplam) üye sayısı; normal cihazda null. */
+    groupCounts: Pair<Int, Int>? = null,
+    /** Grup satırı: güç ölçen çevrimiçi üyelerin toplamı (W). */
+    groupWatts: Double? = null,
+    /** Bağlantı yok: durum son bilinen (soluk satır, "son bilinen"). */
+    stale: Boolean = false,
+    /** Kendiliğinden açılacak/kapanacaksa geri sayım. */
+    pending: com.macerce.switchguard.core.PendingChanges.Change? = null,
+) {
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val shape = RoundedCornerShape(18.dp)
+    // Çevrimdışı cihaz (grup değilse) kırmızımsı zeminle öne çıkar.
+    val warn = !device.online && groupCounts == null
+    val controls = editBar == null
+    val kind = remember(device.name, device.isMultiChannel, device.hasEnergy, device.cloud, device.sensorOnly, SensorKind.DOOR in device.sensors) {
+        DeviceKinds.of(device)
+    }
+    val anyOn = device.online && device.switches.values.any { it }
+    // Keskin yan ray yerine kart boyunca soldan sağa sönen ipeksi pastel yıkama: açıkken türünün rengi,
+    // çevrimdışıyken yumuşak mercan-gül; kapalıyken yıkama yok. Durum değişince renk ve yoğunluk yumuşakça akar.
+    val washSpec = tween<Color>(durationMillis = 380, easing = FastOutSlowInEasing)
+    val washColor by animateColorAsState(
+        targetValue = if (warn) SoftCoralRose else kind.onColor(),
+        animationSpec = washSpec,
+        label = "tileWashColor",
+    )
+    val washStrength by animateFloatAsState(
+        targetValue = if (warn || anyOn) 1f else 0f,
+        animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing),
+        label = "tileWashStrength",
+    )
+    val tileFill by animateColorAsState(
+        targetValue = if (warn) Brand.warnTile(dark).copy(alpha = if (dark) 0.92f else 0.96f) else next.glassFill,
+        animationSpec = washSpec,
+        label = "tileFill",
+    )
+
+    Column(
+        modifier
+            .fillMaxWidth()
+            .testTag("tile-${device.id}")
+            .nextGlass(
+                shape = shape,
+                fill = tileFill,
+                // Açık kartlarda kenar vurgusu yok; yalnız çevrimdışında fısıltı gül kenar.
+                accentBorder = if (warn) SoftCoralRose else null,
+            )
+            .drawBehind {
+                if (washStrength > 0.005f) {
+                    drawRect(
+                        Brush.horizontalGradient(
+                            listOf(
+                                washColor.copy(alpha = (if (dark) 0.14f else 0.09f) * washStrength),
+                                washColor.copy(alpha = (if (dark) 0.04f else 0.02f) * washStrength),
+                                Color.Transparent,
+                            ),
+                        ),
+                    )
+                }
+            },
+    ) {
+        Box {
+            // Zemin: dokununca detay. İçerik onun üstündedir; düğmeler kendi dokunuşlarını alır.
+            if (controls) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .pointerHoverIcon(PointerIcon.Hand).clickable(role = Role.Button, onClick = onClick),
+                )
+            }
+            CompositionLocalProvider(LocalStale provides stale) {
+                Box(Modifier.alpha(if (stale) 0.55f else 1f)) {
+                    DeviceRowContent(device, monitored, priority, controls, groupCounts, groupWatts)
+                }
+            }
+        }
+        if (pending != null && controls) PendingBadge(device, pending, Modifier.padding(start = 68.dp, end = 12.dp, bottom = 10.dp))
+        editBar?.invoke()
+    }
+}
+
+/** "Kapanmasına 4 dk 12 sn" geri sayımı; kendi saatiyle saniyede bir yenilenir (kartın geri kalanı yeniden çizilmez). */
+@Composable
+private fun PendingBadge(device: DeviceSnapshot, change: com.macerce.switchguard.core.PendingChanges.Change, modifier: Modifier = Modifier) {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(change.at) { while (now < change.at) { delay(1_000); now = System.currentTimeMillis() } }
+    val left = change.at - now
+    if (left <= 0) return
+    val time = com.macerce.switchguard.core.DurationText.format(left + 999, com.macerce.switchguard.desktop.ui.LocalStrings.current.durations())
+    val text = buildString {
+        if (device.isMultiChannel) append((device.channelNames[change.channel] ?: stringResource(R.string.channel_n, change.channel + 1))).append(" · ")
+        append(stringResource(if (change.on) R.string.pending_on_in else R.string.pending_off_in, time))
+    }
+    val dark = LocalDarkTheme.current
+    val color = if (change.on) (if (dark) MaterialTheme.colorScheme.primary else Brand.deep) else if (dark) Brand.amber else Color(0xFF9A5E1F)
+    val shape = CircleShape
+    Row(
+        modifier
+            .clip(shape)
+            .background(Brush.horizontalGradient(listOf(color.copy(alpha = if (dark) 0.14f else 0.10f), color.copy(alpha = 0.04f))), shape)
+            .border(0.85.dp, Brush.verticalGradient(listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0.06f))), shape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TelemetryBeacon(color = color, active = true, size = 8.dp)
+        Spacer(Modifier.width(6.dp))
+        Icon(Icons.Rounded.Timer, null, tint = color, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium.merge(TabularStyle), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Kutucuğun simgesi: cihaz türüne göre; açıkken beyaz halka, kapalıyken sade, çevrimdışıyken bulut. */
+@Composable
+fun DeviceGlyph(device: DeviceSnapshot, active: Boolean, size: Int = 42) {
+    val scheme = MaterialTheme.colorScheme
+    val kind = remember(device.name, device.isMultiChannel, device.hasEnergy, device.cloud, device.sensorOnly, SensorKind.DOOR in device.sensors) { DeviceKinds.of(device) }
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val anyOn = device.switches.values.any { it }
+    val raised = raisedOnTile()
+    // Dağınık pastel küre: çekirdekten kenara doğru yumuşayan radyal geçiş; simge her durumda net kontrastlı.
+    val (orb, tint) = when {
+        !device.online -> {
+            val rose = SoftCoralRose.copy(alpha = if (dark) 0.18f else 0.12f).compositeOver(raised)
+            listOf(rose, SoftCoralRose.copy(alpha = if (dark) 0.10f else 0.06f).compositeOver(raised)) to Brand.alarm
+        }
+        active -> listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.14f)) to Color.White
+        // Açık: türünün renginde ipeksi pastel küre (bekleme panosundaki gibi); çok kanallıda kanal düğmeleri gösterir.
+        anyOn && !device.isMultiChannel -> {
+            val c = kind.onColor()
+            listOf(lerp(c, Color.White, 0.34f), c) to Color(0xFF2A2622)
+        }
+        anyOn -> listOf(lerp(scheme.primaryContainer, Color.White, if (dark) 0.06f else 0.40f), scheme.primaryContainer) to scheme.onPrimaryContainer
+        else -> listOf(lerp(raised, Color.White, if (dark) 0.04f else 0.45f), raised) to scheme.onSurfaceVariant
+    }
+    val glow: Color? = when {
+        !device.online -> null
+        active -> Color.White
+        anyOn && !device.isMultiChannel -> kind.onColor()
+        anyOn -> scheme.primary
+        else -> null
+    }
+    val edge = when {
+        !device.online -> Brush.verticalGradient(listOf(SoftCoralRose.copy(alpha = 0.30f), SoftCoralRose.copy(alpha = 0.08f)))
+        glow != null -> Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.30f else 0.50f), glow.copy(alpha = 0.10f)))
+        else -> Brush.verticalGradient(listOf(next.glassBorderTop, next.glassBorderBottom))
+    }
+    val d = size.dp
+    Box(
+        Modifier
+            .size(d)
+            .drawBehind {
+                if (glow != null) {
+                    val r = this.size.minDimension * 0.86f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0.0f to glow.copy(alpha = if (dark) 0.30f else 0.18f),
+                                0.55f to glow.copy(alpha = if (dark) 0.11f else 0.06f),
+                                1.0f to Color.Transparent,
+                            ),
+                            center = center, radius = r,
+                        ),
+                        radius = r, center = center,
+                    )
+                }
+            }
+            .clip(CircleShape)
+            .drawBehind {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        orb,
+                        center = Offset(this.size.width * 0.36f, this.size.height * 0.32f),
+                        radius = this.size.minDimension * 0.78f,
+                    ),
+                )
+            }
+            .border(0.85.dp, edge, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(kind.icon(), contentDescription = null, tint = tint, modifier = Modifier.size(d * 0.54f))
+    }
+}
+
+/** Durum satırı: "Açık · 118 W", "2/4 açık", "Kapalı" ya da kırmızı "Çevrimdışı". */
+@Composable
+private fun TileStatus(device: DeviceSnapshot, active: Boolean, monitored: Boolean, groupCounts: Pair<Int, Int>? = null, groupWatts: Double? = null) {
+    val stale = LocalStale.current
+    val lastKnown = stringResource(R.string.last_known)
+    val muted = if (active) Brand.onActive.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val onCount = device.switches.values.count { it }
+        val sensorText = com.macerce.switchguard.desktop.ui.automations.sensorSummary(device, com.macerce.switchguard.desktop.ui.LocalStrings.current)
+        // Ana birim (SPM-Main): bağlı alt röle sayısı (en çok 32).
+        val hubContext = LocalContext.current
+        val subCount = if (device.isHub) remember(device.id, device.online) {
+            com.macerce.switchguard.data.Store.get(hubContext).snapshots.count { it.parentId == device.id }
+        } else 0
+        val hubText = if (device.isHub) stringResource(R.string.hub_subs_short, subCount) else ""
+        val scheme = MaterialTheme.colorScheme
+        val text = buildString {
+            append(
+                when {
+                    !device.online -> stringResource(R.string.label_offline_title)
+                    groupCounts != null -> stringResource(R.string.channels_on_short, groupCounts.first, groupCounts.second)
+                    // Ana birim (SPM-Main): rölesi yok, yalnız bağlı olduğu söylenir.
+                    device.isHub -> hubText
+                    // Yalnız ölçer (Shelly EM, PM Mini): durum yerine güç.
+                    device.sensorOnly -> sensorText.ifEmpty { device.power?.let { formatWatts(it) }.orEmpty() }
+                    device.isMultiChannel -> stringResource(R.string.channels_on_short, onCount, device.switches.size)
+                    onCount > 0 -> stringResource(R.string.state_on_title)
+                    else -> stringResource(R.string.state_off_title)
+                }
+            )
+            if (stale && device.online) append(" · ").append(lastKnown)
+        }
+        // Güç yalnız gerçekten çekiyorsa: kapalı prizde "Kapalı · 0 W" kalabalık.
+        val watts = groupWatts?.takeIf { it >= 1 } ?: device.power?.takeIf { device.online && device.hasEnergy && it >= 1 && !(device.sensorOnly && sensorText.isEmpty()) }
+        // Röleli sensörlü cihaz (TH16, THR320): "Açık" + "23,5 °C" telemetri hapı.
+        val sensorPill = sensorText.takeIf { device.online && !device.sensorOnly && it.isNotEmpty() }
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium.merge(TabularStyle),
+            color = when {
+                !device.online -> Brand.alarm
+                !active && onCount > 0 && !device.sensorOnly && !device.isHub -> scheme.onSurface
+                else -> muted
+            },
+            fontWeight = if (!device.online) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (watts != null) {
+            Spacer(Modifier.width(6.dp))
+            TelemetryPill(formatWatts(watts), if (active) Brand.onActive else scheme.primary)
+        }
+        if (sensorPill != null) {
+            Spacer(Modifier.width(6.dp))
+            TelemetryPill(sensorPill, if (active) Brand.onActive else scheme.secondary)
+        }
+        // Grup izlenmez (üyeleri izlenir): zil simgesi yok.
+        if (groupCounts != null) return@Row
+        Spacer(Modifier.width(6.dp))
+        Icon(
+            if (monitored) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsOff,
+            contentDescription = stringResource(if (monitored) R.string.monitored else R.string.not_monitored),
+            tint = when {
+                active -> Brand.onActive.copy(alpha = if (monitored) 0.95f else 0.6f)
+                monitored -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.outline
+            },
+            modifier = Modifier.size(16.dp),
+        )
+    }
+}
+
+@Composable
+private fun TileName(device: DeviceSnapshot, priority: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            device.name,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (priority) {
+            Icon(
+                Icons.Rounded.Star,
+                contentDescription = stringResource(R.string.section_priority),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp).size(16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeviceRowContent(device: DeviceSnapshot, monitored: Boolean, priority: Boolean, controls: Boolean, groupCounts: Pair<Int, Int>?, groupWatts: Double?) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 11.dp, bottom = 11.dp)) {
+        Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+            DeviceGlyph(device, active = false, size = 40)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                TileName(device, priority)
+                TileStatus(device, active = false, monitored = monitored, groupCounts = groupCounts, groupWatts = groupWatts)
+            }
+            if (controls && !device.isMultiChannel && device.switches.size == 1) {
+                Spacer(Modifier.width(10.dp))
+                val (channel, on) = device.switches.entries.first()
+                val control = rememberSwitchControl(device, channel, on)
+                PowerButton(control.shown, control.busy, device.online, control.toggle, size = 44.dp)
+            }
+        }
+        // Çok kanallı cihaz: her kanal kendi satırında, detaya girmeden açılıp kapanır.
+        if (controls && device.isMultiChannel) {
+            device.switches.toSortedMap().forEach { (channel, on) -> ChannelLine(device, channel, on) }
+        }
+    }
+}
+
+/** Çok kanallı cihazda bir kanal: sabit numara rozeti, (varsa) adı, durumu ve gücü, aç/kapa düğmesi. */
+@Composable
+private fun ChannelLine(device: DeviceSnapshot, channel: Int, on: Boolean) {
+    val control = rememberSwitchControl(device, channel, on)
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val shown = control.shown && device.online
+    Spacer(Modifier.height(8.dp))
+    HairlineDivider(next.subtleDivider, Modifier.padding(start = 52.dp))
+    Row(Modifier.padding(top = 8.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.width(52.dp))
+        // Kanal rozeti: açıkken yarı saydam pastel marka çipi, kapalıyken nötr cam; geçiş yumuşak.
+        val badgeShape = RoundedCornerShape(10.dp)
+        val badgeSpec = tween<Color>(durationMillis = 300, easing = FastOutSlowInEasing)
+        val badgeFill by animateColorAsState(
+            if (shown) scheme.primary.copy(alpha = if (dark) 0.16f else 0.11f) else raisedOnTile().copy(alpha = 0.70f),
+            badgeSpec, label = "channelBadgeFill",
+        )
+        val badgeEdge by animateColorAsState(
+            if (shown) scheme.primary.copy(alpha = if (dark) 0.22f else 0.18f) else next.glassBorderBottom,
+            badgeSpec, label = "channelBadgeEdge",
+        )
+        val badgeText by animateColorAsState(
+            if (shown) (if (dark) scheme.onSurface else Brand.deep) else scheme.onSurfaceVariant,
+            badgeSpec, label = "channelBadgeText",
+        )
+        Box(
+            Modifier
+                .widthIn(min = 28.dp)
+                .clip(badgeShape)
+                .background(badgeFill, badgeShape)
+                .border(0.85.dp, badgeEdge, badgeShape)
+                .padding(horizontal = 7.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "${channel + 1}",
+                style = MaterialTheme.typography.labelLarge.merge(TabularStyle),
+                fontWeight = FontWeight.Bold,
+                color = badgeText,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            device.channelNames[channel].orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        if (device.online) {
+            val watts = device.channelPower[channel]?.takeIf { it >= 1 }
+            if (watts != null) {
+                Text(
+                    formatWatts(watts),
+                    style = MaterialTheme.typography.labelLarge.merge(TabularStyle),
+                    fontWeight = FontWeight.Bold,
+                    color = if (shown) scheme.primary else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            } else {
+                Text(
+                    stringResource(if (shown) R.string.state_on_title else R.string.state_off_title),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (shown) scheme.primary else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+        }
+        PowerButton(control.shown, control.busy, device.online, control.toggle, Modifier.testTag("channel-${device.id}-$channel"), size = 40.dp, label = device.channelNames[channel] ?: stringResource(R.string.channel_n, channel + 1))
+    }
+}
+
+/** Kart durum satırındaki tabular telemetri hapı (watt, sıcaklık). */
+@Composable
+private fun TelemetryPill(text: String, color: Color) {
+    val shape = RoundedCornerShape(10.dp)
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium.merge(TabularStyle),
+        fontWeight = FontWeight.Bold,
+        color = color,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .widthIn(max = 132.dp)
+            .clip(shape)
+            .background(color.copy(alpha = 0.10f), shape)
+            .border(0.85.dp, color.copy(alpha = 0.16f), shape)
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+    )
+}
+
+/** Elle aç/kapa öncesi sorulacak soru: istenen durum ve cihazda süren döngü/kuralların adları. */
+data class SwitchAsk(val on: Boolean, val running: List<String>)
+
+/** Sorulması gerekiyorsa soru, yoksa null: "kapatırken onay iste" ya da cihazda süren döngü/kural. */
+fun switchAsk(context: DesktopContext, deviceId: String, channel: Int, on: Boolean): SwitchAsk? {
+    val running = com.macerce.switchguard.data.BusyState.ask(context, deviceId, channel, on)
+    return if (running.isNotEmpty() || Store.get(context).needsConfirm(deviceId, on)) SwitchAsk(on, running) else null
+}
+
+/** "X kapatılsın mı?" / "X açılsın mı?" penceresi; süren döngü/kural varsa adı da yazılır (cihaz, grup ya da alan). */
+@Composable
+fun ConfirmSwitchDialog(device: DeviceSnapshot, channel: Int, ask: SwitchAsk, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val name = if (device.isMultiChannel) "${device.name} · ${channel + 1}" else device.name
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.PowerSettingsNew, null) },
+        title = { Text(stringResource(if (ask.on) R.string.board_confirm_on else R.string.board_confirm_off, name)) },
+        text = if (ask.running.isEmpty()) null else {
+            { Text(stringResource(R.string.busy_dialog, ask.running.joinToString(", "))) }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, modifier = Modifier.tvFocusRing()) {
+                Text(
+                    stringResource(if (ask.on) R.string.board_turn_on else R.string.board_turn_off),
+                    color = if (ask.on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** Çevrimdışı kart yıkaması ve küresi için yumuşak mercan-gül. */
+private val SoftCoralRose = Color(0xFFE7848C)
+
+/** Bağlantı yokken kart içeriğine "son bilinen" bilgisini taşır. */
+private val LocalStale = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** Koruma kartındaki sayılardan seçilen süzgeç. */
+enum class DeviceFilter(val label: Int) {
+    ON(R.string.stat_on), OFFLINE(R.string.stat_offline), POWER(R.string.stat_power);
+
+    fun matches(d: DeviceSnapshot): Boolean = when (this) {
+        ON -> d.online && d.switches.values.any { it } && !DeviceGroup.isGroup(d.id)
+        OFFLINE -> !d.online && !DeviceGroup.isGroup(d.id)
+        POWER -> d.online && (d.power ?: 0.0) >= 1 && !DeviceGroup.isGroup(d.id)
+    }
+}
+
+/** Alan kartlarının ızgara anahtarı öneki (cihaz kimlikleriyle karışmasın). */
+private const val AREA_KEY = "area-"
+
+/** Boş bölümün yer tutucusunun anahtar öneki (sürükleme hedefi). */
+private const val EMPTY_SECTION_KEY = "empty-section:"
+
+/**
+ * Cihazlar ekranındaki tek satırlık süzgeç çipleri: Tümü, alanlar (ana ekranda gizli olanlar hariç), Açık ve
+ * (varsa) Çevrimdışı; en sonda yeni alan. Seçili çipe yeniden dokunmak Tümü'ne döner.
+ */
+@Composable
+fun FilterBar(
+    total: Int,
+    areas: List<Pair<Category, Int>>,
+    onCount: Int,
+    offlineCount: Int,
+    selectedArea: String?,
+    filter: DeviceFilter?,
+    onAll: () -> Unit,
+    onArea: (String) -> Unit,
+    onFilter: (DeviceFilter) -> Unit,
+    onNewArea: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val offlineAccent = if (dark) scheme.error else StatusColors.offline
+    // Çipler ekran kenarına kadar kayar: ızgaranın yan boşluğu dışarı taşınır, ilk çip hizada kalır.
+    LazyRow(
+        Modifier.fillMaxWidth().layout { measurable, constraints ->
+            val extra = 16.dp.roundToPx() * 2
+            val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + extra, minWidth = constraints.minWidth + extra))
+            layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+        },
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        item(key = "all") {
+            FilterPill(stringResource(R.string.filter_all), total, selected = selectedArea == null && filter == null, onClick = onAll)
+        }
+        items(areas, key = { "a-" + it.first.id }) { (area, count) ->
+            FilterPill(area.name, count, selected = selectedArea == area.id, onClick = { onArea(area.id) }, icon = area.iconKind.vector())
+        }
+        item(key = "on") {
+            FilterPill(
+                stringResource(R.string.stat_on), onCount, selected = filter == DeviceFilter.ON,
+                onClick = { onFilter(DeviceFilter.ON) }, icon = Icons.Rounded.PowerSettingsNew,
+            )
+        }
+        if (offlineCount > 0) item(key = "off") {
+            FilterPill(
+                stringResource(R.string.stat_offline), offlineCount, selected = filter == DeviceFilter.OFFLINE,
+                onClick = { onFilter(DeviceFilter.OFFLINE) }, accent = offlineAccent, icon = Icons.Rounded.CloudOff, alert = true,
+            )
+        }
+        item(key = "new") {
+            GlassChip(stringResource(R.string.area_new), Icons.Rounded.Add, onClick = onNewArea)
+        }
+    }
+}
+
+/**
+ * Süzgeç hapı: seçiliyken vurgu renginde ışıklı cam dolgu ve kenar, yanında tabular sayaç rozeti.
+ * [alert] seçili değilken bile yazıyı vurgu renginde tutar (Çevrimdışı).
+ */
+@Composable
+private fun FilterPill(
+    text: String,
+    count: Int?,
+    selected: Boolean,
+    onClick: () -> Unit,
+    accent: Color = MaterialTheme.colorScheme.primary,
+    icon: ImageVector? = null,
+    alert: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val next = LocalNextColors.current
+    val shape = CircleShape
+    // Yastık gibi yumuşak pastel hap: seçilince dolgu, fısıltı kenar ve yazı rengi 300 ms'de akarak değişir.
+    val spec = tween<Color>(durationMillis = 300, easing = FastOutSlowInEasing)
+    val fillTop by animateColorAsState(
+        if (selected) accent.copy(alpha = if (dark) 0.20f else 0.14f) else next.glassElevated,
+        spec, label = "filterFillTop",
+    )
+    val fillBottom by animateColorAsState(
+        if (selected) accent.copy(alpha = if (dark) 0.10f else 0.07f) else next.glassFill,
+        spec, label = "filterFillBottom",
+    )
+    val borderTop by animateColorAsState(
+        when {
+            selected -> accent.copy(alpha = if (dark) 0.30f else 0.24f)
+            alert -> accent.copy(alpha = 0.22f)
+            else -> next.glassBorderTop
+        },
+        spec, label = "filterBorderTop",
+    )
+    val borderBottom by animateColorAsState(
+        when {
+            selected -> accent.copy(alpha = if (dark) 0.10f else 0.08f)
+            alert -> accent.copy(alpha = 0.06f)
+            else -> next.glassBorderBottom
+        },
+        spec, label = "filterBorderBottom",
+    )
+    val fg by animateColorAsState(
+        when {
+            selected && dark -> scheme.onSurface
+            selected || alert -> accent
+            else -> scheme.onSurfaceVariant
+        },
+        spec, label = "filterFg",
+    )
+    val iconTint by animateColorAsState(
+        if (selected || alert) accent else scheme.onSurfaceVariant,
+        spec, label = "filterIcon",
+    )
+    Row(
+        Modifier
+            .tvFocusRing(shape)
+            .heightIn(min = 38.dp)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(fillTop, fillBottom)), shape)
+            .border(0.85.dp, Brush.verticalGradient(listOf(borderTop, borderBottom)), shape)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(start = if (icon != null) 10.dp else 14.dp, end = if (count != null) 6.dp else 14.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, null, tint = iconTint, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = fg,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 168.dp),
+        )
+        if (count != null) {
+            Spacer(Modifier.width(7.dp))
+            Text(
+                "$count",
+                style = MaterialTheme.typography.labelMedium.merge(TabularStyle),
+                fontWeight = FontWeight.Bold,
+                color = if (selected) (if (dark) scheme.onSurface else accent) else if (alert) accent else scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                modifier = Modifier
+                    .widthIn(min = 22.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (selected) accent.copy(alpha = if (dark) 0.22f else 0.13f) else scheme.onSurfaceVariant.copy(alpha = if (dark) 0.11f else 0.07f),
+                        CircleShape,
+                    )
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
+            )
+        }
+    }
+}
+
+/** İpeksi cam eylem hapı (yeni alan, gizlenenler, mekân kısayolu): çok hafif deniz köpüğü yıkamalı. */
+@Composable
+fun GlassChip(text: String, icon: ImageVector?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val next = LocalNextColors.current
+    val dark = LocalDarkTheme.current
+    val shape = CircleShape
+    Row(
+        modifier
+            .tvFocusRing(shape)
+            .heightIn(min = 38.dp)
+            .nextGlass(
+                shape = shape,
+                brush = Brush.horizontalGradient(
+                    listOf(scheme.primary.copy(alpha = if (dark) 0.10f else 0.06f).compositeOver(next.glassElevated), next.glassElevated),
+                ),
+            )
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, null, tint = scheme.primary, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(7.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Listenin sonundaki kısayollar: her mekân (planı açar). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ShortcutRow(sites: List<com.macerce.switchguard.core.Site>, onSite: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        com.macerce.switchguard.desktop.ui.NextSectionOverline(
+            stringResource(R.string.site_title),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+            accent = LocalNextColors.current.glowAzure,
+        )
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (s in sites) {
+                GlassChip(s.name, s.kind.icon()) { onSite(s.id) }
+            }
+        }
+    }
+}

@@ -80,9 +80,9 @@ class EventLog(file: Path) : AutoCloseable {
 
     /** Var olan kaydı yeniler (süren döngünün tek satırlık özeti). Kayıt silinmişse false. */
     @Synchronized
-    fun update(id: Long, text: String, args: EventArgs, time: Long = System.currentTimeMillis()): Boolean {
-        val n = db.prepareStatement("UPDATE events SET ts = ?, text = ?, args = ? WHERE _id = ?").use {
-            it.setLong(1, time); it.setString(2, text); it.setString(3, args.toJson()); it.setLong(4, id)
+    fun update(id: Long, text: String, args: EventArgs, time: Long = System.currentTimeMillis(), action: String? = null): Boolean {
+        val n = db.prepareStatement("UPDATE events SET ts = ?, text = ?, args = ?, action = COALESCE(?, action) WHERE _id = ?").use {
+            it.setLong(1, time); it.setString(2, text); it.setString(3, args.toJson()); it.setString(4, action); it.setLong(5, id)
             it.executeUpdate()
         }
         if (n > 0) _version.value++

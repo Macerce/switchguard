@@ -55,7 +55,7 @@ object BackupContent {
         "ntfyUrl", "webhookUrl",
         // telefon 2.38–2.58: yerel ağ cihazları ve kontrol yolları (anahtar/şifreler girmez), onaylı kapatma,
         // kural yardımcıları, cihaza yazılmış kurallar
-        "localDevices", "lanRoutes", "confirmOff", "helpers", "ruleOnDevice",
+        "localDevices", "lanRoutes", "confirmOff", "busyAskOff", "bulkKeep", "helpers", "ruleOnDevice",
         // telefon 2.64–2.66: mekânlar, kilit/garaj/panjur, kendiliğinden kurulan
         // can güvenliği uyarıları (panjur konum tahmini girmez)
         "sites", "access", "safetyAlertsSeen",

@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """SwitchGuard masaustu uygulamasinin Windows simgesini (.ico) uretir.
 
-Girdi : docs/brand/play-icon-512.png  (telefon uygulamasiyla ayni marka simgesi, 512x512)
+Girdi : desktop/packaging/icon-512.png  (telefonun 2.86 simgesi; icon.svg Edge ile cizildi)
 Cikti : desktop/packaging/SwitchGuard.ico  (16/24/32/48/64/128/256 px)
 Calistirma: python desktop/tools/make_icon.py   (gereken: Pillow)
 
@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-SRC = ROOT / "docs" / "brand" / "play-icon-512.png"
+SRC = ROOT / "desktop" / "packaging" / "icon-512.png"
 OUT = ROOT / "desktop" / "packaging" / "SwitchGuard.ico"
 SIZES = [16, 24, 32, 48, 64, 128, 256]
 

@@ -1,5 +1,6 @@
 package com.macerce.switchguard.desktop.ui.devices
 
+import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import com.macerce.switchguard.desktop.ui.automations.labelKey
@@ -136,6 +137,29 @@ private fun SensorAlertRules(graph: AppGraph, device: DeviceSnapshot) {
                 }
             }
         }
+        // Sensör sessizliği: çevrimiçi görünse de X süredir hiç yeni değer gelmedi (pil, sensör, köprü).
+        RowDivider()
+        val silentId = SensorAlerts.silentId(device.id)
+        val silentAction = SensorAlerts.actionOf(list, silentId).alert()
+        var silentMinutes by remember(device.id) {
+            mutableStateOf(SensorAlerts.minutesOf(list, silentId) ?: SensorAlerts.defaultSilentMinutes(device))
+        }
+        val silentName = device.name + " · " + strings["trigger_sensor_silent"]
+        SensorRuleRow(
+            Icons.Rounded.HourglassTop, strings.format("trigger_silent_for", com.macerce.switchguard.desktop.ui.automations.holdLabel(silentMinutes, strings)),
+            silentAction, "sensor-alert-silent",
+            header = {
+                if (silentAction != AlertAction.IGNORE) {
+                    com.macerce.switchguard.ui.Stepper(
+                        strings["automation_silent_short"], silentMinutes, com.macerce.switchguard.ui.SILENT_STEPS,
+                        format = { com.macerce.switchguard.ui.holdLabel(it) },
+                    ) {
+                        silentMinutes = it
+                        save(silentId, SensorAlerts.silent(device.id, silentName, it, silentAction.kind()))
+                    }
+                }
+            },
+        ) { a -> save(silentId, SensorAlerts.silent(device.id, silentName, silentMinutes, a.kind())) }
     }
     Text(
         str("sensor_alerts_hint"),
@@ -306,7 +330,7 @@ private fun CategoryRow(rules: DeviceRules, onChange: (DeviceCategory?) -> Unit)
                 SegmentedButton(
                     selected = selected,
                     onClick = { onChange(c) },
-                    shape = SegmentedButtonDefaults.itemShape(i, options.size, baseShape = RoundedCornerShape(4.dp)),
+                    shape = SegmentedButtonDefaults.itemShape(i, options.size, baseShape = RoundedCornerShape(20.dp)),
                     modifier = Modifier.testTag("category-${c?.name ?: "AUTO"}"),
                 ) {
                     Text(str(c?.titleKey() ?: "category_auto"), fontWeight = if (selected) FontWeight.SemiBold else null)
@@ -345,7 +369,7 @@ private fun RuleRow(type: EventType, current: AlertAction, onChange: (AlertActio
                 SegmentedButton(
                     selected = current == action,
                     onClick = { onChange(action) },
-                    shape = SegmentedButtonDefaults.itemShape(i, AlertAction.entries.size, baseShape = RoundedCornerShape(4.dp)),
+                    shape = SegmentedButtonDefaults.itemShape(i, AlertAction.entries.size, baseShape = RoundedCornerShape(20.dp)),
                     modifier = Modifier.testTag("rule-${type.name}-${action.name}"),
                 ) {
                     Text(str(action.titleKey()), fontWeight = if (current == action) FontWeight.SemiBold else null)

@@ -307,9 +307,9 @@
     <string name="reach_guide">Neyi nereden kullanırım?</string>
     <string name="reach_guide_desc">Hangi cihaz evde, dışarıda ve internetsiz çalışır</string>
     <string name="reach_guide_intro">SwitchGuard cihazlarla iki yoldan konuşur: ev Wi-Fi\'si üzerinden doğrudan (yerel) ya da üreticinin sunucusu üzerinden (internet). Hangi cihazın evde, dışarıda ve internet kesildiğinde çalıştığı aşağıda.</string>
-    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); dış adresi olmayan Home Assistant ve 3D yazıcılar.</string>
+    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); dış adresi olmayan Home Assistant.</string>
     <string name="reach_brands_cloud">eWeLink (yerel ağ kontrolü kapalıysa), Tuya / Smart Life (yerel anahtar girilmemişse).</string>
-    <string name="reach_brands_both">eWeLink (varsayılan), yerel anahtarı girilmiş Tuya, dış adresi olan Home Assistant ve 3D yazıcılar.</string>
+    <string name="reach_brands_both">eWeLink (varsayılan), yerel anahtarı girilmiş Tuya, dış adresi olan Home Assistant.</string>
     <string name="reach_rules_title">Kurallar nerede çalışır?</string>
     <string name="reach_rules_body">Kurallar, alarmlar ve izleme bu telefonda çalışır. Kuralda yalnız ev ağında çalışan bir cihaz varsa kural ancak telefon evdeyken çalışır. Bütün cihazlar her an izlensin istiyorsanız SwitchGuard\'ı evde sürekli açık ve şarjda duran bir telefon ya da tablete kurun.</string>
     <string name="reach_remote_title">Dışarıdan yerel cihazları kullanmak</string>

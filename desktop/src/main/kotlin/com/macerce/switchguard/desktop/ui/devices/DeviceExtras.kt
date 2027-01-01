@@ -377,7 +377,7 @@ private fun TimerDialog(
                         SegmentedButton(
                             selected = t.on == on,
                             onClick = { t = t.copy(on = on) },
-                            shape = SegmentedButtonDefaults.itemShape(i, 2, baseShape = RoundedCornerShape(4.dp)),
+                            shape = SegmentedButtonDefaults.itemShape(i, 2, baseShape = RoundedCornerShape(20.dp)),
                         ) { Text(str(if (on) "auto_action_turn_on" else "auto_action_turn_off")) }
                     }
                 }

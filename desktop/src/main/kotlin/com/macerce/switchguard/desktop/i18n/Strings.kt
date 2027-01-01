@@ -117,6 +117,8 @@ class Strings internal constructor(
         automationRetrying = { t, e -> format("automation_retrying", t, e) },
         automationGaveUp = { t, e, n, on -> format(if (on) "automation_gave_up_on" else "automation_gave_up_off", t, e, n) },
         automationRetried = { t, n -> format("automation_retried", t, n) },
+        automationCancelled = { t -> format("automation_cancelled", t) },
+        sensorDataBack = { format("sensor_data_back", it) },
         powerStale = { format("power_data_stale", it) },
         monitorGap = { from, to -> format("event_monitor_gap", timeRange(from, to), DurationText.format(to - from, durations())) },
         monitorBlind = { format("event_monitor_blind", time(it)) },
@@ -189,7 +191,7 @@ class Strings internal constructor(
          * Telefonun metinleri + masaüstüne özgüler. Masaüstü metinleri ekran grubuna göre ayrı dosyalarda (birlikte
          * çalışılırken aynı dosyaya yazılıp çakışmasın); hiçbiri telefon anahtarını gölgeleyemez (StringsTest).
          */
-        internal val FILES = listOf("strings.xml", "desktop.xml", "desktop-devices.xml", "desktop-settings.xml", "desktop-alerts.xml", "desktop-v06.xml", "desktop-chat.xml", "phone-v262.xml", "phone-v266.xml", "phone-v268.xml", "phone-v275.xml", "phone-v279.xml", "phone-lock.xml")
+        internal val FILES = listOf("strings.xml", "desktop.xml", "desktop-devices.xml", "desktop-settings.xml", "desktop-alerts.xml", "desktop-v06.xml", "desktop-chat.xml", "phone-v262.xml", "phone-v266.xml", "phone-v268.xml", "phone-v275.xml", "phone-v279.xml", "phone-lock.xml", "phone-v288.xml")
 
         /** Seçilebilen diller (telefondaki `AppLanguage.options`; "" = sistem dili ayrıca). */
         val LANGUAGES = listOf(

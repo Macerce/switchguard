@@ -287,3 +287,13 @@ Masaüstüne uyarlanan:
 ## Kameralar kaldırıldı (22 Ara 2026)
 
 Telefondaki gibi (2.86.0) RTSP/ONVIF kamera desteği silindi. Kalan tek canlı görüntü akıllı kapı kilidininki (`TuyaLockUi`, FFmpeg). Açılışta eski `cameras`/`cameraPass` kayıtları diskten silinir.
+
+## 0.28.0 eşitlemesi, ikinci tur (telefon 2.80.0–2.88.0, exp/next-ui `ac57cf9`)
+Olduğu gibi kopyalanan: core/ BusyGuard, PowerWarning, RuleRehearsal (yeni) + testleri; core/api/data farkları üç yollu birleştirildi (taban `2f2e099`). 3B yazıcı ve 3B plan dosyaları telefondaki gibi silindi.
+Masaüstüne uyarlanan:
+- Arayüz telefonun 2.86 görünümünde: Theme.kt, NextChrome.kt (GlassCard, AmbientBackdrop, TelemetryBeacon, NextSectionOverline), yuvarlak düğme ve kartlar. ui/DeviceListParts.kt + ui/DeviceHero.kt telefonun DevicesScreen/DeviceDetailScreen parçalarıdır. Kart boyutu seçimi kalktı; kart bölümler arasında sürüklenebilir.
+- İzlemeyi durdurma onayı (`AppState.askStop`): durum kartı, kenar çubuğu ve tepsi menüsü aynı pencereyi açar.
+- BusyState (bekleyen komut, "cihaz çalışıyor, yine de kapat?"), toplu kapatmada koru, sensör sessizliği uyarısı, güç uyarısı şablonu, kural provası (düzenleyicide deney şişesi), ev enerjisi toplamı, uzaktan erişim rehberi.
+- Site ve gizlilik adresleri switchguardapp.com.
+- Metinler `phone-v288.xml` (20 dil; 17 metin yalnız EN/TR), simgeler `icons-v288.txt`.
+- Testler yan yana: `gradlew test -PtestForks=4`. TransferNet satır okuması masaüstünde kendi kodudur; GarbageInputTest'in `lineReaders` bölümü alınmadı.

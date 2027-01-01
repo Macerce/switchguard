@@ -182,7 +182,7 @@
     <string name="action_rename">เปลี่ยนชื่อ</string>
     <string name="section_priority">สำคัญ</string>
     <string name="section_other">อื่นๆ</string>
-    <string name="layout_hint">ดาว = ปักไว้ด้านบน · ลูกศร = ย้าย · ขนาดการ์ด = เล็กหรือใหญ่ · แท็ก = หมวดหมู่ กดการ์ดค้างไว้เพื่อกลับมาที่นี่</string>
+    <string name="layout_hint">ดาว = ปักไว้ด้านบน · ลูกศร = ย้าย · ป้าย = พื้นที่ กดค้างที่การ์ดแล้วลากเพื่อย้ายได้ แม้แต่ไปยังพื้นที่อื่น</string>
     <string name="layout_priority">ทำเครื่องหมายว่าสำคัญ</string>
     <string name="layout_unpriority">ยกเลิกความสำคัญ</string>
     <string name="layout_move_up">เลื่อนขึ้น</string>
@@ -2047,7 +2047,7 @@
     <string name="pending_off_in">ปิดในอีก %1$s</string>
     <string name="step_input_range">อยู่นอกช่วงที่อนุญาต</string>
     <string name="app_name" translatable="false">SwitchGuard</string>
-    <string name="loc_consent_title">ข้อมูลตำแหน่ง</string>
+    <string name="loc_consent_title">SwitchGuard ใช้ตำแหน่งของคุณอย่างไร</string>
     <string name="loc_consent_zone">SwitchGuard เก็บรวบรวมข้อมูลตำแหน่งเพื่อเปิดใช้การทำงานอัตโนมัติตามโซน (เปิดหรือปิดอุปกรณ์ของคุณเมื่อคุณมาถึงหรือออกจากโซนที่คุณเลือก) แม้ในขณะที่แอปปิดอยู่หรือไม่ได้ใช้งาน ตำแหน่งของคุณจะอยู่ในโทรศัพท์เครื่องนี้ และไม่ถูกส่งไปยังเซิร์ฟเวอร์ใดหรือแชร์กับผู้ใด</string>
     <string name="loc_consent_weather">SwitchGuard เก็บรวบรวมตำแหน่งโดยประมาณของคุณเพื่อเปิดใช้กฎตามเวลาพระอาทิตย์ขึ้น พระอาทิตย์ตก และอุณหภูมิภายนอก ตำแหน่งจะถูกอ่านหนึ่งครั้งในตอนนี้และเก็บไว้ในอุปกรณ์นี้ สำหรับอุณหภูมิจะถูกส่งไปยัง Open-Meteo โดยปัดเศษประมาณ 100 ม.</string>
     <string name="loc_consent_map">SwitchGuard ใช้ตำแหน่งของคุณเพื่อเลื่อนแผนที่ไปยังจุดที่คุณอยู่ขณะเลือกโซน ตำแหน่งจะถูกอ่านหนึ่งครั้งในตอนนี้ เพื่อเลื่อนแผนที่เท่านั้น</string>

@@ -182,7 +182,7 @@
     <string name="action_rename">Zmień nazwę</string>
     <string name="section_priority">Priorytetowe</string>
     <string name="section_other">Pozostałe</string>
-    <string name="layout_hint">Gwiazdka = zawsze na górze · strzałki = przesuń · rozmiar karty = mała lub duża · etykieta = kategoria. Przytrzymaj kartę, aby tu wrócić.</string>
+    <string name="layout_hint">Gwiazdka = trzymaj na górze · strzałki = przesuń · etykieta = strefa. Możesz też przytrzymać kartę i ją przeciągnąć, nawet do innej strefy.</string>
     <string name="layout_priority">Oznacz jako priorytetowe</string>
     <string name="layout_unpriority">Usuń priorytet</string>
     <string name="layout_move_up">Przesuń w górę</string>
@@ -2161,7 +2161,7 @@ Włączanie i wyłączanie urządzeń oraz sceny muszą być dozwolone w aplikac
     <string name="pending_off_in">Wyłączy się za %1$s</string>
     <string name="step_input_range">Poza dozwolonym zakresem</string>
     <string name="app_name" translatable="false">SwitchGuard</string>
-    <string name="loc_consent_title">Dane o lokalizacji</string>
+    <string name="loc_consent_title">Jak SwitchGuard używa Twojej lokalizacji</string>
     <string name="loc_consent_zone">SwitchGuard zbiera dane o lokalizacji, aby umożliwić automatyzacje stref (włączanie i wyłączanie urządzeń, gdy wchodzisz do wybranej strefy lub ją opuszczasz), nawet gdy aplikacja jest zamknięta lub nieużywana. Twoja lokalizacja pozostaje na tym telefonie i nigdy nie jest wysyłana na żaden serwer ani nikomu udostępniana.</string>
     <string name="loc_consent_weather">SwitchGuard zbiera Twoją przybliżoną lokalizację, aby umożliwić reguły wschodu słońca, zachodu słońca i temperatury zewnętrznej. Jest odczytywana raz, teraz, i przechowywana na tym urządzeniu; dla temperatury jest wysyłana do Open-Meteo zaokrąglona do około 100 m.</string>
     <string name="loc_consent_map">SwitchGuard używa Twojej lokalizacji, aby wyśrodkować mapę na miejscu, w którym jesteś, gdy wybierasz strefę. Jest odczytywana raz, teraz, tylko po to, aby przesunąć mapę.</string>

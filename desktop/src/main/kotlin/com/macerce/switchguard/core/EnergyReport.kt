@@ -138,6 +138,10 @@ object EnergyReport {
         return EnergySummary(period, start, end, buckets)
     }
 
+    /** [from, until) içinde watt ölçümlerinin gerçekten kapsadığı süre (her ölçüm sonrakine kadar, en çok [maxGapMs]). */
+    fun coveredMs(samples: List<PowerSample>, from: Long, until: Long, maxGapMs: Long = EnergyMath.MAX_GAP_MS): Long =
+        bucket(samples, from, until, until, maxGapMs).coveredMs
+
     private fun bucket(samples: List<PowerSample>, from: Long, until: Long, end: Long, maxGapMs: Long): EnergyBucket {
         if (until <= from) return EnergyBucket(from, end, 0.0, null, null, null, 0)
         // İlk ilgili ölçüm: aralığın başından önceki son ölçüm.

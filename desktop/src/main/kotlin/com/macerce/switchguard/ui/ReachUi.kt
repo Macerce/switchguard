@@ -44,6 +44,12 @@ import com.macerce.switchguard.core.DeviceSnapshot
 import com.macerce.switchguard.core.Reach
 import com.macerce.switchguard.data.Store
 import com.macerce.switchguard.desktop.ui.tileColor
+import com.macerce.switchguard.desktop.ui.AmbientBackdrop
+import com.macerce.switchguard.desktop.ui.GlassCard
+import com.macerce.switchguard.desktop.ui.LocalNextColors
+import com.macerce.switchguard.desktop.ui.nextGlass
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 
 fun Reach.icon(): ImageVector = when (this) {
     Reach.LOCAL -> Icons.Rounded.Home
@@ -99,7 +105,10 @@ fun ReachCard(device: DeviceSnapshot) {
     var guide by remember { mutableStateOf(false) }
     SectionTitle(stringResource(R.string.reach_section))
     SectionCard {
-        Column(Modifier.clickable { guide = true }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            Modifier.tvFocusRing(RoundedCornerShape(20.dp), inside = true).clickable { guide = true }.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HueIcon(reach.icon(), reach.hue(), size = 32.dp)
                 Text(
@@ -126,15 +135,26 @@ fun LocalAwayNote(devices: List<DeviceSnapshot>) {
     val locals = devices.filter { store.reachOf(it) == Reach.LOCAL }
     if (locals.isEmpty() || locals.any { it.online }) return
     var guide by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(18.dp)
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(tileColor()).clickable { guide = true }.padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    // Bilgi notu (uyarı değil): azur kenarlı cam kart; dokununca rehber.
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        shape = RoundedCornerShape(20.dp),
+        accent = LocalNextColors.current.glowAzure,
+        onClick = { guide = true },
     ) {
-        HueIcon(Icons.Rounded.Home, Hue.TEAL, size = 32.dp)
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.reach_away_title, locals.size), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.reach_away_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HueIcon(Icons.Rounded.Home, Hue.BLUE, size = 34.dp)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.reach_away_title, locals.size), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(R.string.reach_away_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight, null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            )
         }
     }
     if (guide) ReachGuideDialog { guide = false }
@@ -164,6 +184,8 @@ fun RuleReachNote(deviceIds: Collection<String>) {
 /** "Neyi nereden kullanırım?" rehberi: marka marka evde/dışarıda, kuralların nerede çalıştığı, dışarıdan erişim yolları. */
 @Composable
 fun ReachGuideDialog(close: () -> Unit) {
+    var remote by remember { mutableStateOf(false) }
+    if (remote) RemoteAccessDialog { remote = false }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -187,6 +209,7 @@ fun ReachGuideDialog(close: () -> Unit) {
                     }
                     GuideTile(Icons.Rounded.SyncAlt, Hue.TEAL, stringResource(R.string.reach_remote_title)) {
                         Text(stringResource(R.string.reach_remote_body), style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = { remote = true }, modifier = Modifier.tvFocusRing()) { Text(stringResource(R.string.remote_open)) }
                     }
                     TextButton(onClick = close, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.action_close)) }
                 }
@@ -199,7 +222,7 @@ fun ReachGuideDialog(close: () -> Unit) {
 private fun GuideTile(icon: ImageVector, hue: Hue, title: String, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(tileColor()).padding(16.dp),
+        Modifier.fillMaxWidth().nextGlass(shape = shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -207,5 +230,48 @@ private fun GuideTile(icon: ImageVector, hue: Hue, title: String, content: @Comp
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 12.dp))
         }
         content()
+    }
+}
+
+/**
+ * Yerel cihazlara dışarıdan erişim, adım adım (Tailscale alt ağ yönlendirici + sabit IP). Port açma önerilmez.
+ * Metin docs/remote-access-guide.md ile aynı; kişisel ağ bilgisi yok.
+ */
+@Composable
+fun RemoteAccessDialog(close: () -> Unit) {
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                AppTopBar(stringResource(R.string.remote_access), navigationIcon = { BackButton(close) }, small = true)
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    GuideTile(Icons.Rounded.Cloud, Hue.BLUE, stringResource(R.string.remote_check_title)) {
+                        Text(stringResource(R.string.remote_check_body), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    GuideTile(Icons.Rounded.Close, Hue.RED, stringResource(R.string.remote_port_title)) {
+                        Text(stringResource(R.string.remote_port_body), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    GuideTile(Icons.Rounded.SyncAlt, Hue.TEAL, stringResource(R.string.remote_steps_title)) {
+                        Text(stringResource(R.string.remote_steps_intro), style = MaterialTheme.typography.bodyMedium)
+                        listOf(
+                            R.string.remote_step_1, R.string.remote_step_2, R.string.remote_step_3, R.string.remote_step_4,
+                            R.string.remote_step_5, R.string.remote_step_6, R.string.remote_step_7,
+                        ).forEachIndexed { i, res ->
+                            Row(verticalAlignment = Alignment.Top) {
+                                Text("${i + 1}.", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = 8.dp))
+                                Text(stringResource(res), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        Text(stringResource(R.string.remote_result), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    }
+                    GuideTile(Icons.Rounded.Info, Hue.INDIGO, stringResource(R.string.remote_notes_title)) {
+                        Text(stringResource(R.string.remote_notes_body), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    TextButton(onClick = close, modifier = Modifier.align(Alignment.End).tvFocusRing()) { Text(stringResource(R.string.action_close)) }
+                }
+            }
+        }
     }
 }

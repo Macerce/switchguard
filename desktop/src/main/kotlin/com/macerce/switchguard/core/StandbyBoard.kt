@@ -7,9 +7,13 @@ import java.util.TimeZone
  * Veriler dışarıdan verilir (Store/MetricsLog), burada yalnızca hesap var.
  */
 object StandbyBoard {
-    enum class UpcomingKind { SUNRISE, SUNSET, CYCLE_START, CYCLE_STEP, CYCLE_END, TEMPLATE }
+    enum class UpcomingKind { SUNRISE, SUNSET, CLOCK, CYCLE_START, CYCLE_STEP, CYCLE_END, TEMPLATE }
 
-    data class Upcoming(val time: Long, val name: String, val kind: UpcomingKind)
+    /**
+     * [planned]: zamanı belli ama kuralın koşulları (cihaz durumu, evde/dışarıda) o an değerlendirilecek; çalışması
+     * kesin değil, "Planlandı" diye gösterilir.
+     */
+    data class Upcoming(val time: Long, val name: String, val kind: UpcomingKind, val planned: Boolean = false)
 
     /** Bekleme ekranının bakacağı ileri süre. */
     const val HORIZON_MS = 24 * 3_600_000L
@@ -33,16 +37,30 @@ object StandbyBoard {
     ): List<Upcoming> {
         val until = now + horizonMs
         val out = mutableListOf<Upcoming>()
-        if (latitude != null && longitude != null) {
-            for (a in automations) {
-                if (!a.enabled || !a.trigger.kind.isSun) continue
-                val sunrise = a.trigger.kind == TriggerKind.SUNRISE
-                // Kayma yüzünden bugünkü vakit dünün ya da yarının tarafına düşebilir: üç gün denenir.
-                val at = (-1..2).asSequence()
-                    .mapNotNull { d -> Sun.time(now + d * 86_400_000L, latitude, longitude, sunrise, zone)?.plus(a.trigger.minutes * 60_000L) }
-                    .filter { it in (now + 1)..until && (a.window == null || a.window.contains(it, zone)) }
-                    .minOrNull() ?: continue
-                out += Upcoming(at, a.name, if (sunrise) UpcomingKind.SUNRISE else UpcomingKind.SUNSET)
+        // Kuralların zamanı belli tetikleyicileri (ek tetikleyiciler dahil): gün doğumu/batımı ve sabit saat.
+        for (a in automations) {
+            if (!a.enabled) continue
+            val planned = a.conditions.isNotEmpty() || a.presence != null
+            for (t in a.allTriggers) {
+                val (at, kind) = when {
+                    t.kind.isSun -> {
+                        if (latitude == null || longitude == null) continue
+                        val sunrise = t.kind == TriggerKind.SUNRISE
+                        // Kayma yüzünden bugünkü vakit dünün ya da yarının tarafına düşebilir: üç gün denenir.
+                        val at = (-1..2).asSequence()
+                            .mapNotNull { d -> Sun.time(now + d * 86_400_000L, latitude, longitude, sunrise, zone)?.plus(t.minutes * 60_000L) }
+                            .filter { it in (now + 1)..until && (a.window == null || a.window.contains(it, zone)) }
+                            .minOrNull() ?: continue
+                        at to (if (sunrise) UpcomingKind.SUNRISE else UpcomingKind.SUNSET)
+                    }
+                    t.kind.isClock -> {
+                        val at = ClockTrigger.nextAt(t.minutes, t.days, now, zone) ?: continue
+                        if (at !in (now + 1)..until || (a.window != null && !a.window.contains(at, zone))) continue
+                        at to UpcomingKind.CLOCK
+                    }
+                    else -> continue
+                }
+                out += Upcoming(at, a.name, kind, planned)
             }
         }
         for (c in cycles) {

@@ -307,9 +307,9 @@
     <string name="reach_guide">อะไรใช้ได้จากที่ไหน?</string>
     <string name="reach_guide_desc">อุปกรณ์ใดใช้ได้ในบ้าน นอกบ้าน และไม่มีอินเทอร์เน็ต</string>
     <string name="reach_guide_intro">SwitchGuard คุยกับอุปกรณ์สองทาง: ตรงผ่าน Wi-Fi บ้าน (โลคัล) หรือผ่านเซิร์ฟเวอร์ผู้ผลิต (อินเทอร์เน็ต) ด้านล่างแสดงว่าอุปกรณ์ใดใช้ได้ในบ้าน นอกบ้าน และเมื่ออินเทอร์เน็ตล่ม</string>
-    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); Home Assistant และเครื่องพิมพ์ 3D ที่ไม่มีที่อยู่ภายนอก</string>
+    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); Home Assistant ที่ไม่มีที่อยู่ภายนอก</string>
     <string name="reach_brands_cloud">eWeLink (เมื่อปิดการควบคุมโลคัล), Tuya / Smart Life (ไม่มีคีย์โลคัล)</string>
-    <string name="reach_brands_both">eWeLink (ค่าเริ่มต้น), Tuya ที่มีคีย์โลคัล, Home Assistant และเครื่องพิมพ์ 3D ที่มีที่อยู่ภายนอก</string>
+    <string name="reach_brands_both">eWeLink (ค่าเริ่มต้น), Tuya ที่มีคีย์โลคัล, Home Assistant ที่มีที่อยู่ภายนอก</string>
     <string name="reach_rules_title">กฎทำงานที่ไหน?</string>
     <string name="reach_rules_body">กฎ การแจ้งเตือน และการเฝ้าดูทำงานบนโทรศัพท์เครื่องนี้ หากกฎใช้อุปกรณ์ที่อยู่เฉพาะเครือข่ายบ้าน กฎจะทำงานเมื่อโทรศัพท์อยู่บ้านเท่านั้น หากต้องการเฝ้าทุกอย่างตลอดเวลา ให้ติดตั้ง SwitchGuard บนโทรศัพท์หรือแท็บเล็ตที่วางไว้ที่บ้าน เปิดเครื่องและชาร์จไว้</string>
     <string name="reach_remote_title">ใช้อุปกรณ์โลคัลจากนอกบ้าน</string>

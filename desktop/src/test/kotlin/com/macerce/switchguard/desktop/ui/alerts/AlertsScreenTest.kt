@@ -200,7 +200,7 @@ class AlertsScreenTest {
         graph.appState.select(AppState.Tab.ALERTS)
         compose.waitForIdle()
         compose.onNodeWithText("Alarm sound").assertDoesNotExist()
-        compose.onNodeWithText("Device alerts").assertExists()
+        compose.onNodeWithText("Device alerts", ignoreCase = true).assertExists()
     }
 
     @Test

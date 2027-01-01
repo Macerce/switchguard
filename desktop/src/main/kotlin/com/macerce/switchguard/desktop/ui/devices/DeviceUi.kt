@@ -63,15 +63,16 @@ fun rememberSwitchControl(device: DeviceSnapshot, channel: Int, on: Boolean): Sw
     var timeout by remember(device.id, channel) { mutableStateOf<Job?>(null) }
     // Gerçek durum beklenen değere ulaşınca bekleme durumunu temizle.
     LaunchedEffect(on) { if (pending == on) pending = null }
-    // Kapatırken onay istenen cihaz (grup, alan) elle kapatılmadan önce sorulur (telefon 2.52).
-    var asking by remember(device.id, channel) { mutableStateOf(false) }
+    // Kapatırken onay istenen ya da döngüsü/kuralı süren cihaz (grup, alan) elle değiştirilmeden önce sorulur (telefon 2.87).
+    var asking by remember(device.id, channel) { mutableStateOf<com.macerce.switchguard.ui.SwitchAsk?>(null) }
     lateinit var send: (Boolean) -> Unit
-    if (asking) com.macerce.switchguard.ui.ConfirmOffDialog(device, channel, onDismiss = { asking = false }) { asking = false; send(false) }
+    asking?.let { ask -> com.macerce.switchguard.ui.ConfirmSwitchDialog(device, channel, ask, onDismiss = { asking = null }) { asking = null; send(ask.on) } }
     send = { target ->
         pending = target
         timeout?.cancel()
         timeout = scope.launch {
-            delay(15_000)
+            // Grupta korunan üye eski durumda kalabilir: uzun beklenmez.
+            delay(if (com.macerce.switchguard.core.DeviceGroup.isGroup(device.id)) 2_000 else 15_000)
             pending = null
         }
         // Sonuç motor iş parçacığında gelir ve hiç gelmeyebilir (izleme durursa): beklenmez.
@@ -85,8 +86,11 @@ fun rememberSwitchControl(device: DeviceSnapshot, channel: Int, on: Boolean): Sw
             }
         }
     }
-    return SwitchControl(pending ?: on, pending != null) { target ->
-        if (com.macerce.switchguard.ui.PhoneShim.graph.store.needsConfirm(device.id, target)) asking = true else send(target)
+    return SwitchControl(pending ?: on, pending != null) { wanted ->
+        val context = com.macerce.switchguard.ui.DesktopContext
+        val target = com.macerce.switchguard.data.BusyState.target(context, device.id, wanted)
+        val ask = com.macerce.switchguard.ui.switchAsk(context, device.id, channel, target)
+        if (ask != null) asking = ask else send(target)
     }
 }
 
@@ -109,7 +113,7 @@ fun HintIconButton(
             Surface(
                 color = MaterialTheme.colorScheme.inverseSurface,
                 contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(14.dp),
             ) {
                 Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
             }

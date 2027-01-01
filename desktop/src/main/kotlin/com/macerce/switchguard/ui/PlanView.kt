@@ -78,7 +78,6 @@ fun pinLook(d: DeviceSnapshot?): PinLook {
         else -> PinState.OFF
     }
     val icon = when {
-        d.printer != null -> Icons.Rounded.Print
         SensorKind.WATER in d.sensors -> Icons.Rounded.WaterDrop
         SensorKind.DOOR in d.sensors -> Icons.Rounded.MeetingRoom
         SensorKind.MOTION in d.sensors -> Icons.Rounded.DirectionsRun

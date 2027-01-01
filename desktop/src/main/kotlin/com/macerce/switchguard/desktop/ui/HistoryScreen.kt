@@ -154,8 +154,7 @@ fun HistoryScreen(
                             item(key = "c" + dayEvents.first().id) {
                                 SectionCard {
                                     dayEvents.forEachIndexed { i, e ->
-                                        if (i > 0) RowDivider(70.dp)
-                                        EventRow(e, showDevice = false)
+                                        EventRow(e, showDevice = false, first = i == 0, last = i == dayEvents.lastIndex)
                                     }
                                 }
                             }

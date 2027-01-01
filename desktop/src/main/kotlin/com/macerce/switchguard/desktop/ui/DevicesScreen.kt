@@ -37,6 +37,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
+import com.macerce.switchguard.data.ConnState
+import androidx.compose.runtime.mutableStateMapOf
+import com.macerce.switchguard.ui.AlarmBanner
+import com.macerce.switchguard.ui.DeviceFilter
+import com.macerce.switchguard.ui.DeviceTile
+import com.macerce.switchguard.ui.EmptyDevices
+import com.macerce.switchguard.ui.FilterBar
+import com.macerce.switchguard.ui.GlassChip
+import com.macerce.switchguard.ui.OfflineStrip
+import com.macerce.switchguard.ui.ShortcutRow
+import com.macerce.switchguard.ui.StatusPlate
 import com.macerce.switchguard.core.AreaSummary
 import com.macerce.switchguard.core.Category
 import com.macerce.switchguard.core.DeviceSnapshot
@@ -70,13 +81,9 @@ import com.macerce.switchguard.core.DeviceSection
 import com.macerce.switchguard.data.LiveState
 import com.macerce.switchguard.desktop.AppGraph
 import com.macerce.switchguard.desktop.i18n.Strings
-import com.macerce.switchguard.desktop.ui.devices.AlarmBanner
 import com.macerce.switchguard.desktop.ui.devices.BlindCard
 import com.macerce.switchguard.desktop.ui.devices.CategoriesDialog
-import com.macerce.switchguard.desktop.ui.devices.DeviceTile
 import com.macerce.switchguard.desktop.ui.devices.DeviceUi
-import com.macerce.switchguard.desktop.ui.devices.EmptyDevices
-import com.macerce.switchguard.desktop.ui.devices.GuardCard
 import com.macerce.switchguard.desktop.ui.devices.HintIconButton
 import com.macerce.switchguard.desktop.ui.devices.LayoutEditBar
 import com.macerce.switchguard.desktop.ui.devices.LayoutEditHint
@@ -146,14 +153,14 @@ fun DevicesScreen(
     // Alan sayfası (Home Assistant'taki gibi): alan kartına tıklayınca yalnız o alanın cihazları gösterilir.
     var openAreaId by remember { mutableStateOf<String?>(null) }
     val openArea = layout.categories.firstOrNull { it.id == openAreaId }
-    val inviteDismissed = remember(version) { store.areasInviteDismissed }
-    val areaGroups = remember(version) { store.snapshotsWithGroups.filter { DeviceGroup.isArea(it.id) }.associateBy { it.id } }
     val areaSummaries = remember(version) { layout.categories.associate { it.id to AreaSummary.of(it.id, layout, devices) } }
     var newArea by remember { mutableStateOf(false) }
     var areaMembers by remember { mutableStateOf(false) }
     var areaRename by remember { mutableStateOf(false) }
     var areaExclude by remember { mutableStateOf(false) }
-    var areaConfirm by remember { mutableStateOf(false) }
+    var areaConfirm by remember { mutableStateOf<com.macerce.switchguard.ui.SwitchAsk?>(null) }
+    // Plakadaki/çiplerdeki sayıya tıklayınca liste süzülür (açık / çevrimdışı); yeniden tıklayınca kalkar (telefon 2.82).
+    var filter by remember { mutableStateOf<DeviceFilter?>(null) }
     var lanAdd by remember { mutableStateOf(false) }
     // Telefon 2.62–2.66: Home Assistant paneli, mekânlar (kat planı), kilit/garaj/panjur.
     var haPanel by remember { mutableStateOf(false) }
@@ -199,20 +206,30 @@ fun DevicesScreen(
         saveLayout(store.deviceLayout.renameCategory(openArea.id, it))
     }
     val areaAll: (Boolean) -> Unit = { on -> openArea?.let { engine.control(DeviceGroup.areaDeviceId(it.id), 0, on) } }
-    if (areaConfirm && openArea != null) {
-        com.macerce.switchguard.ui.ConfirmOffDialog(DeviceSnapshot(DeviceGroup.areaDeviceId(openArea.id), openArea.name, true, mapOf(0 to true)), 0,
-            onDismiss = { areaConfirm = false }) { areaConfirm = false; areaAll(false) }
+    areaConfirm?.let { ask ->
+        if (openArea != null) com.macerce.switchguard.ui.ConfirmSwitchDialog(
+            DeviceSnapshot(DeviceGroup.areaDeviceId(openArea.id), openArea.name, true, mapOf(0 to true)), 0, ask,
+            onDismiss = { areaConfirm = null },
+        ) { areaConfirm = null; areaAll(ask.on) }
     }
+    // Bağlantı yokken bulut cihazlarının durumu son bilinen: kartlar soluk (yerel ağdakiler güncel kalır).
+    val stale = hasAccount && (!monitoring || connection.state in setOf(ConnState.STOPPED, ConnState.NO_INTERNET, ConnState.AUTH_ERROR, ConnState.ERROR))
 
     // Sürükle-bırak: sürüklerken bölümler bellekteki sıradan kurulur, bırakınca sıra bir kez yazılır.
     val sortedIds = remember(version) { layout.sorted(shown).map { it.id } }
     val order = remember { DragOrder() }
     LaunchedEffect(sortedIds) { order.show(sortedIds) }
-    val shownLayout = if (order.dragging) layout.copy(order = order.ids) else layout
-    val sections = remember(shownLayout, shown, openArea, editMode) {
+    // Sürüklerken başka bölüme (alan, öncelikli, diğer) geçen kartlar: bırakınca o bölüme yerleşir (telefon 2.84).
+    val dragPlaced = remember { mutableStateMapOf<String, String>() }
+    val shownLayout = if (order.dragging) {
+        dragPlaced.entries.fold(layout.copy(order = order.ids)) { l, (id, key) -> l.placeIn(id, key) }
+    } else layout
+    val sections = remember(shownLayout, shown, openArea, filter, editMode) {
         // Ana ekranda gizlenen cihazlar yalnız düzenlemede (soluk) görünür; alan sayfasında hep görünür.
         val home = if (editMode) shown else shown.filterNot { it.id in shownLayout.hidden }
-        if (openArea == null) shownLayout.sections(home)
+        val f = filter
+        if (f != null && openArea == null) listOf(DeviceSection(DeviceSection.Kind.ALL, null, shownLayout.sorted(home).filter { f.matches(it) }))
+        else if (openArea == null) shownLayout.sections(home)
         else listOf(DeviceSection(DeviceSection.Kind.ALL, null, shownLayout.sorted(shown).filter { shownLayout.categoryOf[it.id] == openArea.id }))
     }
     val sectionOf = remember(sections) { sections.flatMap { s -> s.devices.map { it.id to s.key } }.toMap() }
@@ -265,12 +282,7 @@ fun DevicesScreen(
                         if (editMode) {
                             TextButton(onClick = { editMode = false }, modifier = Modifier.testTag("edit-done")) { Text(str("action_done")) }
                         } else {
-                            if (devices.isNotEmpty() && openArea == null) {
-                                HintIconButton(Icons.Rounded.Add, str("area_new"), { newArea = true }, Modifier.testTag("new-area"))
-                                HintIconButton(Icons.Rounded.Bolt, str("home_energy"), { homeEnergy = true }, Modifier.testTag("home-energy"))
-                            }
-                            HintIconButton(Icons.Rounded.Router, str("lan_add"), { lanAdd = true }, Modifier.testTag("lan-add"))
-                            // Mekân, kapı/panjur ve HA paneli tek menüde (telefondaki "⋮" gibi): başlık sığsın.
+                            // Ekleme işleri, ev enerjisi ve HA paneli tek menüde (telefondaki "⋮" gibi): başlık sığsın.
                             if (openArea == null) Box {
                                 var more by remember { mutableStateOf(false) }
                                 HintIconButton(Icons.Rounded.MoreVert, str("action_more"), { more = true }, Modifier.testTag("devices-more"))
@@ -281,13 +293,18 @@ fun DevicesScreen(
                                             text = { Text(str(key)) }, leadingIcon = { Icon(icon, null) },
                                             onClick = { more = false; go() }, modifier = Modifier.testTag(tag),
                                         )
+                                    entry(Icons.Rounded.Router, "lan_add", "lan-add") { lanAdd = true }
+                                    if (devices.isNotEmpty()) {
+                                        entry(Icons.Rounded.Bolt, "home_energy", "home-energy") { homeEnergy = true }
+                                        entry(Icons.Rounded.Add, "area_new", "new-area") { newArea = true }
+                                    }
                                     if (hasAccount) entry(Icons.Rounded.Home, "site_new", "site-new") { newSite = true }
                                     if (hasAccount) entry(Icons.Rounded.Lock, "acc_add", "access-add") { accessNew = true }
                                     if (store.haServer != null) entry(Icons.Rounded.Dashboard, "ha_panel", "ha-panel") { haPanel = true }
                                 }
                             }
                             if (devices.isNotEmpty()) {
-                                HintIconButton(Icons.Rounded.Tune, str("action_edit_layout"), { editMode = true }, Modifier.testTag("edit-layout"))
+                                HintIconButton(Icons.Rounded.Tune, str("action_edit_layout"), { openAreaId = null; filter = null; editMode = true }, Modifier.testTag("edit-layout"))
                                 HintIconButton(
                                     Icons.Rounded.Nightlight, str("board_menu"),
                                     { graph.appState.openStandby() }, Modifier.testTag("open-standby"),
@@ -313,31 +330,49 @@ fun DevicesScreen(
                 )
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     val reorder = rememberReorderableLazyGridState(gridState) { from, to ->
-                        val a = from.key as? String
-                        val b = to.key as? String
-                        // Bölümler arası taşıma yok: öncelik ve kategori kendi araçlarıyla değişir.
-                        if (a != null && b != null && currentSectionOf[a] != null && currentSectionOf[a] == currentSectionOf[b]) {
-                            order.move(a, b)
+                        // Kanal kartlarının anahtarı "kimlik#chN": sıra cihaz kimliğiyle tutulur.
+                        val a = (from.key as? String)?.substringBefore("#ch") ?: return@rememberReorderableLazyGridState
+                        val toKey = to.key as? String ?: return@rememberReorderableLazyGridState
+                        val fromSection = currentSectionOf[a] ?: return@rememberReorderableLazyGridState
+                        // Boş bölümün yer tutucusu: kart o bölüme geçer.
+                        if (toKey.startsWith(EMPTY_SECTION_KEY)) {
+                            dragPlaced[a] = toKey.removePrefix(EMPTY_SECTION_KEY)
+                            return@rememberReorderableLazyGridState
+                        }
+                        val b = toKey.substringBefore("#ch")
+                        val toSection = currentSectionOf[b] ?: return@rememberReorderableLazyGridState
+                        if (toSection != fromSection) dragPlaced[a] = toSection
+                        if (a != b) order.move(a, b)
+                    }
+                    // Yeni sıra ve bölüm değişikliği bırakınca bir kez kaydedilir.
+                    val dragStart: (androidx.compose.ui.geometry.Offset) -> Unit = { dragPlaced.clear(); order.begin(sortedIds) }
+                    val dragStop: () -> Unit = {
+                        val ids = order.end()
+                        val placed = dragPlaced.toMap()
+                        dragPlaced.clear()
+                        if (ids != null || placed.isNotEmpty()) {
+                            val base = store.deviceLayout.let { l -> if (ids != null) l.copy(order = ids) else l }
+                            saveLayout(placed.entries.fold(base) { l, (id, key) -> l.placeIn(id, key) })
                         }
                     }
                     val full: (LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
                     LazyVerticalGrid(
                         state = gridState,
-                        columns = GridCells.Adaptive(minSize = 220.dp),
+                        columns = GridCells.Adaptive(minSize = 340.dp),
                         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxSize().testTag("devices-grid"),
                     ) {
                         if (alarm.isNotEmpty()) {
                             item(key = "alarm", span = full) { AlarmBanner(alarm) { graph.dismissAlarm() } }
                         }
-                        if (!editMode && openArea == null) {
+                        if (!editMode) {
                             item(key = "guard", span = full) {
                                 if (hasAccount) {
-                                    GuardCard(
+                                    StatusPlate(
                                         connection.state, connection.detail, connection.lastSync, monitoring, devices,
-                                        onStart = { engine.start() }, onStop = { engine.stop() },
+                                        onEnergy = { homeEnergy = true }, onStart = { engine.start() }, onStop = { engine.stop() },
                                     )
                                 } else {
                                     NoAccountCard(
@@ -347,6 +382,10 @@ fun DevicesScreen(
                                     )
                                 }
                             }
+                            // Sorun önce: çevrimdışı cihaz varsa plakanın hemen altında tek şerit.
+                            if (hasAccount && devices.any { !it.online && !DeviceGroup.isGroup(it.id) }) item(key = "offline", span = full) {
+                                OfflineStrip(devices) { openAreaId = null; filter = DeviceFilter.OFFLINE }
+                            }
                             val sessionText = warning ?: if (sessionLost) strings["session_lost_body"] else null
                             if (sessionText != null) {
                                 item(key = "session", span = full) {
@@ -355,19 +394,10 @@ fun DevicesScreen(
                             }
                             blind?.let { text -> item(key = "blind", span = full) { BlindCard(text) } }
                         }
-                        if (!editMode && openArea == null) item(key = "local-away", span = full) { com.macerce.switchguard.ui.LocalAwayNote(devices) }
-                        if (!editMode && openArea != null) {
-                            val areaAccess = accessList.filter { layout.categoryOf[it.deviceId] == openArea.id }
-                            if (areaAccess.isNotEmpty()) item(key = "area-access", span = full) {
-                                com.macerce.switchguard.ui.AccessStrip(areaAccess, devices) { accessEdit = it }
-                            }
-                        }
-                        if (openArea == null && !editMode && accessList.isNotEmpty()) item(key = "access", span = full) {
-                            com.macerce.switchguard.ui.AccessStrip(accessList, devices) { accessEdit = it }
-                        }
-                        // Mekânlar (ev, iş yeri): plan kartları; tıklayınca mekânın planı açılır.
-                        if (openArea == null && !editMode && hasAccount && devices.isNotEmpty()) item(key = "sites", span = full) {
-                            com.macerce.switchguard.ui.SitesStrip(sites, devices, onOpen = { openSiteId = it }, onNew = { newSite = true })
+                        // Evde değilken yerel ağ cihazlarının neden çevrimdışı göründüğü (yalnız gerçekten gerekiyorsa).
+                        val locals = devices.filter { store.reachOf(it) == com.macerce.switchguard.core.Reach.LOCAL }
+                        if (!editMode && openArea == null && locals.isNotEmpty() && locals.none { it.online }) {
+                            item(key = "local-away", span = full) { com.macerce.switchguard.ui.LocalAwayNote(devices) }
                         }
                         if (hasAccount && devices.isEmpty()) {
                             item(key = "empty", span = full) { EmptyDevices(showTuyaHint = store.hasTuya) }
@@ -377,12 +407,29 @@ fun DevicesScreen(
                                 LayoutEditHint(onCategories = { showCategories = true }, onAddGroup = { editingGroup = NEW_GROUP })
                             }
                         }
+                        // Alanlar ve süzgeçler tek satırlık çipler: tıklayınca liste o alana ya da duruma daralır, yeniden tıklayınca Tümü.
+                        if (!editMode && hasAccount && devices.isNotEmpty()) item(key = "chips", span = full) {
+                            val home = shown.filterNot { it.id in layout.hidden }
+                            FilterBar(
+                                total = home.size,
+                                areas = layout.categories.filter { it.id !in layout.hidden }.map { a -> a to shown.count { layout.categoryOf[it.id] == a.id } },
+                                onCount = home.count { DeviceFilter.ON.matches(it) },
+                                offlineCount = home.count { DeviceFilter.OFFLINE.matches(it) },
+                                selectedArea = openArea?.id,
+                                filter = filter,
+                                onAll = { openAreaId = null; filter = null },
+                                onArea = { id -> filter = null; openAreaId = if (openAreaId == id) null else id },
+                                onFilter = { f -> openAreaId = null; filter = if (filter == f) null else f },
+                                onNewArea = { newArea = true },
+                            )
+                        }
                         if (!editMode && openArea != null) {
                             item(key = "area-hero", span = full) {
-                                com.macerce.switchguard.ui.AreaHero(
+                                com.macerce.switchguard.ui.AreaHeader(
                                     openArea, areaSummaries[openArea.id] ?: AreaSummary.of(emptyList()),
                                     onAll = { on ->
-                                        if (store.needsConfirm(DeviceGroup.areaDeviceId(openArea.id), on)) areaConfirm = true else areaAll(on)
+                                        val ask = com.macerce.switchguard.ui.switchAsk(com.macerce.switchguard.ui.DesktopContext, DeviceGroup.areaDeviceId(openArea.id), 0, on)
+                                        if (ask != null) areaConfirm = ask else areaAll(on)
                                     },
                                     onMembers = { areaMembers = true },
                                     onRename = { areaRename = true },
@@ -392,6 +439,10 @@ fun DevicesScreen(
                                     onExclude = { areaExclude = true },
                                 )
                             }
+                            val areaAccess = accessList.filter { layout.categoryOf[it.deviceId] == openArea.id }
+                            if (areaAccess.isNotEmpty()) item(key = "area-access", span = full) {
+                                com.macerce.switchguard.ui.AccessStrip(areaAccess, devices) { accessEdit = it }
+                            }
                             if (sections.first().devices.isEmpty()) {
                                 item(key = "area-empty", span = full) {
                                     Text(str("category_no_devices"), style = MaterialTheme.typography.bodyMedium,
@@ -399,37 +450,14 @@ fun DevicesScreen(
                                 }
                             }
                         }
-                        // Ana sayfada alan kartları; tıklayınca alanın sayfası açılır. Düzenlemede araç çubuğu (taşı, boyut, simge, gizle, sil).
-                        if (openArea == null && devices.isNotEmpty()) {
-                            if (layout.categories.isEmpty()) {
-                                if (!editMode && !inviteDismissed) item(key = "area-invite", span = full) {
-                                    com.macerce.switchguard.ui.AreaInviteCard(onCreate = { newArea = true }, onDismiss = { store.areasInviteDismissed = true })
-                                }
-                            } else {
-                                val areaList = layout.categories.filter { editMode || it.id !in layout.hidden }
-                                if (areaList.isNotEmpty()) item(key = "areas-title", span = full) {
-                                    Text(str("areas_title"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(start = 4.dp, top = 6.dp))
-                                }
-                                itemsIndexed(
-                                    areaList, key = { _, area -> "area-" + area.id },
-                                    span = { _, area -> if (editMode || area.id in layout.areaLarge) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
-                                ) { i, area ->
-                                    val members = remember(layout, devices, area.id) {
-                                        layout.sorted(devices.filter { layout.categoryOf[it.id] == area.id && !DeviceGroup.isGroup(it.id) && !it.sensorOnly && it.switches.isNotEmpty() })
-                                    }
-                                    com.macerce.switchguard.ui.AreaTile(
-                                        area, areaSummaries[area.id] ?: AreaSummary.of(emptyList()),
-                                        onOpen = { openAreaId = area.id },
-                                        large = area.id in layout.areaLarge,
-                                        group = areaGroups[DeviceGroup.areaDeviceId(area.id)],
-                                        members = members,
-                                        controls = !editMode,
-                                        hidden = area.id in layout.hidden,
-                                        editBar = if (editMode) {
-                                            { com.macerce.switchguard.ui.AreaEditBar(area, layout, canBack = i > 0, canForward = i < areaList.lastIndex, onChange = saveLayout) }
-                                        } else null,
-                                    )
+                        // Düzenlemede alanlar satır satır: sıra, simge, ana ekranda gizle, yeniden adlandır, sil.
+                        if (editMode && layout.categories.isNotEmpty()) {
+                            item(key = "areas-title", span = full) {
+                                NextSectionOverline(str("areas_title"), modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp))
+                            }
+                            itemsIndexed(layout.categories, key = { _, area -> "area-" + area.id }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { i, area ->
+                                com.macerce.switchguard.ui.AreaEditRow(area, areaSummaries[area.id] ?: AreaSummary.of(emptyList()), hidden = area.id in layout.hidden) {
+                                    com.macerce.switchguard.ui.AreaEditBar(area, layout, canBack = i > 0, canForward = i < layout.categories.lastIndex, onChange = saveLayout)
                                 }
                             }
                         }
@@ -446,46 +474,45 @@ fun DevicesScreen(
                                 }
                             }
                             if (section.devices.isEmpty()) {
-                                item(key = "e-" + section.key, span = full) {
-                                    Text(
-                                        str("category_no_devices"),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 4.dp),
-                                    )
+                                // Sürükleme hedefi: kart boş bölümün üstüne gelince o bölüme geçer.
+                                item(key = EMPTY_SECTION_KEY + section.key, span = full) {
+                                    ReorderableItem(reorder, key = EMPTY_SECTION_KEY + section.key) {
+                                        Text(
+                                            str("category_no_devices"),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                                        )
+                                    }
                                 }
                             }
                             if (!collapsed) {
                                 // "Kanalları ayrı kart olarak göster": her kanal kendi kartı (düzenlemede cihaz tek kart kalır).
-                                // Düzenleme dışında yarım kartlar çiftlenir: geniş kartın önünde tek kalan yarım kartın yanı boş kalmaz.
                                 val expanded = if (editMode) section.devices else section.devices.flatMap { d ->
                                     if (d.id in layout.split && d.isMultiChannel) d.switches.keys.sorted().map { ch ->
                                         d.channelView(ch, d.channelNames[ch] ?: "${d.name} · " + strings.format("channel_n", ch + 1))
                                     } else listOf(d)
                                 }
-                                val packed = if (editMode) expanded else com.macerce.switchguard.core.DeviceLayout.packHalves(expanded) { layout.isLarge(it) }
                                 itemsIndexed(
-                                    packed,
+                                    expanded,
                                     key = { _, d -> d.viewChannel?.let { "${d.id}#ch$it" } ?: d.id },
                                     // Düzenlemede her kart tam satır: düzen araçları sığsın.
-                                    span = { _, d -> if (editMode || layout.isLarge(d)) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
+                                    span = { _, _ -> if (editMode) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
                                 ) { i, device ->
                                     ReorderableItem(reorder, key = device.viewChannel?.let { "${device.id}#ch$it" } ?: device.id) { isDragging ->
                                         // Kalkan kart: hafif büyür ve gölgelenir; yalnızca çizim katmanı değişir.
                                         val lift by animateFloatAsState(if (isDragging) 1f else 0f)
                                         val drag = Modifier.draggableHandle(
-                                            onDragStarted = { order.begin(sortedIds) },
-                                            // Yeni sıra bırakınca bir kez kaydedilir.
-                                            onDragStopped = { order.end()?.let { ids -> store.deviceLayout = store.deviceLayout.copy(order = ids) } },
+                                            onDragStarted = dragStart,
+                                            onDragStopped = dragStop,
                                         )
                                         DeviceTile(
                                             device,
-                                            large = editMode || layout.isLarge(device),
                                             monitored = device.id in monitoredIds,
                                             priority = device.id in layout.priority,
                                             // Grubun sayfası düzenleyicisidir.
                                             onClick = {
-                                                if (!editMode) {
+                                                if (!editMode && !order.dragging) {
                                                     if (DeviceGroup.isGroup(device.id)) editingGroup = device.id.removePrefix(DeviceGroup.PREFIX)
                                                     else graph.appState.openDevice.value = device.id
                                                 }
@@ -493,6 +520,7 @@ fun DevicesScreen(
                                             groupCounts = groupCounts[device.id],
                                             groupWatts = groupWatts[device.id],
                                             pending = pendingFor(device),
+                                            stale = stale && device.cloud != com.macerce.switchguard.core.Cloud.LAN && !DeviceGroup.isGroup(device.id),
                                             editBar = if (editMode) {
                                                 {
                                                     LayoutEditBar(
@@ -509,12 +537,12 @@ fun DevicesScreen(
                                                     scaleX = scale
                                                     scaleY = scale
                                                     shadowElevation = 16.dp.toPx() * lift
-                                                    shape = RoundedCornerShape(10.dp)
+                                                    shape = RoundedCornerShape(18.dp)
                                                     clip = false
                                                 }
                                                 .longPressDraggableHandle(
-                                                    onDragStarted = { order.begin(sortedIds) },
-                                                    onDragStopped = { order.end()?.let { ids -> store.deviceLayout = store.deviceLayout.copy(order = ids) } },
+                                                    onDragStarted = dragStart,
+                                                    onDragStopped = dragStop,
                                                 ),
                                         )
                                     }
@@ -522,15 +550,20 @@ fun DevicesScreen(
                             }
                         }
                         // Ana ekranda gizlenenler: sayısı en altta; tıklayınca düzenleme açılır (orada soluk görünür, göz ile geri alınır).
-                        if (!editMode && openArea == null) {
+                        if (!editMode && openArea == null && filter == null) {
                             val known = devices.map { it.id }.toSet() + layout.categories.map { it.id } + groups.map { it.deviceId }
                             val hiddenCount = layout.hidden.count { it in known }
                             if (hiddenCount > 0) item(key = "hidden-hint", span = full) {
-                                TextButton(onClick = { editMode = true }) {
-                                    Icon(Icons.Rounded.VisibilityOff, null, Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(str("hidden_items", hiddenCount))
+                                Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.CenterStart) {
+                                    GlassChip(str("hidden_items", hiddenCount), Icons.Rounded.VisibilityOff) { editMode = true }
                                 }
+                            }
+                            // Mekânlar ve kapılar cihazların önüne geçmez: listenin sonunda tek satır (yalnız varsa).
+                            if (hasAccount && devices.isNotEmpty() && sites.isNotEmpty()) item(key = "shortcuts", span = full) {
+                                ShortcutRow(sites, onSite = { openSiteId = it })
+                            }
+                            if (accessList.isNotEmpty()) item(key = "access", span = full) {
+                                com.macerce.switchguard.ui.AccessStrip(accessList, devices) { accessEdit = it }
                             }
                         }
                     }
@@ -544,3 +577,6 @@ fun DevicesScreen(
         }
     }
 }
+
+/** Boş bölümün yer tutucusunun anahtar öneki (sürükleme hedefi). */
+private const val EMPTY_SECTION_KEY = "empty-section:"

@@ -307,9 +307,9 @@
     <string name="reach_guide">Apa berfungsi dari mana?</string>
     <string name="reach_guide_desc">Perangkat mana yang berfungsi di rumah, di luar, dan tanpa internet</string>
     <string name="reach_guide_intro">SwitchGuard bicara dengan perangkat lewat dua cara: langsung lewat Wi-Fi rumah (lokal) atau lewat server produsen (internet). Di bawah terlihat perangkat mana yang berfungsi di rumah, di luar, dan tanpa internet.</string>
-    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); Home Assistant dan printer 3D tanpa alamat jarak jauh.</string>
+    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); Home Assistant tanpa alamat jarak jauh.</string>
     <string name="reach_brands_cloud">eWeLink (jika kontrol lokal mati), Tuya / Smart Life (tanpa kunci lokal).</string>
-    <string name="reach_brands_both">eWeLink (bawaan), Tuya dengan kunci lokal, Home Assistant dan printer 3D dengan alamat jarak jauh.</string>
+    <string name="reach_brands_both">eWeLink (bawaan), Tuya dengan kunci lokal, Home Assistant dengan alamat jarak jauh.</string>
     <string name="reach_rules_title">Di mana aturan berjalan?</string>
     <string name="reach_rules_body">Aturan, alarm, dan pemantauan berjalan di ponsel ini. Jika aturan memakai perangkat yang hanya ada di jaringan rumah, aturan hanya berjalan saat ponsel di rumah. Agar semua selalu terpantau, pasang SwitchGuard di ponsel atau tablet yang tetap di rumah, menyala dan diisi daya.</string>
     <string name="reach_remote_title">Memakai perangkat lokal dari luar</string>

@@ -307,9 +307,9 @@
     <string name="reach_guide">무엇이 어디서 작동하나요?</string>
     <string name="reach_guide_desc">집, 외출 중, 인터넷 없이 작동하는 기기</string>
     <string name="reach_guide_intro">SwitchGuard는 두 가지 방법으로 기기와 통신합니다: 집 Wi-Fi로 직접(로컬) 또는 제조사 서버를 통해(인터넷). 아래에서 집, 외출 중, 인터넷이 끊겼을 때 작동하는 기기를 확인하세요.</string>
-    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); 외부 주소가 없는 Home Assistant와 3D 프린터.</string>
+    <string name="reach_brands_local">Shelly, Tasmota, ESPHome, Philips Hue, TP-Link Kasa, Tapo, Sonoff (LAN); 외부 주소가 없는 Home Assistant.</string>
     <string name="reach_brands_cloud">eWeLink(로컬 제어가 꺼진 경우), Tuya / Smart Life(로컬 키 없음).</string>
-    <string name="reach_brands_both">eWeLink(기본), 로컬 키가 있는 Tuya, 외부 주소가 있는 Home Assistant와 3D 프린터.</string>
+    <string name="reach_brands_both">eWeLink(기본), 로컬 키가 있는 Tuya, 외부 주소가 있는 Home Assistant.</string>
     <string name="reach_rules_title">규칙은 어디서 실행되나요?</string>
     <string name="reach_rules_body">규칙, 알람, 모니터링은 이 휴대폰에서 실행됩니다. 규칙에 집 네트워크 전용 기기가 있으면 휴대폰이 집에 있을 때만 실행됩니다. 항상 모든 기기를 지켜보려면 집에 켜 둔 채 충전 중인 휴대폰이나 태블릿에 SwitchGuard를 설치하세요.</string>
     <string name="reach_remote_title">밖에서 로컬 기기 사용하기</string>
